@@ -4,7 +4,7 @@ examples_en:
 - I have an STM32 board and a $50 budget - suggest capstone project topics
 - Is a line-following robot too cliche for my final year project? How to improve it?
 - Check if my capstone topic is feasible within one semester
-version: 1.4.0
+version: 1.4.1
 displayName: Capstone Topic Advisor
 description: "Capstone & FYP topic advisor: ranked topics, cliche fixes, offline BOM & non-hardware scope checks. Advising only."
 license: MIT-0

@@ -66,7 +66,7 @@ targets:
     host: portainer.lan
     port: 9443
     endpoint_id: "1"
-    verify_ssl: false        # true in production
+    verify_ssl: true           # validate the server certificate
 
   - name: podman-local
     platform: podman
@@ -122,3 +122,14 @@ container-host-aiops overview          # one-shot host health
 Coverage is a curated subset of the Docker Engine + Portainer + Podman (libpod)
 APIs. Missing a call or want another container host family? **Open an issue or PR**
 — contributions welcome.
+
+
+### Credential input without command-line values
+
+Use `container-host-aiops secret set <target>` for a hidden terminal prompt, or add `--stdin`
+for redirected credential input. Supply the store master password through the
+existing runtime environment mechanism for noninteractive use. The stdin value
+is limited to 65,536 characters; one final LF/CRLF is removed, while other
+whitespace and embedded newlines are preserved. Protect any source file and
+manage its cleanup separately; the encrypted store does not erase other copies.
+Python text-stream decoding can normalize source line endings.

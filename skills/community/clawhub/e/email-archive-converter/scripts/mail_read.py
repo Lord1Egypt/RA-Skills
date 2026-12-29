@@ -12,6 +12,7 @@ import zipfile
 from datetime import timezone
 from html.parser import HTMLParser
 
+FROM_ESC = re.compile(rb"(?m)^>(>*From )")  # mboxrd/mboxo: body lines ">From " were escaped when the mbox was written
 SUBJ_PREFIX = re.compile(r"^\s*((re|fw|fwd|aw|wg|tr|rv|sv|vs|antw|r|i)\s*(\[\d+\])?\s*:\s*)+", re.I)
 
 
@@ -56,13 +57,25 @@ def html_to_text(h):
     return re.sub(r"\n\s*\n\s*\n+", "\n\n", t).strip()
 
 
+def _walk(msg):
+    """Like Message.walk(), but doesn't descend into attached emails (message/rfc822)."""
+    yield msg
+    if msg.is_multipart() and msg.get_content_type() != "message/rfc822":
+        for p in msg.get_payload():
+            yield from _walk(p)
+
+
+def _addrs(v):
+    return [a.lower() for _, a in email.utils.getaddresses([str(v)]) if a] if v else []
+
+
 def _addr_list(v):
     return ", ".join(f"{n} <{a}>" if n and a else (a or n) for n, a in email.utils.getaddresses([str(v)]) if n or a) if v else ""
 
 
 def _body(msg):
     plain = html = None
-    for part in msg.walk():
+    for part in _walk(msg):
         if part.is_multipart() or part.get_content_disposition() == "attachment":
             continue
         ct = part.get_content_type()
@@ -84,7 +97,7 @@ def _body(msg):
 
 def _attachments(msg):
     out = []
-    for part in msg.walk():
+    for part in _walk(msg):
         if part.is_multipart():
             continue
         disp = part.get_content_disposition()
@@ -99,8 +112,13 @@ def _attachments(msg):
     return out
 
 
-def parse_message(raw, source):
+def parse_message(raw, source, depth=0):
     msg = email.message_from_bytes(raw, policy=email.policy.default) if isinstance(raw, bytes) else raw
+    fwd = []
+    for part in _walk(msg):
+        inner = part.get_payload() if part.get_content_type() == "message/rfc822" else None
+        if inner and depth < 5:  # a forwarded email attached whole: read it as an email of its own
+            fwd.append(parse_message(inner[0] if isinstance(inner, list) else inner, source, depth + 1))
     get = lambda h: str(msg.get(h, "") or "")  # noqa: E731
     try:
         dt = email.utils.parsedate_to_datetime(get("Date"))
@@ -114,6 +132,8 @@ def parse_message(raw, source):
     mid = get("Message-ID").strip()
     labels = [l.strip() for l in get("X-Gmail-Labels").split(",") if l.strip()]
     return {"date": dt, "date_raw": get("Date"), "from": _addr_list(msg.get("From")), "to": _addr_list(msg.get("To")),
+            "from_pairs": [(n, a.lower()) for n, a in email.utils.getaddresses([get("From")]) if a],
+            "from_addrs": _addrs(msg.get("From")), "to_addrs": _addrs(msg.get("To")) + _addrs(msg.get("Cc")), "forwarded": fwd,
             "cc": _addr_list(msg.get("Cc")), "subject": subj or "(no subject)", "message_id": mid, "refs": refs,
             "labels": labels, "body": body, "html": html, "attachments": _attachments(msg), "source": source,
             "size": len(raw) if isinstance(raw, bytes) else 0,
@@ -128,7 +148,7 @@ def _from_bytes_of_mbox(path):
         except Exception as e:  # damaged message in the middle of a big mbox
             yield None, f"{os.path.basename(path)} message {key}: {e}"
             continue
-        yield raw, f"{os.path.basename(path)}#{key}"
+        yield FROM_ESC.sub(rb"\1", raw), f"{os.path.basename(path)}#{key}"
 
 
 def _looks_mbox(head):

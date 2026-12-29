@@ -1,19 +1,19 @@
 # LRS Interactive endpoints
 
-Active profile: trial-v1. Base mainnet USDC. The live HTTP 402 quote is authoritative.
+Active profile: market-v2. Base mainnet USDC. The live HTTP 402 quote is authoritative.
 
 | Endpoint | Product | USDC |
 | --- | --- | --- |
-| `POST /v1/url/verify` | Broken Citation Link and Redirect Check | 0.002 |
+| `POST /v1/url/verify` | URL Verification | 0.002 |
 | `POST /v1/url/metadata` | Webpage Metadata | 0.002 |
 | `POST /v1/url/batch` | Batch URL Checker | 0.005 |
-| `POST /v1/web/extract` | Webpage to Markdown | 0.002 |
-| `POST /v1/web/structured` | Structured Web Data | 0.003 |
+| `POST /v1/web/extract` | Web Scraping to Markdown | 0.003 |
+| `POST /v1/web/structured` | Structured Data Extraction | 0.004 |
 | `POST /v1/web/links` | Webpage Link Extraction | 0.001 |
-| `POST /v1/web/batch` | Convert Multiple Webpages to Markdown | 0.005 |
+| `POST /v1/web/batch` | Batch Webpage to Markdown | 0.007 |
 | `POST /v1/crypto/price` | Base Token Spot Price | 0.003 |
 | `POST /v1/crypto/risk` | Base Token Contract Risk | 0.01 |
-| `POST /v1/crypto/portfolio` | Base Wallet Balances and Token Portfolio | 0.005 |
+| `POST /v1/crypto/portfolio` | Base Wallet Portfolio | 0.005 |
 | `POST /v1/crypto/holders` | Base Token Holder Analysis | 0.005 |
 | `POST /v1/crypto/liquidity` | Base DEX Liquidity Analysis | 0.005 |
 | `POST /v1/crypto/report` | Base Token Research Report | 0.01 |
@@ -21,15 +21,15 @@ Active profile: trial-v1. Base mainnet USDC. The live HTTP 402 quote is authorit
 | `POST /v1/document/tables` | PDF Table Extraction | 0.008 |
 | `POST /v1/document/markdown` | PDF to Markdown | 0.003 |
 | `POST /v1/search/web` | Web Search | 0.01 |
-| `POST /v1/domain/dns` | Domain DNS Records: A, AAAA, MX and NS | 0.003 |
-| `POST /v1/domain/rdap` | RDAP Domain Registration and Expiry | 0.004 |
-| `POST /v1/domain/technology` | Website Technology Signals from Headers and HTML | 0.004 |
-| `POST /v1/domain/company-site` | Company Profile from Its Public Website | 0.005 |
-| `POST /v1/domain/report` | Company Domain Report: DNS, RDAP and Website | 0.009 |
-| `POST /v1/domain/site-change` | Detect Homepage Content Changes by Fingerprint | 0.003 |
-| `POST /v1/company/filings` | Recent SEC EDGAR Filings by Company CIK | 0.006 |
+| `POST /v1/domain/dns` | Domain DNS Lookup | 0.003 |
+| `POST /v1/domain/rdap` | RDAP Domain Lookup | 0.004 |
+| `POST /v1/domain/technology` | Website Technology Detection | 0.004 |
+| `POST /v1/domain/company-site` | Company Website Profile | 0.005 |
+| `POST /v1/domain/report` | Domain Intelligence Report | 0.009 |
+| `POST /v1/domain/site-change` | Website Change Detection | 0.003 |
+| `POST /v1/company/filings` | SEC EDGAR Filings Research | 0.006 |
 
-## Broken Citation Link and Redirect Check
+## URL Verification
 
 Check whether a public citation link is broken and where it redirects. Returns reachability, exact HTTP status, final URL after redirects, redirect chain, content type, elapsed time and errors for one public URL. Validates accessibility, not factual accuracy or phishing risk.
 
@@ -67,9 +67,9 @@ LRS Interactive: Batch URL verification and broken link checking for up to five 
 }
 ```
 
-## Webpage to Markdown
+## Web Scraping to Markdown
 
-LRS Interactive: Convert a public webpage to clean Markdown for article reading, documentation extraction, web research and retrieval pipelines. Returns extracted static HTML content, page metadata, source URL, redirects and truncation indicators. Static pages only; no JavaScript rendering.
+LRS Interactive: Web scraping. Convert a public webpage to clean Markdown for article reading, documentation extraction, web research and retrieval pipelines. Returns extracted static HTML content, page metadata, source URL, redirects and truncation indicators. Static pages only; no JavaScript rendering.
 
 `POST /v1/web/extract`
 
@@ -79,9 +79,9 @@ LRS Interactive: Convert a public webpage to clean Markdown for article reading,
 }
 ```
 
-## Structured Web Data
+## Structured Data Extraction
 
-LRS Interactive: Extract structured data from a website: HTML tables with cell spans, JSON-LD and Schema.org declarations, and Open Graph metadata from public static HTML. Structured JSON with source provenance and truncation indicators for data collection and research. No JavaScript rendering.
+LRS Interactive: Structured data extraction. Extract structured data from a website: HTML tables with cell spans, JSON-LD and Schema.org declarations, and Open Graph metadata from public static HTML. Structured JSON with source provenance and truncation indicators for data collection and research. No JavaScript rendering.
 
 `POST /v1/web/structured`
 
@@ -103,7 +103,7 @@ LRS Interactive: Extract links from a public webpage for research source discove
 }
 ```
 
-## Convert Multiple Webpages to Markdown
+## Batch Webpage to Markdown
 
 Convert multiple public webpages to Markdown in one request. Accepts one to five URLs and extracts static HTML with page metadata, ordered per-page results and errors under shared time and size limits. Fixed price when at least one page yields content; no settlement if all fail. No JavaScript rendering.
 
@@ -119,7 +119,7 @@ Convert multiple public webpages to Markdown in one request. Accepts one to five
 
 ## Base Token Spot Price
 
-LRS Interactive: Look up Base mainnet ERC-20 token spot prices in USDC and compare direct USDC pools on Uniswap V2, Uniswap V3 and Aerodrome volatile pools. Returns selected pool, holdings, cross-pool spreads and block provenance. Not a market-wide or executable quote; no settlement without a qualifying snapshot.
+LRS Interactive: Base token price lookup. Look up Base mainnet ERC-20 token spot prices in USDC and compare direct USDC pools on Uniswap V2, Uniswap V3 and Aerodrome volatile pools. Returns selected pool, holdings, cross-pool spreads and block provenance. Not a market-wide or executable quote; no settlement without a qualifying snapshot.
 
 `POST /v1/crypto/price`
 
@@ -131,7 +131,7 @@ LRS Interactive: Look up Base mainnet ERC-20 token spot prices in USDC and compa
 
 ## Base Token Contract Risk
 
-LRS Interactive: Analyze Base ERC-20 token contract risk indicators for due diligence: token metadata and supply, bytecode hashes, reported owner/admin roles and pause status, ERC-1967, standard ERC-1167 and legacy ZeppelinOS proxy indicators. Returns evidence with block provenance, not a security audit or safety rating.
+LRS Interactive: Base token risk analysis. Analyze Base ERC-20 token contract risk indicators for due diligence: token metadata and supply, bytecode hashes, reported owner/admin roles and pause status, ERC-1967, standard ERC-1167 and legacy ZeppelinOS proxy indicators. Returns evidence with block provenance, not a security audit or safety rating.
 
 `POST /v1/crypto/risk`
 
@@ -141,7 +141,7 @@ LRS Interactive: Analyze Base ERC-20 token contract risk indicators for due dili
 }
 ```
 
-## Base Wallet Balances and Token Portfolio
+## Base Wallet Portfolio
 
 Look up ETH and ERC-20 token balances and estimated USD values for a Base wallet address. Indexed ERC-20 discovery with independent native and token balance verification, bounded direct USDC pool prices, separate provider USD estimates, allocation and coverage. Up to 50 ERC-20 holdings and five price lookups; partial inventory, not a complete valuation or executable quote.
 
@@ -191,7 +191,7 @@ LRS Interactive: Comprehensive Base token due diligence report combining price, 
 
 ## PDF Text Extraction
 
-LRS Interactive: Extract text from a public PDF URL for document research, report reading and indexing. Returns native PDF text page by page, document metadata, SHA256 fingerprint, source provenance and explicit partial coverage. Up to 8 MiB and 50 pages. No OCR or guaranteed reading order; no settlement without useful native text.
+LRS Interactive: PDF to text. Extract text from a public PDF URL for document research, report reading and indexing. Returns native PDF text page by page, document metadata, SHA256 fingerprint, source provenance and explicit partial coverage. Up to 8 MiB and 50 pages. No OCR or guaranteed reading order; no settlement without useful native text.
 
 `POST /v1/document/text`
 
@@ -227,7 +227,7 @@ LRS Interactive: Convert PDF to Markdown for document research and retrieval pip
 
 ## Web Search
 
-One Mojeek query returns up to 40 ranked URLs, titles, snippets and available timestamps. Country and language boost ranking. Query and preferences go to Mojeek. Avoid sensitive data. Mojeek may retain queries up to 90 days. LRS stores results for recovery. Results are untrusted. Publisher rights apply. Do not build a search index.
+LRS Interactive: Web search. One Mojeek query returns up to 40 ranked URLs, titles, snippets and available timestamps. Country and language boost ranking. Query and preferences go to Mojeek. Avoid sensitive data. Mojeek may retain queries up to 90 days. LRS stores results for recovery. Results are untrusted. Publisher rights apply. Do not build a search index.
 
 `POST /v1/search/web`
 
@@ -240,9 +240,9 @@ One Mojeek query returns up to 40 ranked URLs, titles, snippets and available ti
 }
 ```
 
-## Domain DNS Records: A, AAAA, MX and NS
+## Domain DNS Lookup
 
-Look up address, mail exchanger and nameserver records for a public domain in one request. Each record type reports its status, results and truncation. Useful for checking mail routing and domain configuration. A missing domain can return an NXDOMAIN observation.
+LRS Interactive: DNS lookup. Look up address, mail exchanger and nameserver records for a public domain in one request. Each record type reports its status, results and truncation. Useful for checking mail routing and domain configuration. A missing domain can return an NXDOMAIN observation.
 
 `POST /v1/domain/dns`
 
@@ -252,9 +252,9 @@ Look up address, mail exchanger and nameserver records for a public domain in on
 }
 ```
 
-## RDAP Domain Registration and Expiry
+## RDAP Domain Lookup
 
-Look up registry registration, expiration and update events, domain statuses and nameservers. Useful for checking domain age and renewal dates. Supports registrable domains under .com, .net and .org. Registrant contacts are omitted.
+LRS Interactive: RDAP domain lookup. Look up registry registration, expiration and update events, domain statuses and nameservers. Useful for checking domain age and renewal dates. Supports registrable domains under .com, .net and .org. Registrant contacts are omitted.
 
 `POST /v1/domain/rdap`
 
@@ -264,9 +264,9 @@ Look up registry registration, expiration and update events, domain statuses and
 }
 ```
 
-## Website Technology Signals from Headers and HTML
+## Website Technology Detection
 
-Find visible server, framework and generator hints on a public company homepage. Returns selected HTTPS response headers and generator metadata with the source URL. Static HTML only, with no browser rendering or verified technology inventory.
+LRS Interactive: Website technology detection. Find visible server, framework and generator hints on a public company homepage. Returns selected HTTPS response headers and generator metadata with the source URL. Static HTML only, with no browser rendering or verified technology inventory.
 
 `POST /v1/domain/technology`
 
@@ -276,9 +276,9 @@ Find visible server, framework and generator hints on a public company homepage.
 }
 ```
 
-## Company Profile from Its Public Website
+## Company Website Profile
 
-Enrich a company domain with the homepage title, description, site name, canonical URL and structured organization names when present. Useful for reviewing leads or suppliers. Fields are site-declared and may be missing. No personal contacts or registry identity verification.
+LRS Interactive: Company website profile and enrichment. Enrich a company domain with the homepage title, description, site name, canonical URL and structured organization names when present. Useful for reviewing leads or suppliers. Fields are site-declared and may be missing. No personal contacts or registry identity verification.
 
 `POST /v1/domain/company-site`
 
@@ -288,9 +288,9 @@ Enrich a company domain with the homepage title, description, site name, canonic
 }
 ```
 
-## Company Domain Report: DNS, RDAP and Website
+## Domain Intelligence Report
 
-Research a public company domain in one request using DNS, registry events and homepage profile and technology signals. Useful for lead qualification or supplier due diligence. Each source includes its own status. Unsupported or unavailable sources may leave a partial report.
+LRS Interactive: Domain intelligence and domain research. Research a public company domain in one request using DNS, registry events and homepage profile and technology signals. Useful for lead qualification or supplier due diligence. Each source includes its own status. Unsupported or unavailable sources may leave a partial report.
 
 `POST /v1/domain/report`
 
@@ -300,9 +300,9 @@ Research a public company domain in one request using DNS, registry events and h
 }
 ```
 
-## Detect Homepage Content Changes by Fingerprint
+## Website Change Detection
 
-Capture a fingerprint of a public homepage or compare it with one from an earlier request. Useful for monitoring public vendor pages. Returns whether normalized static content changed. The first check returns no change verdict. No stored history, visual diff or JavaScript rendering.
+LRS Interactive: Website monitoring and website change detection. Capture a fingerprint of a public homepage or compare it with one from an earlier request. Useful for monitoring public vendor pages. Returns whether normalized static content changed. The first check returns no change verdict. No stored history, visual diff or JavaScript rendering.
 
 `POST /v1/domain/site-change`
 
@@ -312,9 +312,9 @@ Capture a fingerprint of a public homepage or compare it with one from an earlie
 }
 ```
 
-## Recent SEC EDGAR Filings by Company CIK
+## SEC EDGAR Filings Research
 
-Find up to twenty recent SEC EDGAR filings for a company by CIK. Returns filed dates, form types, accession numbers and SEC index links. Useful for finding 10-K, 10-Q and 8-K filings in the recent results. No ticker lookup, form filter or historical archive search.
+LRS Interactive: SEC filings research by company CIK. Find up to twenty recent SEC EDGAR filings for a company by CIK. Returns filed dates, form types, accession numbers and SEC index links. Useful for finding 10-K, 10-Q and 8-K filings in the recent results. No ticker lookup, form filter or historical archive search.
 
 `POST /v1/company/filings`
 

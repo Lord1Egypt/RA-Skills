@@ -36,7 +36,7 @@ targets:
     scheme: http
     ray_port: 8265
     vllm_port: 8000            # vLLM engine port (legacy key; == engine_port)
-    verify_ssl: false          # self-signed lab certs only
+    verify_ssl: true           # validate the server certificate
   - name: sg                    # SGLang (single-process, no Ray)
     host: 10.0.0.21
     engine: sglang
@@ -126,3 +126,14 @@ token is configured), and — unless `--skip-auth` — connectivity. For a **vLL
 target it probes the **Ray dashboard** and **vLLM** independently, so a half-up
 cluster is reported precisely; for a **SGLang / TGI** target it probes the
 engine's health endpoint and running-model inventory (no Ray).
+
+
+### Credential input without command-line values
+
+Use `inference-aiops secret set <target>` for a hidden terminal prompt, or add `--stdin`
+for redirected credential input. Supply the store master password through the
+existing runtime environment mechanism for noninteractive use. The stdin value
+is limited to 65,536 characters; one final LF/CRLF is removed, while other
+whitespace and embedded newlines are preserved. Protect any source file and
+manage its cleanup separately; the encrypted store does not erase other copies.
+Python text-stream decoding can normalize source line endings.

@@ -77,3 +77,20 @@ test("inspect checks real icon outputs and rejects damaged or unsuitable variant
   assert.match(bad.stderr, /Apple touch icons must be fully opaque/);
   assert.match(bad.stderr, /expected a square PNG with size 192/);
 });
+
+test("inspect custom ICO sizes exactly, without weakening standard icon validation", async t => {
+  const { file, run } = project(t);
+  await png(40, 0.5).toFile(file("mark.png"));
+  const built = run(icons, "mark.png", ".", "--only", "ico", "--ico-frame", "40=mark.png", "--ico-frame", "20=mark.png");
+  assert.equal(built.status, 0, built.stderr);
+  assert.equal(run(inspect, "--icon", "favicon.ico").status, 1);
+  const good = run(inspect, "--icon", "--ico-sizes", "40,20", "favicon.ico");
+  assert.equal(good.status, 0, good.stderr);
+  assert.deepEqual(JSON.parse(good.stdout).frames, [20, 40]);
+  for (const sizes of ["20", "20,40,256", "20,20", "0,40", "20,257", "20,", "2e1,40"]) {
+    const bad = run(inspect, "--icon", "--ico-sizes", sizes, "favicon.ico");
+    assert.equal(bad.status, 1, bad.stdout);
+  }
+  assert.equal(run(inspect, "--ico-sizes", "20,40", "favicon.ico").status, 1);
+  assert.equal(run(inspect, "--icon", "--ico-sizes", "20,40", "mark.png").status, 1);
+});

@@ -24,7 +24,7 @@ Runs locally over stdio by default; configure required targets and credentials o
 
 AI-native VMware compliance and baseline enforcement. Sibling to the `vmware-*` skill family.
 
-- **Read-only against vSphere**: all 8 MCP tools carry the `[READ]` marker and none mutate managed VMware infrastructure; `scan_target` writes only to the local twin DB (a cache of its own observations). See [Read-only by design](#read-only-by-design).
+- **Read-only against vSphere**: all 9 MCP tools carry the `[READ]` marker and none mutate managed VMware infrastructure; `scan_target` writes only to the local twin DB (a cache of its own observations). See [Read-only by design](#read-only-by-design).
 
 Container examples build a local version-tagged image and run it with `--pull=never`, avoiding registry fallback. A local version tag is not an immutable image digest.
 
@@ -37,7 +37,7 @@ Full agent instructions: [`skills/vmware-harden/SKILL.md`](../../../skills/vmwar
 Requires Python `>=3.10` and `uv`.
 
 ```bash
-uv tool install "vmware-harden[collectors]==1.23.0"
+uv tool install "vmware-harden[collectors]==1.24.0"
 vmware-harden --help
 ```
 
@@ -53,10 +53,10 @@ Target, credential and local data setup: [setup guide](../../../skills/vmware-ha
 # through vmware-aiops / vmware-storage / vmware-nsx-security, and `uv tool
 # install` gives each tool its own environment — installing them separately
 # puts them where harden cannot import them from.
-uv tool install "vmware-harden[collectors]==1.23.0"
+uv tool install "vmware-harden[collectors]==1.24.0"
 
 # Reporting on an existing twin DB needs no collectors:
-#   uv tool install vmware-harden==1.23.0
+#   uv tool install vmware-harden==1.24.0
 
 # List built-in baselines
 vmware-harden baseline list
@@ -213,7 +213,7 @@ Copy this configuration into your MCP client's local stdio settings. The client 
   "mcpServers": {
     "vmware-harden": {
       "command": "uvx",
-      "args": ["--from", "vmware-harden[collectors]==1.23.0", "vmware-harden-mcp"],
+      "args": ["--from", "vmware-harden[collectors]==1.24.0", "vmware-harden-mcp"],
       "env": {
         "VMWARE_AIOPS_CONFIG": "~/.vmware-aiops/config.yaml"
       }
@@ -235,7 +235,7 @@ The following sections retain preinstalled CLI alternatives and product-specific
 vmware-harden mcp  # stdio MCP server (legacy alias: vmware-harden-mcp)
 ```
 
-Configure your MCP client with one of `examples/mcp-configs/*.json`. 8 read-only tools: `list_baselines`, `get_baseline_rules`, `list_stig_controls`, `describe_stig_content_sync`, `list_violations`, `get_remediation`, `list_drift_events`, `scan_target`.
+Configure your MCP client with one of `examples/mcp-configs/*.json`. 9 read-only tools: `list_baselines`, `get_baseline_rules`, `list_stig_controls`, `describe_stig_content_sync`, `list_violations`, `get_remediation`, `list_drift_events`, `scan_target`, `get_security_posture_report`.
 
 
 </details>
@@ -344,7 +344,7 @@ YAML supports `extends:` for inheriting from a built-in baseline. See `skills/vm
 
 ### Read-Only by Design
 
-vmware-harden is read-only against vSphere and NSX — all 8 MCP tools carry the `[READ]`
+vmware-harden is read-only against vSphere and NSX — all 9 MCP tools carry the `[READ]`
 marker, and none mutate managed VMware infrastructure. `scan_target` writes only to the
 local twin DB (`~/.vmware-harden/twin.duckdb`), a cache of its own observations rather than
 managed infrastructure. Remediation is never applied by this skill; it is deferred to
@@ -437,7 +437,7 @@ Read-only self-test with your own model and agent host: [model-fit self-test](ht
 
 ### GA family member (since v1.5.18)
 
-Production-ready compliance platform with **9 built-in baselines** (CIS ESXi 8.0 + 9.0, vSphere SCG v8 + v9, **vSphere 9 STIG-aligned**, **等保 2.0 三级**, PCI-DSS 4.0, **EU NIS2**, **BSI IT-Grundschutz**) carrying **99 rules**, a **VMSA known-vulnerability check** for ESXi and vCenter builds, multi-vCenter Twin, drift detection, **LLM Remediation Advisor**, **MCP server** with 8 audited tools, web dashboard, and `vmware-harden doctor` environment diagnostics.
+Production-ready compliance platform with **9 built-in baselines** (CIS ESXi 8.0 + 9.0, vSphere SCG v8 + v9, **vSphere 9 STIG-aligned**, **等保 2.0 三级**, PCI-DSS 4.0, **EU NIS2**, **BSI IT-Grundschutz**) carrying **99 rules**, a **VMSA known-vulnerability check** for ESXi and vCenter builds, multi-vCenter Twin, drift detection, **LLM Remediation Advisor**, **MCP server** with 9 audited tools, web dashboard, and `vmware-harden doctor` environment diagnostics.
 
 ### Architecture
 
@@ -460,7 +460,7 @@ pytest tests/eval/regression -v -m lab
 
 - 221 tests passing
 - Bandit: 0 issues at any severity
-- All 8 MCP tools audited
+- All 9 MCP tools audited
 - SKILL.md ≤ 3000 words, family-convention compliant
 - SECURITY.md with 6 elements + Broadcom disclaimer
 - 9 built-in baselines (99 rules across 7 rule-bearing sets + 2 v9 aliases)
@@ -497,3 +497,5 @@ compares a scan with the latest prior scan that collected each node type, and
 than kept as an unused library entry point. 9.x-specific controls are not added
 without an authoritative control definition and evidence source; inherited
 baselines do not prove 9.x appliance validation.
+
+Selected historical security report (unreleased): [CLI/MCP and source semantics](security-report.md).

@@ -5,7 +5,7 @@ description: Set up Trendstec Reply, an AI receptionist for a small business, th
 
 # Deploy a Trendstec Reply bot
 
-Trendstec Reply answers a business's website chat and Telegram from the business's own facts, and captures leads. This skill drives the hosted MCP server at https://trendstec.com/mcp.
+Trendstec Reply answers a business's WhatsApp, Instagram, Facebook Messenger, Telegram and website chat from the business's own facts, and captures leads. This skill drives the hosted MCP server at https://trendstec.com/mcp.
 
 ## Before you start
 
@@ -20,7 +20,7 @@ Trendstec Reply answers a business's website chat and Telegram from the business
 3. Ask for anything the site did not say: opening hours, time zone, the welcome message. Then `upsert_rules`. Only send facts the user gave or the site states. Never invent prices.
 4. `setup_website_chat`, optionally with a greeting, up to 4 quick questions and the brand colour. Give the user the embed code and say to paste it before `</body>`.
 5. If the user has a Telegram bot token from @BotFather, `connect_telegram`. Tokens are secrets: use one only when the user supplies it.
-6. For Facebook, Instagram, WhatsApp or Google reviews, `draft_channel`. Say plainly they are waiting for approval and no date is promised.
+6. For WhatsApp, Instagram or Facebook, send the owner to https://trendstec.com/app/channels to connect them; they are live. For Google reviews, `draft_channel`, and say plainly it is waiting for Google's approval with no date promised.
 7. `get_status` again and summarise: what is live, the embed code, AI replies left, and the dashboard link.
 
 ## Other requests

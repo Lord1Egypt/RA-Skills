@@ -45,9 +45,9 @@ if (targets.length === 0) {
     const total = targets.length;
     targets.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
     targets = targets.slice(0, MAX_AUTO);
-    r.info(`自动发现 ${total} 个设计文档，只检查最近 ${MAX_AUTO} 份（--all 全量）`);
+    r.info(("" + "自动发现 " + (total) + " 个设计文档，只检查最近 " + (MAX_AUTO) + " 份（--all 全量）"));
   } else if (targets.length > 0) {
-    r.info(`自动发现 ${targets.length} 个设计文档`);
+    r.info(("" + "自动发现 " + (targets.length) + " 个设计文档"));
   }
 }
 
@@ -168,32 +168,32 @@ for (const result of results) {
     continue;
   }
 
-  r.info(`长度 ${result.length} 字符，识别章节 ${result.headings.length} 个`);
-  for (const section of result.found) r.ok(`包含 ${section.label}  →  ${section.heading}`);
+  r.info(("" + "长度 " + (result.length) + " 字符，识别章节 " + (result.headings.length) + " 个"));
+  for (const section of result.found) r.ok(("" + "包含 " + (section.label) + "  →  " + (section.heading)));
   for (const section of result.missing) {
     const critical = ['goals', 'nonGoals', 'decisions', 'acceptance', 'data', 'api', 'edges'].includes(section.key);
-    if (critical) r.fail(`缺少 ${section.label}`);
-    else r.warn(`缺少 ${section.label}`);
+    if (critical) r.fail(("" + "缺少 " + (section.label)));
+    else r.warn(("" + "缺少 " + (section.label)));
   }
 
   if (result.acceptanceCount < 3) {
-    r.warn(`验收标准只有 ${result.acceptanceCount} 条（建议至少 3 条可测试语句）`);
+    r.warn(("" + "验收标准只有 " + (result.acceptanceCount) + " 条（建议至少 3 条可测试语句）"));
   } else {
-    r.ok(`验收标准 ${result.acceptanceCount} 条`);
+    r.ok(("" + "验收标准 " + (result.acceptanceCount) + " 条"));
   }
-  if (result.entityCount < 2) r.warn(`数据模型只识别到 ${result.entityCount} 个实体/字段组`);
-  if (result.endpointCount < 2) r.warn(`接口契约只识别到 ${result.endpointCount} 个端点`);
+  if (result.entityCount < 2) r.warn(("" + "数据模型只识别到 " + (result.entityCount) + " 个实体/字段组"));
+  if (result.endpointCount < 2) r.warn(("" + "接口契约只识别到 " + (result.endpointCount) + " 个端点"));
 
   if (result.placeholders.length > 0) {
-    r.fail(`存在未决占位符: ${[...new Set(result.placeholders)].join(', ')}（${result.placeholders.length} 处）`);
+    r.fail(("" + "存在未决占位符: " + ([...new Set(result.placeholders)].join(', ')) + "（" + (result.placeholders.length) + " 处）"));
   }
   if (result.vague.length > 0) {
-    r.warn(`存在模糊表述: ${[...new Set(result.vague)].slice(0, 8).join(', ')}（改成可验证的条件）`);
+    r.warn(("" + "存在模糊表述: " + ([...new Set(result.vague)].slice(0, 8).join(', ')) + "（改成可验证的条件）"));
   }
 
-  if (result.score < MIN) r.fail(`得分 ${result.score}/100（低于 ${MIN}）`);
-  else if (result.score < 90) r.warn(`得分 ${result.score}/100（可用，但建议补到 90+）`);
-  else r.ok(`得分 ${result.score}/100`);
+  if (result.score < MIN) r.fail(("" + "得分 " + (result.score) + "/100（低于 " + (MIN) + "）"));
+  else if (result.score < 90) r.warn(("" + "得分 " + (result.score) + "/100（可用，但建议补到 90+）"));
+  else r.ok(("" + "得分 " + (result.score) + "/100"));
   worst = Math.min(worst, result.score);
 }
 
@@ -203,7 +203,7 @@ r.done({
   exitWhen: strict && (failed || results.some((result) => result.score < 90)),
   extra: [
     '',
-    `最低分: ${worst}/100（阈值 ${MIN}）`,
+    ("" + "最低分: " + (worst) + "/100（阈值 " + (MIN) + "）"),
     c.gray('模板: references/design-brief.md；核心是“非目标、验收标准、边界异常、数据与接口”四项。'),
   ],
 });

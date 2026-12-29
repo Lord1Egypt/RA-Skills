@@ -80,7 +80,7 @@ Check line by line; any hit, rewrite and check again.
 8. No claim a payment was made, started or scheduled unless the thread shows it.
 9. Billing details only from `get_workspace_profile`; a missing one "follows separately", and the user is asked.
 10. For institutions and ask-first competitors: no amount, no "we'd pay", no request for their invoice.
-11. "We're open to paid placements" at most once per thread.
+11. "We're open to paid placements" at most once in the replies of a thread, and not again when the pitch already said it.
 
 ## 7. Declines
 

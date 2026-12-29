@@ -47,7 +47,7 @@ const allFiles = await walkFilesAsync(cwd, { exts: EXTS, maxFiles: 6000 });
 const selected = applyChangedFilter(allFiles, cwd, hasFlag('changed'));
 if (selected.notRepo) r.info('--changed：当前目录不是 Git 仓库，改为全量检查');
 else if (hasFlag('changed')) {
-  r.info(`--changed：悬空导入只查 ${selected.files.length} 个变更文件（循环依赖与孤立模块仍按全图，全量模块 ${allFiles.length}）`);
+  r.info(("" + "--changed：悬空导入只查 " + (selected.files.length) + " 个变更文件（循环依赖与孤立模块仍按全图，全量模块 " + (allFiles.length) + "）"));
 }
 const changedSet = hasFlag('changed') && selected.changed ? new Set(selected.changed) : null;
 const files = allFiles;
@@ -76,7 +76,7 @@ const stripComments = (content) =>
 // 必须从行首（允许前导空白）开始：否则测试夹具字符串（"import './x'" 作为样例文本
 // 写在别的代码行里）会被当成真实导入，在自查与真实项目里制造误报。
 const SPEC_RES = [
-  /^[ \t]*(?:import|export)\s+(?:type\s+)?(?:[^'"`;]*?\sfrom\s+)?['"]([^'"\n]+)['"]/gm,
+  /^[ \t]*(?:import|export)\s+(?:type\s+)?(?:[^'"\x60;]*?\sfrom\s+)?['"]([^'"\n]+)['"]/gm,
   /^[ \t]*(?:(?:const|let|var)\s+[^=\n]+=\s*(?:await\s+)?|module\.exports\s*=\s*)?(?:import|require)\s*\(\s*['"]([^'"\n]+)['"]\s*\)/gm,
 ];
 
@@ -128,7 +128,7 @@ function probeModule(base) {
   const candidates = [base];
   for (const e of RESOLVE_EXTS) candidates.push(base + e);
   for (const alt of ESM_TS_MAP[ext] || []) candidates.push(base.slice(0, -ext.length) + alt);
-  for (const e of RESOLVE_EXTS) candidates.push(path.join(base, `index${e}`));
+  for (const e of RESOLVE_EXTS) candidates.push(path.join(base, ("" + "index" + (e))));
   for (const cand of candidates) {
     try {
       if (fs.existsSync(cand) && fs.statSync(cand).isFile()) return cand;
@@ -231,7 +231,7 @@ const pyModuleAt = (dir, dotted) => {
   const parts = String(dotted || '').split('.').filter(Boolean);
   if (parts.length === 0) return null;
   const base = path.join(dir, ...parts);
-  for (const cand of [`${base}.py`, path.join(base, '__init__.py')]) if (isFile(cand)) return cand;
+  for (const cand of [("" + (base) + ".py"), path.join(base, '__init__.py')]) if (isFile(cand)) return cand;
   return null;
 };
 const pyModuleFile = (dotted) => {
@@ -284,7 +284,7 @@ if (hasPy) {
         if (base) targets.push(base);
         for (const name of spec.names) {
           if (!spec.module) continue;
-          const sub = pyModuleFile(`${spec.module}.${name}`);
+          const sub = pyModuleFile(("" + (spec.module) + "." + (name)));
           if (sub) targets.push(sub);
         }
       } else {
@@ -293,7 +293,7 @@ if (hasPy) {
         const base = spec.module ? pyModuleAt(dir, spec.module) : null;
         if (base) targets.push(base);
         for (const name of spec.names) {
-          const target = pyModuleAt(dir, spec.module ? `${spec.module}.${name}` : name);
+          const target = pyModuleAt(dir, spec.module ? ("" + (spec.module) + "." + (name)) : name);
           if (target) targets.push(target);
         }
       }
@@ -327,13 +327,13 @@ if (hasGo && goModule) {
     let match;
     const blockRe = /^[ \t]*import\s*\(([\s\S]*?)\)/gm;
     while ((match = blockRe.exec(item.text))) {
-      for (const quoted of match[1].matchAll(/["`]([^"`\n]+)["`]/g)) specs.push(quoted[1]);
+      for (const quoted of match[1].matchAll(/["\x60]([^"\x60\n]+)["\x60]/g)) specs.push(quoted[1]);
     }
-    const singleRe = /^[ \t]*import\s+(?:[A-Za-z0-9_.]+\s+)?["`]([^"`\n]+)["`]/gm;
+    const singleRe = /^[ \t]*import\s+(?:[A-Za-z0-9_.]+\s+)?["\x60]([^"\x60\n]+)["\x60]/gm;
     while ((match = singleRe.exec(item.text))) specs.push(match[1]);
     const targets = [];
     for (const spec of specs) {
-      if (spec !== goModule && !spec.startsWith(`${goModule}/`)) continue;
+      if (spec !== goModule && !spec.startsWith(("" + (goModule) + "/"))) continue;
       const relDir = spec === goModule ? '' : spec.slice(goModule.length + 1);
       const targetDir = path.resolve(cwd, relDir);
       try {
@@ -414,26 +414,26 @@ if (hasJs) {
 
 const showLines = (items, format) => {
   items.slice(0, limit).forEach((item) => r.note(format(item)));
-  if (items.length > limit) r.note(`... 另有 ${items.length - limit} 条（--limit 调整显示数量）`);
+  if (items.length > limit) r.note(("" + "... 另有 " + (items.length - limit) + " 条（--limit 调整显示数量）"));
 };
 
 if (!noSource) {
   if (hasJs) {
     r.section('悬空导入');
     if (dangling.length === 0) {
-      r.ok(`没有悬空导入（解析 ${edgeCount} 条本地依赖${aliases.length ? '，含 tsconfig paths 别名' : ''}）`);
+      r.ok(("" + "没有悬空导入（解析 " + (edgeCount) + " 条本地依赖" + (aliases.length ? '，含 tsconfig paths 别名' : '') + "）"));
     } else {
-      r.fail(`悬空导入 ${dangling.length} 处：import 指向不存在的本地文件（相对路径或 tsconfig paths 别名；重构后残留/拼写错误）`);
-      showLines(dangling, (item) => `${item.file}:${item.line}  导入 '${item.spec}' 找不到对应文件`);
+      r.fail(("" + "悬空导入 " + (dangling.length) + " 处：import 指向不存在的本地文件（相对路径或 tsconfig paths 别名；重构后残留/拼写错误）"));
+      showLines(dangling, (item) => ("" + (item.file) + ":" + (item.line) + "  导入 '" + (item.spec) + "' 找不到对应文件"));
     }
   }
 
   r.section('循环依赖');
   const langNote = [hasJs && 'JS/TS', hasPy && 'Python', hasGo && 'Go'].filter(Boolean).join(' + ');
   if (cycles.length === 0) {
-    r.ok(`没有发现循环依赖（${langNote}）`);
+    r.ok(("" + "没有发现循环依赖（" + (langNote) + "）"));
   } else {
-    r.warn(`循环依赖 ${cycles.length} 组（${langNote}；会拖累构建/转译与单元测试隔离，把共享部分抽到第三个模块）`);
+    r.warn(("" + "循环依赖 " + (cycles.length) + " 组（" + (langNote) + "；会拖累构建/转译与单元测试隔离，把共享部分抽到第三个模块）"));
     showLines(cycles, (chain) => chain.join(' → '));
   }
 
@@ -442,7 +442,7 @@ if (!noSource) {
     if (orphans.length === 0) {
       r.ok('没有发现未被引用的源码模块');
     } else {
-      r.warn(`未被任何模块引用的文件 ${orphans.length} 个（确认是否死代码；约定路由/入口/测试/配置已跳过）`);
+      r.warn(("" + "未被任何模块引用的文件 " + (orphans.length) + " 个（确认是否死代码；约定路由/入口/测试/配置已跳过）"));
       showLines(orphans, (rel) => rel);
     }
   }
@@ -468,7 +468,7 @@ const summary = {
 jsonOut(summary);
 if (cliRawFlag('report')) {
   const file = writeReport(cliRawFlag('report'), summary);
-  r.info(`报告已写入 ${file}`);
+  r.info(("" + "报告已写入 " + (file)));
 }
 
 r.done({

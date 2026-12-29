@@ -1,0 +1,296 @@
+{
+  "schema": 1,
+  "note": "Hard checks enforced by tools/kit.mjs. Editorial guidance lives in skills/content-agent-kit/references/formats-*.md. Limits are conservative baselines, not platform rules.",
+  "formats": {
+    "caption": {
+      "name": "Caption",
+      "group": "social",
+      "linter": "caption",
+      "description": "Plain text for a social post or the caption beside an image, carousel, or video.",
+      "limits": {
+        "min_chars": 20,
+        "max_chars": 2200,
+        "max_hashtags": 3,
+        "max_headings": 0
+      },
+      "template": "caption.md"
+    },
+    "thread": {
+      "name": "Thread",
+      "group": "social",
+      "linter": "parts",
+      "description": "A sequence of standalone posts separated by a line containing only three hyphens.",
+      "limits": {
+        "delimiter": "---",
+        "min_parts": 2,
+        "max_parts": 15,
+        "max_chars_per_part": 280,
+        "require_heading": false
+      },
+      "template": "thread.md"
+    },
+    "newsletter": {
+      "name": "Newsletter",
+      "group": "longform",
+      "linter": "sections",
+      "section_heading_level": 2,
+      "description": "An email newsletter with a subject, preview line, and body.",
+      "limits": {
+        "min_words": 150,
+        "max_words": 1500
+      },
+      "sections": [
+        { "key": "subject", "aliases": ["subject", "subjek"], "unit": "chars", "min": 5, "max": 70 },
+        { "key": "preview", "aliases": ["preview", "pratinjau"], "unit": "chars", "min": 10, "max": 140 },
+        { "key": "body", "aliases": ["body", "isi"], "unit": "words", "min": 150, "max": 1500 }
+      ],
+      "template": "newsletter.md"
+    },
+    "article": {
+      "name": "Article",
+      "group": "longform",
+      "linter": "document",
+      "section_heading_level": 2,
+      "description": "A blog post, essay, or long-form article with one H1 and descriptive section headings.",
+      "limits": {
+        "require_h1": true,
+        "min_words": 400,
+        "max_words": 4000,
+        "min_h2": 2,
+        "max_title_chars": 120
+      },
+      "sections": [],
+      "template": "article.md"
+    },
+    "email": {
+      "name": "Email",
+      "group": "direct",
+      "linter": "email",
+      "first_line_style": "Plain Subject: ... or Subjek: ... line; never a Markdown heading or bold label. No Markdown headings anywhere in the email.",
+      "description": "A direct email with a subject line, one clear request or update, and a deadline when one exists.",
+      "limits": {
+        "subject_prefixes": ["Subject", "Subjek"],
+        "min_chars": 5,
+        "max_chars": 80,
+        "min_words": 30,
+        "max_words": 350
+      },
+      "template": "email.md"
+    },
+    "script": {
+      "name": "Script",
+      "group": "audio-video",
+      "linter": "sections",
+      "section_heading_level": 2,
+      "description": "Spoken script for a short video or audio piece, split into hook, body, and call to action.",
+      "limits": {
+        "min_words": 40,
+        "max_words": 450,
+        "max_estimated_seconds": 220
+      },
+      "sections": [
+        { "key": "hook", "aliases": ["hook", "pembuka"], "unit": "words", "min": 8, "max": 45 },
+        { "key": "body", "aliases": ["body", "isi"], "unit": "words", "min": 25, "max": 340 },
+        { "key": "cta", "aliases": ["cta", "call to action", "penutup"], "unit": "words", "min": 4, "max": 45 }
+      ],
+      "template": "script.md"
+    },
+    "carousel": {
+      "name": "Carousel",
+      "group": "social",
+      "linter": "parts",
+      "description": "Slide copy separated by a line containing only three hyphens. The first slide carries the hook.",
+      "limits": {
+        "delimiter": "---",
+        "min_parts": 3,
+        "max_parts": 12,
+        "max_chars_per_part": 600,
+        "first_part_max_chars": 200,
+        "require_heading": false
+      },
+      "template": "carousel.md"
+    },
+    "report": {
+      "name": "Report",
+      "group": "business",
+      "linter": "document",
+      "section_heading_level": 2,
+      "description": "A findings-first report, research brief, or analytical memo.",
+      "limits": {
+        "require_h1": true,
+        "min_words": 300,
+        "max_words": 4000,
+        "min_h2": 4,
+        "max_title_chars": 140
+      },
+      "sections": [
+        { "key": "summary", "aliases": ["executive summary", "summary", "ringkasan eksekutif", "ringkasan"], "unit": "words", "min": 20, "max": 350 },
+        { "key": "findings", "aliases": ["findings", "temuan"], "unit": "words", "min": 80, "max": 3200 },
+        { "key": "risks", "aliases": ["risks and limits", "risks", "limitations", "risiko dan batas", "risiko", "keterbatasan"], "unit": "words", "min": 25, "max": 800 },
+        { "key": "sources", "aliases": ["sources", "referensi", "sumber"], "unit": "words", "min": 3, "max": 900 }
+      ],
+      "template": "report.md"
+    },
+    "pitch-deck": {
+      "name": "Pitch deck",
+      "group": "business",
+      "linter": "parts",
+      "description": "Slides separated by three hyphens. Every slide starts with a claim heading and stays under 80 words.",
+      "limits": {
+        "delimiter": "---",
+        "min_parts": 8,
+        "max_parts": 15,
+        "max_chars_per_part": 700,
+        "max_words_per_part": 80,
+        "require_heading": true
+      },
+      "template": "pitch-deck.md"
+    },
+    "one-pager": {
+      "name": "One-pager",
+      "group": "business",
+      "linter": "document",
+      "section_heading_level": 2,
+      "description": "A single-page decision brief: problem, proposal, evidence, and next step.",
+      "limits": {
+        "require_h1": true,
+        "min_words": 150,
+        "max_words": 700,
+        "min_h2": 4,
+        "max_title_chars": 120
+      },
+      "sections": [
+        { "key": "problem", "aliases": ["problem", "masalah"], "unit": "words", "min": 20, "max": 250 },
+        { "key": "proposal", "aliases": ["proposal", "usulan"], "unit": "words", "min": 30, "max": 300 },
+        { "key": "evidence", "aliases": ["evidence", "bukti"], "unit": "words", "min": 25, "max": 300 },
+        { "key": "next", "aliases": ["next step", "next steps", "langkah berikutnya"], "unit": "words", "min": 10, "max": 150 }
+      ],
+      "template": "one-pager.md"
+    },
+    "proposal": {
+      "name": "Proposal",
+      "group": "business",
+      "linter": "document",
+      "section_heading_level": 2,
+      "description": "A scoped proposal with summary, need, scope, timeline, budget, and next step.",
+      "limits": {
+        "require_h1": true,
+        "min_words": 250,
+        "max_words": 2500,
+        "min_h2": 6,
+        "max_title_chars": 140
+      },
+      "sections": [
+        { "key": "summary", "aliases": ["summary", "ringkasan"], "unit": "words", "min": 20, "max": 300 },
+        { "key": "need", "aliases": ["need", "kebutuhan"], "unit": "words", "min": 20, "max": 500 },
+        { "key": "scope", "aliases": ["scope", "lingkup"], "unit": "words", "min": 30, "max": 800 },
+        { "key": "timeline", "aliases": ["timeline", "jadwal"], "unit": "words", "min": 15, "max": 500 },
+        { "key": "budget", "aliases": ["budget", "anggaran"], "unit": "words", "min": 10, "max": 400 },
+        { "key": "next", "aliases": ["next step", "next steps", "langkah berikutnya"], "unit": "words", "min": 10, "max": 200 }
+      ],
+      "template": "proposal.md"
+    },
+    "policy-brief": {
+      "name": "Policy brief",
+      "group": "business",
+      "linter": "document",
+      "section_heading_level": 2,
+      "description": "A short evidence brief with options, a recommendation, limits, and sources.",
+      "limits": {
+        "require_h1": true,
+        "min_words": 400,
+        "max_words": 1800,
+        "min_h2": 6,
+        "max_title_chars": 140
+      },
+      "sections": [
+        { "key": "summary", "aliases": ["summary", "ringkasan"], "unit": "words", "min": 20, "max": 300 },
+        { "key": "problem", "aliases": ["problem", "masalah"], "unit": "words", "min": 30, "max": 400 },
+        { "key": "evidence", "aliases": ["evidence", "bukti"], "unit": "words", "min": 50, "max": 700 },
+        { "key": "options", "aliases": ["options", "opsi"], "unit": "words", "min": 30, "max": 600 },
+        { "key": "recommendation", "aliases": ["recommendation", "rekomendasi"], "unit": "words", "min": 20, "max": 400 },
+        { "key": "sources", "aliases": ["sources", "sumber", "referensi"], "unit": "words", "min": 3, "max": 500 }
+      ],
+      "template": "policy-brief.md"
+    },
+    "landing-page": {
+      "name": "Landing page",
+      "group": "product",
+      "linter": "document",
+      "section_heading_level": 2,
+      "description": "A conversion-focused page: problem, offer, proof, objections, and next step.",
+      "limits": {
+        "require_h1": true,
+        "min_words": 180,
+        "max_words": 2500,
+        "min_h2": 5,
+        "max_title_chars": 120
+      },
+      "sections": [
+        { "key": "problem", "aliases": ["problem", "masalah", "问题"], "unit": "words", "min": 30, "max": 400 },
+        { "key": "offer", "aliases": ["offer", "proposal", "solusi", "方案"], "unit": "words", "min": 40, "max": 500 },
+        { "key": "proof", "aliases": ["proof", "evidence", "bukti", "证据"], "unit": "words", "min": 30, "max": 500 },
+        { "key": "objections", "aliases": ["objections", "objection handling", "keberatan", "异议"], "unit": "words", "min": 20, "max": 400 },
+        { "key": "next", "aliases": ["next step", "next steps", "langkah berikutnya", "下一步"], "unit": "words", "min": 10, "max": 150 }
+      ],
+      "template": "landing-page.md"
+    },
+    "product-page": {
+      "name": "Product page",
+      "group": "product",
+      "linter": "document",
+      "section_heading_level": 2,
+      "description": "A product description with overview, features, proof, pricing, and next step.",
+      "limits": {
+        "require_h1": true,
+        "min_words": 160,
+        "max_words": 2500,
+        "min_h2": 5,
+        "max_title_chars": 120
+      },
+      "sections": [
+        { "key": "overview", "aliases": ["overview", "ringkasan", "概览"], "unit": "words", "min": 25, "max": 400 },
+        { "key": "features", "aliases": ["features", "fitur", "功能"], "unit": "words", "min": 40, "max": 600 },
+        { "key": "proof", "aliases": ["proof", "evidence", "bukti", "证据"], "unit": "words", "min": 25, "max": 500 },
+        { "key": "pricing", "aliases": ["pricing", "price", "harga", "价格"], "unit": "words", "min": 15, "max": 300 },
+        { "key": "next", "aliases": ["next step", "next steps", "langkah berikutnya", "下一步"], "unit": "words", "min": 10, "max": 150 }
+      ],
+      "template": "product-page.md"
+    },
+    "docs": {
+      "name": "Documentation",
+      "group": "product",
+      "linter": "document",
+      "section_heading_level": 2,
+      "description": "A practical documentation page with overview, steps, troubleshooting, and limits.",
+      "limits": {
+        "require_h1": true,
+        "min_words": 140,
+        "max_words": 3000,
+        "min_h2": 4,
+        "max_title_chars": 140
+      },
+      "sections": [
+        { "key": "overview", "aliases": ["overview", "ringkasan", "概览"], "unit": "words", "min": 20, "max": 500 },
+        { "key": "steps", "aliases": ["steps", "how to", "langkah", "步骤"], "unit": "words", "min": 40, "max": 1000 },
+        { "key": "troubleshooting", "aliases": ["troubleshooting", "masalah umum", "故障排查"], "unit": "words", "min": 20, "max": 800 },
+        { "key": "limits", "aliases": ["limits", "limitations", "batasan", "batas", "限制"], "unit": "words", "min": 15, "max": 500 }
+      ],
+      "template": "docs.md"
+    },
+    "support-reply": {
+      "name": "Support reply",
+      "group": "support",
+      "linter": "sections",
+      "section_heading_level": 2,
+      "description": "A short help-desk reply with answer, reason, and next step.",
+      "limits": {},
+      "sections": [
+        { "key": "answer", "aliases": ["answer", "jawaban", "回答"], "unit": "words", "min": 15, "max": 250 },
+        { "key": "reason", "aliases": ["reason", "why", "alasan", "原因"], "unit": "words", "min": 10, "max": 250 },
+        { "key": "next", "aliases": ["next step", "next steps", "langkah berikutnya", "下一步"], "unit": "words", "min": 5, "max": 150 }
+      ],
+      "template": "support-reply.md"
+    }
+  }
+}

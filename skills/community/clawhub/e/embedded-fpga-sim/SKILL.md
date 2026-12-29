@@ -1,7 +1,8 @@
 ---
 displayName: FPGA 仿真工作台
 name: embedded-fpga-sim
-version: 1.1.0
+version: 1.1.1
+allowed-tools: Read, Bash, Glob, Grep
 description: "RTL simulation workbench: testbench skeletons with clock/reset, timeout watchdog and VCD dump; counter, FIFO, CDC two-flop, SPI/UART and FSM templates with illegal-state injection."
 license: MIT-0
 examples_en:
@@ -11,6 +12,8 @@ examples_en:
 ---
 
 
+
+<!-- quickstart: prompt-only -->
 
 # FPGA 仿真工作台（embedded-fpga-sim）
 
@@ -80,3 +83,25 @@ iverilog -g2012 -o sim.vvp templates/tb_cdc.v && vvp sim.vvp   # 自带同步器
 本技能只管**综合之前**——功能对不对。
 
 综合之后的事（告警排查、时序收敛、约束审查）不在本技能范围，也不在本仓库范围。
+
+## 工具链就绪自检与风险标签（A13 / A15）
+
+- **风险标签（A15）**：模板阅读与检查为 `Read-Only / Headless`；运行 `iverilog`/`vvp` 编译仿真并生成 `.vvp`/`.vcd` 文件为 `Local-File-Write`（在独立临时目录运行）。
+- **A13 运行前预检**：跑仿真前先执行 `python -c "import shutil; d={k:bool(shutil.which(k)) for k in ('iverilog','vvp')}; print(d); assert all(d.values())"`；若任一缺失，输出未就绪项 `iverilog` 或 `vvp`、证据（PATH 未找到）与 `nextStep`（安装 Icarus Verilog 并加入 PATH），按「没跑就说没跑」声明未仿真，绝不用文字推断冒充仿真通过。
+- **A1 产物回读**：仿真结束后回读 `vvp` 的 stdout 输出（非空且含预期 `PASS` 字样）与 `.vcd` 文件大小（非 0），再对波形做 L1–L4 判读。
+## Gotchas（踩坑实录）
+
+> 以下条目来自本技能真实测试断言、报错分支与已记录踩坑（标注对应测试文件可追溯）；标「待积累」的条目为当前尚无现场失败样本记录的部分，不虚编。
+
+- **失效**：改了模板文件名却没同步改 Verilog `module` 名（或反之），导致实例化找不到 DUT（`test_module_name_matches_filename` 强制模块名等于去 `.v` 文件名）  
+  **绕法**：DUT 文件名与 `module <名>` 保持一致（`tb_` 前缀留给 testbench）；新写 DUT 同步改文件名与模块名。
+- **失效**：在模板源码目录直接跑 `vvp` 生成 `.vcd` 波形文件，遇到杀毒/索引进程占用导致偶发写文件失败（`test_tb_runs_and_reports` 注释记录了 2026-12-02 实测踩坑）  
+  **绕法**：把 `.vvp` 输出与 `vvp` 运行的工作目录都放在独立临时目录，不要污染模板目录；重跑前确认无残留 `vvp` 进程占用。
+- **失效**：只看 iverilog 编译返回码 0 就当仿真通过，不看 testbench 的 `$finish` 与 stdout 断言输出（`tb_fsm` 测试专门验证去掉非法状态恢复后能被测试台抓住）  
+  **绕法**：仿真必须同时满足编译 rc=0、`vvp` rc=0 且 stdout 输出非空并包含预期 `PASS` 标志；关键逻辑改动要做变异测试（故意注入 bug 验证 testbench 会报错）。
+
+## 能力边界
+
+- **明确不做**：只管综合之前的 RTL 功能仿真，不做综合后时序收敛、约束审查、布局布线或上板调试；不承诺 testbench 覆盖全部边界与硬件亚稳态场景。
+- **已知限制**：依赖本机安装 iverilog 与 vvp 外部工具，未安装时仿真测试自动跳过或无法实跑；当前附带 7 个 testbench 文件（另有 6 个非 tb DUT 模板文件），仅覆盖示例设计的功能行为。
+- **证据强度**：模板模块名与文件名一致性及 iverilog/vvp 编译运行结果经本地测试验证 [实测]；示例 testbench 覆盖度未经第三方审核，不宣称已审核。

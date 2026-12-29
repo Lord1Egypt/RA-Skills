@@ -17,4 +17,6 @@ node "$SKILL_DIR/render.mjs" card.html preview.png --offline
 node "$SKILL_DIR/icons.mjs" mark.svg public --preset web
 ```
 
+For hand-tuned Windows icons, pass repeated `--ico-frame SIZE=SOURCE` options to build the exact ICO frames without a project-specific generation script.
+
 Choose a [template](references/templates.md), [capture mode](references/cli.md) or [icon preset](references/icons.md). Create output directories first. [Inspect the result](references/inspect.md) before replacing an asset. For interactive work or authenticated pages use a browser session.

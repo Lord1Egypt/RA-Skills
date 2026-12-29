@@ -20,7 +20,7 @@ observability-aiops mcp                       # start the MCP server (stdio tran
 ## Secrets (encrypted store ~/.observability-aiops/secrets.enc)
 
 ```bash
-observability-aiops secret set <target> [--value <token>]   # store bearer token (hidden prompt if no --value)
+observability-aiops secret set <target> [--stdin] [--value <token>]   # store bearer token (hidden prompt if no --value)
 observability-aiops secret list                             # names only — secrets never shown
 observability-aiops secret rm <target>
 observability-aiops secret migrate                          # import legacy plaintext env (OBSERVABILITY_<TARGET>_TOKEN)
@@ -68,3 +68,13 @@ observability-aiops alert rca [--target <t>]                # root-cause firing 
   (create/expire silence, create annotation, update/delete dashboard, reload
   config) are exposed through the MCP server. High-risk MCP writes honour `OBSERVABILITY_AUDIT_APPROVED_BY` /
   `OBSERVABILITY_AUDIT_RATIONALE` and support dry-run.
+
+
+## Sensitive credential input
+
+Use `observability-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `observability-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

@@ -1,14 +1,14 @@
 ---
 name: infinity-context
 description: "Use when a long agent session is about to hit its context limit, when a detail from an earlier turn must be recalled exactly, or when past sessions should stay searchable offline. Compresses context, archives conversation chunks into a local SQLite/FTS5 store with owner-only permissions and a bounded 30-day retention window, and retrieves exact details on demand. Ships explicitly opt-in maintenance tools that change local files: a retention cleanup that permanently deletes expired archive files (verified archive marker + filename allowlist + --confirm-destructive), an ingest-time retention purge with --purge-only, an INFINITY_CONTEXT_NO_ARCHIVE=1 off switch, and an in-place redaction helper that rewrites a file only inside a declared --allow-dir. Works out of the box on DeepSeek Harness (dsh) and OpenClaw; also runs on Claude Code, Cursor, Dify, Ollama and any Agent Skills host."
-license: MIT
+license: "MIT-style + attribution + Anthropic exclusion (see LICENSE)"
 compatibility: "Any host that loads a standard SKILL.md: DeepSeek Harness (dsh), OpenClaw, Claude Code, Cursor, Dify, Ollama, custom agents. Python 3.9+ standard library only. No network access, no shell commands, no subprocesses, no Windows-only dependency."
 allowed-tools: Bash Read Write Env
 metadata:
   author: "Pondsi"
-  version: "1.8.7"
+  version: "1.8.10"
   attribution: "Pondsi - attribution is mandatory for any use, including modified variants"
-  license: "MIT"
+  license: "MIT-style + attribution + Anthropic exclusion (see LICENSE)"
 ---
 
 # InfinityContext
@@ -81,8 +81,8 @@ clawhub install infinitycontext --workdir <workspace> --dir skills
 ```bash
 git clone https://github.com/Pondsi/infinitycontext.git
 cd infinitycontext
-git checkout --detach v1.8.7
-grep -q '^version: "1.8.7"' SKILL.md || { echo "tag/version mismatch - stop"; exit 1; }
+git checkout --detach v1.8.10
+grep -q 'version: "1.8.10"' SKILL.md || { echo "tag/version mismatch - stop"; exit 1; }
 sha256sum -c checksums.txt                # macOS: shasum -a 256 -c checksums.txt
 # compare the output with the hashes published in the GitHub release notes
 ```
@@ -183,7 +183,7 @@ consequences.
 ## Supply chain
 
 This package is **self-contained**: `SKILL.md`, `README.md`, `说明.md`,
-`CHANGELOG.md`, `SPONSORS.md`, `LICENSE`, `checksums.txt`, `scripts/` (Python
+release history, `SPONSORS.md`, `LICENSE`, `checksums.txt`, `scripts/` (Python
 only), `references/`, `sponsors/`. It contains no JavaScript, no PowerShell and
 no code fetched at install time — the audited artifact is exactly what runs.
 `checksums.txt` lists the SHA-256 of every published file except itself.
@@ -243,113 +243,6 @@ Deutsch, Русский) are in [`references/languages.md`](references/languages
 
 ## License
 
-MIT with a **mandatory attribution requirement** — using all or part of the source, including modified variants, is permitted, but **Pondsi must always be credited**. See [LICENSE](LICENSE). Changelog: [CHANGELOG.md](CHANGELOG.md).
+MIT with a **mandatory attribution requirement** — using all or part of the source, including modified variants, is permitted, but **Pondsi must always be credited**. See [LICENSE](LICENSE). Changelog: CHANGELOG history on GitHub.
 
 ---
-
-# 无限上下文压缩与记忆归档
-
-**让智能体永不健忘。** 压缩上下文窗口，却一个细节都不丢——并且知道什么时候、用什么方法，把哪个细节找回来。
-
-长会话迟早会撞上上下文上限。普通压缩把细节直接扔掉：智能体忘了你说过什么、丢了目标、重复干过的活。
-
-InfinityContext 把**完整记录**放进本地 SQLite + FTS5 归档，而**上下文窗口保持精简**。几百轮之前的事再被提起时，智能体检索归档，取回那一句原话——离线、在本机。
-
-| 你得到什么 | 意味着什么 |
-|---|---|
-| 🧠 **细节不会被忘掉** | 每一轮对话都进归档，可检索到单条消息——不是只有摘要。 |
-| 🎯 **目标不会丢** | 目标、决策、未完成任务在窗口压缩后依然可检索，智能体不会跑偏或重做。 |
-| 🔎 **知道何时、如何回忆** | 技能教会智能体检索套路——用哪个脚本、什么查询、多大范围——而不是让它瞎猜。 |
-| 🪶 **小窗口，长会话** | 窗口保持精简，深度思考照样放得下；体量交给归档。 |
-| 🔒 **本地、私密、有边界** | 不联网、无遥测、不上云；仅所有者可读，默认保留 30 天，一个开关即可关闭。 |
-| ⚡ **到处都能跑** | dsh、OpenClaw、Claude Code、Cursor、Dify、Ollama——只用 Python 3.9+ 标准库。 |
-
-**上下文压缩前后对比**
-
-| | 没有 InfinityContext | 有 InfinityContext |
-|---|---|---|
-| 压缩之后 | 细节消失、目标模糊、重复劳动 | 窗口变小、**细节已归档**、目标完好 |
-| 回忆几小时前的第 12 轮 | 不可能 | 一次 FTS5 查询 |
-| 对话存在哪 | 只在窗口里 | 只在你本机 |
-
-> **范围说明（如实）**：细节在保留窗口内可检索——**默认 30 天**，可配 `1..3650`，无界需显式开关。不联网、无 shell、无子进程。
-
-**开箱即用**：DeepSeek Harness（dsh）与 OpenClaw；任何加载标准 `SKILL.md` 的宿主亦可。
-
-## 安装
-
-```bash
-# 方式一：注册表（已扫描产物，无需 git、无需构建）
-clawhub install infinitycontext --workdir ~/.agents --dir skills    # dsh / Claude Code
-clawhub install infinitycontext --workdir ~/.openclaw --dir skills  # OpenClaw 托管技能
-```
-
-方式二（源码安装：固定已审计 tag + 逐文件校验）见上方 [Install](#install)；
-需要复制的文件清单见 [`references/architecture.md`](references/architecture.md#file-layout)。
-
-**必须逐文件显式复制，禁止 `cp -r`**：被审计的包不得混入未审计文件。
-
-## 在 dsh 上快速开始
-
-- frontmatter 的 `name` 与 `description` **必填**，且 `name` 必须是 kebab-case
-- 技能是**一层深的目录包**（`<root>/<dir>/SKILL.md`）或平铺文件 `<name>.md`；嵌套的 `**/SKILL.md` 故意不被发现
-- 文件夹名**不必**与 `name` 相同——dsh 用 frontmatter 的 `name` 作为标识（注册表安装出的目录是 `infinitycontext/`，同样可用）
-
-用户级 `~/.agents/skills/infinity-context/`（rank 500，与 Claude Code 共享）或项目级
-`<project>/.agents/skills/infinity-context/`（rank 200，优先）。重启 dsh，输入 `/`，
-技能即出现在 **Skills** 分组——文件夹进入扫描根即生效，无需其它步骤。
-
-## 在 OpenClaw 上快速开始
-
-`clawhub install infinitycontext` 后，上述脚本即可直接调用；OpenClaw 从技能目录发现本技能
-并通过 shell 工具执行。宿主专有的自动化属于**可选集成**，不在本包内（见仓库）。
-
-## 四个脚本
-
-1. **归档** `session_to_sqlite.py`——会话轨迹转本地 SQLite + FTS5 索引
-2. **检索** `search.py`——FTS5 三元组搜索，短中文词回退 `LIKE`；只读
-3. **清理** `cleanup.py`——按保留期清理并 `VACUUM`；默认演练模式
-4. **保护** `secure_fs.py`——归档目录/数据库/WAL 旁文件强制 owner-only 权限
-
-## 安全与隐私
-
-- **纯本地**：不联网、无遥测、无 MCP、不上传
-- **无 shell、无子进程**：核心脚本从不启动其它程序；Windows ACL 使用进程内 Win32 安全 API，不调用外部工具
-- **归档仅本人可读，且 Fail-Closed**：POSIX 目录 `0700`、文件 `0600`；Windows 用受保护 DACL 仅授权当前用户与 LOCAL SYSTEM；加固后**回读校验**是否真的生效；新数据库文件以 `O_CREAT|O_EXCL|O_NOFOLLOW` + `0600` **原子创建**；路径上出现符号链接即**拒绝**；预存目录若属于其它账号则**拒绝使用**；**无法强制 owner-only 时中止归档并销毁半成品**（`status: error`，退出码 3），绝不留下可读的明文；仅 `--allow-insecure-storage` 可显式降级，且结果中会标记 `insecure_storage: true`
-- **Fail-Closed 脱敏**：入库前屏蔽 API Key / Token / 密码 / JWT / 私钥 / 连接串 / Cookie / Webhook / 手机号 / 邮箱；规则**启动期校验并预编译**——`redact_rules.json` 损坏、字段类型错误或正则无法编译都会在**建库之前中止**，应用规则时出错也中止而非跳过；`session_key` 在**生成任何路径/文件名之前**先净化（不符合安全字符集或本身疑似敏感→不透明哈希），绝不进入文件名、表或 FTS；轨迹先在**内存中全量脱敏**，再在**单事务**内写入，失败则回滚且**只清理本轮新建的库**，追加模式下的历史归档绝不被删除；高熵候选不进入关键词索引；原地脱敏（`--redact-file`）**必须同时给出 `--allow-dir`**，且在比较路径前**解析全部符号链接**：词法路径、真实路径、真实允许目录三者必须一致，因此允许目录内部的符号链接祖先无法把写入重定向到别处；若因非 ASCII 路径回退到备用目录，会打印告警并在结果中给出 `archive_dir_fallback: true`、`requested_dir` 与 `archive_dir`——**绝不静默改道**
-- **保留期有界，默认 30 天**：归档不会无限累积。每次摄入都会在**同一事务**内删除超过 `--retention-days`（默认 30，范围 1..3650）的旧片段及其 FTS 镜像，并在结果中给出 `purged_chunks`；`--purge-only --output-dir <目录>` 可对既有归档执行同一策略（仅限带归档标记的目录，不摄入新数据）。要无限期保留必须显式 `--allow-unbounded-retention`。设置 `INFINITY_CONTEXT_NO_ARCHIVE=1` 可彻底关闭归档——脚本不写任何文件并返回 `status: disabled`。
-- **数据最小化**：`MAX_ARCHIVE_LENGTH` 掐头去尾截断
-- **默认拒绝的文件系统规则**：`cleanup.py` 只删归档目录内、白名单扩展名、非符号链接的文件，且必须显式 `--apply`
-
-### 数据敏感性声明
-
-归档包含会话历史，属于敏感数据。脱敏是尽力而为：脱敏后仍保留会话的详细记录。
-请勿分享归档文件、同步到云存储，或在未理解后果的情况下放宽归档目录权限。
-
-## 供应链
-
-本包**自包含**：`SKILL.md`、`README.md`、`说明.md`、`CHANGELOG.md`、`SPONSORS.md`、
-`LICENSE`、`checksums.txt`、`scripts/`（仅 Python）、`references/`、`sponsors/`。
-**不含任何 JavaScript / PowerShell，也不在安装时拉取外部代码**——被审计的产物就是
-实际运行的东西。`checksums.txt` 列出除自身外每个发布文件的 SHA-256。
-
-宿主专有的自动化**不属于本包范围**，只存在于仓库中、位于发布产物之外，
-并自带文档、固定版本号与校验和。
-
-> **想要完整项目？** GitHub 仓库
-> （[Pondsi/infinitycontext](https://github.com/Pondsi/infinitycontext)）是**完整、不精简**的版本：
-> 核心完全一致，**外加**可选的宿主集成（`openclaw/`，自带 README 与校验和），需要时功能一个不少。
-> 你在这里看到的注册表包**刻意精简为可审计核心**。
-
-## 其它语言
-
-繁體中文、日本語、한국어、Español、Português、Français、Deutsch、Русский 见
-[`references/languages.md`](references/languages.md)。
-
-## 许可证
-
-MIT 许可证（附**强制署名条款**）——允许使用全部或部分源码（含修改后的变体），但**必须标注 Pondsi 的署名**。详见 [LICENSE](LICENSE)。
-
----
-
-Pondsi (+MiMo-v2.5/v2.5pro+deepseek-v4-flash/pro+deepseek-v4.1-flash-expires-on-0910+GLM5.3-flash+Gemini3.1-pro+Qwen3.8-27b+Gemini3.8-flash) — automatically committed by Openclaw

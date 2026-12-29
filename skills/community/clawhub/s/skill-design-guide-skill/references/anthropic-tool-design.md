@@ -72,7 +72,7 @@ Agents may face hundreds of tools. Group by prefix to help Agents locate the rig
 2. **Build eval set** → prompt-response pairs grounded in real scenarios
 3. **Run evaluation** → collect accuracy, runtime, token usage, error rates
 4. **Analyze results** → read Agent reasoning chains, find tool usage issues
-5. **Let Agent improve tools** → feed eval logs to Claude Code, let it optimize descriptions and implementations
+5. **Improve tools with reviewed evaluation evidence** → Prefer synthetic cases or aggregate metrics. Before any sharing, obtain authorization for the processing environment, retain only needed fields, and remove secrets, private prompts, identifiers, proprietary content, and tool outputs that could reveal them. When safe sharing cannot be verified, keep logs in the authorized environment and use a sanitized summary. Have a human review proposed description and implementation changes.
 6. **Hold out test set** → prevent overfitting
 
 ---

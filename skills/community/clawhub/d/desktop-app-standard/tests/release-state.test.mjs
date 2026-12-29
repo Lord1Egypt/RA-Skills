@@ -97,9 +97,13 @@ test('resolve, retry and publish use the event SHA, draft ID and current Latest'
   await state('guard');
   await assert.rejects(run('release-state', ['guard'], {SOURCE_COMMIT: '0'.repeat(40)}), /Tag moved/);
   fs.mkdirSync(path.join(cwd, 'dist'));
+  await assert.rejects(state('publish'), /Expected publish/);
+  await assert.rejects(state('publish', 'dist'), /Empty build inventory/);
   fs.writeFileSync(path.join(cwd, 'dist/app.zip'), 'build');
   await assert.rejects(state('publish', 'dist'), /inventory/);
   draft.assets = [{name: 'app.zip', digest: 'sha256:old'}];
+  await assert.rejects(state('publish', 'dist'), /completed upload/);
+  draft.assets[0].state = 'uploaded';
   await assert.rejects(state('publish', 'dist'), /differs from this build/);
   draft.assets[0].digest = 'sha256:' + createHash('sha256').update('build').digest('hex');
   latestError = true;
@@ -143,10 +147,10 @@ test('resolve, retry and publish use the event SHA, draft ID and current Latest'
   draft.assets = [payload];
   draft.draft = true;
   draft.tag_name = tag + '-beta.1';
-  await assert.rejects(state('publish'), /unpublished draft/);
-  await assert.rejects(run('release-state', ['publish'], {TAG: draft.tag_name}), /channel/);
+  await assert.rejects(state('publish', 'dist'), /unpublished draft/);
+  await assert.rejects(run('release-state', ['publish', 'dist'], {TAG: draft.tag_name}), /channel/);
   draft.prerelease = true;
-  await run('release-state', ['publish'], {TAG: draft.tag_name});
+  await run('release-state', ['publish', 'dist'], {TAG: draft.tag_name});
   assert.equal(writes.at(-1).make_latest, 'false');
   assert.equal(latest, 'v2.0.0');
   for (const assets of [[], [{name: 'app.zip', digest: 'sha256:replaced-after-publication'}]]) {

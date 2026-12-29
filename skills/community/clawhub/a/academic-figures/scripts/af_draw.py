@@ -5623,6 +5623,8 @@ _SUGGEST_TYPE_ZH = {
     "paired": "配对图", "venn": "韦恩图", "cluster_heatmap": "聚类热图",
     "upset": "UpSet 交集图", "raincloud": "雨云图", "slope": "斜率图",
     "dendrogram": "层次聚类树状图",
+    "treemap": "矩形树图",
+    "hexbin": "六边形密度箱图",
     "volcano": "火山图", "swimmer": "游泳图", "waterfall": "瀑布图",
     "ridgeline": "山脊图", "dumbbell": "哑铃图",
     "calibration": "校准曲线", "dca": "决策曲线", "rmst": "RMST 限制平均生存时间", "rob": "偏倚风险交通灯图",

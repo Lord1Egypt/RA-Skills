@@ -205,6 +205,30 @@ class TestLayout(unittest.TestCase):
         text = T.layout_to_c(layout)
         self.assertNotIn("ota_layout_must_fit_flash", text)
         self.assertIn("布局溢出", text)
+        self.assertIn("#error OTA_LAYOUT_OVERFLOW", text)
+
+    def test_layout_to_c_gcc_compile_both_branches(self):
+        import shutil
+        gcc = shutil.which("gcc")
+        if not gcc:
+            self.skipTest("本机无 gcc，跳过真实编译验证")
+        import subprocess
+        with tempfile.TemporaryDirectory() as td:
+            for overflow, want_ok in ((False, True), (True, False)):
+                flash = T.parse_size("256K") if not overflow else T.parse_size("64K")
+                layout = T.build_layout(flash, [("boot", T.parse_size("32K")), ("app", T.parse_size("224K" if overflow else "96K"))])
+                hp = os.path.join(td, "part.h")
+                cp = os.path.join(td, "main.c")
+                with open(hp, "w", encoding="utf-8", newline="\n") as f:
+                    f.write(T.layout_to_c(layout))
+                with open(cp, "w", encoding="utf-8", newline="\n") as f:
+                    f.write('#include "part.h"\nint main(void){return OTA_PARTITION_COUNT == 2u ? 0 : 1;}\n')
+                r = subprocess.run([gcc, "-fsyntax-only", "-I", td, cp], capture_output=True, text=True)
+                if want_ok:
+                    self.assertEqual(r.returncode, 0, r.stderr)
+                else:
+                    self.assertNotEqual(r.returncode, 0, "溢出布局竟然编译通过")
+                    self.assertIn("OTA_LAYOUT_OVERFLOW", r.stderr)
 
 
 class TestPackVerify(unittest.TestCase):

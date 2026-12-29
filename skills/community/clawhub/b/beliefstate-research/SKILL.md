@@ -70,7 +70,17 @@ If none qualify, say so for this page only and offer the free comparison.
 For a stock overview, inspect `risk_context.checks`. Separate the cited
 condition from the later `checking_source` and `last_checked_at`. Report an
 unknown status if citations are missing, `statement.truncated` is true or
-`usable_as_current` is false. Compare `earlier_same_author_case` with the
+`usable_as_current` is false.
+
+Treat `risk_context.watch_item` as a question to investigate. In a full brief,
+use `condition_state.invalidations` for the author’s explicit rules. Even a
+verified observation in `condition_state.watch_items` cannot establish that
+the author set a rule or that it was triggered. A claim label alone is
+insufficient. When `review_method` is `issuer_and_author_evidence`, compare
+the original criterion with issuer filings and author updates available by
+the requested cutoff. The method alone leaves the result unknown.
+
+Compare `earlier_same_author_case` with the
 current case. To verify a revision with spending approval, call `get_changes`
 with the requested ticker, `domain=author_view`, `revision_only=true` and the
 original `as_of` cutoff. Distinguish quoted views from the author’s own

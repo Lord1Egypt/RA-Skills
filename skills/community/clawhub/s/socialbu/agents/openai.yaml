@@ -1,6 +1,6 @@
 interface:
   display_name: "Social Media Scheduler by SocialBu"
-  short_description: "Schedule and publish social posts with SocialBu"
+  short_description: "Schedule and publish social media posts from your AI agent. Manage accounts, queues, drafts, inbox replies, analytics, automations, and social listening with SocialBu."
   brand_color: "#0557F0"
   default_prompt: "Use $socialbu to check my scheduled posts and schedule the content I approve for my selected accounts."
 

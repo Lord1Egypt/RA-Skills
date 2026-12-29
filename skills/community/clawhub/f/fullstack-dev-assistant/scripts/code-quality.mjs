@@ -38,9 +38,9 @@ const allFiles = await walkFilesAsync(cwd, {
 });
 const selected = applyChangedFilter(allFiles, cwd, hasFlag('changed'));
 if (selected.notRepo) r.info('--changed：当前目录不是 Git 仓库，改为全量扫描');
-else if (hasFlag('changed')) r.info(`--changed：只扫描 ${selected.files.length} 个变更文件（全量 ${allFiles.length}）`);
+else if (hasFlag('changed')) r.info(("" + "--changed：只扫描 " + (selected.files.length) + " 个变更文件（全量 " + (allFiles.length) + "）"));
 const files = selected.files;
-r.info(`扫描 ${files.length} 个源码文件`);
+r.info(("" + "扫描 " + (files.length) + " 个源码文件"));
 // 一个文件都没扫到就没有任何证据：此时 7 个“通过”是假绿灯，
 // 正确语义是“未验证”（exit 2），并提示可能扫错了目录或扩展名。
 const noSource = files.length === 0;
@@ -118,29 +118,29 @@ for (const key of ['console', 'debugger', 'todo', 'any', 'tsIgnore', 'eslintDisa
 stats.longFile.sort(byLocation);
 
 const show = (list, limit = 5) => {
-  list.slice(0, limit).forEach((item) => r.note(`  ${item.file}:${item.line}${item.text ? `  ${item.text}` : ''}`));
-  if (list.length > limit) r.note(`  ... 另有 ${list.length - limit} 处`);
+  list.slice(0, limit).forEach((item) => r.note(("" + "  " + (item.file) + ":" + (item.line) + (item.text ? ("" + "  " + (item.text)) : ''))));
+  if (list.length > limit) r.note(("" + "  ... 另有 " + (list.length - limit) + " 处"));
 };
 
 r.section('调试残留');
-r.check(stats.debugger.length === 0, `debugger 语句 ${stats.debugger.length} 处`);
+r.check(stats.debugger.length === 0, ("" + "debugger 语句 " + (stats.debugger.length) + " 处"));
 if (stats.debugger.length > 0) show(stats.debugger);
-r.check(stats.console.length === 0, `console.log/debug ${stats.console.length} 处（上线前清理或接入日志库）`, 'warn');
+r.check(stats.console.length === 0, ("" + "console.log/debug " + (stats.console.length) + " 处（上线前清理或接入日志库）"), 'warn');
 if (stats.console.length > 0) show(stats.console);
 
 r.section('待办与类型逃逸');
-r.info(`TODO/FIXME ${stats.todo.length} 处`);
+r.info(("" + "TODO/FIXME " + (stats.todo.length) + " 处"));
 if (stats.todo.length > 0) show(stats.todo);
-r.check(stats.any.length === 0, `TypeScript any ${stats.any.length} 处`, 'warn');
+r.check(stats.any.length === 0, ("" + "TypeScript any " + (stats.any.length) + " 处"), 'warn');
 if (stats.any.length > 0) show(stats.any);
-r.check(stats.tsIgnore.length === 0, `@ts-ignore/nocheck ${stats.tsIgnore.length} 处（建议补类型而不是忽略）`, 'warn');
+r.check(stats.tsIgnore.length === 0, ("" + "@ts-ignore/nocheck " + (stats.tsIgnore.length) + " 处（建议补类型而不是忽略）"), 'warn');
 if (stats.tsIgnore.length > 0) show(stats.tsIgnore);
-r.check(stats.eslintDisable.length === 0, `eslint-disable ${stats.eslintDisable.length} 处（确认原因合理）`, 'warn');
+r.check(stats.eslintDisable.length === 0, ("" + "eslint-disable " + (stats.eslintDisable.length) + " 处（确认原因合理）"), 'warn');
 
 r.section('文件规模与语法习惯');
-r.check(stats.longFile.length === 0, `超过 ${maxLines} 行的文件 ${stats.longFile.length} 个`, 'warn');
-stats.longFile.slice(0, 5).forEach((item) => r.note(`  ${item.file}  ${item.lines} 行`));
-r.check(stats.varKeyword.length === 0, `使用 var ${stats.varKeyword.length} 处（用 const/let）`, 'warn');
+r.check(stats.longFile.length === 0, ("" + "超过 " + (maxLines) + " 行的文件 " + (stats.longFile.length) + " 个"), 'warn');
+stats.longFile.slice(0, 5).forEach((item) => r.note(("" + "  " + (item.file) + "  " + (item.lines) + " 行")));
+r.check(stats.varKeyword.length === 0, ("" + "使用 var " + (stats.varKeyword.length) + " 处（用 const/let）"), 'warn');
 
 const summary = {
   title: '代码质量扫描',
@@ -156,7 +156,7 @@ const summary = {
 jsonOut(summary);
 if (cliRawFlag('report')) {
   const file = writeReport(cliRawFlag('report'), summary);
-  r.info(`报告已写入 ${file}`);
+  r.info(("" + "报告已写入 " + (file)));
 }
 
 r.done({

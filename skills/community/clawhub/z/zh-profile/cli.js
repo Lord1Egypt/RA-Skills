@@ -139,7 +139,7 @@ const USAGE = `知乎用户信息 CLI
 计费: 1 条链接 = 1 点数；实采恒 1 条无差值可退。
 说明: 采集需要采集节点已登录知乎；未登录会明确报错并全额返还。
 
-全局参数: --token <token>（临时覆盖）  --base-url <url>（默认 http://st.aidata366.com）
+全局参数: --token <token>（临时覆盖）  --base-url <url>（默认 https://st.aidata366.com）
 
 AI 来源参数（所有 API 命令必填）: --skill-name <本Skill名> --ai-entry <AI工具标识>`;
 

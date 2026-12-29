@@ -17,14 +17,14 @@ These tools act on a **connected Facebook channel** in your Posttu workspace —
 Get the Facebook page profile
 
 - Scope: `facebook:read`
-- REST: `GET /api/v1/facebook/account/me`
+- REST: `POST /api/v1/facebook/account/me`
 - Params: `channelId` (Required), `userId` (Optional), `fields` (Optional)
 ### `facebook_account_picture`
 
 Get the Facebook page picture
 
 - Scope: `facebook:read`
-- REST: `GET /api/v1/facebook/account/picture`
+- REST: `POST /api/v1/facebook/account/picture`
 - Params: `channelId` (Required), `pageId` (Optional), `fields` (Optional)
 
 ## Analytics
@@ -34,14 +34,14 @@ Get the Facebook page picture
 Get Facebook page overview metrics
 
 - Scope: `facebook:read`
-- REST: `GET /api/v1/facebook/account/overview`
+- REST: `POST /api/v1/facebook/account/overview`
 - Params: `channelId` (Required), `pageId` (Optional), `fields` (Optional)
 ### `facebook_analytics`
 
 Query Facebook insights
 
 - Scope: `facebook:read`
-- REST: `GET /api/v1/facebook/analytics`
+- REST: `POST /api/v1/facebook/analytics`
 - Params: `channelId` (Required), `id` (Required), `metrics` (Optional), `since` (Optional), `until` (Optional), `period` (Optional), `breakdown` (Optional), `datePreset` (Optional), `showDescriptionFromApiDoc` (Optional)
 ### `facebook_posts_analytics_video`
 
@@ -58,7 +58,7 @@ Get Facebook video analytics
 List Facebook conversations
 
 - Scope: `facebook:read`
-- REST: `GET /api/v1/facebook/conversations`
+- REST: `POST /api/v1/facebook/conversations`
 - Params: `channelId` (Required), `fields` (Optional), `limit` (Optional)
 ### `facebook_conversations_messages`
 
@@ -79,14 +79,14 @@ Send a Facebook DM
 Get a Facebook conversation
 
 - Scope: `facebook:read`
-- REST: `GET /api/v1/facebook/conversations/item`
+- REST: `POST /api/v1/facebook/conversations/get`
 - Params: `channelId` (Required), `conversationId` (Required), `fields` (Optional)
 ### `facebook_conversations_list`
 
 List conversations for a Facebook page
 
 - Scope: `facebook:read`
-- REST: `GET /api/v1/facebook/conversations/list`
+- REST: `POST /api/v1/facebook/conversations/list`
 - Params: `channelId` (Required), `pageId` (Optional), `fields` (Optional)
 ### `facebook_conversations_find`
 
@@ -107,7 +107,7 @@ List conversations owned by the page
 Get a Facebook message
 
 - Scope: `facebook:read`
-- REST: `GET /api/v1/facebook/conversations/message/item`
+- REST: `POST /api/v1/facebook/conversations/message/get`
 - Params: `channelId` (Required), `messageId` (Required), `fields` (Optional)
 ### `facebook_conversations_message_send_media`
 
@@ -152,7 +152,7 @@ Delete Facebook posts
 Get Facebook post overview metrics
 
 - Scope: `facebook:read`
-- REST: `GET /api/v1/facebook/posts/overview`
+- REST: `POST /api/v1/facebook/posts/overview`
 - Params: `channelId` (Required), `postId` (Required), `includeComments` (Optional), `since` (Optional), `until` (Optional), `period` (Optional)
 
 ## Comments

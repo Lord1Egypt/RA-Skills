@@ -25,12 +25,15 @@ publisher's clipping limit. It has no dates.
 |---|---|---|
 | `books/*.md` | Obsidian, Logseq, any Markdown notes app | Copy the `books` folder into the vault. Frontmatter gives title, author, highlight count and last date for Dataview queries. |
 | `all-highlights.md` | Reading or printing everything at once, Word | Open in any editor; Word and Google Docs import Markdown via a converter or paste. |
-| `highlights.csv` | Notion, Readwise, Excel, Google Sheets | Notion: Import, CSV, makes a database with one row per highlight. Readwise: Import, CSV (the columns are already in Readwise's order). |
+| `highlights.csv` | Notion, Readwise, Excel, Google Sheets | Notion: Import, CSV, makes a database with one row per highlight. Readwise: Import, CSV (the first seven columns are Readwise's template: Highlight, Title, Author, URL, Note, Location, Date; Page, Type and Color follow). A note that sits on no highlight is a row of its own, Type `note`. |
 | `highlights.json` | Scripts and other apps | One object per book with its entries. |
 
 ## Common questions
 
-- **Duplicates.** If you extend a highlight, the Kindle saves both versions. The skill keeps the longer, newer one.
+- **Duplicates.** If you extend or trim a highlight, the Kindle saves both versions. The skill keeps the newest one
+  by date, whether longer or shorter. App exports have no dates, so between them the file given last wins.
+- **PDFs and sideloaded documents** have page numbers but no locations; a note there goes with the highlight on the
+  same page that was made just before it.
 - **"You have reached the clipping limit"** in place of text: publishers cap clipping at around 10% of a book. Those
   highlights still exist in the Kindle app; export the notebook from there.
 - **Wrong or missing author.** The author comes from the book's own metadata; sideloaded files often have none.

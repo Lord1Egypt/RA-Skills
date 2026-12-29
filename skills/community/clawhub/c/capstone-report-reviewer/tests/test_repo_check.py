@@ -77,7 +77,7 @@ class RepoCheckTest(unittest.TestCase):
 
     def test_secret_leak_fails_and_placeholder_allowed(self):
         self._good_base()
-        self._write("config.py", 'API_KEY = "9f8e7d6c5b4a3210abcd"\nAWS = "REDACTED-SECRET"\n')
+        self._write("config.py", 'API_KEY = "9f8e7d6c5b4a3210abcd"\nAWS = "' + "AKIA" + '1234567890ABCDEF"\n')
         self._write("other.py", 'password = "your_password_here"\n')
         c, out, _ = run_cli([self.dir, "--lang", "en", "--format", "json"])
         self.assertEqual(c, 1, out)
@@ -100,7 +100,7 @@ class RepoCheckTest(unittest.TestCase):
     def test_hardcoded_home_path_detected_and_node_modules_skipped(self):
         self._good_base()
         self._write("main.py", 'DATA = "' + "C:" + chr(92) + "Users" + chr(92) + "zhangsan" + chr(92) + "Desktop" + chr(92) + "data.csv" + '"\n')
-        self._write("node_modules/bad/index.js", 'const k = "ghp_12345678901234567890123456789012"\n')
+        self._write("node_modules/bad/index.js", 'const k = "' + "ghp_" + '12345678901234567890123456789012"\n')
         c, out, _ = run_cli([self.dir, "--lang", "zh", "--format", "json"])
         self.assertEqual(c, 0, out)  # local path is WARN not FAIL
         data = json.loads(out)

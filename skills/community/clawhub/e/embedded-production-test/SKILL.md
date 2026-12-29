@@ -1,7 +1,8 @@
 ---
 displayName: 产线测试规范生成
 name: embedded-production-test
-version: 1.2.0
+version: 1.2.1
+allowed-tools: Read, Bash, Glob, Grep
 description: "Generates a four-layer production test spec: L1 functional check, L2 burn-in, L3 thermal cycling and cold start, L4 ESD sampling, with procedures and pass criteria."
 license: MIT-0
 examples_en:
@@ -45,12 +46,10 @@ examples_en:
 
 ## 规范生成工具（判定值填空 → 输出完整规范）
 
+下面是一条可直接照抄的单行示例（在当前目录生成 `spec_prod.md`；演示判定值取自示例参数，正式发产线前必须换成你自己项目的判定值）：
+
 ```bash
-python scripts/spec_gen.py --board "板名" --model "型号" \
-    --i-min 0.05 --i-max 0.8 --temp-max 75 \
-    --low-temp -20 --high-temp 70 \
-    --burn-hours 48 --esd-kv 4 \
-    --profile 产线 --form wireless,battery -o spec_prod.md
+python scripts/spec_gen.py --board "电机驱动板v1" --model "BLDC 24V 100W" --i-min 0.05 --i-max 0.8 --temp-max 75 --low-temp -20 --high-temp 70 --burn-hours 48 --esd-kv 4 --profile 产线 --form wireless,battery -o spec_prod.md
 ```
 
 - **两条产线一份证据**：`--profile 产线` 只含 L1/L2（发产线执行，节拍优先）；`--profile 工程`（默认）含全部四层 L1-L4（设计验证用）
@@ -70,3 +69,55 @@ python scripts/spec_gen.py --board "板名" --model "型号" \
 - **没有判定标准的测试不算测试**——每项必须写"多少算过"
 - **固件版本必须记录**——版本不可追溯的测试记录等于白测
 - ESD 测试后的机器不得混入良品出货
+
+## 规格文件回读与风险标签（A1 / A15）
+
+- **风险标签（A15）**：参数非法拒绝分支为 `Read-Only`（不落任何文件）；参数通过且指定 `-o` 时生成测试规格文档（`Local-File-Write`）。
+- **A1 写后回读步骤**：生成 `-o` 规格文件后必须回读文本，逐项核对 ① 文件非空且以规格标题开头；② 板名 `--board` 与参数来源 `--source` 回显正确；③ 电流/温度上下限与老化小时数与命令行输入一致；④ 形态增补项仍为 `________` 占位（未填标准前不得下发产线）。若退出码为 2，检查并清理是否残留上次旧规格文件以免误用。
+## 温压拉偏与老化矩阵（研发验证扩展工具）
+
+产线 L1–L4 规范用 `spec_gen.py`；研发阶段的温度/电压拉偏角点与老化计划用本目录下的 `scripts/margin_matrix.py`（纯标准库）：
+
+```bash
+python scripts/margin_matrix.py --v-min 11.4 --v-max 12.6 --t-min -20 --t-max 70 --burn-hours 48 --burn-temp 45 --burn-load 额定负载
+```
+
+- **拉偏角点**：电压取下限/标称或中点/上限，温度取 `--t-min`/`--t-room`/`--t-max`，去重后与 `--loads`（默认 `轻载,额定,满载`）组合；也可改 `--v-nom` + `--v-tol-pct` 自动换算电压区间。
+- **老化三要素硬卡**：`--burn-hours`（>0 h）、`--burn-temp`（℃）、`--burn-load`（非空负载描述）三者必给；`--burn-temp` 须落在温度角点区间内；若指定规格下限 `--min-burn-hours`，计划小时数低于它直接报 `MM-BURN-HOURS-BELOW-MIN` 拒绝生成（防把 4 小时老化砍成 0.5 小时）。
+- **风险标签与退出码**：不加 `-o`/`--json-out` 时风险标签为 `Read-Only / Headless`（只打印结果）；指定输出文件后为 `Local-File-Write`。参数自检不过一律退出码 2 且不写文件（与 `spec_gen.py` 口径一致）。
+- **写后回读（A1）**：写了 `-o` 或 `--json-out` 后，须重新读取生成文件核对角点数、电压温度区间和老化三要素与终端 JSON 一致。矩阵生成成功不代表拉偏/老化试验已执行或通过。
+
+## Gotchas（踩坑实录）
+
+> 以下条目来自本技能真实测试断言、报错分支与已记录踩坑（标注对应测试文件可追溯）；标「待积累」的条目为当前尚无现场失败样本记录的部分，不虚编。
+
+- **失效**：把电流范围上下限写反（如 `--i-min 2 --i-max 1`）或把限流值 `--i-limit` 设成小于/等于正常电流上限，让正常板被误判坏或限流保护误动作  
+  **绕法**：脚本在范围倒置、限流值不大于正常上限、`--burn-hours` 小于等于 0 时一律拒绝且不生成规格文件（退出码 2）；先核对规格书正常电流区间再设保护限值（`tests/test_spec_gen.py`）。
+- **失效**：选了 `--form motor` 等形态增补项后，直接拿报告里下划线空格占位的判定标准去上线测试  
+  **绕法**：形态增补项的判定阈值刻意留空不编数字（`test_form_items_have_no_hardcoded_thresholds` 锁定）；投产前必须由工艺/研发工程师填入经确认的标准值并签字。
+- **失效**：漏传必填温度/电流/板名参数指望脚本给默认值，或者跑产线档却以为包含了实验室 L3/L4 深测项  
+  **绕法**：必填参数缺失直接拒绝；产线档明确不含 L3/L4 深测项（`test_line_profile_excludes_l3_l4`），报告头部参数来源回显须与实际产线一致。
+
+- **失效**：研发验证把老化要求 4 小时临时砍成 0.5 小时，只口头说「客户催进度」——旧的 `spec_gen.py` 只查 `--burn-hours > 0`，0.5 小时也能合法生成 L2 章节；拉偏矩阵还把温度点设在角点区间外（`test_margin_matrix.py::test_burn_hours_truncation_rejected` 复刻该场景）  
+  **绕法**：下发研发拉偏/老化矩阵改用 `scripts/margin_matrix.py` 并显式传 `--min-burn-hours <规格要求下限>`，低于下限直接退出码 2 拒绝生成；`--burn-temp` 必须落在 `--t-min`/`--t-max` 区间内。
+
+## 能力边界
+
+- **明确不做**：不替代产线测试工装夹具设计、自动化测试台 PLC 控制与工艺工程师标准签字；产线档不包含 L3/L4 实验室深度测试项。
+- **已知限制**：参数范围倒置、限流值不大于电流上限、老化小时数非正时一律拒绝生成；按 --form 生成的形态增补项判定标准刻意留空占位，须由工艺人员填入阈值后方可执行；`margin_matrix.py` 生成温压拉偏与老化矩阵时只检查三要素与区间/小时下限约束，矩阵生成成功不代表试验已执行。
+- **证据强度**：参数校验拒绝分支、档位排除、增补项留空与拉偏/老化矩阵校验经本地测试验证（共 18 个 pytest 全过 [实测]）；测试项模板基于产测通用实践整理 [基线]，未经第三方审核，不宣称已审核。
+
+## A7 输入来源契约与 A15 风险标签（可选严格模式，默认用法不变）
+
+- **默认行为不变**：不传 `--input-spec`/`--strict-input`/`--risk-label` 时，CLI 参数、默认计算结果与 JSON 字段与此前完全一致（改造前后默认命令输出逐字节比对一致）。
+- **`--input-spec <json>`**：从 JSON 读取带来源参数，格式为 `{"参数名": {"value": 数值或数值数组, "unit": "单位", "source": "出处"}}`（参数名用选项 `--xxx-yy` 对应的下划线 dest 名 `xxx_yy`）；拒绝空单位、空出处、布尔冒充数字、单值参数塞数组和未知参数名。
+- **`--strict-input`**：开启严格档后，命令行里任何未经 `--input-spec` 提供来源的裸数值参数一律拒绝，输出 `{"error": ..., "code": "E_INPUT_SOURCE"}` 并以**退出码 2** 退出。
+- **严格档示例命令**（在本技能目录执行，读随包示例返回 0）：
+
+  ```bash
+  python scripts/margin_matrix.py --burn-load 额定负载 --strict-input --input-spec examples/a7_input_spec.json
+  ```
+
+- **来源回显**：启用 `--input-spec` 时把实际采用的来源记录回显（本脚本写在结果 JSON 的 `inputsWithSource`；若脚本为多分支输出则输出到 stderr 的 `a7Provenance` JSON 行，不污染 stdout 原有 schema）。
+- **A15 风险标签 `--risk-label`**：传该可选开关时在结果 JSON 附加 `riskLabel`（只读计算输出为 `Read-Only / Headless`；若传入输出文件路径参数则为 `Local-File-Write`）；不传则不加键。
+- **注意**：来源字段非空只代表调用方填写了出处字符串，不代表该来源数值已被物理实测独立证实。

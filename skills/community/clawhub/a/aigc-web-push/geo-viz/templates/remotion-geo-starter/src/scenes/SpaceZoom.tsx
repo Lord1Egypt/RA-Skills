@@ -37,12 +37,14 @@ export const SpaceZoom: React.FC = () => {
   const s = useScale(width, height);
   const sp = config.space as typeof config.space & { startCenter: [number, number] | null };
   const meta = useJson<SpaceMeta>("geo/space/meta.json");
+  const credit = useJson<{ text?: string }>("geo/space/credit.json");
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<Map | null>(null);
   const [handle] = useState(() => delayRender("Loading globe"));
   const [shot, setShot] = useState<{ frame: number; pts: ({ x: number; y: number } | null)[] } | null>(null);
   const frameHandle = useRef<number | null>(null);
-  const sourceText = sourceLine(sp.attribution, sp.outline && sp.notice);
+  const attribution = sourceLine(credit?.text, sp.attribution);
+  const sourceText = sourceLine(attribution, sp.outline && sp.notice);
   useFonts([sp.title, sp.subtitle, sourceText, ...sp.stages.map((x) => x.text), ...sp.labels.map((l) => l.name)]);
 
   const camCfg = useMemo(

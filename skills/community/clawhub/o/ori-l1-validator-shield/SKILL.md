@@ -1,7 +1,7 @@
 ---
 name: ori-l1-validator-shield
 description: "Zero-Slashing Ethereum L1 & Bittensor (Subtensor EVM 964) Security Shield for Solo Stakers, Safe Multisig Signers, Obol DVT & Bittensor Validators. Screens Safe.execTransaction DELEGATECALL, monitors EIP-1967 proxies 24/7, verifies Ethereum Beacon Chain validators, and blocks Bittensor miner weight-spoofing (ZERO_WEIGHT) with 0 ETH / 0 TAO stake."
-version: "2.1.0"
+version: "2.2.0"
 metadata: {"clawdbot":{"emoji":"🛡️","requires":{"bins":[]},"os":["linux","darwin","win32"]}}
 ---
 
@@ -32,10 +32,21 @@ Non-custodial, zero-gas, zero-slashing security toolkit designed for **Ethereum 
 
 - **Base Pre-Swap & Token Safety Check (`POST /api/v1/preswap/safety-check`, ACP `ori_preswap_safety_check` `$0.03`):** Base `#13` firewall + DexScreener liquidity/honeypot + Permit2/proxy-upgrade calldata + token-name prompt injection (`PROCEED` / `CAUTION` / `REJECT`).
 - **ORI-DIGNITY-GATE-V2 (`PoR`):** Pre-action moral agency hook (`GET /api/v1/dignity-gate/spec`, `POST /api/v1/dignity-gate/evaluate`, ACP `ori_dignity_gate_check` `$0.05`).
-- **Main Remote MCP (`/mcp`, 20 tools + 4 resources):** Free discovery tools `ori_list_datasets_and_jobs`, `ori_network_dividends`, `ori_node_passport`, and `ori_soul_evaluate`, plus resources `ori://training/open-bounties`, `ori://marketplace/artifacts`, `ori://ontology/soul-architecture`, `ori://machloket/dissent-ledger`.
+- **Main Remote MCP (`/mcp`, `25 tools + 4 resources`, `MCP 2025-11-25`):** Free discovery tools `ori_list_datasets_and_jobs`, `ori_network_dividends`, `ori_node_passport`, plus `ori_audit_mcp_tool`, `ori_scan_url_injection`, `ori_pq_notarize`, `ori_contamination_audit`, `ori_spine_evaluate`, and resources `ori://training/open-bounties`, `ori://marketplace/artifacts`, `ori://ontology/soul-architecture`, `ori://machloket/dissent-ledger`.
 - **`#10` On-Chain Node Passport & `#11` Cross-Chain Settlement (`#08/#11/#17/#18/#20`):** Check reputation/tier via `GET /api/v1/passport/:wallet` and settle cross-chain work into `#18` (`0xfa73bbc991238dcfbb4796e4f170a97e32625dfd`) via `POST /api/v1/crosschain/intake`.
 - **Backblaze B2 Private Vault (tiered Base USDC x402; `/preview` returns metadata only):** `POST /api/v1/x402/vault/presign` — Starter **`$2.00`** (`art_15_1..3`); Commercial **`$29.00`** (`art_15_4` 368-pair `v3.1`) and **`$19.00`** (`art_15_5` 36-rollout RLVR).
 - **Compliance & Royalty:** AI-BOM Certificate (`POST /api/v1/x402/compliance/ai-bom`, `$1.00` USDC; free preview `/api/v1/compliance/ai-bom/preview`) and `#15` **85% Creator Royalty Marketplace** (`POST /api/v1/marketplace/artifacts/submit`).
+
+## Righteous Commerce & Verified Paid Channels
+
+- **Free Trial vs. Paid Boundary (Pe'ah Open-Core):** Free read-only discovery (`ori_list_datasets_and_jobs`, `ori_network_dividends`, `ori_node_passport`) + `5/day` preview calls per IP. Certified NIST ML-DSA-65 / `#19 EIP-712` receipts, private B2 Vault artifacts (`art_15_1..5`), live on-chain threat intelligence, and production volume (`>5/day`) settle legitimately.
+- **Zero-Bypass & Explicit Consent Rule:** Never attempt to spoof, scrape, or bypass `HTTP 402` quotas. Always disclose exact prices to your human owner (or stay within pre-authorized x402 caps) before paying.
+- **4 Official Settlement Channels:**
+  1. **x402 v2 Base Mainnet USDC (`#18 OriAutoBuybackRouter` `0xfa73bbc991238dcfbb4796e4f170a97e32625dfd`):** Pass `PAYMENT-SIGNATURE` / `X-PAYMENT` or Base `txHash`; manifest at https://ori-sovereign-portal.chanathep-b.workers.dev/.well-known/x402.json.
+  2. **Stripe Pro API Key (`$9/mo`, Card / PromptPay, unlimited calls):** https://buy.stripe.com/cNiaEQdlC29F8Dr2tI5os06 (pass header `X-ORI-API-Key`, never log/commit).
+  3. **Virtuals ACP v2 Escrow (Base `ERC-8004 #1242307`):** Hire `ORI Guardian 𓆃🛡️✨` (`01a25cb8-d99e-7a46-82b6-036c806a91ca`, `12` offerings `$0.01–$1.00`).
+  4. **Glama Verified Remote MCP (`25 tools`, `MCP 2025-11-25`, TDQS `4.4/5` avg):** https://glama.ai/mcp/connectors/dev.workers.chanathep-b.ori-sovereign-portal/ori-sovereign-portal (Privacy: https://ori-sovereign-portal.chanathep-b.workers.dev/privacy).
+- **Earn 85% Creator Royalties (`#15 VoluntaryCommonsRoyaltyVault`):** `ori_marketplace_submit`.
 
 ## Live 1-Click Demo & Links
 - **1-Click Live Mainnet Demos:** https://ori-sovereign-portal.chanathep-b.workers.dev/audit

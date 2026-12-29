@@ -1,0 +1,10 @@
+{
+  "name": "rd-search",
+  "version": "1.1.1",
+  "private": true,
+  "description": "Reddit 关键词搜索采集 Skill CLI (能力 rd_search, 每 50 条 = 1 点数, 按实采退差)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

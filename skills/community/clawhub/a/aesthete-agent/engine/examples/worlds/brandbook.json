@@ -1,0 +1,57 @@
+{
+  "schema": "aesthete.doc/1",
+  "world": "brandbook",
+  "title": "BRANDBOOK — AESTHETE 2026",
+  "kicker": "Brandbook / 2026",
+  "h1": "AESTHETE",
+  "lead": "一份最小品牌手册：标志、色板、字阶、用法。规则越少，执行越一致。",
+  "sections": [
+    {
+      "id": "logos",
+      "title": "标志",
+      "lead": "标志只有一个字标，不加图形。",
+      "type": "logos",
+      "items": [
+        {"name": "AESTHETE", "note": "主字标 / 全大写"},
+        {"name": "Aesthete", "note": "标题 / 首字母大写"},
+        {"name": "æ", "note": "社交头像 / 单字"},
+        {"name": "AES", "note": "小尺寸 / 三字母"},
+        {"name": "a.", "note": "印章 / 句点"},
+        {"name": "A—", "note": "分隔符 / 破折号"}
+      ]
+    },
+    {
+      "id": "color",
+      "title": "色板",
+      "lead": "三角色：纸、墨、一个强调。",
+      "type": "swatches",
+      "items": [["纸", "#F2F0EA"], ["墨", "#141414"], ["强调", "#1F3FBF"], ["线", "#C9CCD2"], ["雾", "#5F6670"]]
+    },
+    {
+      "id": "type",
+      "title": "字阶",
+      "lead": "五档，不再增加。",
+      "type": "table",
+      "head": ["层级", "字号", "行高", "用途"],
+      "rows": [
+        ["Display", "76", "0.95", "标题"],
+        ["H1", "44", "1.05", "页面主标"],
+        ["H2", "28", "1.15", "章节"],
+        ["Body", "15", "1.7", "正文"],
+        ["Meta", "12", "1.4", "图注 / 标签"]
+      ]
+    },
+    {
+      "id": "rules",
+      "title": "用法",
+      "type": "prose",
+      "paras": [
+        "标志四周至少留一个字高的空白；不要加描边、阴影、渐变。",
+        "强调色只用于一个动作或一个数据点；大面积底色只用纸色。",
+        "标题左对齐；不要居中三卡；不要圆角卡片；不要用第二套无衬线。",
+        "所有数字用 tabular；所有中文标点用全角；行长不超过 34em。"
+      ]
+    }
+  ],
+  "footer": "BRANDBOOK / AESTHETE 2026 · 演示规范"
+}

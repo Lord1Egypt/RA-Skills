@@ -1,0 +1,4 @@
+{"id": "S1", "kind": "registry", "ref": "企业登记 基本信息", "claim": "样例", "confidence": "L1", "asof": "2026-12-20"}
+{"id": "S2", "kind": "registry", "ref": "企业登记 股东信息", "claim": "样例", "confidence": "L1", "asof": "2026-12-20"}
+{"id": "S3", "kind": "judicial", "ref": "司法公开 裁判文书", "claim": "样例", "confidence": "L1", "asof": "2026-12-20"}
+{"id": "S4", "kind": "disclosure", "ref": "披露 定期报告", "claim": "样例", "confidence": "L1", "asof": "2026-12-20"}

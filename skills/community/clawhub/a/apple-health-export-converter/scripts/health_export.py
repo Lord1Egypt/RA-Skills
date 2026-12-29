@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Convert an Apple Health export into spreadsheets: one row per day (steps, distance, energy, heart rate, HRV,
 sleep by stage, weight...), one row per workout, monthly averages, and each workout's route as a GPX file.
-Steps, distance, flights and energy are de-duplicated between iPhone and Apple Watch the way the Health app does:
-where two devices overlap in time, the higher-priority one counts.
+Steps, distance, flights and energy are de-duplicated between devices by source priority: where two sources overlap
+in time, only the more trusted one counts (Watch, then iPhone, then apps; --prefer changes the order). A sample
+that crosses midnight is split between the days in proportion to time. Exact duplicate samples are dropped. Sleep
+is grouped into nights and counted on the day the night ends.
 
     python health_export.py export.zip --out health/
     python health_export.py export.zip --out health/ --from 2025-01-01 --to 2025-12-31 --units imperial
@@ -20,6 +22,7 @@ from collections import defaultdict
 from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from health_merge import dedupe_days, priority, sleep_nights  # noqa: E402
 from health_read import Export, iter_health  # noqa: E402
 
 ADDITIVE = {"StepCount": "steps", "DistanceWalkingRunning": "distance", "FlightsClimbed": "flights",
@@ -36,58 +39,6 @@ STAGE = {"HKCategoryValueSleepAnalysisAsleepCore": "core", "HKCategoryValueSleep
 TO_KM = {"km": 1, "m": 0.001, "mi": 1.609344, "ft": 0.0003048, "yd": 0.0009144, "cm": 0.00001}
 TO_KCAL = {"kcal": 1, "Cal": 1, "kJ": 1 / 4.184, "cal": 0.001}
 TO_KG = {"kg": 1, "lb": 0.45359237, "g": 0.001, "st": 6.35029318}
-
-
-def priority(sources, prefer):
-    def rank(s):
-        for i, p in enumerate(prefer):
-            if p.lower() in s.lower():
-                return (0, i, s)
-        if "watch" in s.lower():
-            return (1, 0, s)
-        if "iphone" in s.lower() or "phone" in s.lower():
-            return (2, 0, s)
-        return (3, 0, s)
-    return sorted(sources, key=rank)
-
-
-def merge_intervals(iv):
-    out = []
-    for a, b in sorted(iv):
-        if out and a <= out[-1][1]:
-            out[-1][1] = max(out[-1][1], b)
-        else:
-            out.append([a, b])
-    return out
-
-
-def uncovered(a, b, cov):
-    """Seconds of [a, b] not inside the merged intervals cov."""
-    left = b - a
-    for x, y in cov:
-        lo, hi = max(a, x), min(b, y)
-        if hi > lo:
-            left -= hi - lo
-    return max(left, 0.0)
-
-
-def dedupe(records, prefer):
-    """records: [(source, start_ts, end_ts, value)] of one quantity on one day -> (total, per_source dict)."""
-    by_src = defaultdict(list)
-    for r in records:
-        by_src[r[0]].append(r)
-    total, cov, per = 0.0, [], {}
-    for src in priority(by_src, prefer):
-        rs = by_src[src]
-        per[src] = sum(r[3] for r in rs)
-        for s, a, b, v in rs:
-            if b <= a:  # instantaneous sample: count it if no better source covers that moment
-                if not any(x <= a <= y for x, y in cov):
-                    total += v
-                continue
-            total += v * uncovered(a, b, cov) / (b - a)
-        cov = merge_intervals([list(c) for c in cov] + [[r[1], r[2]] for r in rs if r[2] > r[1]])
-    return total, per
 
 
 def convert(v, unit, table):
@@ -112,11 +63,12 @@ def main(argv=None):
         sys.exit(f"{a.export}: {e}")
     start = date.fromisoformat(a.start) if a.start else None
     end = date.fromisoformat(a.end) if a.end else None
-    add = defaultdict(lambda: defaultdict(list))   # day -> field -> [(src, s, e, value)]
+    add = defaultdict(list)                        # field -> [(src, s, e, value, utc offset)]
     avg = defaultdict(lambda: defaultdict(list))   # day -> field -> [values]
     last = defaultdict(dict)                       # day -> field -> (time, value)
-    sleep = defaultdict(lambda: defaultdict(list))  # wake day -> stage -> [(src, s, e, 1)]
+    sleep = []                                     # [(src, s, e, stages, end offset)]
     workouts, activity, sources, raw_out, counts = [], {}, defaultdict(int), {}, defaultdict(int)
+    seen, dupes, wk_seen, wk_dupes = set(), 0, set(), 0  # 64-bit hashes of exact duplicates keep memory small
     os.makedirs(a.out, exist_ok=True)
     raw_want = {r.lower(): r for r in a.raw}
     try:
@@ -125,9 +77,19 @@ def main(argv=None):
                 activity[it["dateComponents"]] = it
                 continue
             if kind == "workout":
-                workouts.append(it)
+                k = hash((it["type"], it["source"], it["start"], it["end"], it["duration"], it["distance"], it["energy"]))
+                if k in wk_seen:
+                    wk_dupes += 1
+                else:
+                    wk_seen.add(k)
+                    workouts.append(it)
                 continue
             t, d = it["type"], it["start"].date()
+            k = hash((t, it["source"], it["start"], it["end"], it["value"], it["unit"]))
+            if k in seen:  # the same sample written twice
+                dupes += 1
+                continue
+            seen.add(k)
             counts[t] += 1
             sources[it["source"]] += 1
             if t.lower() in raw_want:
@@ -144,7 +106,8 @@ def main(argv=None):
                 elif t.endswith("EnergyBurned"):
                     v = convert(v, it["unit"], TO_KCAL)
                 if v is not None:
-                    add[d][ADDITIVE[t]].append((it["source"], it["start"].timestamp(), it["end"].timestamp(), v))
+                    add[ADDITIVE[t]].append((it["source"], it["start"].timestamp(), it["end"].timestamp(), v,
+                                             it["start"].utcoffset().total_seconds()))
             elif t in AVERAGED and it["num"] is not None:
                 v = it["num"] * (100 if t == "OxygenSaturation" and it["num"] <= 1 else 1)
                 avg[d][AVERAGED[t]].append(v)
@@ -155,11 +118,9 @@ def main(argv=None):
             elif t == "SleepAnalysis":
                 stage = "asleep" if it["value"] in ASLEEP else STAGE.get(it["value"])
                 if stage:
-                    rec = (it["source"], it["start"].timestamp(), it["end"].timestamp(), 1.0)
-                    wake = it["end"].date()
-                    sleep[wake][stage].append(rec)
-                    if it["value"] in STAGE and STAGE[it["value"]] in ("core", "deep", "rem"):
-                        sleep[wake][STAGE[it["value"]]].append(rec)
+                    stages = (stage, STAGE[it["value"]]) if STAGE.get(it["value"]) in ("core", "deep", "rem") else (stage,)
+                    sleep.append((it["source"], it["start"].timestamp(), it["end"].timestamp(), stages,
+                                  it["end"].utcoffset().total_seconds()))
     except Exception as e:  # truncated or damaged XML: keep what was read
         problems = [f"the export stopped being readable part way ({e.__class__.__name__}: {e}); results cover what came before"]
     else:
@@ -170,7 +131,15 @@ def main(argv=None):
     imperial = a.units == "imperial"
     dist_u, dist_f = ("mi", 1 / 1.609344) if imperial else ("km", 1)
     wt_u, wt_f = ("lb", 1 / 0.45359237) if imperial else ("kg", 1)
-    days = sorted(set(add) | set(avg) | set(last) | set(sleep) | {date.fromisoformat(k) for k in activity} |
+    daily_add, steps_raw = defaultdict(dict), {}
+    for fld, recs in add.items():
+        tot, raw = dedupe_days(recs, a.prefer)
+        for d, v in tot.items():
+            daily_add[d][fld] = v
+        if fld == "steps":
+            steps_raw = raw
+    sleep_by_day = sleep_nights(sleep, a.prefer)
+    days = sorted(set(daily_add) | set(avg) | set(last) | set(sleep_by_day) | {date.fromisoformat(k) for k in activity} |
                   {w["start"].date() for w in workouts})
     if start:
         days = [d for d in days if d >= start]
@@ -186,12 +155,11 @@ def main(argv=None):
     for d in days:
         r = {c: "" for c in cols}
         r["date"] = d.isoformat()
-        for fld, recs in add[d].items():
-            tot, per = dedupe(recs, a.prefer)
+        for fld, tot in daily_add[d].items():
             if fld == "steps":
-                raw_steps += sum(per.values())
                 dd_steps += tot
-                for s, v in per.items():
+                for s, v in steps_raw[d].items():
+                    raw_steps += v
                     per_src_steps[s] += v
             key = {"steps": "steps", "distance": f"distance_{dist_u}", "flights": "flights", "active_energy": "active_kcal",
                    "basal_energy": "resting_kcal", "exercise_min": "exercise_min"}.get(fld)
@@ -212,11 +180,8 @@ def main(argv=None):
             r["body_fat_pct"] = round(last[d]["body_fat"][1], 1)
         for stage, col in (("asleep", "sleep_h"), ("core", "sleep_core_h"), ("deep", "sleep_deep_h"), ("rem", "sleep_rem_h"),
                            ("awake", "awake_h"), ("in_bed", "in_bed_h")):
-            recs = sleep[d].get(stage)
-            if recs:
-                secs = sum(b - x for x, b in merge_intervals([[s, e] for _, s, e, _ in
-                                                               [x for x in recs if x[0] == priority({y[0] for y in recs}, a.prefer)[0]]]))
-                r[col] = round(secs / 3600, 2)
+            if stage in sleep_by_day.get(d, {}):
+                r[col] = round(sleep_by_day[d][stage], 2)
         act = activity.get(d.isoformat())
         if act:
             if not r["exercise_min"] and act.get("appleExerciseTime"):
@@ -231,7 +196,7 @@ def main(argv=None):
         w.writerows(rows)
 
     # workouts and routes
-    wcols = ["start", "end", "type", "duration_min", f"distance_{dist_u}", "energy_kcal", "avg_hr", "max_hr", "source", "route_gpx"]
+    wcols = ["start", "end", "type", "indoor_outdoor", "duration_min", f"distance_{dist_u}", "energy_kcal", "avg_hr", "max_hr", "source", "route_gpx"]
     wrows, routes_saved, routes_missing = [], 0, 0
     for wk in sorted(workouts, key=lambda x: x["start"]):
         dur = wk["duration"]
@@ -249,6 +214,8 @@ def main(argv=None):
             if en is None and key == "ActiveEnergyBurned" and s.get("sum") is not None:
                 en = convert(s["sum"], s["unit"], TO_KCAL)
         hrs = wk["stats"].get("HeartRate", {})
+        io = str(wk["meta"].get("HKIndoorWorkout", "")).strip().lower()
+        io = "indoor" if io in ("1", "true", "yes") else "outdoor" if io in ("0", "false", "no") else ""
         gpx_name = ""
         if wk["routes"] and not a.no_routes:
             data = ex.route(wk["routes"][0])
@@ -259,7 +226,7 @@ def main(argv=None):
                 routes_saved += 1
             else:
                 routes_missing += 1
-        wrows.append([wk["start"].isoformat(sep=" "), wk["end"].isoformat(sep=" "), re.sub(r"(?<!^)(?=[A-Z])", " ", wk["type"]),
+        wrows.append([wk["start"].isoformat(sep=" "), wk["end"].isoformat(sep=" "), re.sub(r"(?<!^)(?=[A-Z])", " ", wk["type"]), io,
                       round(dur, 1), round(dist * dist_f, 2) if dist is not None else "", round(en) if en is not None else "",
                       round(hrs["average"]) if hrs.get("average") else "", round(hrs["maximum"]) if hrs.get("maximum") else "",
                       wk["source"], gpx_name])
@@ -295,6 +262,8 @@ def main(argv=None):
            f"{sum(counts.values()):,} samples, {len(workouts)} workouts, {routes_saved} routes saved"
            + (f" ({routes_missing} route files missing from the export)" if routes_missing else "") + ".",
            f"- Units: {'miles, pounds' if imperial else 'kilometres, kilograms'}; energy in kcal; times as recorded on the phone."]
+    if dupes or wk_dupes:
+        rep.append(f"- Exact duplicates dropped (same type, source, times and value): {dupes:,} samples, {wk_dupes:,} workouts.")
     if raw_steps:
         rep.append(f"- Steps: {round(raw_steps):,} counted by all devices together; {round(dd_steps):,} after removing overlap "
                    f"(order of trust: {', '.join(priority(per_src_steps, a.prefer))}).")
@@ -305,7 +274,8 @@ def main(argv=None):
     missing_raw = [r for r in a.raw if r.lower() not in {t.lower() for t in raw_out}]
     if missing_raw:
         rep.append("No samples found for: " + ", ".join(missing_raw) + " (type names drop the HK prefix, e.g. HeartRate, BodyMass).")
-    rep += ["", "Sleep is counted on the morning you wake up. Averages use every sample of the day. This is a data export, not medical advice."]
+    rep += ["", "Sleep is grouped into nights and counted on the day you wake up. Samples that cross midnight are split "
+            "between the days in proportion to time. Averages use every sample of the day. This is a data export, not medical advice."]
     rep += [f"- {p}" for p in problems]
     open(os.path.join(a.out, "health-report.md"), "w", encoding="utf-8").write("\n".join(rep) + "\n")
     print(f"{len(rows)} days, {len(workouts)} workouts, {routes_saved} routes -> {a.out}/")

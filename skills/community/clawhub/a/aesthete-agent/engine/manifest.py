@@ -33,7 +33,7 @@ from engine import assets as assets_mod  # noqa: E402
 SCHEMA = "aesthete.manifest/1"
 OUT_DIR = os.path.join(HERE, "manifests")
 
-# world -> (builder module, demo 文件)
+# world -> (builder module, demo 文件) —— 手写骨架页(0.63 前)
 PAGES = {
     "nocturne": ("nocturne_page", "docs/demo/nocturne-hokusai.html"),
     "herbarium": ("herbarium_page", "docs/demo/herbarium.html"),
@@ -41,6 +41,16 @@ PAGES = {
     "weave": ("textile_page", "docs/demo/weave-textile.html"),
     "museum": ("museum_page", "docs/demo/museum-hokusai.html"),
     "desk": ("evidence_desk", "docs/demo/evidence-desk.html"),
+}
+
+# world -> (内容模型, demo 文件) —— 渲染器页(0.69)
+DOCS = {
+    "cinematic": ("engine/examples/worlds/cinematic.json", "docs/demo/w-cinematic.html"),
+    "product": ("engine/examples/worlds/product.json", "docs/demo/w-product.html"),
+    "longform": ("engine/examples/worlds/longform.json", "docs/demo/w-longform.html"),
+    "brandbook": ("engine/examples/worlds/brandbook.json", "docs/demo/w-brandbook.html"),
+    "docs": ("engine/examples/worlds/docs.json", "docs/demo/w-docs.html"),
+    "event": ("engine/examples/worlds/event.json", "docs/demo/w-event.html"),
 }
 
 TAG = re.compile(r"<[^>]+>")
@@ -69,10 +79,15 @@ def _attr(tag, name):
 
 
 def render(key):
-    """调用该世界的 builder,返回 HTML 字符串。"""
-    mod_name = PAGES[key][0]
-    mod = importlib.import_module(mod_name)
-    return mod.build(None)
+    """渲染该世界的成品页:builder 页或内容模型页,返回 HTML 字符串。"""
+    if key in PAGES:
+        mod = importlib.import_module(PAGES[key][0])
+        return mod.build(None)
+    if key in DOCS:
+        from engine import render as render_mod
+        with open(os.path.join(ROOT, DOCS[key][0]), encoding="utf-8") as f:
+            return render_mod.render(json.load(f))
+    raise KeyError(key)
 
 
 def _asset_credit(src):
@@ -145,7 +160,7 @@ def _extract(html, key):
         "world": key,
         "name": world.name,
         "status": world.status,
-        "source": PAGES[key][1],
+        "source": (PAGES.get(key) or DOCS[key])[1],
         "sha256": _sha(html),
         "palette": {
             "bg": _norm_hex(world.palette["bg"]),
@@ -185,9 +200,9 @@ def build(key):
 
 
 def check(verbose=False):
-    """六世界 manifest 全量校验,返回错误列表。"""
+    """12 世界 manifest 全量校验,返回错误列表。"""
     errs = []
-    for key, (_, rel) in PAGES.items():
+    for key, (_, rel) in {**PAGES, **DOCS}.items():
         world = WORLDS[key]
         path = os.path.join(ROOT, rel)
         if not os.path.exists(path):
@@ -197,7 +212,7 @@ def check(verbose=False):
             html_file = f.read()
         html_build = render(key)
         if _sha(html_file) != _sha(html_build):
-            errs.append(f"{key}: builder 与成品页不一致(需重渲染 {rel})")
+            errs.append(f"{key}: 渲染与成品页不一致(需重渲染 {rel})")
             continue
         m = _extract(html_build, key)
 
@@ -225,14 +240,14 @@ def check(verbose=False):
             print(f"  {key:9s} {m['sha256'][:12]}  {len(m['assets']):2d} img  "
                   f"{len(m['content']['sections'])} sec  {m['content']['chars']} chars")
     if verbose:
-        print(f"manifests: {len(PAGES)} worlds, {len(errs)} error(s)")
+        print(f"manifests: {len(PAGES) + len(DOCS)} worlds, {len(errs)} error(s)")
     return errs
 
 
 def write_all():
     os.makedirs(OUT_DIR, exist_ok=True)
     written = []
-    for key in PAGES:
+    for key in {**PAGES, **DOCS}:
         m = build(key)
         path = os.path.join(OUT_DIR, key + ".json")
         with open(path, "w", encoding="utf-8", newline="\n") as f:

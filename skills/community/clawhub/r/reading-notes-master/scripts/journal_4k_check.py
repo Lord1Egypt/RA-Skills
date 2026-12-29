@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""journal_4k_check.py — 期刊 4K 复刻四门验收（v2.11）
-同一把尺量两次：度量方法与 magcorpus/analyze_mags.py 完全同参数
+"""journal_4k_check.py — 期刊 4K 复刻四门验收（v2.16）
+同一把尺量两次：度量方法与 scripts/reverse_engineer_dna.py 完全同参数
 （字体清洗 ^[A-Z]{6}\\+ / 栏数 30pt bin 聚类 / 覆盖率上限 1.6）。
+v2.15 新增：NG_DIGITAL 烘焙底图型档案卡 + baked 密度分型（J3 豁免栏数/图密度门，
+cols=None 豁免逻辑）；三型判型详见 scripts/reverse_engineer_dna.py。
+v2.16 更新：NG_DIGITAL 卡边距/字体栈回哺为 406 页全量逐页口径（原 12 页采样口径废止），
+全量逐页数字孪生与完全复刻见 scripts/ng_digital_twin.py。
 
 用法:
   python3 journal_4k_check.py <rendered.pdf> --profile NG --json report.json
+  python3 journal_4k_check.py <rendered.pdf> --profile NG_DIGITAL   # NG 数字版(烘焙底图型)
   python3 journal_4k_check.py <rendered.png> --profile HBR      # 位图走 J4 像素门
   python3 journal_4k_check.py --list
 
@@ -12,7 +17,7 @@
 门禁:
   J1 字体 DNA   产物字体族命中官方前缀或替代字体前缀, serif+sans 两栈齐备
   J2 色板签名   签名色 >=1 出现在矢量填充 top8 (RGB 距离 <=36); 满版刊降级像素主色
-  J3 栅格边距   边距比例差 <=12pp / 栏数差 <=1 / 图密度分型不换型
+  J3 栅格边距   边距比例差 <=12pp / 栏数差 <=1 / 图密度分型不换型; baked 型豁免栏数/图密度门
   J4 4K 像素    位图长边>=3840 且短边>=2160; 矢量 PDF 等效, 内嵌位图逐图反推有效 DPI
 """
 import argparse, json, math, re, statistics, sys
@@ -42,6 +47,24 @@ PROFILES = {
                fonts_sans=["Geograph", "GTWalsheim", "GT Walsheim", "Regional", "Inter", "Helvetica"],
                sig_colors=["#FFD201", "#E77741", "#B9E5FA", "#ED1B2E"],
                margin_l=51.6, margin_r=27.0, cols=3, density="collage", cov_ref=0.68),
+    # ---- v2.15 新增 / v2.16 全量口径回哺：NG 数字版（烘焙底图型）独立契约 ----
+    # 固化自 National Geographic USA 2026-08/09/10 三期数字版 406 页全量逐页实测（三期中位数口径）：
+    #   画布 495x720pt；每页恒 1 张整页位图 1031x1500px @150DPI（视觉设计全部烘焙进位图，
+    #   矢量填充为 0）；文本层为可见矢量文字（渲染 vs 纯底图 diff 89.4%）。
+    #   8 族稳定字体：serif=GrosvenorBook 系；sans=Geograph/GeographEdit/NatGeo 系。
+    #   density="baked"：J3 豁免栏数与图密度门（文本层 30pt bin 聚类对烘焙型失效，
+    #   三期 cols_est 5/1/2 无稳定值），改用全量型态配额（mix 46.1% / photo_caption 30.3% /
+    #   photo_fullbleed 23.6%；旧 12 页采样口径 photo+caption 69-80% 已废止）。
+    #   dpi=150：原刊底图即 150DPI，J4 必 FAIL——这是设计内行为，提醒复刻前必须
+    #   superres.sh 4x 超分（150 -> 约600DPI 等效）再入 4K 版。
+    #   切勿用 NG 卡验收数字版：NG 卡为矢量印刷版口径（collage/3栏/384DPI），
+    #   对数字版 J3/J4 必 FAIL（边距 Δ19pp、栏 2 vs 3、图/页 1 vs >=5）。
+    "NG_DIGITAL": dict(name="National Geographic USA 数字版（烘焙底图型）", page_pt=(495, 720), dpi=150,
+                       fonts_serif=["GrosvenorBook"],
+                       fonts_sans=["Geograph", "GeographEdit", "NatGeoBumstead", "NatGeoCaption",
+                                   "NatGeoRiddiford", "NGTutWedge", "NatGeoMolinari"],
+                       sig_colors=["#FFD201", "#FFD800", "#231F20", "#006DA6", "#CAD9C7"],
+                       margin_l=46.4, margin_r=43.5, cols=None, density="baked", cov_ref=1.0),
     "BBW": dict(name="Bloomberg Businessweek", page_pt=(568, 757), dpi=366,
                 fonts_serif=["BWText", "Tiempos", "Georgia", "Lora"],
                 fonts_sans=["BWHaas", "HelveticaNow", "Inter", "Helvetica", "Archivo"],
@@ -130,7 +153,8 @@ PROFILES = {
 
 DENSITY_TOL = {"collage": (5, None), "fullbleed": (0.90, 1.6), "restraint": (None, 0.60),
                "balance": (0.30, 0.90), "photo": (0.60, 1.15),
-               "text-led": (None, 0.60)}  # cov 区间下/上限 (None=不设); text-led 为 v2.13 TIME_WEEKLY 新增分型(文字主导/低图像覆盖), 避免 J3 查表 KeyError
+               "text-led": (None, 0.60),  # cov 区间下/上限 (None=不设); text-led 为 v2.13 TIME_WEEKLY 新增分型(文字主导/低图像覆盖), 避免 J3 查表 KeyError
+               "baked": (None, None)}  # v2.15 烘焙底图型: 每页恒 1 张整页位图(cov 恒 1.0), J3 走专用豁免分支, 不查 cov 区间
 
 # ---------------- 度量（与 analyze_mags.py 同参数）----------------
 def clean_font(n):
@@ -278,8 +302,17 @@ def check(prof, m, min_long, min_short):
         dl = abs(ml - prof["margin_l"])
         dr = abs(mr - prof["margin_r"]) if mr is not None else 99
         cok = dl <= 12 and dr <= 12
-        lok = abs((cols or 0) - prof["cols"]) <= 1
-        if prof["density"] == "collage":
+        if prof.get("cols") is None:
+            # v2.15: 烘焙底图型档案卡 cols=None —— 文本层 30pt bin 聚类对烘焙型失效, 栏数门豁免
+            lok, lnote = True, "栏 None vs None (豁免)"
+        else:
+            lok = abs((cols or 0) - prof["cols"]) <= 1
+            lnote = f"栏 {cols} vs {prof['cols']}"
+        if prof["density"] == "baked":
+            # v2.15: 烘焙底图型 —— 每页恒 1 张整页位图, 图密度门无意义; 改用文本型态配额人工复核
+            lok, dok = True, True
+            dnote = "烘焙底图型: 栏数/图密度门豁免（视觉已烘焙进整页位图, 复核全量型态配额 mix 40-48% / photo_caption 28-34% / photo_fullbleed 20-27%）"
+        elif prof["density"] == "collage":
             ipp = m.get("imgs_per_page", 0)
             dok, dnote = ipp >= 5, f"拼贴流图/页 {ipp} (门 >=5)"
         else:
@@ -289,7 +322,7 @@ def check(prof, m, min_long, min_short):
         status = "PASS" if (cok and lok and dok) else "FAIL"
         add("J3", status,
             f"L {ml}% vs {prof['margin_l']}% (Δ{dl:.1f}pp) / R Δ{dr:.1f}pp / "
-            f"栏 {cols} vs {prof['cols']} / {dnote}")
+            f"{lnote} / {dnote}")
 
     # J4 4K 像素
     if "png" in m:
@@ -301,6 +334,11 @@ def check(prof, m, min_long, min_short):
         # 目标 DPI = max(profile 设计 DPI, min_long 反推 DPI)；profile 卡为该刊设计下限
         tgt = max(prof["dpi"], math.ceil(min_long / (max(prof["page_pt"]) / 72.0)))
         weak = [d for d in dpis if d < tgt * 0.9]
+        if prof["density"] == "baked" and dpis:
+            # v2.15: 烘焙底图型 —— 原刊每页 1 张整页位图, 其 DPI 即源刊设计上限;
+            # J4 FAIL 属设计内: 提醒先 superres 4x 超分再入 4K 版, 并非产物缺陷
+            degraded.append("J4 烘焙底图型: 原刊位图 DPI 即源刊上限, "
+                            f"复刻前必须先 superres.sh 4x 超分 (原刊 {dpis} -> 目标 >= {tgt}) 再入版")
         if not dpis:
             add("J4", "PASS", f"vector-only 等效 4K (profile DPI 目标 {tgt})")
         elif not weak:
@@ -311,7 +349,7 @@ def check(prof, m, min_long, min_short):
 
 # ---------------- 主流程 ----------------
 def main():
-    ap = argparse.ArgumentParser(description="期刊 4K 复刻四门验收 (v2.11)")
+    ap = argparse.ArgumentParser(description="期刊 4K 复刻四门验收 (v2.16)")
     ap.add_argument("target", nargs="?", help="渲染产物 .pdf / .png")
     ap.add_argument("--profile", choices=sorted(PROFILES), help="复刻档案卡")
     ap.add_argument("--json", dest="jsonout", help="验收报告输出路径")

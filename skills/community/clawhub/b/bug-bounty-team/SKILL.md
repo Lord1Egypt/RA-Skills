@@ -2,7 +2,7 @@
 
 Scopes a target, enumerates attack surface, validates findings and writes reports that meet triage standards.
 
-Version 1.0.0 · 4 roles · fingerprint `307f1eecd55911ca`
+Version 1.0.0 · 4 roles · fingerprint `91843be21043c2ff`
 
 ## Roles
 

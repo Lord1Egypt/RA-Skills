@@ -61,7 +61,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `flashscore_match_stats`
 
 - **HTTP:** `GET /flashscore/match-stats`
-- **What:** Flashscore match statistics. Returns Flashscore's public delimited statistics feed for a match id copied from a Flashscore match URL. The raw upstream feed is preserved as text because its format is not JSON.
+- **What:** Flashscore match statistics. Returns match statistics for a match id copied from a Flashscore match URL: each period, its statistic groups, and the home and away value of every statistic. Values keep Flashscore's own text, such as 54% or 12/20. The unmodified Flashscore feed is still returned in data.
 - **Params:** `id` (string, **required**) — Eight-character Flashscore match id
 
 ### `flashscore_news_article_body`

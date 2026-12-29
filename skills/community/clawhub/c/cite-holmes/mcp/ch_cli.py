@@ -42,9 +42,8 @@ def main_with_check_document(args, results, text_path):
 # （去重/封顶/政策/multiplicity 全同口径），杜绝旁路管线漂移。
 
 _CORPUS_CAP = 200  # 单次语料库文件上限（诚实截断并披露）
-# 审计必修1：.ris 移除（全仓无 RIS 导入器——宣称支持=100% 解析失败的假能力；
-# 对齐 --refs-dir 的 .json/.bib/.md）
-_CORPUS_EXTS = (".json", ".bib", ".md")
+# v8 曾移除 .ris（当时无 RIS 导入器）；v10.1.0 F111 补齐 RIS 导入后纳入 .ris
+_CORPUS_EXTS = (".json", ".bib", ".ris", ".md")
 
 
 _CORPUS_VERDICT_FLAGS = (
@@ -167,19 +166,14 @@ def _corpus_run(args) -> int:
     state_abs = os.path.abspath(os.path.expanduser(state_p))
     # 审计必修4 自吞噬排除：本次三产物绝不作输入（否则伪解析失败+增量永不收敛）
     own = {out_abs, json_abs, state_abs}
-    files = sorted(
-        p for p in (
-            os.path.join(d, n) for n in os.listdir(d)
-            if n.lower().endswith(_CORPUS_EXTS)
-        ) if os.path.isfile(p) and os.path.abspath(p) not in own
-    )
+    files = [p for p in _ROOT.scan_ref_dir(d) if os.path.abspath(p) not in own]
     truncated = False
     if len(files) > _CORPUS_CAP:
         files = files[:_CORPUS_CAP]
         truncated = True
     if not files:
         # 审计可选1：空目录对齐 --refs-dir rc=2 语义（空语料不给 CI 绿灯）
-        print("FAIL: --corpus 目录无可核验文件（.json/.bib/.md）", file=sys.stderr)
+        print("FAIL: --corpus 目录无可核验文件（.json/.bib/.ris/.md）", file=sys.stderr)
         return 2
     if getattr(args, "recover", False):
         print("[corpus] --recover 在语料库模式不转发（单批次件）——"
@@ -403,7 +397,7 @@ def main() -> int:
     ap.add_argument(
         "--refs-dir",
         default="",
-        help="v5.5.0 本地文献库批量：目录下全部 .json/.bib/.md 引用文件"
+        help="v5.6.0 本地文献库批量：目录下全部 .json/.bib/.ris/.md 引用文件"
         "一次装载进同一核验批（按文件名排序；坏文件跳过并警告，"
         "全零才失败）——Zotero/JabRef 导出目录即扫即验",
     )
@@ -492,6 +486,43 @@ def main() -> int:
         "+baseline_diff JSON 键；离线可用；单批次作用域（--corpus 不转发）",
     )
     ap.add_argument(
+        "--text-triage",
+        default=None,
+        help="v10.2.0 F112 文本诚信筛查：对文档（.md/.txt/.html/.docx 直读）扫描 "
+        "tortured-phrase 样本词表（references/data/tortured_phrases.json，或 "
+        "--triage-lexicon 自定义）→ 默认报告 <输入 stem>_triage.md（--out PATH 指定）；"
+        "--json-out PATH 写 {version,text_triage} JSON；控制台统计；advisory 仅线索"
+        "不改判定；--strict 有命中返回 1",
+    )
+    ap.add_argument(
+        "--triage-lexicon",
+        default="",
+        help="v10.2.0 F112 自定义词表 JSON（{phrases:[{phrase,intended,note}]} / "
+        "字符串列表 / {phrase:intended}）",
+    )
+    ap.add_argument(
+        "--bundle",
+        action="store_true",
+        help="v10.0.0 F110 可验证审计包：运行结束把本次产物（报告/JSON/sidecars/导出）"
+        "+ manifest.json（逐文件 sha256/字节数/引擎版本/输入指纹）打成 zip；"
+        "配 --bundle-key 则追加 HMAC-SHA256 签名",
+    )
+    ap.add_argument(
+        "--bundle-out",
+        default="",
+        help="v10.0.0 F110 审计包输出路径（默认 <out stem>.bundle.zip）",
+    )
+    ap.add_argument(
+        "--bundle-key",
+        default="",
+        help="v10.0.0 F110 HMAC 签名密钥文件（--bundle 签名 / --verify-bundle 验签）",
+    )
+    ap.add_argument(
+        "--verify-bundle",
+        default=None,
+        help="v10.0.0 F110 离线验证审计包（逐文件哈希/缺失/多余/重复/签名；PASS rc=0 / FAIL rc=2）",
+    )
+    ap.add_argument(
         "--stream",
         default="",
         help="v9.8.0 F108 流式 JSONL：逐行一条引用 JSON → 逐条核验 → 逐行结果"
@@ -509,7 +540,7 @@ def main() -> int:
     ap.add_argument(
         "--corpus",
         default="",
-        help="v8.5.0 F95 语料库审计模式：目录级逐文件隔离核验（.json/.bib/.md"
+        help="v8.5.0 F95 语料库审计模式：目录级逐文件隔离核验（.json/.bib/.ris/.md"
         "，按文件名排序，上限 200 文件）+聚合报告（判定分布/错误码 top/逐文件表）"
         "+指纹增量缓存（未变更文件零重验，状态落 <out>.corpus-state.json）；"
         "继承 --profile/--offline 及判定相关旗标（timeout/strict/cn/proxy 等）",
@@ -716,12 +747,28 @@ def main() -> int:
         "不指定时自动遵循 HTTP_PROXY/HTTPS_PROXY 环境变量",
     )
     args = ap.parse_args()
+    _bundle_files = []
+    if getattr(args, "verify_bundle", None) is not None:
+        return _ROOT._verify_bundle_cmd(args)
+    if getattr(args, "text_triage", None) is not None:
+        _ROOT._bundle_warn_ignored(args, "--text-triage")
+        return _ROOT._text_triage_cmd(args)
+    if getattr(args, "triage_lexicon", ""):
+        print("[text-triage] --triage-lexicon 未配 --text-triage（已忽略）",
+              file=sys.stderr)
+    if getattr(args, "bundle", False):
+        _bprc = _ROOT._bundle_preflight(args)
+        if _bprc:
+            return _bprc
+    elif getattr(args, "bundle_out", "") or getattr(args, "bundle_key", ""):
+        print("[bundle] --bundle-out/--bundle-key 未配 --bundle（已忽略）", file=sys.stderr)
     if getattr(args, "stream", "") and getattr(args, "corpus", ""):
         print("[stream] --stream 与 --corpus 互斥——已按 --stream 执行",
               file=sys.stderr)
     if getattr(args, "corpus", "") and not getattr(args, "stream", ""):
         # v8.5.0 F95 语料库审计：文件隔离+聚合+增量（早期分支——逐文件重入
         # main_with_args 复用全管线，与合并批 --refs-dir 语义互补不重叠）
+        _ROOT._bundle_warn_ignored(args, "--corpus")
         return _corpus_run(args)
     # v7.0.0（深评事故建议）：默认报告不再落 CWD——有输入文件时落到输入同目录。
     # 显式性由 argparse None-default 判定（v7.0.0 自审计修正：sys.argv 哨兵在
@@ -810,8 +857,10 @@ def main() -> int:
                 "要素缺失——agent 侧补齐默认值后可重跑校验）"
             )
         if not (args.refs or args.claims or args.discover or args.check_document or args.demo):
+            _ROOT._bundle_warn_ignored(args, "--plan")
             return 0  # 仅计划模式：渲染完即退（协作定稿后用户可编辑再执行）
     if getattr(args, "grill", ""):
+        _ROOT._bundle_warn_ignored(args, "--grill")
         gpath = os.path.expanduser(args.grill)
         if not os.path.isfile(gpath):
             print(f"❌ 报告文件不存在：{gpath}（--grill 需要一次真实核验产出的 JSON 报告）")
@@ -838,6 +887,7 @@ def main() -> int:
         print("[grill] 判定不变（自查工具）；逐条作答后再投稿。")
         return 0
     if getattr(args, "next_round", ""):  # v5.5.0 F41 下一轮种子（零网络，独立退出）
+        _ROOT._bundle_warn_ignored(args, "--next-round")
         _nr_path = os.path.expanduser(args.next_round)
         if not os.path.isfile(_nr_path):
             print(
@@ -861,6 +911,7 @@ def main() -> int:
         )
         return 0
     if getattr(args, "doctor", False):
+        _ROOT._bundle_warn_ignored(args, "--doctor")
         return _ROOT.run_doctor(
             net=getattr(args, "net", False),
             timeout=min(args.timeout, 8.0),
@@ -936,6 +987,7 @@ def main() -> int:
     )
     if getattr(args, "stream", ""):
         # v9.8.0 F108 流式 JSONL（公共初始化之后：proxy/--cn/_OPTS/cache 均生效）
+        _ROOT._bundle_warn_ignored(args, "--stream")
         return _stream_run(args)
 
     refs = None
@@ -1001,23 +1053,16 @@ def main() -> int:
     if (
         getattr(args, "refs_dir", "") and not refs and not args.refs and not args.claims
     ):  # v5.5.0 审计 P2-3：互斥序对齐 discover/_ROOT.check_document
-        import glob as _glob
-
         _rd = os.path.expanduser(args.refs_dir)
         if os.path.isfile(_rd):
             _files = [_rd]
         elif os.path.isdir(_rd):
-            _files = sorted(
-                p
-                for ext in ("*.json", "*.bib", "*.md")
-                for p in _glob.glob(os.path.join(_rd, ext))
-                if not os.path.basename(p).startswith("README")
-            )
+            _files = _ROOT.scan_ref_dir(_rd)
         else:
             print(f"❌ --refs-dir 路径不存在：{_rd}", file=sys.stderr)
             return 2
         if not _files:
-            print(f"❌ {_rd} 下没有 .json/.bib/.md 引用文件", file=sys.stderr)
+            print(f"❌ {_rd} 下没有 .json/.bib/.ris/.md 引用文件", file=sys.stderr)
             return 2
         refs = []
         for _fp in _files:
@@ -1030,7 +1075,7 @@ def main() -> int:
                 refs.extend(_part)
                 print(f"[refs-dir] {_fp}: {len(_part)} 条")
         if not refs:
-            print("❌ 文献库批量装载为 0 条（全部文件空或无参考文献节）", file=sys.stderr)
+            print("❌ 文献库批量装载为 0 条（全部文件空或无法解析）", file=sys.stderr)
             return 2
         print(f"[refs-dir] 批量装载 {len(refs)} 条（来自 {len(_files)} 个文件）——进入核验栈")
     if not args.refs and not args.claims and not refs:
@@ -1049,12 +1094,12 @@ def main() -> int:
     except (OSError, json.JSONDecodeError, ValueError) as e:
         print(f"❌ 读取引用清单失败：{e}", file=sys.stderr)
         print(
-            "   支持 JSON 数组（research_refs.json）或 BibTeX 文件（v1.9 起 --refs refs.bib）",
+            "   支持 JSON 数组（research_refs.json）、BibTeX（--refs refs.bib）或 RIS（--refs refs.ris）",
             file=sys.stderr,
         )
         return 2
     if not isinstance(refs, list) or not refs:
-        print("❌ 引用清单须为非空数组（JSON 或 BibTeX）", file=sys.stderr)
+        print("❌ 引用清单须为非空数组（JSON、BibTeX 或 RIS）", file=sys.stderr)
         return 2
 
     if args.easy:
@@ -1475,6 +1520,7 @@ def main() -> int:
             _rc_path = args.out.rsplit(".", 1)[0] + ".recover.md"
             with open(_rc_path, "w", encoding="utf-8") as f:
                 f.write(_rc_md)
+            _bundle_files.append(_rc_path)
             print(
                 f"[recover] 检索 {_rc_stats['n_searched']} 条 invalid/unverified"
                 f" → 有候选 {_rc_stats['n_with_candidates']} 条 → {_rc_path}"
@@ -1532,6 +1578,7 @@ def main() -> int:
                 f.write(_ROOT.graph_json(_graph))
             else:
                 f.write(_ROOT.render_mermaid(_graph))
+        _bundle_files.append(args.graph_out)
         _gs = _graph["stats"]
         print(
             f"证据图谱：{args.graph_out}（节点 {_gs['n_nodes']}，边 {_gs['n_edges']}，"
@@ -1541,6 +1588,7 @@ def main() -> int:
         _cp = args.out.rsplit(".", 1)[0] + ".COMPLIANCE.md"
         with open(_cp, "w", encoding="utf-8") as f:
             f.write(_ROOT.render_compliance_md(_comp))
+        _bundle_files.append(_cp)
         print(
             f"提交合规包：{_cp}（结论：{_comp['verdict']}，"
             f"fail {_comp['n_fail']} / warn {_comp['n_warn']} / pass {_comp['n_pass']}）"
@@ -1549,11 +1597,13 @@ def main() -> int:
         _fp = args.out.rsplit(".", 1)[0] + ".FORMAT.md"
         with open(_fp, "w", encoding="utf-8") as f:
             f.write(_ROOT.render_format_md(results))
+        _bundle_files.append(_fp)
         print(f"[format-audit] 合规报告 → {_fp}")
     if _bl_diff is not None:
         _bp = args.out.rsplit(".", 1)[0] + ".BASELINE.md"
         with open(_bp, "w", encoding="utf-8") as f:
             f.write(_ROOT.render_baseline_md(_bl_diff))
+        _bundle_files.append(_bp)
         print(f"[baseline] 变更报告 → {_bp}")
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump(_json_doc, f, ensure_ascii=False, indent=2)
@@ -1598,14 +1648,17 @@ def main() -> int:
             if fmt == "bibtex":
                 p = base + ".bib"
                 n = _ROOT.export_bibtex(results, p)
+                _bundle_files.append(p)
                 print(f"导出：{p}（{n} 条 verified，可直接进论文）")
             elif fmt == "ris":
                 p = base + ".ris"
                 n = _ROOT.export_ris(results, p)
+                _bundle_files.append(p)
                 print(f"导出：{p}（{n} 条，RIS/Zotero/EndNote 通用）")
             elif fmt in ("gbt7714", "gb"):
                 p = base + "_GB-T7714.txt"
                 n = _ROOT.export_gbt7714(results, p)
+                _bundle_files.append(p)
                 print(
                     f"导出：{p}（{n} 条 verified/元数据一致，GB/T 7714-2025 参考文献表，"
                     "元数据以注册库登记为准）"
@@ -1613,10 +1666,12 @@ def main() -> int:
             elif fmt == "csv":
                 p = base + ".csv"
                 _ROOT.export_csv(results, p)
+                _bundle_files.append(p)
                 print(f"导出：{p}（{len(results)} 条全量审计台账）")
             elif fmt == "auditjson":
                 p = base + ".audit.json"
                 _ROOT.export_audit(results, p, args.offline, args.profile)
+                _bundle_files.append(p)
                 print(f"导出：{p}（透明工作底稿：逐项检查明细）")
             else:
                 print(
@@ -1635,6 +1690,7 @@ def main() -> int:
         )
         with open(_kit_path, "w", encoding="utf-8") as f:
             f.write(_kit)
+        _bundle_files.append(_kit_path)
         _n_kit = sum(1 for _ln in _kit.splitlines() if re.match(r"\[\d+\] ", _ln))
         print(f"综述工作台：{_kit_path}（综述表格/标注书目/即贴 GB/T 参考文献表 " f"{_n_kit} 条）")
 
@@ -1650,6 +1706,7 @@ def main() -> int:
         _audit_path = (args.out.rsplit(".", 1)[0] if "." in args.out else args.out) + ".audit.md"
         with open(_audit_path, "w", encoding="utf-8") as f:
             f.write(_ROOT.render_audit_report(results, cd, scorecard))
+        _bundle_files.append(_audit_path)
         print(f"稿件审计：{_audit_path}（P0 编造嫌疑/P1 高风险/P2 复核 分级+行动清单）")
     if getattr(args, "check_paper", ""):  # v6.1.0 F51：INDEX 就绪总览（审计包最后一件）
         _arts = [os.path.basename(args.out), os.path.basename(json_path)]
@@ -1680,6 +1737,7 @@ def main() -> int:
             if _caliber_note:
                 f.write("\n\n## 导出工件口径（v7.7.0 披露）\n\n")
                 f.write("\n".join(f"- {_n}" for _n in _caliber_note) + "\n")
+        _bundle_files.append(_idx_path)
         _rd = _ROOT.submission_readiness(results, cd)
         print(
             f"投稿审计包 INDEX：{_idx_path}（就绪结论："
@@ -1725,6 +1783,7 @@ def main() -> int:
         iv_path = args.out.rsplit(".", 1)[0] + ".inline.md"
         with open(iv_path, "w", encoding="utf-8") as f:
             f.write(_ROOT.render_inline_md(cd_doc, results, {"version": _ROOT.VERSION}))
+        _bundle_files.append(iv_path)
         print(
             f"\n[inline] 审稿人批注 {len(cd_doc.get('citations') or [])} 条"
             f"（按行号）→ {iv_path}"
@@ -1737,6 +1796,9 @@ def main() -> int:
             args.out.rsplit(".", 1)[0],
             {"version": _ROOT.VERSION, "out_base": args.out},
         )
+        for _k in ("md", "json", "bib"):
+            if isinstance(arts.get(_k), str):
+                _bundle_files.append(arts[_k])
         n_exact = sum(1 for s in sugg if s["confidence"] == "registry-exact")
         print(
             f"\n[repair] 修复建议 {len(sugg)} 条"
@@ -1744,6 +1806,20 @@ def main() -> int:
             f" → {arts['md']} | {arts['json']} | {arts['bib']}"
             f"（{arts['bib_entries']} 条修正 BibTeX）"
         )
+    if getattr(args, "bundle", False):
+        _bf = [args.out, json_path] + list(_bundle_files)
+        _po = (getattr(args, "plan_out", "") or
+               ("research_plan.md" if getattr(args, "plan", "") else ""))
+        if _po and os.path.isfile(_po):
+            _bf.append(_po)
+        if getattr(args, "trace", "") and os.path.isfile(args.trace):
+            _bf.append(args.trace)
+        _ok, _bmsg = _ROOT._write_audit_bundle(args, _bf,
+                                               getattr(args, "bundle_out", "") or "")
+        if not _ok:
+            print(f"❌ 审计包生成失败：{_bmsg}", file=sys.stderr)
+            return 2
+        print(f"[bundle] 审计包 → {_bmsg}")
     return 1 if (args.strict and (bad or retr)) else 0
 
 # ---------------- v9.8.0 F108 流式 JSONL（--stream） ----------------
@@ -2027,3 +2103,76 @@ def _stream_run(args) -> int:
                         or n_retracted):
         return 1
     return 0
+
+
+# ---------------- v10.2.0 F112 文本诚信筛查（--text-triage） ----------------
+
+def _text_triage_cmd(args) -> int:
+    """独立文本诚信筛查模式：读文档（md/txt/html/docx）→词表扫描→报告+可选 JSON。
+    输出路径不得与输入文档/自定义词表/彼此重合（防覆盖原文）。"""
+    raw_path = str(args.text_triage).strip()
+    if not raw_path:
+        print("❌ 文本读取失败：--text-triage 路径为空", file=sys.stderr)
+        return 2
+    path = os.path.expanduser(raw_path)
+    lex_arg = str(getattr(args, "triage_lexicon", "") or "")
+    out = (os.path.expanduser(args.out) if args.out
+           else (os.path.splitext(path)[0] + "_triage.md"))
+    json_out = (os.path.expanduser(args.json_out)
+                if getattr(args, "json_out", "") else "")
+    in_rp, out_rp = os.path.realpath(path), os.path.realpath(out)
+    lex_rp = os.path.realpath(os.path.expanduser(lex_arg)) if lex_arg else ""
+    json_rp = os.path.realpath(json_out) if json_out else ""
+    if out_rp == in_rp:
+        print("❌ 输出路径不得覆盖输入文档（--out 与 --text-triage 相同）", file=sys.stderr)
+        return 2
+    if lex_rp and out_rp == lex_rp:
+        print("❌ 输出路径不得覆盖词表文件（--out 与 --triage-lexicon 相同）", file=sys.stderr)
+        return 2
+    if json_rp and json_rp == in_rp:
+        print("❌ JSON 路径不得覆盖输入文档（--json-out 与 --text-triage 相同）", file=sys.stderr)
+        return 2
+    if json_rp and lex_rp and json_rp == lex_rp:
+        print("❌ JSON 路径不得覆盖词表文件（--json-out 与 --triage-lexicon 相同）", file=sys.stderr)
+        return 2
+    if json_rp and json_rp == out_rp:
+        print("❌ JSON 路径不得与报告路径相同（--json-out 与 --out 相同）", file=sys.stderr)
+        return 2
+    try:
+        text = _ROOT.read_document_text(path)
+    except (OSError, ValueError) as e:
+        print(f"❌ 文本读取失败：{e}", file=sys.stderr)
+        return 2
+    max_text = getattr(_ROOT, "_F112_MAX_TEXT", 5 * 1024 * 1024)
+    if len(text) > max_text:
+        print(f"❌ 文本过大（{len(text)} 字符，上限 {max_text}）——请分段筛查",
+              file=sys.stderr)
+        return 2
+    try:
+        lex = _ROOT.load_triage_lexicon(lex_arg)
+    except (OSError, ValueError) as e:
+        print(f"❌ 词表加载失败：{e}", file=sys.stderr)
+        return 2
+    tri = _ROOT.scan_text_triage(text, lex)
+    tri_doc = dict(tri, lexicon_source=lex.get("source", ""),
+                   source_file=os.path.basename(path))
+    try:
+        md = _ROOT.render_triage_md(tri_doc, {
+            "file": os.path.basename(path),
+            "lexicon_source": lex.get("source", "")})
+        with open(out, "w", encoding="utf-8") as f:
+            f.write(md)
+    except OSError as e:
+        print(f"❌ 报告写入失败：{e}", file=sys.stderr)
+        return 2
+    if json_out:
+        try:
+            with open(json_out, "w", encoding="utf-8") as f:
+                json.dump({"version": _ROOT.VERSION, "text_triage": tri_doc},
+                          f, ensure_ascii=False, indent=2)
+        except OSError as e:
+            print(f"❌ JSON 写入失败：{e}", file=sys.stderr)
+            return 2
+    print(f"[text-triage] 命中 {tri['n_hits']} 处（{tri['n_distinct']} 类短语；"
+          f"词表 {tri['lexicon_size']} 条，{lex.get('source')}）→ {out}")
+    return 1 if (getattr(args, "strict", False) and tri["n_hits"]) else 0

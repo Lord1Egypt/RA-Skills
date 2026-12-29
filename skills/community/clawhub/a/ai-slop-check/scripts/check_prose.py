@@ -18,6 +18,7 @@ check_prose · AI 味检查（独立可复用 skill）
   python3 check_prose.py <草稿.md>
   python3 check_prose.py <草稿.md> --rules <path>
   python3 check_prose.py <草稿.md> --json
+  python3 check_prose.py <草稿.md> --semantic --json   # 第2层：语义候选句预筛（判卷见 SKILL.md）
 
 退出码：
   0  = 未发现 AI 味（或仅 P2 轻微提示）
@@ -215,11 +216,71 @@ def _default_rules_path() -> Path:
     return here / "rules.yaml"
 
 
+def _default_semantic_rules_path() -> Path:
+    """第 2 层语义规则库：../references/semantic-rules.yaml（不存在则返回该路径，调用方自行容错）。"""
+    here = Path(__file__).resolve().parent
+    return here.parent / "references" / "semantic-rules.yaml"
+
+
+def check_semantic_candidates(text: str, srules: dict) -> list[dict]:
+    """第 2 层预筛：按 semantic-rules.yaml 的 candidate_filter 松正则抓候选句。
+
+    只产出「送审名单」，不产出结论——判对判错由宿主 agent 按 rubric 判卷
+    （协议见 SKILL.md「语义层」节）。误杀无妨，漏筛才有害。
+    """
+    results = []
+    if not srules:
+        return results
+    # 去掉代码块和标题行再切句
+    body = re.sub(r"```.*?```", "", text, flags=re.S)
+    lines = [ln for ln in body.split("\n") if not ln.strip().startswith("#")]
+    body = "\n".join(lines)
+    sentences = [s.strip() for s in re.split(r"[。！？?!；\n]", body) if s.strip()]
+
+    for r in srules.get("rules", []):
+        cf = r.get("candidate_filter", {})
+        pat = cf.get("pattern", "")
+        if not pat:
+            continue
+        lo, hi = cf.get("length_range", [0, 999])
+        exclude_digits = bool(cf.get("exclude_digits", False))
+        cands = []
+        for s in sentences:
+            clean = re.sub(r"\s", "", s)
+            if not (lo <= len(clean) <= hi):
+                continue
+            if exclude_digits and re.search(r"\d", s):
+                continue
+            try:
+                m = re.search(pat, s)
+            except re.error:
+                continue
+            if m:
+                cands.append({"sentence": s, "match": m.group(0)})
+        if cands:
+            results.append({
+                "kind": "语义候选",
+                "rule_id": r.get("id", ""),
+                "name": r.get("name", ""),
+                "level": r.get("level", "P2"),
+                "why": r.get("why", ""),
+                "suggest": r.get("suggest", ""),
+                "rubric": r.get("rubric", {}),
+                "examples": r.get("examples", {}),
+                "candidates": cands,
+            })
+    return results
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="AI 味检查")
     parser.add_argument("draft", help="草稿文件路径")
     parser.add_argument("--rules", default="", help="规则库路径，缺省用本目录 rules.yaml")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
+    parser.add_argument("--semantic", action="store_true",
+                        help="附加第2层：语义候选句预筛（判卷由宿主 agent 按 rubric 执行）")
+    parser.add_argument("--semantic-rules", default="",
+                        help="语义规则库路径，缺省用 ../references/semantic-rules.yaml")
     args = parser.parse_args()
 
     draft = Path(args.draft)
@@ -237,24 +298,43 @@ def main() -> None:
     hits += check_keywords(text, rules)
     hits += check_structural(text, rules)
 
+    semantic_cands = []
+    if args.semantic:
+        srules_path = (Path(args.semantic_rules) if args.semantic_rules
+                       else _default_semantic_rules_path())
+        srules = load_rules(srules_path)
+        semantic_cands = check_semantic_candidates(text, srules)
+
     # 按级别排序
     hits.sort(key=lambda h: LEVEL_RANK.get(h.get("level", "P2"), 9))
 
     if args.json:
-        print(json.dumps({"hits": hits, "total": len(hits)}, ensure_ascii=False, indent=2))
+        out = {"hits": hits, "total": len(hits)}
+        if args.semantic:
+            out["semantic_candidates"] = semantic_cands
+        print(json.dumps(out, ensure_ascii=False, indent=2))
     else:
-        if not hits:
+        if not hits and not semantic_cands:
             print("✅ 未发现明显 AI 味")
         else:
-            print(f"⚠️ 发现 {len(hits)} 类 AI 味特征，建议人工过一遍：\n")
-            for h in hits:
-                lvl = h.get("level", "P2")
-                print(f"  [{lvl}] {h['kind']} · {h['id']}  (×{h['count']})")
-                print(f"      命中：{h['matched']}")
-                print(f"      为什么：{h['why']}")
-                if h.get("suggest"):
-                    print(f"      怎么改：{h['suggest']}")
-                print()
+            if hits:
+                print(f"⚠️ 发现 {len(hits)} 类 AI 味特征，建议人工过一遍：\n")
+                for h in hits:
+                    lvl = h.get("level", "P2")
+                    print(f"  [{lvl}] {h['kind']} · {h['id']}  (×{h['count']})")
+                    print(f"      命中：{h['matched']}")
+                    print(f"      为什么：{h['why']}")
+                    if h.get("suggest"):
+                        print(f"      怎么改：{h['suggest']}")
+                    print()
+            if semantic_cands:
+                print(f"🔍 语义层候选 {len(semantic_cands)} 组（松正则预筛，须按 rubric 判卷后才能定论）：\n")
+                for r in semantic_cands:
+                    print(f"  [{r['level']}] {r['rule_id']} · {r['name']}  ({len(r['candidates'])} 句待判)")
+                    for c in r["candidates"]:
+                        print(f"      候选：{c['sentence']}")
+                    print(f"      判卷标准与例句：references/semantic-rules.yaml")
+                    print()
 
     # P0/P1 才算「需处理」，P2 只是提示
     need_fix = any(LEVEL_RANK.get(h.get("level", "P2"), 9) <= 1 for h in hits)

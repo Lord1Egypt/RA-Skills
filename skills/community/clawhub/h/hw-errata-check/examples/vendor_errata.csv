@@ -1,0 +1,2 @@
+id,chips,title,severity,affected_revs,code_patterns,workaround
+I2C-42,ACME-M3,I2C BUSY 卡死,medium,A0,I2C_ISR_BUSY,超时后软件恢复

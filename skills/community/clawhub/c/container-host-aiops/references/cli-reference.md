@@ -17,7 +17,7 @@ container-host-aiops doctor --skip-auth         # config/secret checks only (no 
 ## Secrets (Portainer only)
 
 ```bash
-container-host-aiops secret set <target> [--value <token>]  # store a Portainer token (hidden prompt if no --value)
+container-host-aiops secret set <target> [--stdin] [--value <token>]  # store a Portainer token (hidden prompt if no --value)
 container-host-aiops secret list                            # list target names with a stored token
 container-host-aiops secret rm <target>                     # delete a stored token
 container-host-aiops secret migrate                         # import a legacy plaintext .env
@@ -113,3 +113,13 @@ container-host-aiops mcp          # stdio transport (or: container-host-aiops-mc
 - Every command accepts `--target <name>` (`-t`) to pick a configured host; omit for the default (first) target.
 - The full 36-tool surface (all reads + writes) is exposed through the MCP server; the CLI is a convenient subset.
 - `stack endpoints`/`list`/`detail` and `recreate-stack` require a `portainer` target; `stack compose` works on docker or podman; `pod list` requires a `podman` target.
+
+
+## Sensitive credential input
+
+Use `container-host-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `container-host-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

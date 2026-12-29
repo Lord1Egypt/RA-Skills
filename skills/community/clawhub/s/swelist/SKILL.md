@@ -1,17 +1,19 @@
 ---
 name: Swelist — Tech Internship & Job Tracker
-description: Helps you find tech internships and new-grad jobs, track every application locally, and prep for interviews — no sign-up needed
+description: Find tech jobs, track applications, assemble role-specific résumés from an achievement bank, version résumés offline, render RenderCV PDFs and recover submitted files.
 summary: >
   Use swelist to browse software engineering internships and new-graduate
   positions sourced live from SimplifyJobs, filtered by location and
   timeframe. Track every job application you have submitted in a local
   SQLite database — add entries, mark statuses as in progress, rejected,
   or done, add notes, and export your full pipeline as JSON or CSV.
+  Reuse verified achievements and named role recipes to assemble résumé drafts.
+  Manage résumé versions locally and render PDFs from native RenderCV YAML.
   Includes an AI writing assistant (jobgpt) for generating behavioral
   interview answers in STAR format, compelling "why this company"
   responses, and general career advice. Works offline for tracking;
   no account, API key, or subscription required.
-version: 0.1.9
+version: 0.1.13
 homepage: https://pypi.org/project/swelist/
 author: Yuan Chen
 repository: https://github.com/chenyuan99/swelist
@@ -24,6 +26,10 @@ keywords:
   - software-engineering
   - application-tracker
   - sqlite
+  - resume-history
+  - achievement-bank
+  - resume-recipes
+  - rendercv
   - career
   - job-listings
   - simplify-jobs
@@ -61,13 +67,16 @@ Trigger when the user asks to:
 - Find or browse internship openings ("show me tech internships this week", "any CS internships remote?")
 - Search for new-grad software engineering jobs ("new grad SWE jobs in NYC", "entry-level software engineer positions")
 - Filter job listings by location, company, or recency ("jobs in Seattle last 7 days", "remote internships last month")
+- Build a reusable achievement/project bank and assemble role-specific résumé recipes
+- Tailor a draft by selecting existing verified achievements by stable ID, not inventing claims
+- Save, restore, compare or render résumé versions and look up submitted files
 - Track a job application locally ("add Amazon SDE intern to my tracker", "log this application")
 - Update or check an application status ("mark Stripe offer as done", "set Google to rejected")
 - List or export tracked applications ("show all my applications", "export tracker as JSON")
 - Get AI interview prep answers ("why do you want to work at Meta?", "STAR answer for conflict question")
 - Get general career advice via jobgpt ("how do I negotiate salary?", "tips for my first internship")
 
-Keywords: `find internships`, `new grad jobs`, `job listings`, `job search`, `application tracker`, `track my application`, `update application status`, `swelist`, `job search CLI`, `software engineer jobs`, `tech internship`, `interview prep`, `STAR answer`, `why this company`
+Keywords: `achievement bank`, `resume recipe`, `assemble resume`, `tailor resume`, `resume versions`, `RenderCV`, `which résumé did I send`, `find internships`, `new grad jobs`, `job listings`, `job search`, `application tracker`, `track my application`, `update application status`, `swelist`, `job search CLI`, `software engineer jobs`, `tech internship`, `interview prep`, `STAR answer`, `why this company`
 
 ------------------------------------------------------------------------
 
@@ -81,19 +90,23 @@ Keywords: `find internships`, `new grad jobs`, `job listings`, `job search`, `ap
     -   `swelist save <role>:<id>` — writes one bookmark to OfferPlus only on explicit request. Read OFFERPLUS_API_KEY from the environment and never print it. Use the exact identifier from search results.
     -   `swelist run` — stateless, read-only (fetches live data, no local state)
     -   `swelist jobgpt` — stateless (calls OpenAI API, no local state)
+    -   `swelist resume bank init` — creates a fictional starter JSON bank at a new path; never overwrites a bank.
+    -   `swelist resume bank list` and `swelist resume assemble --recipe NAME` — read local bank, list selected facts or preview deterministic YAML; `--output` writes a new draft only. No tracker changes or external calls.
+    -   `swelist resume save VERSION FILE` — saves a local snapshot in the tracker database. Use `swelist resume` for versioning and submission history.
     -   `swelist tracker` — stateful (reads/writes local SQLite at `~/.offerplus/applications.db`)
 
 ------------------------------------------------------------------------
 
 ## Purpose
 
-`swelist` is a job-seeker CLI with three subcommand groups:
+`swelist` is a job-seeker CLI with the following subcommand groups:
 
 -   **`swelist run`** — retrieves recently added technology internship and
     new‑graduate job postings from curated public GitHub repositories and
     renders them in a predictable, text-based format.
 -   **`swelist jobgpt`** — AI-powered writing assistant for interview prep
     (behavioral answers, "why this company", general career Q&A).
+-   **`swelist resume`** — private achievement banks, deterministic role recipes, local résumé versions, RenderCV PDFs and submission history.
 -   **`swelist tracker`** — local SQLite application tracker; add, update,
     query, list, and export job applications without any external account.
 
@@ -107,25 +120,40 @@ human-in-the-loop job search workflows.
 -   SimplifyJobs / Summer2027-Internships
 -   SimplifyJobs / New-Grad-Positions
 
-Data is fetched live at runtime.
+Listing search fetches data live. Local tracker and résumé commands work offline.
 
 ------------------------------------------------------------------------
 
 ## Installation
 
-``` bash
-pip install swelist
+Run `swelist resume --help` to check the active executable. Older installations
+can lack the command even if a cached skill mentions it. For snapshots, use
+`python -m pip install --upgrade 'swelist>=0.1.13'`. For RenderCV 2.8, use
+`python -m pip install --upgrade 'swelist[resume]>=0.1.13'` in a Python 3.12+
+virtual environment. Recheck help in that environment.
+
+If the release is unavailable, use a fresh checkout of [Swelist main](https://github.com/chenyuan99/swelist/tree/main)
+that contains `swelist/resume.py` (and `swelist/resume_bank.py` for recipes). From its root, this Bash fallback installs
+the locked build and rendering dependencies and builds the local package.
+
+```bash
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install --only-binary :all: --require-hashes -r .github/requirements-ci.txt -r .github/requirements-resume.txt
+python -m pip install --no-index --no-deps --no-build-isolation '.[resume]'
+python -m pip check
+swelist resume --help
 ```
 
 ------------------------------------------------------------------------
 
-## Invocation Contract
+## Listing search
 
 ``` bash
-swelist [--role ROLE] [--timeframe TIMEFRAME] [--location LOCATION]
+swelist run [--role ROLE] [--timeframe TIMEFRAME] [--location LOCATION]
 ```
 
-The tool accepts only CLI flags. No stdin is consumed.
+These flags apply to `swelist run`. Other commands take their own arguments.
 
 ------------------------------------------------------------------------
 
@@ -189,20 +217,123 @@ swelist run --role internship --timeframe lastmonth --location CA
 
 ------------------------------------------------------------------------
 
+## Assemble from a private achievement bank
+
+Use the achievement bank for reusable facts and explicit role recipes instead of
+copying a résumé for each role. Run in a private directory. The starter is entirely
+fictional; replace it with verified facts rather than retaining example claims.
+
+First capability-check the installed executable: `swelist resume bank --help` and
+`swelist resume assemble --help`. Bank/recipe commands are available in Swelist 0.1.13 or later; PyPI 0.1.12 predates them.
+A cached or updated skill does not prove availability. If missing, install `swelist>=0.1.13` or use the locked checkout installation above
+(with the user's authorization). Recheck help before using them, and do not invent
+a successful command result. Basic bank/assemble needs no renderer; save/render
+for YAML requires the optional RenderCV extra.
+
+```bash
+swelist resume bank init
+# Edit resume-bank.json: stable entry/achievement IDs, tags, private evidence and recipes.
+swelist resume bank list --tag python
+swelist resume assemble --recipe backend
+swelist resume assemble --recipe backend --output backend.yaml
+```
+
+Pass `--bank PATH` to list/assemble a different bank. Reuse the existing private
+bank rather than initializing over it. In schema version 1, `cv` contains stable
+profile fields, `entries` contain education, experience, projects or other RenderCV
+entry fields, and `recipes` select entry IDs and ordered achievement IDs.
+Each achievement belongs to exactly one entry. Reuse its stable ID when improving
+wording; never derive identity from the current text or array position.
+A recipe must select the owning entry and explicit achievement IDs, with no
+duplicates; omit unrelated entries and never copy an employer bullet into a second
+project entry. Human-readable tags are exact case-insensitive filters, not IDs.
+
+Inspect relevant achievements only (e.g., filter by tag), resolve the requested
+role against verified text, then propose or edit the recipe locally. Do not invent
+metrics, experience or evidence, or treat a fictional starter as real facts.
+Never paste a full personal bank or its private evidence into chat, external AI
+tools, public repositories, prompts or employer forms. Evidence is omitted from
+listing and assembly by the CLI but remains in the JSON bank itself.
+
+Preview without `--output`, write only to a new path, and review selected content
+before using the existing save/render workflow below. Assembly is deterministic,
+local and does not write the tracker or claim a submission. RenderCV validates the
+YAML and produces the version for review; don't claim layout or an ATS score from
+the bank alone. Save immutable versions before sharing and record the exact artifact
+only after a verified employer submission. Do not regenerate a historical artifact.
+
+## Local résumé versions
+
+Check `swelist resume --help` before starting. If the command or renderer is
+missing, see [Installation](#installation). The base install stores UTF-8
+`.txt` and `.md` files and exact `.pdf` and `.docx` snapshots without conversion.
+Importing, saving or rendering native `.yaml` or `.yml` needs the `resume` extra.
+Use [self-contained YAML](https://github.com/chenyuan99/swelist/blob/main/README.md#storage-and-supported-inputs)
+with built-in themes. Exports keep output settings. Swelist ignores them when rendering.
+
+**Save and plan.** Run both Bash examples in the same shell, starting in an
+empty private directory. The example uses synthetic data.
+For real work, use the [configured SQLite path](https://github.com/chenyuan99/swelist/blob/main/skills/profile.md#tracker-backend)
+on every command and reuse the exact tracker name if the application exists.
+
+```bash
+db=demo.db
+job="Example — Developer"
+swelist resume init --output cv.yaml --db "$db"
+swelist resume import base cv.yaml --db "$db"
+swelist resume restore base draft.yml --db "$db"
+# In your editor, change cv.name in draft.yml to Jordan Example.
+swelist resume save tailored draft.yml --db "$db"
+swelist resume list --db "$db"
+swelist resume diff base tailored --db "$db"
+swelist resume export tailored portable.yaml --db "$db"
+swelist resume render tailored tailored.pdf --db "$db"
+swelist tracker add "$job" --db "$db"
+swelist resume link tailored "$job" --company Example --db "$db"
+swelist resume history --version tailored --db "$db"
+# This next query returns no rows until a submission has been recorded.
+swelist resume history --company Example --submissions --db "$db"
+```
+
+`import` and `save` create immutable versions. Use a new name for each edit.
+`restore` and `export` copy the original bytes. Choose unused paths for every
+output. A link is a plan. Rendering and linking never submit anything.
+
+**Record and recover.** Only record after the user confirms the employer,
+application, exact file and actual submission date. In this example they sent
+`tailored.pdf` on 2026-01-15. The file must match the saved source or a PDF
+rendered for that version. Save an externally edited PDF as a separate version first.
+
+```bash
+swelist resume record tailored "$job" tailored.pdf --company Example --date 2026-01-15 --db "$db"
+submission_id=$(swelist resume history --application "$job" --version tailored --submissions --db "$db" |
+  python -c 'import json, sys; print(json.load(sys.stdin)["id"])')
+swelist resume artifact "$submission_id" recovered.pdf --db "$db"
+cmp tailored.pdf recovered.pdf
+```
+
+`list` and `history` emit JSON lines, newest recorded first. Use the full
+employer name for `--company` (case-insensitive). The lookup above
+expects one confirmed row. For multiple results, match `submitted_on`, `filename`
+and `sha256` before choosing its `id`. Never guess an ID or rerender to recover
+a submitted file. Neither linking nor recording changes tracker status or
+applied date.
+
+After installation this workflow runs offline with no account, API key or upload.
+Keep the unencrypted database, outputs, diffs and history private. Back up the
+database itself. Tracker exports omit résumé files and submission history.
+
 ## tracker subcommand
 
-Local SQLite tracker for job applications synced from Gmail.
-
-**Before invoking any tracker command, read `~/.claude/profile.md`:**
-
-1. Check `Integrations > Tracker Backend` — if `tracker_backend` is `notion`,
-   the tracker subcommand is not applicable; use the `application-manager` skill instead.
-2. If `tracker_backend` is `sqlite` (or blank, defaulting to sqlite for local use),
-   read `SQLite DB path` from profile.md. Use that value as `--db PATH`.
-   Fall back to `~/.offerplus/applications.db` only if the field is blank.
+The local tracker works independently of Gmail and Notion. Use the user’s
+chosen database. If configured, read the SQLite path from
+`~/.claude/profile.md` and expand it before passing `--db`. The CLI defaults
+to `~/.offerplus/applications.db` and does not read the profile.
+For Notion sync, use the [application manager](https://github.com/chenyuan99/swelist/blob/main/skills/job-application-manager/SKILL.md#setup-first-time-use).
+Links and submissions need a local tracker entry even if you also use Notion.
 
 ``` bash
-# Resolve DB_PATH from profile.md first, then:
+# Use the same DB_PATH throughout.
 swelist tracker init   [--db DB_PATH]
 swelist tracker add    "<Company — Role>" --status <S> [--job-id <id>] [--applied-on YYYY-MM-DD] [--db DB_PATH]
 swelist tracker update "<Company — Role>" --status <S> [--notes <text>] [--db DB_PATH]
@@ -211,7 +342,7 @@ swelist tracker list   [--status S] [--company C] [--db DB_PATH]
 swelist tracker export [--format csv|json] [--db DB_PATH]
 ```
 
-If the DB does not exist yet, run `tracker init` before any other tracker command.
+For a new database, either `swelist tracker init` or `swelist resume init` creates the applications table.
 
 ### tracker add output sample
 
@@ -313,7 +444,7 @@ Amazon — Software Development Engineer Playback Team,Rejected,3083065,2025-12-
 
 ------------------------------------------------------------------------
 
-## Output Contract
+## Output Contract for `swelist run`
 
 -   Output is written to **STDOUT**
 -   Format is **human- and agent-readable plain text**
@@ -373,17 +504,16 @@ Agents should treat either message as a zero-result signal and not retry with th
 
 ------------------------------------------------------------------------
 
-## Execution Guarantees
+## Execution Guarantees for `swelist run`
 
 -   No side effects
 -   No persistent storage
 -   Safe for repeated execution
--   Deterministic given identical upstream data
 -   No authentication required
 
 ------------------------------------------------------------------------
 
-## Error Behavior
+## Error Behavior for `swelist run`
 
 -   Network issues may raise runtime errors or result in empty output
 -   Invalid flags produce CLI usage errors
@@ -391,15 +521,15 @@ Agents should treat either message as a zero-result signal and not retry with th
 
 ------------------------------------------------------------------------
 
-## Environment Requirements
+## Environment Requirements for `swelist run`
 
--   Python 3.8+
+-   Tested with Python 3.9–3.12
 -   Internet access
 -   Supported on macOS, Linux, Windows
 
 ------------------------------------------------------------------------
 
-## Agent-Oriented Use Cases
+## Agent-Oriented Use Cases for `swelist run`
 
 -   Daily polling for new internship postings
 -   Weekly new‑grad job aggregation
@@ -410,7 +540,7 @@ Agents should treat either message as a zero-result signal and not retry with th
 
 ------------------------------------------------------------------------
 
-## Known Limitations
+## Known Limitations for `swelist run`
 
 -   No built‑in alerting
 -   No local caching
@@ -419,7 +549,7 @@ Agents should treat either message as a zero-result signal and not retry with th
 
 ------------------------------------------------------------------------
 
-## Safety & Compliance
+## Safety & Compliance for `swelist run`
 
 -   Uses only public data
 -   No user tracking
@@ -428,7 +558,7 @@ Agents should treat either message as a zero-result signal and not retry with th
 
 ------------------------------------------------------------------------
 
-## Versioning
+## Versioning for `swelist run`
 
 Behavior may evolve with upstream data sources. CLI flags are considered
 stable within a major version.
@@ -471,7 +601,7 @@ guidance
 Ask any career or job-search question.
 
 ``` bash
-jobgpt ask "Your question here"
+swelist jobgpt ask "Your question here"
 ```
 
 **Parameters:**
@@ -486,8 +616,8 @@ jobgpt ask "Your question here"
 **Example:**
 
 ``` bash
-jobgpt ask "What should I focus on in my first internship?"
-jobgpt ask "How do I negotiate salary?" --copy
+swelist jobgpt ask "What should I focus on in my first internship?"
+swelist jobgpt ask "How do I negotiate salary?" --copy
 ```
 
 **Sample output:**
@@ -514,7 +644,7 @@ jobgpt ask "How do I negotiate salary?" --copy
 Generate a compelling answer to "Why do you want to work at [Company]?"
 
 ``` bash
-jobgpt why-company "Company Name" --background "Your background"
+swelist jobgpt why-company "Company Name" --background "Your background"
 ```
 
 **Parameters:**
@@ -530,18 +660,20 @@ jobgpt why-company "Company Name" --background "Your background"
 **Example:**
 
 ``` bash
-jobgpt why-company "Google" --background "Software Engineering student with Python and web development experience"
-jobgpt why-company "Meta" --background "Full-stack developer with React and Node.js expertise" --copy
+swelist jobgpt why-company "Example" --background "I build Python tools"
+swelist jobgpt why-company "Example" --background "I build payments APIs" --copy
 ```
 
 ------------------------------------------------------------------------
 
 ### behavioral
 
-Generate a STAR-format answer to a behavioral interview question.
+Generate a STAR-format answer to a behavioral interview question. Only pass
+`--resume` if the user explicitly wants to send a text excerpt to OpenAI.
+Never automatically attach local résumé files or submission history.
 
 ``` bash
-jobgpt behavioral "Question here" [--resume path/to/resume.txt]
+swelist jobgpt behavioral "Question here" [--resume path/to/resume.txt]
 ```
 
 **Parameters:**
@@ -557,8 +689,8 @@ jobgpt behavioral "Question here" [--resume path/to/resume.txt]
 **Example:**
 
 ``` bash
-jobgpt behavioral "Tell me about a time you dealt with conflict on a team"
-jobgpt behavioral "Describe your biggest failure and how you learned from it" --resume resume.txt --copy
+swelist jobgpt behavioral "Tell me about a time you dealt with conflict on a team"
+swelist jobgpt behavioral "Describe your biggest failure and how you learned from it" --resume resume.txt --copy
 ```
 
 **Sample output:**
@@ -602,7 +734,6 @@ jobgpt behavioral "Describe your biggest failure and how you learned from it" --
 -   Requires OpenAI API key (set via `OPENAI_API_KEY` environment variable)
 -   No persistent storage
 -   Safe for repeated execution
--   Deterministic given identical input (within model capabilities)
 
 ------------------------------------------------------------------------
 
@@ -617,7 +748,7 @@ jobgpt behavioral "Describe your biggest failure and how you learned from it" --
 
 ## Environment Requirements
 
--   Python 3.8+
+-   Tested with Python 3.9–3.12
 -   Install the optional dependencies with `pip install 'swelist[ai]'`
 -   OpenAI API key (`OPENAI_API_KEY`)
 -   Internet access for API calls

@@ -1,6 +1,6 @@
 # 财务基本面接口参考
 
-所有端点使用 `GET https://api.tickdb.ai` 和 `X-API-Key`。本文件中的路径都是完整端点，查询规则以 2026-09-21 文档包为依据。
+所有端点使用 `GET https://api.tickdb.ai` 和 `X-API-Key`。本文件中的路径都是完整端点，所需参数与响应字段见下文。
 
 ## 共同规则
 
@@ -27,7 +27,7 @@
 
 ### 财务字段与口径
 
-当前公开文档提供静态字段字典，不提供字段查询 API 或 `fields` 过滤参数。根据返回的 `field_name` 在客户端筛选；指标名称以 `indicator_title`、`field_display` 和字典共同解释，不猜测未知代码。
+使用下方字段字典解释指标，根据返回的 `field_name` 在客户端筛选；指标名称以 `indicator_title`、`field_display` 和字典共同解释，不猜测未知代码。
 
 | 报表 | 金额/每股金额字段 | 比率或百分比字段 | TTM 可汇总字段 |
 |---|---|---|---|
@@ -72,7 +72,7 @@ curl -H "X-API-Key: YOUR_API_KEY" \
 | `/v1/fundamentals/shareholders/latest` | symbol、type | symbol、report_date、total、members[] |
 | `/v1/fundamentals/shareholders/top` | symbol、type | symbol、total、periods[]、info[]、members[] |
 | `/v1/fundamentals/shareholders/detail` | 必填 object_id | symbol、object_id、name、title、holding_summary、holding_periods、holding_details、trading_periods、tradings |
-| `/v1/fundamentals/fund-holdings/latest` | 可选 limit=1..500（默认200）、cursor | symbol、total、members[]；顶层 page |
+| `/v1/fundamentals/fund-holdings/latest` | 可选 limit=1..500（默认100）、cursor | symbol、total、members[]；顶层 page |
 
 - 分红包含历史和已知未来事件，未来支付日不能写成已派息。events 有 event_id、type、distribution_kind、amount、stock_distribution_ratio、currency、declaration_date、record_date、ex_date、payment_date、description、detail_level。amount 为每股现金金额字符串，非现金分派可为 null；stock_distribution_ratio=0.7 表示每10股送转7股。
 - 股息 TTM 按 `ex_date > window_start_exclusive && ex_date <= as_of_date` 统计。currencies 每项含 currency、normal_cash_dps_ttm、special_cash_dps_ttm、total_cash_dps_ttm、normal_event_count、special_event_count。各币种分开；合计是每股现金股息，不是股息率。

@@ -1,0 +1,9 @@
+{
+  "baseUrl": "https://jumpserver-dev.flightroutes24.com",
+  "sshHost": "jumpserver-dev.flightroutes24.com",
+  "sshPort": 8222,
+  "username": "",
+  "password": "",
+  "account": "hanglu",
+  "timeoutSec": 30
+}

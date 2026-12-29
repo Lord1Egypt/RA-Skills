@@ -2,7 +2,7 @@
 name: vpn2home
 description: VPN2Home auf Fire TV einrichten, FRITZ!Box und Profilimport prüfen und fehlende Aufnahmen auf NAS oder Receiver eingrenzen. Guide a Fire TV user through a home VPN setup and diagnose WireGuard import, hotel Wi-Fi and playback issues.
 metadata:
-  version: "1.1.2"
+  version: "1.1.3"
 ---
 # VPN2Home · Fire TV
 
@@ -12,7 +12,7 @@ Berate in der Sprache des Nutzers. Verwende die folgenden Schritte als Gespräch
 
 ### Vor der Reise
 
-1. **Eignung feststellen.** Unter Einstellungen › Mein Fire TV › Info das Betriebssystem prüfen lassen. VPN2Home setzt ein kompatibles Fire-OS-Gerät und einen von unterwegs erreichbaren eigenen WireGuard-Server voraus. Bei Vega OS, etwa beim Stick 4K Select, endet dieser Einrichtungsweg. Ein kompatibler Reiserouter kann dort den Tunnel für den Stick aufbauen.
+1. **Eignung feststellen.** Unter Einstellungen › Mein Fire TV › Info das Betriebssystem prüfen lassen. VPN2Home läuft auf Fire TV mit Fire OS 6 oder neuer, zum Beispiel Stick 4K Max, Stick 4K Plus, Stick 4K von 2018 und 2023, Stick HD von 2024 und Cube. Dazu gehört ein von unterwegs erreichbarer eigener WireGuard-Server. Ob die App bereitsteht, zeigt der Amazon Appstore auf dem Gerät. Beim Stick 4K und beim Stick HD nach dem Modelljahr fragen: Der Stick 4K Select (2025), der Stick HD (2026) und der Stick 4K der 3. Generation (2026) haben Vega OS. Dort und auf Geräten mit Fire OS 5 (Stick und Box der 1. und 2. Generation) baut stattdessen ein Reiserouter mit WireGuard den Tunnel für den Stick auf.
 2. **Ziel bestimmen.** Bei Aufnahmen klären, welches Gerät sie speichert und welche App sie zuhause abspielt. Für den Zugriff auf NAS oder Receiver genügt meist der Weg ins Heimnetz. Wer den Internetverkehr über zuhause leiten möchte, braucht passende Routen für die verwendeten IP-Versionen und DNS. Die Nutzungsbedingungen des jeweiligen TV-Dienstes gelten auch auf Reisen.
 3. **Profil erklären.** Ein eigenes Profil pro Stick vermeidet, dass Handy und Stick denselben Zugang gleichzeitig nutzen. Bei einer unterstützten FRITZ!Box ab FRITZ!OS 7.50 findet der Nutzer die Einzelgeräteverbindung unter Internet › Freigaben › VPN (WireGuard). Vorhandene Profile erhalten. Der Nutzer verwaltet die Zugangsdaten allein auf seinen Geräten.
 4. **QR-Codes unterscheiden.** „Einrichten“ auf dem Fire TV zeigt den Zugang zur temporären lokalen Importseite. Der QR-Code des Routers enthält das geheime Profil. Im eigenen vertrauenswürdigen WLAN kann der Nutzer die TV-Seite am Handy öffnen und dort die lokale .conf-Datei oder ein lokal aufbewahrtes Bild des Router-Codes auswählen. Kamera- und Cloud-Synchronisation beachten. Die TV-Seite bis zur Bestätigung offen lassen. Die Entscheidung über die VPN-Freigabe im Systemdialog trifft der Nutzer.
@@ -31,7 +31,7 @@ Use the user's language. Offer guidance only. The user operates the devices. Thi
 
 ### Before travelling
 
-1. Check compatibility under Settings › My Fire TV › About. VPN2Home requires compatible Fire OS hardware and a reachable home WireGuard server. Vega OS devices such as the 4K Select need another approach, such as a compatible travel router.
+1. Check compatibility under Settings › My Fire TV › About. VPN2Home runs on Fire TV with Fire OS 6 or later, for example Stick 4K Max, Stick 4K Plus, the 2018 and 2023 Stick 4K, the 2024 Stick HD and Cube. It connects to a reachable home WireGuard server. The Amazon Appstore on the device shows availability. Ask for the model year of a Stick 4K or Stick HD: the Stick 4K Select (2025), the Stick HD (2026) and the Stick 4K, 3rd Gen (2026) run Vega OS. There, and on Fire OS 5 (1st and 2nd Gen stick and box), a travel router with WireGuard builds the tunnel for the stick instead.
 2. For recordings, identify the recorder and playback app. LAN access is usually sufficient for a NAS or receiver. Routing internet traffic through home also requires suitable IP routes and DNS. TV provider terms apply abroad.
 3. Explain why the stick needs its own peer. On supported FRITZ!Box models with FRITZ!OS 7.50 or later, the single-device option is under Internet › Permit Access › VPN (WireGuard). Preserve existing profiles. The user manages credentials privately.
 4. The TV code under Set up opens a temporary local import page. The router code contains the secret profile. On trusted home Wi-Fi, the user selects the local .conf file or a locally stored image of the router code on that page. Consider photo syncing. Keep the setup screen open until confirmation. The user decides whether to approve the system VPN prompt.

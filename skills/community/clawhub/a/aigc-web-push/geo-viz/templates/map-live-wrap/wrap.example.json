@@ -1,0 +1,28 @@
+{
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "video": "../raw/map-live.mp4",
+  "videoDurationSec": 90,
+  "narration": "../audio/narration.mp3",
+  "music": "../audio/music.mp3",
+  "musicVolume": 0.18,
+  "title": {
+    "text": "国贸 → 天安门",
+    "subtitle": "路线漫游",
+    "seconds": 3
+  },
+  "endCard": {
+    "text": "全程到达",
+    "seconds": 2.5
+  },
+  "captions": [
+    { "startSec": 0, "endSec": 5, "text": "从国贸出发" },
+    { "startSec": 40, "endSec": 48, "text": "沿长安街推进" },
+    { "startSec": 75, "endSec": 85, "text": "抵达天安门" }
+  ],
+  "markers": [
+    { "atSec": 2, "text": "起点 · 国贸", "holdSec": 2.5 },
+    { "atSec": 80, "text": "终点 · 天安门", "holdSec": 3 }
+  ]
+}

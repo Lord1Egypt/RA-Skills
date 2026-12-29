@@ -1,0 +1,2 @@
+# Runtime dependency of the Python source distribution (the bundled exe is self-contained).
+requests==2.34.2

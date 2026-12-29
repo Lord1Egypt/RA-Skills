@@ -1,0 +1,4 @@
+{
+  "rotor_teeth": {"value": 50, "unit": "齿", "source": "步进电机 datasheet 转子齿数"},
+  "phase_positions": {"value": 4, "unit": "相", "source": "两相四拍驱动方式说明"}
+}

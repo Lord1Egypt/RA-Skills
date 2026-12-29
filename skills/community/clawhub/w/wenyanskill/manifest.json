@@ -1,8 +1,8 @@
 {
   "name": "wenyan",
   "display_name": "WenYan · 古风语体引擎（通用，OpenClaw/Claude/ChatGPT/Gemini/Dify/Ollama 均可用）",
-  "version": "1.0.0",
-  "description": "通用古风语体引擎（不限于 OpenClaw）。将 AI 回复转换为古中文风格，支持儒雅、武侠、三国、战国、史记、白话、诗经、禅意八种风格。核心为纯 JSON 风格配置 + Python 引擎，可接入任何支持 system prompt 的智能体（Claude/ChatGPT/Gemini/Dify/Ollama/Cursor/自定义 API）。基于确定性的风格参数化系统 + 回归测试框架，确保输出质量可量化、可验证。"},
+  "version": "1.0.1",
+  "description": "通用古风语体引擎（不限于 OpenClaw）。将 AI 回复转换为古中文风格，支持儒雅、武侠、三国、战国、史记、白话、诗经、禅意八种风格。核心为纯 JSON 风格配置 + Python 引擎，可接入任何支持 system prompt 的智能体（Claude/ChatGPT/Gemini/Dify/Ollama/Cursor/自定义 API）。基于确定性的风格参数化系统 + 回归测试框架，确保输出质量可量化、可验证。",
   "author": "Pondsi",
   "tags": ["古风", "文言文", "风格转换", "中国古典文学", "style-engine", "multi-agent", "system-prompt"],
   "requires": {
@@ -10,7 +10,7 @@
   },
   "emoji": "📜",
   "compatibility": ["openclaw", "claude", "chatgpt", "gemini", "dify", "ollama", "cursor", "any-system-prompt-agent"],
-  "license": "MIT-0",
+  "license": "MIT-style + attribution + Anthropic exclusion (see LICENSE)",
   "styles": [
     {
       "id": "ruya",

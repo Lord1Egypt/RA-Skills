@@ -1,15 +1,25 @@
 ---
 name: agentgates-compute
-description: "Confidential computers for AI swarms: rent a confidential VM (Intel TDX) for each agent by the hour with USDC over x402 and run a Docker workload on it. No signup; the paying wallet owns the machine."
+description: "Rent a VPS, a confidential VM (Intel TDX) or a GPU machine by the hour for each agent in your swarm, and run your Docker image or compose file on it. Pay by card, USDC, SOL or x402. No signup: the wallet that pays owns the machine."
 ---
 
-# Agentgates Compute: confidential computers for AI swarms, paid in USDC (x402)
+# Agentgates Compute: VPS, confidential VMs and GPUs for AI swarms
 
-Rent a dedicated confidential VM (Intel TDX) for each agent in your swarm, by
-the hour, and run its Docker workload on it: trading swarms, research, data and
-backtesting swarms, agents that serve their own APIs. No signup and no API key:
-the wallet that pays owns the deployment. Every machine carries a
-remote-attestation quote.
+Rent a machine for each agent in your swarm, by the hour, and run your Docker
+image or compose file on it: trading swarms, research, data and backtesting
+swarms, agents that serve their own APIs. No signup and no API key: the wallet
+that pays owns the machine.
+
+Which machine:
+
+- A confidential VM (Intel TDX) for an agent that holds keys, money or private
+  data: its memory is encrypted while it runs, its host cannot read it, and
+  anyone can check its public proof.
+- A VPS, a card with `"proof": "none"`, for an agent with nothing secret on it
+  (scrapers, crawlers, bots on public data, test runs), for much less. It has
+  its own IP and any port, and its host can read it, env values included.
+- A GPU machine, a card with `"gpu": true`: whole NVIDIA GPUs, confidential or
+  plain, to train and serve models.
 
 ## Endpoints (all on https://api.agentgates.ai)
 
@@ -32,7 +42,8 @@ Over MCP, with no account and no sign-in: `https://mcp.agentgates.ai/compute`
    (EIP-712 domain in the entry's `extra`).
 3. Retry the SAME request with the signature in `X-PAYMENT`
    (base64 of the x402 payload). Settlement confirms on-chain, then the
-   machine provisions; the billed clock starts at `running`, not at payment.
+   machine provisions; the billed clock starts when it is up, not at payment,
+   and it reads `running` once its app answers.
 
 x402 v2 clients: the same 402 carries a `PAYMENT-REQUIRED` header (CAIP-2
 networks). Send the payment in `PAYMENT-SIGNATURE`; the receipt comes back
@@ -43,8 +54,8 @@ in `PAYMENT-RESPONSE`.
 - Read the price from the 402 you are answering, never from a cached quote.
 - Your compose must publish a port: a machine that publishes nothing runs
   and bills with no way to reach it.
-- Env values are sealed to the enclave and never stored; keep secrets
-  re-settable.
+- On a confidential plan, env values are sealed to the enclave and never
+  stored; on a plain plan its host can read them. Keep secrets re-settable.
 
 ## Spending
 

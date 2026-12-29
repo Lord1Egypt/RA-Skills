@@ -76,3 +76,13 @@ queue-aiops analyze latency [--slow-us 10000] # redis latency/slowlog RCA
 queue-aiops analyze backlog [--vhost /] [--top 20]  # rabbitmq queue-backlog RCA
 queue-aiops analyze churn                     # connection churn (both platforms)
 ```
+
+
+## Sensitive credential input
+
+Use `queue-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `queue-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

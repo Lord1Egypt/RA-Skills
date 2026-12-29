@@ -1,7 +1,12 @@
-"""核验规则 E01–E13：用 SVD 检查 C 源码里的寄存器写入。
+"""核验规则 E01–E16：用 SVD 检查 C 源码里的寄存器写入。
 
 判定口径（规格 §2.5）：不确定时一律进"未判定"，宁可漏报不误报。
-标签：E01–E05、E08、E10 = 已核验；E06、E07、E09 = 需查手册。
+标签：E01–E05、E08、E10、E14、E15 = 已核验；E06、E07、E09、E11、E12、E13、E16 = 需查手册。
+
+E14–E16 是「位域原子性」三条。外部基准（17 颗外设芯片 / 612 份样本 / 黑盒 pytest / 零 LLM 评判）
+实测：位域持久性失败 71.1%、读写地址别名寄存器 100% 全败、读即清零位 95.8%，
+根因同一句——把寄存器当整型整体存储（regs[addr] = val），部分位域写入时冲刷相邻位。
+这三条抓的是该根因在 C 代码里的三种表现形态。
 """
 
 from __future__ import annotations
@@ -46,10 +51,11 @@ def macro_words(expr):
 
 _SEVERITY = {"E01": "高", "E02": "高", "E03": "高", "E04": "高", "E05": "中",
              "E06": "低", "E07": "中", "E08": "高", "E09": "中", "E10": "高", "E11": "中",
-             "E12": "中", "E13": "中"}
+             "E12": "中", "E13": "中", "E14": "高", "E15": "高", "E16": "中"}
 _LABELS = {"E01": "已核验", "E02": "已核验", "E03": "已核验", "E04": "已核验", "E05": "已核验",
            "E06": "需查手册", "E07": "需查手册", "E08": "已核验", "E09": "需查手册",
-           "E10": "已核验", "E11": "需查手册", "E12": "需查手册", "E13": "需查手册"}
+           "E10": "已核验", "E11": "需查手册", "E12": "需查手册", "E13": "需查手册",
+           "E14": "已核验", "E15": "已核验", "E16": "需查手册"}
 # 写入形态在报告里的显示名（宏操作显示为规范宏名）
 _OP_DISPLAY = {"modify_reg": "MODIFY_REG", "set_bit": "SET_BIT", "clear_bit": "CLEAR_BIT",
                "set_field": "REG_SET_FIELD", "clear_field": "REG_CLR_FIELD",
@@ -69,6 +75,9 @@ RULES = [
     {"class": "E11", "name": "使能后写 DMA 配置寄存器", "verdict": "使能（EN=1）后写 CNDTR/CMAR/CPAR 等", "bucket": "报", "label": "需查手册", "severity": "中"},
     {"class": "E12", "name": "只写寄存器的读改写", "verdict": "|= / &= / SET_BIT / MODIFY_REG 等作用于 SVD access 为 write-only 的寄存器", "bucket": "报", "label": "需查手册", "severity": "中"},
     {"class": "E13", "name": "写 1 清零寄存器的读改写", "verdict": "读改写作用于 modifiedWriteValues 为 oneToClear 的寄存器，且其位域未被本次掩码覆盖（掩码未知记未判定）", "bucket": "报", "label": "需查手册", "severity": "中"},
+    {"class": "E14", "name": "保留位被写 1（整型覆盖）", "verdict": "本次写入必然置 1 的位落在 SVD 保留位（未被任何位域覆盖）上：整寄存器直写（=）、|=、^=、SET_BIT、WRITE_REG、MODIFY_REG 置位值都算；只判写 1，写 0 与清位不报；SVD 未给该寄存器任何位域时不判", "bucket": "报", "label": "已核验", "severity": "高"},
+    {"class": "E15", "name": "读写地址别名寄存器", "verdict": "同一地址存在多个寄存器名（读别名/写别名/镜像），按名字写入可能落到语义不同的寄存器", "bucket": "报", "label": "已核验", "severity": "高"},
+    {"class": "E16", "name": "读即清零位被读改写", "verdict": "读改写作用于 readAction 为 clear/clearOne 的寄存器或位域——读操作本身会清掉标志，读改写必然丢状态", "bucket": "报", "label": "需查手册", "severity": "中"},
 ]
 
 
@@ -149,7 +158,7 @@ def rule_table():
     return {
         "kind": "rules",
         "rules": RULES,
-        "note": "不确定的内容一律进\"未判定\"；E06/E07/E09 依赖约定，标注为\"需查手册\"。",
+        "note": "不确定的内容一律进\"未判定\"；E06/E07/E09/E11/E12/E13/E16 依赖约定，标注为\"需查手册\"。",
     }
 
 
@@ -163,6 +172,7 @@ class Verifier:
         self.peripherals = {p.name.upper(): p for p in device.peripherals}
         self._addr_map = None
         self._reg_by_name = None
+        self._alias_map = None
 
     # ---------- 基础映射 ----------
 
@@ -223,6 +233,80 @@ class Verifier:
         if hit is None and isinstance(addr, int) and 0 < addr < 0x10000:
             hit = self._by_address().get(addr + 0x800000)
         return hit
+
+    def _alias_siblings(self, periph, reg):
+        """同外设内与 reg 同偏移的其他寄存器（E15 读写地址别名）。
+
+        外部基准实测这类寄存器 100% 失败（48/48）：读别名/写别名/镜像寄存器共用一个地址，
+        按名字写入时模型以为在写 A，实际语义是 B。簇展开后的同名不同偏移不算别名
+        （CH1.CCR 与 CH2.CCR 偏移不同），只有偏移真相同才是别名。
+        """
+        key = (periph.name.upper(), reg.offset)
+        if self._alias_map is None:
+            self._alias_map = {}
+            for p in self.device.peripherals:
+                for r in p.registers:
+                    self._alias_map.setdefault((p.name.upper(), r.offset), []).append(r)
+        return [r for r in self._alias_map.get(key, []) if r.name.upper() != reg.name.upper()]
+
+    def _reserved_bits(self, reg):
+        """SVD 中未被任何位域覆盖的位（保留位）掩码（E14）。
+
+        整寄存器直写（=）把寄存器当整型整体存时，最典型的失效是写进了保留位——
+        保留位的写入行为在手册里通常是"必须保持复位值"或"写 1 有副作用"。
+        只看"写 1"（非零）才算风险：写 0 到保留位是常规做法（如 REG = 0 清整个寄存器）。
+        """
+        covered = 0
+        for field in reg.fields:
+            covered |= field.mask << field.lsb
+        return ((1 << reg.size) - 1) & ~covered
+
+    def _read_clear_bits(self, reg):
+        """读即清零（readAction=clear/clearOne）的位掩码与位域名（E16）。
+
+        SVD 的 readAction 表示"读操作本身会改变该位"——读改写（|= / SET_BIT 等）
+        必然先读一次，从而把标志清掉。寄存器级与位域级都算。
+        """
+        bits = 0
+        names = []
+        for field in reg.fields:
+            if field.read_action in ("clear", "clearOne"):
+                bits |= field.mask << field.lsb
+                names.append(field.name)
+        if reg.read_action in ("clear", "clearOne"):
+            bits |= (1 << reg.size) - 1
+            if not names:
+                names.append("整个寄存器")
+        return bits, names
+
+    def _e14_check(self, write, periph, reg, or_mask, add_finding, op_display):
+        """E14：本次写入必然置 1 的位（or_mask）落在保留位上。
+
+        or_mask 的口径按写回值折算：`(读回值 & and) | or` 里的 or。
+        - `=` / WRITE_REG：or = 写入值（整寄存器直写，把寄存器当整型整体存）；
+        - `|=` / SET_BIT：or = 掩码（掩码里的保留位必然被写 1）；
+        - `^=`：or = 掩码（保留位被翻转，是否为 1 取决于读回值，但必然被动过）；
+        - `&=` / CLEAR_BIT / MODIFY_REG 的清除掩码：写回值取决于读回值，静态不可知 → 不判。
+
+        两个不判的边界：
+        - 只读寄存器（走 E10）；
+        - SVD 未给该寄存器任何位域 —— 无法区分「保留位」与「SVD 未建模的位」，不猜。
+        """
+        if reg is None or or_mask is None or or_mask < 0:
+            return
+        if reg.access == "read-only" or not reg.fields:
+            return
+        hit = or_mask & self._reserved_bits(reg)
+        if not hit:
+            return
+        add_finding(write, "E14",
+                    "%s %s.%s：保留位（未被任何 SVD 位域覆盖的位）被写 1（掩码 0x%X）——"
+                    "把寄存器当整型整体存会冲刷保留位，保留位的写入行为在手册里通常是"
+                    "「必须保持复位值」或「写 1 有副作用」；请改为按位域掩码写（只动目标位域），"
+                    "或回手册确认这些保留位的写语义" % (op_display, periph.name, reg.name, hit),
+                    periph=periph.name, register=reg.name,
+                    lookup=_lookup_hint("lookup", path="%s.%s" % (periph.name, reg.name),
+                                        reason="查看该寄存器的全部位域与保留位"))
 
     # 外设指针宏：#define R_GPT0 ((R_GPT0_Type *) R_GPT0_BASE)、#define UART0 ((UART0_Type *)0x40000000)
     _PERIPH_PTR_MACRO_RE = re.compile(
@@ -649,8 +733,9 @@ class Verifier:
 
         def add_finding(write, cls, message, suggestion=None, periph=None, register=None,
                         field=None, lookup=None):
-            if cls in ("E10", "E12", "E13") and write.get("conditional"):
-                # 访问属性/写语义（只读/只写/写 1 清零）随型号/配置而异：条件编译块内的写法记未判定（避免跨型号误报）
+            if cls in ("E10", "E12", "E13", "E14", "E15", "E16") and write.get("conditional"):
+                # 访问属性/写语义/位域布局（只读、只写、写 1 清零、保留位、读写别名、读即清零）随型号/配置而异：
+                # 条件编译块内的写法记未判定（避免跨型号误报）
                 add_undet(write, "%s，但写入位于条件编译块（#if/#ifdef）内——可能是其它型号/配置的分支"
                           "（访问属性可能不同），未判定" % message)
                 return
@@ -982,6 +1067,33 @@ class Verifier:
                                 periph=periph.name, register=reg.name,
                                 lookup=_lookup_hint("lookup", path="%s.%s" % (periph.name, reg.name),
                                                     reason="查看该寄存器的写语义（modifiedWriteValues）"))
+        # E16：读即清零（readAction=clear/clearOne）位被读改写——读操作本身清标志，读改写必然丢状态
+        if compound:
+            rc_bits, rc_names = self._read_clear_bits(reg)
+            if rc_bits:
+                op_display = _OP_DISPLAY.get(op, op)
+                what = "位域 %s" % "、".join(rc_names) if rc_names else "整个寄存器"
+                add_finding(write, "E16",
+                            "对读即清零（readAction）寄存器 %s.%s 做读改写（%s）：%s 在读操作时即被硬件清零，"
+                            "读改写先读一次会把标志清掉再写回——已置位的标志必然丢失（外部基准实测此类失败率 95.8%%）；"
+                            "应改为直接赋值（%s = <目标位>;）或改用独立的清标志寄存器" % (
+                                periph.name, reg.name, op_display, what, reg.name),
+                            periph=periph.name, register=reg.name,
+                            lookup=_lookup_hint("lookup", path="%s.%s" % (periph.name, reg.name),
+                                                reason="查看该寄存器的读语义（readAction）"))
+        # E15：读写地址别名寄存器——同偏移存在多个寄存器名，按名字写入可能落到语义不同的寄存器
+        siblings = self._alias_siblings(periph, reg)
+        if siblings:
+            sib_desc = "、".join("%s（%s）" % (s.name, s.access) for s in siblings[:4])
+            add_finding(write, "E15",
+                        "%s.%s 与 %s 共用同一地址 0x%08X：按名字写入时以为在写 %s，实际落到哪个寄存器取决于"
+                        "读写方向与访问属性（外部基准实测读写别名寄存器 100%% 失败）；"
+                        "必须回手册确认该地址的读/写语义是否不同，或改用明确的别名寄存器名" % (
+                            periph.name, reg.name, sib_desc,
+                            periph.base_address + reg.offset, reg.name),
+                        periph=periph.name, register=reg.name,
+                        lookup=_lookup_hint("lookup", path="%s.%s" % (periph.name, reg.name),
+                                            reason="查看该地址上的全部寄存器名与访问属性"))
         if write["kind"] == "field_write":
             self._check_field_write(write, periph, reg, defines, add_finding, add_undet)
             return
@@ -1084,6 +1196,11 @@ class Verifier:
                 if op == "=" and value == reg.reset_value:
                     defaults.append({"line": write["line"], "code": write["code"],
                                      "note": "写入值与复位值相同，可能等于没写"})
+                # E14：保留位被写 1——整寄存器直写（=）与 |= / ^= 都算
+                # （把寄存器当整型整体存的典型形态；只判"写 1"，写 0 / 清位不报）
+                if op in ("=", "|=", "^="):
+                    self._e14_check(write, periph, reg, value, add_finding,
+                                    "%s %s.%s（写 0x%X）" % (_OP_DISPLAY.get(op, op), periph.name, reg.name, value))
         if op == "&=" and reg is not None:
             m = TILDE_MACRO_RE.match(rhs.strip())
             if m:
@@ -1359,6 +1476,12 @@ class Verifier:
                                                 reason="查看该寄存器宽度"))
             if mode != "modify_clear":  # MODIFY_REG 的清除掩码不算写入，置位值在 _check_modify_value 里查
                 self._report_readonly_value(write, periph, reg, value, add_finding, reported, mapped_names)
+            if mode in ("set_bit", "write_reg"):
+                # E14：SET_BIT 掩码 / WRITE_REG 写入值里的保留位必然被写 1
+                self._e14_check(write, periph, reg, value, add_finding,
+                                "%s %s.%s（%s 0x%X）" % (
+                                    _OP_DISPLAY.get(mode, mode), periph.name, reg.name,
+                                    "掩码" if mode == "set_bit" else "写入值", value))
             if mode in ("clear_bit", "modify_clear") and value and not any(
                     field.mask << field.lsb & value for field in reg.fields):
                 add_undet(write, "清位掩码 0x%X 不覆盖任何 SVD 位域" % value)
@@ -1427,6 +1550,9 @@ class Verifier:
         if len(mapped) == 1 and mapped[0][1].lsb > 0 and value <= mapped[0][1].mask:
             return
         self._report_readonly_value(write, periph, reg, value, add_finding, reported, mapped_names)
+        # E14：MODIFY_REG 置位值按寄存器位位置解释时才判保留位（字段相对取值已在上面 return）
+        self._e14_check(write, periph, reg, value, add_finding,
+                        "MODIFY_REG %s.%s（置位值 0x%X）" % (periph.name, reg.name, value))
 
     def _report_readonly_value(self, write, periph, reg, value, add_finding, reported, mapped_names=None):
         """数值参数触碰到只读位域 → E10（与结构体写路径同一口径；一条语句内去重）。"""

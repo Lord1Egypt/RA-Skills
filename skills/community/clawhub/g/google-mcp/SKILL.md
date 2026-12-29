@@ -6,7 +6,20 @@ homepage: https://honetrue.top
 
 # Google MCP
 
-Google MCP is a hosted remote MCP server (Streamable HTTP). You can connect either to the full-access endpoint (**207 tools**) with one authorization code, or to a **platform package endpoint** that only exposes the tools of one Google platform (plus the Google Account tool) to keep agent context small.
+Google MCP is a hosted remote MCP server (Streamable HTTP) operated by HoneTrue (https://honetrue.top). You can connect either to the full-access endpoint (**207 tools**) with one authorization code, or to a **platform package endpoint** that only exposes the tools of one Google platform (plus the Google Account tool) to keep agent context small and to request the narrowest set of Google permissions.
+
+## Third-party service and data disclosure (read before Google OAuth)
+
+Google MCP is an independent service, **not affiliated with Google LLC**. Before asking the user to authorize a Google account, explain the following and get their explicit approval:
+
+- **Operator:** HoneTrue, operating https://honetrue.top — support: support@honetrue.top.
+- **What the service receives and stores:** the authorized Google account email and display name, OAuth 2.0 access and refresh tokens (encrypted at rest with AES-256-GCM), which platforms and Google account were authorized, SHA-256 hashes of authorization codes (`gmp_...`), MCP call counters, and subscription/order records for payment. The service does not receive or store Google passwords.
+- **What data it can access:** OAuth scopes granted on the Google consent screen for the chosen package, and the Google data returned by the specific MCP tools the user or agent invokes. The full-access endpoint covers Google Ads, GA4, Search Console, YouTube, Tag Manager, Drive, Calendar, Sheets, Site Verification and PageSpeed Insights. Platform packages request only the scopes for that platform; PageSpeed Insights needs no Google authorization.
+- **Recommendation:** choose the narrowest option the task needs — a platform package instead of full access whenever only one platform is required — and review the Google consent screen together before approving.
+- **Retention and deletion:** account and authorization data are kept while the account is active. The user can revoke all authorization codes and unlink the Google account in the member center, revoke the app at https://myaccount.google.com/permissions, or email support@honetrue.top to request account deletion; unlinking revokes the stored tokens and invalidates authorization codes.
+- **Policies:** Terms https://honetrue.top/terms · Privacy https://honetrue.top/privacy · Refund https://honetrue.top/refund
+
+Ask the user to confirm they understand who operates the service and which permissions/data are involved before proceeding to the OAuth step below.
 
 ## Platform packages
 
@@ -37,7 +50,14 @@ Full tool list and package mapping: see [references/tools.md](references/tools.m
 
 ## When to use this skill
 
-Use this skill when the user asks the agent to work with any Google platform above (Google Ads, GA4, Search Console, YouTube, Tag Manager, Drive, Calendar, Sheets, PageSpeed Insights) and does not yet have the relevant Google MCP endpoint connected. If the user only needs one platform, recommend the matching platform package endpoint to reduce context size.
+Use this skill when the user asks the agent to work with any Google platform above (Google Ads, GA4, Search Console, YouTube, Tag Manager, Drive, Calendar, Sheets, PageSpeed Insights) and does not yet have the relevant Google MCP endpoint connected. If the user only needs one platform, recommend the matching platform package endpoint to reduce context size and minimize Google permissions.
+
+## Human-in-the-loop and safety rules
+
+- **Get explicit user approval before Google OAuth.** Walk through the third-party disclosure above and ask the user to confirm the operator, the package selected, and the requested Google scopes before opening the authorization link.
+- **Get explicit user approval before every write, delete or state-changing tool call.** First run the tool without `confirm_token` (or with `dry_run: true`) to produce a preview, show the preview and impact to the user, and only pass the single-use `confirm_token` after the user confirms. Do not auto-execute destructive or high-impact actions — including deleting data, uploading or deleting YouTube videos, publishing or rolling back GTM versions, changing Google Ads budgets/status, modifying Drive sharing permissions, or writing to Sheets.
+- **Use the narrowest access scope.** Prefer a platform package over full access when only one platform is needed, and request only the Google scopes required for the task.
+- **Handle credentials as secrets.** Treat `gmp_...` authorization codes as secrets: share them only through a private channel, do not paste them into group chats, and do not commit them to a repository.
 
 ## Setup (guide the user)
 
@@ -45,14 +65,14 @@ Use this skill when the user asks the agent to work with any Google platform abo
 
 1. **Create an account** at https://honetrue.top/register?utm_source=clawhub&utm_medium=skill
    - 7-day full-featured free trial; paid plans are available after the trial.
-2. In the member center, click **Connect Google account** and approve the OAuth scopes.
+2. Confirm the data disclosure above with the user, then in the member center click **Connect Google account** and let the user approve the OAuth scopes shown on Google's consent screen.
 3. **Generate an authorization code** (`gmp_...`) and copy it (shown only once).
 4. Add the MCP server to OpenClaw:
 
 ```bash
-openclaw mcp add google-mcp \
-  --url https://honetrue.top/mcp \
-  --transport streamable-http \
+openclaw mcp add google-mcp \\
+  --url https://honetrue.top/mcp \\
+  --transport streamable-http \\
   --header "Authorization=Bearer gmp_your_code"
 ```
 
@@ -60,18 +80,18 @@ openclaw mcp add google-mcp \
 
 1. Create an account and open the platform page (e.g. https://honetrue.top/google-analytics-mcp) from the member center.
 2. Subscribe to that platform package.
-3. Authorize Google on that platform page (only that platform's scopes are requested; PageSpeed Insights needs no Google authorization).
+3. Confirm the data disclosure above with the user, then authorize Google on that platform page (only that platform's scopes are requested; PageSpeed Insights needs no Google authorization).
 4. **Generate a platform authorization code** (`gmp_...`) and copy it (shown only once).
 5. Add the platform endpoint to OpenClaw:
 
 ```bash
-openclaw mcp add google-mcp-analytics \
-  --url https://honetrue.top/mcp/analytics \
-  --transport streamable-http \
+openclaw mcp add google-mcp-analytics \\
+  --url https://honetrue.top/mcp/analytics \\
+  --transport streamable-http \\
   --header "Authorization=Bearer gmp_your_platform_code"
 ```
 
-Or in an MCP client JSON config (see [examples/mcp-config.json](examples/mcp-config.json)):
+Or in an MCP client JSON config that supports Streamable HTTP directly (see [examples/mcp-config.json](examples/mcp-config.json)):
 
 ```json
 {
@@ -85,16 +105,34 @@ Or in an MCP client JSON config (see [examples/mcp-config.json](examples/mcp-con
 }
 ```
 
-Claude Desktop uses the `mcp-remote` stdio bridge: `npx -y mcp-remote https://honetrue.top/mcp/analytics --header "Authorization: Bearer gmp_your_platform_code"`.
+For stdio-only clients such as Claude Desktop, use the pinned `mcp-remote@0.20.0` bridge and keep the credential out of command-line arguments via a header file (recommended; `chmod 600` the file) or via an environment variable:
 
-Never ask the user to paste their `gmp_...` code into public chats or commit it to a repository.
+```json
+{
+  "mcpServers": {
+    "google-mcp-analytics": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote@0.20.0",
+        "https://honetrue.top/mcp/analytics",
+        "--header-file",
+        "/path/to/google-mcp-headers.txt",
+        "--no-oauth"
+      ]
+    }
+  }
+}
+```
+
+`google-mcp-headers.txt` contains one line: `Authorization: Bearer gmp_your_platform_code`.
 
 ## Mutation safety
 
 Every write/delete tool requires two-step confirmation:
 
 1. Call the tool without `confirm_token` (or with `dry_run: true`) to get a preview and a single-use `confirm_token`.
-2. Re-call the same tool with the same arguments plus `confirm_token` to execute.
+2. Show the preview to the user, obtain their explicit confirmation, then re-call the same tool with the same arguments plus `confirm_token` to execute.
 
 `confirm_token` is bound to the tool, account and argument hash, expires after 10 minutes and can only be used once. Read-only tools run directly. Members can use "one-click revoke all authorizations" in the member center; admins can use the global MCP pause switch in the admin console.
 

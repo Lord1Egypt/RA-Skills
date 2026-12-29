@@ -3,7 +3,7 @@ name: localization-release-copilot
 description: "Shadow-mode copilot for localization / translation release operations. Given a source draft and its target-language version(s), it locks terminology, machine-checks numbers and proper nouns, preserves source attributions, flags structure loss, and produces a reviewable diff preview — without rewriting the translation. Designed for editorial long-form ZH↔EN localization; SaaS locale-file features (.po / placeholders / plurals) are flagged as pending until real samples exist."
 description_zh: "本地化发布运营影子助手"
 description_en: "Localization Release Copilot"
-version: "1.0.7"
+version: "1.1.0"
 agent_created: true
 slug: "localization-release-copilot"
 displayName: "localization-release-copilot"
@@ -55,6 +55,8 @@ review_only: true            # never rewrite; output a diff + preview
 1. Read the source and every target.
 2. Detect language, length, section count, and status (draft / final).
 3. If a glossary is provided, load it as the locked-term table.
+
+Record the source and each target revision before extracting claims. Full translation is the existing default. For a separately approved excerpt, record the exact source sections in scope for that target and omit out-of-scope sections from missing-content findings. If the pairing or approved excerpt scope is unknown, return a coverage gap instead of a clear verdict. An excerpt must still preserve material qualifications and attribution for retained claims. If the approved source revision changes, recheck the affected target rows against it.
 
 ### Step 2: [Deterministic] Extract & normalize
 

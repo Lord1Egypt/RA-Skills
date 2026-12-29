@@ -10,6 +10,10 @@
 | 推近后底图发糊 | CSS 缩放 > 1，或底板被浏览器降采样（> 4096） | 底板缩放级别取最大关键帧；单边 ≤ 4096；拆镜头 |
 | 画面边缘露出空白 | 关键帧可视范围超出底板 | 缩小推近幅度或拆成两个镜头（`plan.mjs` 会报错） |
 | 黑块、缺瓦 | 瓦片未下载或范围不足 | 扩大下载范围；渲染时不联网 |
+| 三维地形四周黑/灰、像半截瓦片悬空 | Blender 地形板比相机视野小（`marginKm` 不够） | 取数会按相机自动抬高边距；仍露边则加大 `blender.marginKm` 或降低俯仰/抬高相机后重跑 `npm run data -- flyover blender`。静帧 `plateEdge` 查的是长直板边；真实地平线/云天交界误报时用人眼确认后再改配置 |
+| 片尾署名铺满半屏、压住片名 | 来源未合并成短分类行，或单行过长 | 用模板片尾 CreditsBlock（影像/地形/边界/数据短行）；`npm run check -- plan` 会拦过长署名 |
+| 地图镜没有「示意图，非标准地图」/「体量示意」 | 配置节缺 `notice`，或免责句被写进片尾而未留在镜头上 | 按 README「各节的 notice」保留画面标注；`credits: "end"` 时免责句仍在镜头上，出版方来源进片尾 |
+| 片尾无「数据与影像来源」 | 最后一镜不是卡片，或各节无 `attribution` | 成片最后一镜用模板片尾卡（`visual` 按本片尺度：`clean` / `image` / `globe`）；配置节写清 attribution |
 | `WebGL2 is required` | 无可用 GPU | 模板脚本会自动改用 `swangle`；要强制时设 `REMOTION_GL=swangle npm run render -- …`，不要在 `npm run` 后面加 `--gl`。模板外的工程用 `npx remotion render … --gl=swangle` |
 | 首帧超时 | 软件渲染地形太慢 | 放宽 `delayRender` 超时；减小底板或降低地形缩放 |
 | 地名挤成一团 | 对象太多 | 只标主题对象，其余弱化；改用侧边排名 + 引线 |

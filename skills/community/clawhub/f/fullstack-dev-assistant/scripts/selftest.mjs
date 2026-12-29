@@ -26,7 +26,7 @@ const miniFixture = path.join(root, 'miniapp');
 
 function write(file, content, bom = false) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, `${bom ? '\uFEFF' : ''}${content}`, 'utf8');
+  fs.writeFileSync(file, ("" + (bom ? '\uFEFF' : '') + (content)), 'utf8');
 }
 
 write(
@@ -280,7 +280,7 @@ const cross = runScript('api-contract-check.mjs', crossDir, ['--spec', 'openapi.
 if (cross.status === 1 && /删除了 1 个已有端点|GET \/b/.test(cross.output)) {
   r.ok('JSON → YAML 跨格式破坏性变更能识别');
 } else {
-  r.fail(`跨格式对比未生效（exit ${cross.status}）`);
+  r.fail(("" + "跨格式对比未生效（exit " + (cross.status) + "）"));
 }
 
 r.section('设计文档检查');
@@ -427,7 +427,7 @@ function runScript(script, cwd, extra = []) {
     windowsHide: true,
     env: { ...process.env, FDA_OFFLINE: '1', NO_COLOR: '1', FDA_NO_EMOJI: '1' },
   });
-  const output = `${result.stdout || ''}${result.stderr || ''}`;
+  const output = ("" + (result.stdout || '') + (result.stderr || ''));
   return { status: result.status, output, crashed: crashPattern.test(output) };
 }
 
@@ -476,9 +476,9 @@ for (const [script, cwd, extra] of EXPECT) {
   }
   const result = runScript(script, cwd, extra || []);
   outputs[script] = result.output;
-  if (result.crashed) r.fail(`${script} 崩溃（输出含运行时错误）`);
-  else if (result.status === null) r.fail(`${script} 被超时终止`);
-  else r.ok(`${script} 正常退出（exit ${result.status}）`);
+  if (result.crashed) r.fail(("" + (script) + " 崩溃（输出含运行时错误）"));
+  else if (result.status === null) r.fail(("" + (script) + " 被超时终止"));
+  else r.ok(("" + (script) + " 正常退出（exit " + (result.status) + "）"));
 }
 
 /* ------------------------------------------------------------------ *
@@ -530,22 +530,22 @@ if (/疑似硬编码中文|发现 \d+ 处/.test(outputs['i18n-check.mjs'] || '')
   r.assert(
     res.status === 1 && /悬空导入 1 处/.test(res.output) && /src\/main\.tsx:3/.test(res.output) && /\.\/gone/.test(res.output),
     'import-graph 检出悬空相对导入（必改，exit 1）',
-    `import-graph 漏报悬空相对导入（exit ${res.status}）`,
+    ("" + "import-graph 漏报悬空相对导入（exit " + (res.status) + "）"),
   );
   r.assert(
     /循环依赖 1 组/.test(res.output) && /src\/a\.ts → src\/b\.ts → src\/a\.ts/.test(res.output),
     'import-graph 检出循环依赖并给出环路径',
-    `import-graph 漏报循环依赖（exit ${res.status}）`,
+    ("" + "import-graph 漏报循环依赖（exit " + (res.status) + "）"),
   );
   r.assert(
     /孤立模块/.test(res.output) && /未被任何模块引用的文件 1 个/.test(res.output) && /src\/orphan\.ts/.test(res.output) && !/src\/ok\.ts/.test(res.output),
     'import-graph 检出孤立模块（入口/被引用模块不算）',
-    `import-graph 孤立模块判定不符预期（exit ${res.status}）`,
+    ("" + "import-graph 孤立模块判定不符预期（exit " + (res.status) + "）"),
   );
   r.assert(
     !/pages\/home\.tsx/.test(res.output) && !/css\/app\.css/.test(res.output) && !/alias/.test(res.output) && !/not-real/.test(res.output),
     'import-graph 不误报路由约定文件、CSS 资源与别名导入',
-    `import-graph 误报了不该报的模块（exit ${res.status}）`,
+    ("" + "import-graph 误报了不该报的模块（exit " + (res.status) + "）"),
   );
 
   write(path.join(dir, 'src/main.tsx'), "import './ok';\nexport const main = 1;\n");
@@ -553,13 +553,13 @@ if (/疑似硬编码中文|发现 \d+ 处/.test(outputs['i18n-check.mjs'] || '')
   r.assert(
     clean.status === 0 && /循环依赖 1 组/.test(clean.output),
     'import-graph 无悬空导入时 exit 0（循环依赖只算建议）',
-    `import-graph 仅建议项仍判失败或漏报（exit ${clean.status}）`,
+    ("" + "import-graph 仅建议项仍判失败或漏报（exit " + (clean.status) + "）"),
   );
   const strictRes = runScript('import-graph-check.mjs', dir, ['--strict']);
   r.assert(
     strictRes.status === 1,
     'import-graph --strict 把循环依赖升为失败（exit 1）',
-    `import-graph --strict 未返回 1（exit ${strictRes.status}）`,
+    ("" + "import-graph --strict 未返回 1（exit " + (strictRes.status) + "）"),
   );
 }
 
@@ -575,18 +575,18 @@ if (/疑似硬编码中文|发现 \d+ 处/.test(outputs['i18n-check.mjs'] || '')
   r.assert(
     /语言包 key 不一致 1 处/.test(res.output) && /zh 比基准 en 少 2 个 key/.test(res.output) && /nav\.about/.test(res.output) && /footer/.test(res.output),
     'i18n-check 检出语言包缺失 key（漏翻）',
-    `i18n-check 漏报语言包缺失 key（exit ${res.status}）`,
+    ("" + "i18n-check 漏报语言包缺失 key（exit " + (res.status) + "）"),
   );
   r.assert(
     /代码用到但语言包没有的 key 1 个/.test(res.output) && /nav\.missing/.test(res.output),
     'i18n-check 检出代码用到但语言包缺失的 key',
-    `i18n-check 漏报代码用到但语言包缺失的 key（exit ${res.status}）`,
+    ("" + "i18n-check 漏报代码用到但语言包缺失的 key（exit " + (res.status) + "）"),
   );
   const strictRes = runScript('i18n-check.mjs', dir, ['--strict']);
   r.assert(
     strictRes.status === 1,
     'i18n-check --strict 把语言包缺 key 当失败（exit 1）',
-    `i18n-check --strict 未把缺 key 当失败（exit ${strictRes.status}）`,
+    ("" + "i18n-check --strict 未把缺 key 当失败（exit " + (strictRes.status) + "）"),
   );
 }
 
@@ -606,12 +606,12 @@ if (/疑似硬编码中文|发现 \d+ 处/.test(outputs['i18n-check.mjs'] || '')
   r.assert(
     res.status === 1 && /悬空导入 1 处/.test(res.output) && /@\/missing/.test(res.output) && !/'@\/util'/.test(res.output),
     'import-graph 解析 tsconfig paths 别名（命中文件算依赖，缺失报悬空）',
-    `import-graph 别名解析不符预期（exit ${res.status}）`,
+    ("" + "import-graph 别名解析不符预期（exit " + (res.status) + "）"),
   );
   r.assert(
     /循环依赖 2 组/.test(res.output) && /pkg\/a → pkg\/b → pkg\/a/.test(res.output) && /py\/one\.py → py\/two\.py → py\/one\.py/.test(res.output),
     'import-graph 检出 Python 与 Go 的循环导入',
-    `import-graph 漏报 Python/Go 循环导入（exit ${res.status}）`,
+    ("" + "import-graph 漏报 Python/Go 循环导入（exit " + (res.status) + "）"),
   );
 }
 
@@ -627,7 +627,7 @@ if (/疑似硬编码中文|发现 \d+ 处/.test(outputs['i18n-check.mjs'] || '')
   r.assert(
     /可能未使用的依赖 1 个: unusedpkg/.test(res.output) && !/usedpkg/.test(res.output.replace(/可能未使用的依赖[^\n]*/, '')),
     'dep-doctor 检出未使用的运行时依赖',
-    `dep-doctor 漏报未使用依赖（exit ${res.status}）`,
+    ("" + "dep-doctor 漏报未使用依赖（exit " + (res.status) + "）"),
   );
 }
 
@@ -643,13 +643,13 @@ if (/疑似硬编码中文|发现 \d+ 处/.test(outputs['i18n-check.mjs'] || '')
   r.assert(
     low.status === 1 && /行覆盖率 42% 低于阈值 80%/.test(low.output),
     'test-run 覆盖率低于 --min-coverage 判失败',
-    `test-run 覆盖率阈值不生效（exit ${low.status}）`,
+    ("" + "test-run 覆盖率阈值不生效（exit " + (low.status) + "）"),
   );
   const okRun = runScript('test-run.mjs', dir, ['--coverage', '--min-coverage', '30']);
   r.assert(
     okRun.status === 0 && /行覆盖率 42% ≥ 阈值 30%/.test(okRun.output),
     'test-run 覆盖率达标时通过',
-    `test-run 覆盖率达标仍判失败（exit ${okRun.status}）`,
+    ("" + "test-run 覆盖率达标仍判失败（exit " + (okRun.status) + "）"),
   );
   const none = path.join(root, 'cov-none');
   write(path.join(none, 'package.json'), JSON.stringify({ name: 'cov-none', version: '1.0.0', scripts: { test: 'node -e "console.log(1)"' } }));
@@ -657,7 +657,7 @@ if (/疑似硬编码中文|发现 \d+ 处/.test(outputs['i18n-check.mjs'] || '')
   r.assert(
     noCov.status === 2 && /未验证/.test(noCov.output) && /coverage-summary\.json/.test(noCov.output),
     'test-run 没有本次覆盖率报告时判未验证（exit 2）',
-    `test-run 缺覆盖率报告处理不符预期（exit ${noCov.status}）`,
+    ("" + "test-run 缺覆盖率报告处理不符预期（exit " + (noCov.status) + "）"),
   );
 }
 
@@ -671,7 +671,7 @@ if (/疑似硬编码中文|发现 \d+ 处/.test(outputs['i18n-check.mjs'] || '')
   r.assert(
     res.status === 0 && /产物体积比基线增长 \+100\.0%/.test(res.output) && /超过阈值 10%/.test(res.output),
     'bundle-analyze 基线对比检出体积增长',
-    `bundle-analyze 未提示基线增长（exit ${res.status}）`,
+    ("" + "bundle-analyze 未提示基线增长（exit " + (res.status) + "）"),
   );
   const save = runScript('bundle-analyze.mjs', dir, ['--save-baseline', 'new-baseline.json']);
   let saved = null;
@@ -683,7 +683,7 @@ if (/疑似硬编码中文|发现 \d+ 处/.test(outputs['i18n-check.mjs'] || '')
   r.assert(
     save.status === 0 && saved && saved.totalBytes === 20000,
     'bundle-analyze --save-baseline 写入当前体积基线',
-    `bundle-analyze 保存基线失败（exit ${save.status}）`,
+    ("" + "bundle-analyze 保存基线失败（exit " + (save.status) + "）"),
   );
 }
 
@@ -695,39 +695,29 @@ const PORT_OFFSET = Number(process.env.FDA_TEST_PORT_OFFSET || 0) || 0;
     process.execPath,
     [
       '-e',
-      `const http=require('http');http.createServer((req,res)=>{
-        if(req.url==='/bad'){
-          res.setHeader('X-Powered-By','Express');
-          res.setHeader('Access-Control-Allow-Origin',req.headers.origin||'*');
-          res.setHeader('Access-Control-Allow-Credentials','true');
-          res.setHeader('Set-Cookie','sid=1; Path=/');
-          res.writeHead(200,{'Content-Type':'text/plain'});res.end('ok');return;
-        }
-        res.writeHead(200,{'Content-Type':'text/plain','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=()'});
-        res.end('ok');
-      }).listen(${headersPort},'127.0.0.1');`,
+      ("" + "const http=require('http');http.createServer((req,res)=>{\n        if(req.url==='/bad'){\n          res.setHeader('X-Powered-By','Express');\n          res.setHeader('Access-Control-Allow-Origin',req.headers.origin||'*');\n          res.setHeader('Access-Control-Allow-Credentials','true');\n          res.setHeader('Set-Cookie','sid=1; Path=/');\n          res.writeHead(200,{'Content-Type':'text/plain'});res.end('ok');return;\n        }\n        res.writeHead(200,{'Content-Type':'text/plain','Content-Security-Policy':\"default-src 'self'; frame-ancestors 'none'\",'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=()'});\n        res.end('ok');\n      }).listen(" + (headersPort) + ",'127.0.0.1');"),
     ],
     { stdio: 'ignore', windowsHide: true },
   );
   await new Promise((resolve) => setTimeout(resolve, 1200));
-  const bad = runScript('http-headers-check.mjs', nodeFixture, ['--base', `http://127.0.0.1:${headersPort}`, '--path', '/bad']);
-  const good = runScript('http-headers-check.mjs', nodeFixture, ['--base', `http://127.0.0.1:${headersPort}`, '--path', '/good']);
+  const bad = runScript('http-headers-check.mjs', nodeFixture, ['--base', ("" + "http://127.0.0.1:" + (headersPort)), '--path', '/bad']);
+  const good = runScript('http-headers-check.mjs', nodeFixture, ['--base', ("" + "http://127.0.0.1:" + (headersPort)), '--path', '/good']);
   const down = runScript('http-headers-check.mjs', nodeFixture, ['--base', 'http://127.0.0.1:1']);
   srv.kill();
   r.assert(
     bad.status === 1 && /CORS 反射任意 Origin 且允许凭据/.test(bad.output) && /X-Powered-By/.test(bad.output) && /Set-Cookie 标志不全/.test(bad.output),
     'http-headers 检出 CORS 反射+泄露头+Cookie 缺标志（exit 1）',
-    `http-headers 漏报 CORS 反射或不安全响应头（exit ${bad.status}）`,
+    ("" + "http-headers 漏报 CORS 反射或不安全响应头（exit " + (bad.status) + "）"),
   );
   r.assert(
     good.status === 0 && /X-Content-Type-Options: nosniff/.test(good.output) && /点击劫持防护/.test(good.output),
     'http-headers 安全头齐全时通过',
-    `http-headers 把安全头齐全的响应判成问题（exit ${good.status}）`,
+    ("" + "http-headers 把安全头齐全的响应判成问题（exit " + (good.status) + "）"),
   );
   r.assert(
     down.status === 2 && /未验证/.test(down.output),
     'http-headers 服务不可达判未验证（exit 2）',
-    `http-headers 不可达处理不符预期（exit ${down.status}）`,
+    ("" + "http-headers 不可达处理不符预期（exit " + (down.status) + "）"),
   );
 }
 
@@ -739,7 +729,7 @@ const PORT_OFFSET = Number(process.env.FDA_TEST_PORT_OFFSET || 0) || 0;
   r.assert(
     res.status === 1 && /下一步: node scripts\/doctor\.mjs --only "readme-check\.mjs/.test(res.output),
     'doctor 有阻塞项时给出下一步复跑命令',
-    `doctor 未给出下一步复跑命令（exit ${res.status}）`,
+    ("" + "doctor 未给出下一步复跑命令（exit " + (res.status) + "）"),
   );
 }
 
@@ -816,15 +806,15 @@ const server = spawn(
   process.execPath,
   [
     '-e',
-    `const http=require('http');const s=http.createServer((q,p)=>{p.statusCode=q.url==='/health'?404:200;p.end('ok')});s.listen(${port},'127.0.0.1')`,
+    ("" + "const http=require('http');const s=http.createServer((q,p)=>{p.statusCode=q.url==='/health'?404:200;p.end('ok')});s.listen(" + (port) + ",'127.0.0.1')"),
   ],
   { stdio: 'ignore', windowsHide: true },
 );
 await new Promise((resolve) => setTimeout(resolve, 1200));
-const smoke = runScript('smoke-test.mjs', nodeFixture, ['--base', `http://127.0.0.1:${port}`, '--paths', '/,/health']);
+const smoke = runScript('smoke-test.mjs', nodeFixture, ['--base', ("" + "http://127.0.0.1:" + (port)), '--paths', '/,/health']);
 server.kill();
 if (smoke.status === 1 && /404/.test(smoke.output)) r.ok('404 被正确判为失败');
-else r.fail(`smoke-test 判定错误（exit ${smoke.status}）`);
+else r.fail(("" + "smoke-test 判定错误（exit " + (smoke.status) + "）"));
 
 /* api-smoke 凭据只认命令行 --token/--header，不隐式读取环境变量 API_TOKEN */
 {
@@ -834,14 +824,14 @@ else r.fail(`smoke-test 判定错误（exit ${smoke.status}）`);
     process.execPath,
     [
       '-e',
-      `const http=require('http'),fs=require('fs');const s=http.createServer((q,p)=>{fs.writeFileSync(${JSON.stringify(authFile)},String(q.headers.authorization||''));p.end('ok')});s.listen(${apiPort},'127.0.0.1')`,
+      ("" + "const http=require('http'),fs=require('fs');const s=http.createServer((q,p)=>{fs.writeFileSync(" + (JSON.stringify(authFile)) + ",String(q.headers.authorization||''));p.end('ok')});s.listen(" + (apiPort) + ",'127.0.0.1')"),
     ],
     { stdio: 'ignore', windowsHide: true },
   );
   await new Promise((resolve) => setTimeout(resolve, 1200));
   const prevToken = process.env.API_TOKEN;
   process.env.API_TOKEN = 'env-secret-token';
-  const res = runScript('api-smoke.mjs', nodeFixture, ['--base', `http://127.0.0.1:${apiPort}`, '--path', '/ping']);
+  const res = runScript('api-smoke.mjs', nodeFixture, ['--base', ("" + "http://127.0.0.1:" + (apiPort)), '--path', '/ping']);
   if (prevToken === undefined) delete process.env.API_TOKEN;
   else process.env.API_TOKEN = prevToken;
   apiServer.kill();
@@ -866,7 +856,7 @@ const reportFile = path.join(nodeFixture, 'artifacts', 'doctor.json');
 const doctor = runScript('doctor.mjs', nodeFixture, ['--report', reportFile]);
 if (doctor.crashed) r.fail('doctor 崩溃');
 else if (!/汇总/.test(doctor.output)) r.fail('doctor 没有输出汇总');
-else r.ok(`doctor 正常输出汇总（exit ${doctor.status}）`);
+else r.ok(("" + "doctor 正常输出汇总（exit " + (doctor.status) + "）"));
 
 let reportOk = false;
 try {
@@ -885,7 +875,7 @@ const passLines = compactRun.output.split('\n').filter((line) => /^\s*通过\s+\
 if (passLines.length === 0) {
   r.ok('非 TTY 默认不逐行打印通过项（通过项只计数，不刷屏）');
 } else {
-  r.fail(`非 TTY 仍逐行打印了 ${passLines.length} 条通过项：${passLines[0].trim()}`);
+  r.fail(("" + "非 TTY 仍逐行打印了 " + (passLines.length) + " 条通过项：" + (passLines[0].trim())));
 }
 if (/通过 \d+ 项: \S+/.test(compactRun.output)) {
   r.ok('默认输出给出一行「通过 N 项: 名单」，覆盖范围可查');
@@ -895,7 +885,7 @@ if (/通过 \d+ 项: \S+/.test(compactRun.output)) {
 const verboseRun = runScript('doctor.mjs', nodeFixture, ['--verbose']);
 const verbosePass = verboseRun.output.split('\n').filter((line) => /^\s*通过\s+\S+\s+[\d.]+s$/.test(line));
 if (verbosePass.length > 0 && verboseRun.output.length > compactRun.output.length) {
-  r.ok(`--verbose 恢复逐项输出（${verboseRun.output.length} B > ${compactRun.output.length} B）`);
+  r.ok(("" + "--verbose 恢复逐项输出（" + (verboseRun.output.length) + " B > " + (compactRun.output.length) + " B）"));
 } else {
   r.fail('--verbose 没有恢复逐项输出');
 }
@@ -940,7 +930,7 @@ const hookFile = path.join(nodeFixture, '.git', 'hooks', 'pre-commit');
 if (fs.existsSync(hookFile) && fs.readFileSync(hookFile, 'utf8').includes('fullstack-dev-assistant pre-commit')) {
   r.ok('install-hooks 写入 pre-commit');
 } else {
-  r.fail(`install-hooks 未写入钩子（exit ${hookResult.status}）`);
+  r.fail(("" + "install-hooks 未写入钩子（exit " + (hookResult.status) + "）"));
 }
 runScript('install-hooks.mjs', nodeFixture, ['--uninstall']);
 if (!fs.existsSync(hookFile)) r.ok('--uninstall 能删除本工具生成的钩子');
@@ -969,7 +959,7 @@ const goodDoc = runScript('design-check.mjs', nodeFixture);
 if (goodDoc.status === 0 && /得分 \d+\/100/.test(goodDoc.output)) {
   r.ok('design-check 自动发现并评分');
 } else {
-  r.fail(`design-check 未能通过合格文档（exit ${goodDoc.status}）`);
+  r.fail(("" + "design-check 未能通过合格文档（exit " + (goodDoc.status) + "）"));
 }
 
 const badDir = path.join(root, 'design-bad');
@@ -979,7 +969,7 @@ const badDoc = runScript('design-check.mjs', badDir, ['bad.md']);
 if (badDoc.status === 1 && /缺少|占位符|得分/.test(badDoc.output)) {
   r.ok('design-check 能拦截不完整设计');
 } else {
-  r.fail(`design-check 未拦截不完整设计（exit ${badDoc.status}）`);
+  r.fail(("" + "design-check 未拦截不完整设计（exit " + (badDoc.status) + "）"));
 }
 
 r.section('真实项目回归（避免误报）');
@@ -1041,7 +1031,7 @@ for (const [script, label] of [
 ]) {
   const result = runScript(script, fpDir);
   if (result.status === 0) r.ok(label);
-  else r.fail(`${label}（exit ${result.status}）`);
+  else r.fail(("" + (label) + "（exit " + (result.status) + "）"));
 }
 
 r.section('负向断言');
@@ -1094,15 +1084,15 @@ for (const script of ['doctor.mjs', 'security-check.mjs']) {
   } catch {
     okJson = false;
   }
-  if (okJson) r.ok(`${script} --json 输出可直接 JSON.parse`);
-  else r.fail(`${script} --json 输出无法解析为 JSON`);
+  if (okJson) r.ok(("" + (script) + " --json 输出可直接 JSON.parse"));
+  else r.fail(("" + (script) + " --json 输出无法解析为 JSON"));
 }
 
 // --strict 必须能把建议项升级为失败；默认行为仍应通过（防止反过来变成永远失败）
 const readmeLoose = runScript('readme-check.mjs', nodeFixture, []);
 const readmeStrict = runScript('readme-check.mjs', nodeFixture, ['--strict']);
 if (readmeLoose.status === 0 && readmeStrict.status === 1) r.ok('readme-check --strict 能把建议项升级为失败');
-else r.fail(`readme-check --strict 未生效（默认 ${readmeLoose.status} / strict ${readmeStrict.status}）`);
+else r.fail(("" + "readme-check --strict 未生效（默认 " + (readmeLoose.status) + " / strict " + (readmeStrict.status) + "）"));
 
 // 简介判据：有 H1 后一句话说明就算有简介；只有标题才算缺。
 // 旧版拿「全文 > 100 字符」当代理，把合格 README 判成缺简介（字数多但没写用途的反而过）。
@@ -1125,7 +1115,7 @@ const introOkJson = (() => {
 if (introOkRun.status === 0 && introBadRun.status === 1) {
   r.ok('readme-check 简介判据：一句话说明算通过，只有标题仍判缺失');
 } else {
-  r.fail(`readme-check 简介判据异常（有说明 ${introOkRun.status} / 只有标题 ${introBadRun.status}）`);
+  r.fail(("" + "readme-check 简介判据异常（有说明 " + (introOkRun.status) + " / 只有标题 " + (introBadRun.status) + "）"));
 }
 if (introOkJson && Array.isArray(introOkJson.missingHard)) r.ok('readme-check --json 输出 missingHard 字段');
 else r.fail('readme-check --json 缺少 missingHard 字段');
@@ -1141,10 +1131,10 @@ for (const script of fs.readdirSync(scriptDir).filter((n) => n.endsWith('.mjs') 
     env: { ...process.env, NO_COLOR: '1', FDA_NO_EMOJI: '1' },
   });
   const out = String(res.stdout || '');
-  if (res.status !== 0 || !/通用参数|用法/.test(out)) helpBroken.push(`${script}(${res.status})`);
+  if (res.status !== 0 || !/通用参数|用法/.test(out)) helpBroken.push(("" + (script) + "(" + (res.status) + ")"));
 }
 if (helpBroken.length === 0) r.ok('所有脚本 --help 都返回用法并 exit 0');
-else r.fail(`--help 不可用：${helpBroken.join(', ')}`);
+else r.fail(("" + "--help 不可用：" + (helpBroken.join(', '))));
 
 /* --help 只走用法分支，主流程里的 import 漏项抓不到（真实踩过：git-check 里直接写
  * hasFlag(...) 但 import 列表漏了它，--help 照样 exit 0，跑到 done() 才 ReferenceError）。
@@ -1161,7 +1151,7 @@ else r.fail(`--help 不可用：${helpBroken.join(', ')}`);
   const missingImport = [];
   for (const script of fs.readdirSync(scriptDir).filter((n) => n.endsWith('.mjs') && !n.startsWith('_'))) {
     const src = fs.readFileSync(path.join(scriptDir, script), 'utf8');
-    /* 必须逐条匹配 import 语句：用 `import\s*\{([\s\S]*?)\}` 会从文件第一个
+    /* 必须逐条匹配 import 语句：用 import\s*\{([\s\S]*?)\} 会从文件第一个
      * import 一路吞到 './_lib.mjs'，把 node:child_process 的名字也算进来。 */
     const libImport = [...src.matchAll(/import\s*\{([^{}]*)\}\s*from\s*'([^']+)'/g)].find(
       (m) => m[2] === './_lib.mjs',
@@ -1176,16 +1166,16 @@ else r.fail(`--help 不可用：${helpBroken.join(', ')}`);
       .replace(/\/\/.*$/gm, '');
     for (const name of uniqExports) {
       if (imported.has(name)) continue;
-      // 脚本自己定义了同名局部量（如 doctor 里的 `const report = ...`）就不算漏 import
-      if (new RegExp(`(?:const|let|var|function)\\s+${name}\\b`).test(body)) continue;
-      /* 只认「裸调用」：`lib.readLockPackages(...)` 与 `foo.run(...)` 是成员访问；
-       * `npm run (dev|start)` 这类出现在正则/字符串里的排版也不算。 */
-      const callRe = new RegExp(`(?<![.\\w$])(?<!npm )(?<!pnpm )(?<!yarn )(?<!bun )${name}\\s*\\(`);
-      if (callRe.test(body)) missingImport.push(`${script}:${name}`);
+      // 脚本自己定义了同名局部量（如 doctor 里的 const report = ...）就不算漏 import
+      if (new RegExp(("" + "(?:const|let|var|function)" + "\\" + "s+" + (name) + "\\" + "b")).test(body)) continue;
+      /* 只认「裸调用」：lib.readLockPackages(...) 与 foo.run(...) 是成员访问；
+       * npm run (dev|start) 这类出现在正则/字符串里的排版也不算。 */
+      const callRe = new RegExp(("" + "(?<![." + "\\" + "w$])(?<!npm )(?<!pnpm )(?<!yarn )(?<!bun )" + (name) + "\\" + "s*" + "\\" + "("));
+      if (callRe.test(body)) missingImport.push(("" + (script) + ":" + (name)));
     }
   }
   if (missingImport.length === 0) r.ok('所有脚本用到的 _lib 导出都已 import（静态核查，覆盖 --help 抓不到的主流程）');
-  else r.fail(`用了未 import 的 _lib 导出：${missingImport.join(', ')}`);
+  else r.fail(("" + "用了未 import 的 _lib 导出：" + (missingImport.join(', '))));
 }
 
 /* 索引指向不存在的文件 = AI 照着读却读空，接着就「凭印象写 API」。
@@ -1197,15 +1187,15 @@ else r.fail(`--help 不可用：${helpBroken.join(', ')}`);
   const referenced = new Set();
   for (const file of ['SKILL.md', path.join('references', 'INDEX.md')]) {
     const src = fs.readFileSync(path.join(skillRoot, file), 'utf8');
-    for (const m of src.matchAll(/`((?:references\/)?[a-z0-9-]+\.md)`/g)) {
+    for (const m of src.matchAll(/\x60((?:references\/)?[a-z0-9-]+\.md)\x60/g)) {
       referenced.add(m[1].replace(/^references\//, ''));
     }
   }
   const dangling = [...referenced].filter((n) => !existing.has(n));
   if (dangling.length === 0) {
-    r.ok(`索引里的 ${referenced.size} 个手册全部存在（INDEX.md / SKILL.md 无失效引用）`);
+    r.ok(("" + "索引里的 " + (referenced.size) + " 个手册全部存在（INDEX.md / SKILL.md 无失效引用）"));
   } else {
-    r.fail(`索引指向不存在的文件：${dangling.join(', ')}`);
+    r.fail(("" + "索引指向不存在的文件：" + (dangling.join(', '))));
   }
 }
 
@@ -1235,7 +1225,7 @@ if (/技术栈说明偏少/.test(readmeWeak.output) && !/说明了技术栈/.tes
 const cqLoose = runScript('code-quality.mjs', nodeFixture, []);
 const cqStrict = runScript('code-quality.mjs', nodeFixture, ['--strict']);
 if (cqLoose.status === 0 && cqStrict.status === 1) r.ok('code-quality --strict 能把 console 建议升级为失败');
-else r.fail(`code-quality --strict 未生效（默认 ${cqLoose.status} / strict ${cqStrict.status}）`);
+else r.fail(("" + "code-quality --strict 未生效（默认 " + (cqLoose.status) + " / strict " + (cqStrict.status) + "）"));
 
 // 安全扫描必须覆盖部署脚本；零文件时必须说清“未验证”
 const shellLeakDir = path.join(root, 'shell-leak');
@@ -1295,10 +1285,10 @@ for (const script of jsonScripts) {
   // 要求：可解析 + 带 exitCode 且等于真实退出码。CI 只读 JSON 判断结果，
   // 缺字段或对不上就等于没法用（旧版 11 个脚本缺 exitCode、env-template 还对不上）。
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) jsonBroken.push(script);
-  else if (parsed.exitCode !== res.status) jsonBroken.push(`${script}(exitCode=${parsed.exitCode}≠${res.status})`);
+  else if (parsed.exitCode !== res.status) jsonBroken.push(("" + (script) + "(exitCode=" + (parsed.exitCode) + "≠" + (res.status) + ")"));
 }
-if (jsonBroken.length === 0) r.ok(`--json 契约：${jsonScripts.length} 个检查脚本均为可解析 JSON 且 exitCode 与退出码一致`);
-else r.fail(`--json 输出不可解析：${jsonBroken.join(', ')}`);
+if (jsonBroken.length === 0) r.ok(("" + "--json 契约：" + (jsonScripts.length) + " 个检查脚本均为可解析 JSON 且 exitCode 与退出码一致"));
+else r.fail(("" + "--json 输出不可解析：" + (jsonBroken.join(', '))));
 
 // done() 末尾会重算 process.exitCode：在它之前直接赋值等于没设。
 // adr/detail/ops/config/release 五个脚本都踩过这个坑（--strict 变成死参数），用静态检查钉住。
@@ -1310,14 +1300,14 @@ for (const file of fs.readdirSync(scriptDir).filter((name) => name.endsWith('.mj
     if (!/process\.exitCode\s*=/.test(line)) return;
     for (let i = index + 1; i < Math.min(index + 6, lines.length); i += 1) {
       if (/\br\.done\(|report\.done\(/.test(lines[i])) {
-        shadowedExit.push(`${file}:${index + 1}`);
+        shadowedExit.push(("" + (file) + ":" + (index + 1)));
         break;
       }
     }
   });
 }
 if (shadowedExit.length === 0) r.ok('没有脚本在 done() 之前写 process.exitCode（--strict 不会被悄悄覆盖）');
-else r.fail(`done() 会覆盖先前设置的退出码：${shadowedExit.join(', ')}`);
+else r.fail(("" + "done() 会覆盖先前设置的退出码：" + (shadowedExit.join(', '))));
 
 // package.json 语法坏掉时，Node 在加载脚本前就抛 "Invalid package config"：
 // 父进程必须把 cwd 放到 skill 目录、用 FDA_TARGET_DIR 指目标，否则最需要诊断的时候工具自己先崩。
@@ -1370,7 +1360,7 @@ try {
   /* 留给判定 */
 }
 if (deliverJson && typeof deliverJson.final === 'string') {
-  r.ok(`deliver --json 输出纯 JSON（终止状态 ${deliverJson.final}）`);
+  r.ok(("" + "deliver --json 输出纯 JSON（终止状态 " + (deliverJson.final) + "）"));
 } else {
   r.fail('deliver --json 输出混入了人读日志，CI 无法 JSON.parse');
 }
@@ -1402,7 +1392,7 @@ if (badTimeout.status === 2 && /--timeout/.test(badTimeout.output) && !/超时 N
   if (badBase.status === 2 && /--base/.test(badBase.output)) {
     r.ok('doctor 拒绝非 http(s) 的 --base');
   } else {
-    r.fail(`doctor 对非法 --base 的处理不正确（exit ${badBase.status}）`);
+    r.fail(("" + "doctor 对非法 --base 的处理不正确（exit " + (badBase.status) + "）"));
   }
 }
 
@@ -1447,8 +1437,8 @@ if (badTimeout.status === 2 && /--timeout/.test(badTimeout.output) && !/超时 N
   const libUrl = pathToFileURL(path.join(scriptDir, '_lib.mjs')).href;
   fs.writeFileSync(
     probe,
-    `import { report, jsonOut } from ${JSON.stringify(libUrl)};\n` +
-      `const r = report('probe');\njsonOut({ ok: true, nested: 1 });\nr.fail('boom');\nr.done();\n`,
+    ("" + "import { report, jsonOut } from " + (JSON.stringify(libUrl)) + ";" + "\n") +
+      ("" + "const r = report('probe');" + "\n" + "jsonOut({ ok: true, nested: 1 });" + "\n" + "r.fail('boom');" + "\n" + "r.done();" + "\n"),
     'utf8',
   );
   const run = spawnSync(process.execPath, [probe, '--json'], { cwd: dir, encoding: 'utf8' });
@@ -1461,7 +1451,7 @@ if (badTimeout.status === 2 && /--timeout/.test(badTimeout.output) && !/超时 N
   if (run.status === 1 && parsed && parsed.ok === false && parsed.exitCode === 1) {
     r.ok('--json 的 ok/exitCode 与进程退出码一致（不因先 jsonOut 报成功而冲突）');
   } else {
-    r.fail(`--json 状态与退出码不一致（exit ${run.status}，JSON ${JSON.stringify(parsed).slice(0, 120)}）`);
+    r.fail(("" + "--json 状态与退出码不一致（exit " + (run.status) + "，JSON " + (JSON.stringify(parsed).slice(0, 120)) + "）"));
   }
 }
 
@@ -1474,7 +1464,7 @@ if (badTimeout.status === 2 && /--timeout/.test(badTimeout.output) && !/超时 N
   if (res.status === 2 && /未验证/.test(res.output)) {
     r.ok('test-quality 零测试文件判未验证（exit 2），不显示通过');
   } else {
-    r.fail(`test-quality 零测试文件仍按通过处理（exit ${res.status}）`);
+    r.fail(("" + "test-quality 零测试文件仍按通过处理（exit " + (res.status) + "）"));
   }
 }
 
@@ -1484,7 +1474,7 @@ if (badTimeout.status === 2 && /--timeout/.test(badTimeout.output) && !/超时 N
   if (res.status === 2 && /未验证/.test(res.output)) {
     r.ok('test-run 缺少阶段脚本判未验证（exit 2），不显示通过');
   } else {
-    r.fail(`test-run 阶段脚本缺失仍判成功（exit ${res.status}）`);
+    r.fail(("" + "test-run 阶段脚本缺失仍判成功（exit " + (res.status) + "）"));
   }
 }
 
@@ -1493,7 +1483,7 @@ if (badTimeout.status === 2 && /--timeout/.test(badTimeout.output) && !/超时 N
   const dir = path.join(root, 'lint-template');
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, 'tpl.mjs');
-  const content = 'export const t = `line one  \nline two`;\n';
+  const content = 'export const t = \x60line one  \nline two\x60;\n';
   fs.writeFileSync(file, content, 'utf8');
   runScript('lint-check.mjs', dir, ['--fix']);
   const after = fs.readFileSync(file, 'utf8');
@@ -1525,7 +1515,7 @@ if (badTimeout.status === 2 && /--timeout/.test(badTimeout.output) && !/超时 N
   const dir = path.join(root, 'sec-mask');
   fs.mkdirSync(dir, { recursive: true });
   const fakeAws = 'AKIA' + 'ABCDEFGHIJKLMNOP';
-  fs.writeFileSync(path.join(dir, 'app.js'), `const aws = ${fakeAws};\n`, 'utf8');
+  fs.writeFileSync(path.join(dir, 'app.js'), ("" + "const aws = " + (fakeAws) + ";" + "\n"), 'utf8');
   const res = runScript('security-check.mjs', dir, []);
   if (!res.output.includes(fakeAws) && /\*\*\*/.test(res.output)) {
     r.ok('security-check 输出不泄漏完整凭据（裸 token 已打码）');
@@ -1547,7 +1537,7 @@ if (/DATABASE_URL=postgresql:\/\//.test(genText) && /REDIS_URL=redis:\/\//.test(
 write(path.join(envDir, '.env.example'), 'OTHER=1\n');
 const envCheck = runScript('env-template.mjs', envDir, ['--check']);
 if (envCheck.status === 1 && /缺少 key/.test(envCheck.output)) r.ok('env-template --check 缺 key 时返回 1');
-else r.fail(`env-template --check 缺 key 仍返回 ${envCheck.status}`);
+else r.fail(("" + "env-template --check 缺 key 仍返回 " + (envCheck.status)));
 // 生成结果只能落在目标项目目录内：--out ../ 直接拒绝；fda.config.json 里的 in/out 不生效
 {
   const envOutDir = path.join(root, 'env-out');
@@ -1557,12 +1547,12 @@ else r.fail(`env-template --check 缺 key 仍返回 ${envCheck.status}`);
   const badOut = runScript('env-template.mjs', envOutDir, ['--out', '../escaped.env.example']);
   r.assert(badOut.status === 2 && !fs.existsSync(outside),
     'env-template：--out 越出项目目录被拒绝（exit 2）',
-    `env-template 允许 --out 写项目外（exit ${badOut.status}，文件存在 ${fs.existsSync(outside)}）`);
+    ("" + "env-template 允许 --out 写项目外（exit " + (badOut.status) + "，文件存在 " + (fs.existsSync(outside)) + "）"));
   fs.writeFileSync(path.join(envOutDir, 'fda.config.json'), JSON.stringify({ out: '../escaped2.env.example', in: '../.env' }), 'utf8');
   const cfgRun = runScript('env-template.mjs', envOutDir, []);
   r.assert(cfgRun.status === 0 && fs.existsSync(path.join(envOutDir, '.env.example')) && !fs.existsSync(path.join(root, 'escaped2.env.example')),
     'env-template：不读项目配置里的 in/out（不会被配置改写出项目）',
-    `env-template 受 fda.config.json 影响把输出写到项目外（exit ${cfgRun.status}）`);
+    ("" + "env-template 受 fda.config.json 影响把输出写到项目外（exit " + (cfgRun.status) + "）"));
 }
 
 // 小程序体积：源码体积不等于上传包体积，2MB 附近不能直接判死
@@ -1580,9 +1570,9 @@ const mini45 = bigMini('mini-4p5m', 4.5);
 const r25 = runScript('wechat-miniapp-doctor.mjs', mini25, []);
 const r45 = runScript('wechat-miniapp-doctor.mjs', mini45, []);
 if (r25.status === 0 && /超过 2MB 预算/.test(r25.output)) r.ok('小程序主包 2.5MB 只提示、不误判失败');
-else r.fail(`小程序主包 2.5MB 判定错误（status ${r25.status}）`);
+else r.fail(("" + "小程序主包 2.5MB 判定错误（status " + (r25.status) + "）"));
 if (r45.status === 1) r.ok('小程序主包 4.5MB 判为必改');
-else r.fail(`小程序主包 4.5MB 未判必改（status ${r45.status}）`);
+else r.fail(("" + "小程序主包 4.5MB 未判必改（status " + (r45.status) + "）"));
 
 // port-check --strict：端口被占用必须失败
 const holder = spawn(
@@ -1600,7 +1590,7 @@ const heldPort = await new Promise((resolve) => {
 if (heldPort > 0) {
   const portRun = runScript('port-check.mjs', nodeFixture, [String(heldPort), '--strict']);
   if (portRun.status === 1 && portRun.output.includes(String(heldPort))) r.ok('port-check --strict 端口占用时返回 1');
-  else r.fail(`port-check --strict 未生效（status ${portRun.status}）`);
+  else r.fail(("" + "port-check --strict 未生效（status " + (portRun.status) + "）"));
 } else {
   r.warn('端口夹具未就绪，跳过 port-check --strict 断言');
 }
@@ -1622,7 +1612,7 @@ holder.kill();
       break;
     }
   }
-  if (crashed) r.fail(`httpRequest 非法 timeout 崩栈: ${crashed.message}`);
+  if (crashed) r.fail(("" + "httpRequest 非法 timeout 崩栈: " + (crashed.message)));
   else if (!allFailed) r.fail('httpRequest 非法 timeout 未按"连不上"处理');
   else r.ok('httpRequest 非法 timeout（NaN/0/-1/Infinity）兜底不崩栈');
 }
@@ -1662,7 +1652,7 @@ holder.kill();
   );
   const yarnPkgs = lib.readLockPackages(yarnDir, 'yarn') || [];
   const yarnMap = Object.fromEntries(yarnPkgs.map((x) => [x.name, x.version]));
-  const yarnVers = yarnPkgs.map((x) => `${x.name}@${x.version}`).sort();
+  const yarnVers = yarnPkgs.map((x) => ("" + (x.name) + "@" + (x.version))).sort();
   const multiOk = yarnVers.includes('debug@2.6.9') && yarnVers.includes('debug@4.4.3');
   if (
     yarnMap['@babel/core'] === '7.24.1' &&
@@ -1672,7 +1662,7 @@ holder.kill();
   ) {
     r.ok('yarn.lock 解析：多 selector 合并、scoped 包、v1 引号版本、同包多版本全取到');
   } else {
-    r.fail(`yarn.lock 解析错误：${JSON.stringify(yarnVers)}`);
+    r.fail(("" + "yarn.lock 解析错误：" + (JSON.stringify(yarnVers))));
   }
 
   // ② pnpm-lock.yaml：v9 带引号 + peer 后缀、v6 前导斜杠、importers 段不能当包
@@ -1707,12 +1697,12 @@ holder.kill();
     ].join('\n'),
   );
   const pnpmPkgs = lib.readLockPackages(pnpmDir, 'pnpm') || [];
-  const pnpmVers = pnpmPkgs.map((x) => `${x.name}@${x.version}`).sort();
+  const pnpmVers = pnpmPkgs.map((x) => ("" + (x.name) + "@" + (x.version))).sort();
   // 期望恰好 2 条：scoped 包 + debug 精确版本剥离 peer；importers/snapshots 段不计
   if (pnpmVers.length === 2 && pnpmVers[0] === '@emnapi/runtime@1.7.1' && pnpmVers[1] === 'debug@4.4.3') {
     r.ok('pnpm-lock(v9) 解析：peer 后缀剥离、scoped 包、importers/snapshots 段不误算');
   } else {
-    r.fail(`pnpm-lock 解析错误：${JSON.stringify(pnpmVers)}`);
+    r.fail(("" + "pnpm-lock 解析错误：" + (JSON.stringify(pnpmVers))));
   }
 
   // ②b pnpm v6 的前导斜杠写法（/name@version:）
@@ -1725,7 +1715,7 @@ holder.kill();
   if (pnpm6.length === 1 && pnpm6[0].name === 'debug' && pnpm6[0].version === '4.3.4') {
     r.ok('pnpm-lock(v6) 解析：前导斜杠写法取到精确版本');
   } else {
-    r.fail(`pnpm-lock v6 解析错误：${JSON.stringify(pnpm6)}`);
+    r.fail(("" + "pnpm-lock v6 解析错误：" + (JSON.stringify(pnpm6))));
   }
 
   // ②c package-lock v3：键是 "node_modules/<name>"，嵌套就是 "node_modules/a/node_modules/b"，
@@ -1746,11 +1736,11 @@ holder.kill();
       '}',
     ].join('\n'),
   );
-  const npm3Vers = (lib.readLockPackages(npm3Dir, 'npm') || []).map((x) => `${x.name}@${x.version}`).sort();
+  const npm3Vers = (lib.readLockPackages(npm3Dir, 'npm') || []).map((x) => ("" + (x.name) + "@" + (x.version))).sort();
   if (npm3Vers.join(',') === '@scope/pkg@2.0.0,lodash@4.17.21,ms@2.0.0,ms@2.1.3') {
     r.ok('package-lock(v3) 解析：node_modules 路径、scoped 包、嵌套多版本、根条目跳过');
   } else {
-    r.fail(`package-lock v3 解析错误：${JSON.stringify(npm3Vers)}`);
+    r.fail(("" + "package-lock v3 解析错误：" + (JSON.stringify(npm3Vers))));
   }
 
   // ②d package-lock v1：没有 packages 段，只有可嵌套的 dependencies
@@ -1768,11 +1758,11 @@ holder.kill();
       '}',
     ].join('\n'),
   );
-  const npm1Vers = (lib.readLockPackages(npm1Dir, 'npm') || []).map((x) => `${x.name}@${x.version}`).sort();
+  const npm1Vers = (lib.readLockPackages(npm1Dir, 'npm') || []).map((x) => ("" + (x.name) + "@" + (x.version))).sort();
   if (npm1Vers.join(',') === 'debug@2.6.9,lodash@4.17.21,ms@2.0.0,ms@2.1.3') {
     r.ok('package-lock(v1) 解析：嵌套 dependencies 与同包多版本都取到');
   } else {
-    r.fail(`package-lock v1 解析错误：${JSON.stringify(npm1Vers)}`);
+    r.fail(("" + "package-lock v1 解析错误：" + (JSON.stringify(npm1Vers))));
   }
 
   // ③ bun.lock 是 JSONC（尾逗号 + 行注释），严格 JSON.parse 会直接抛
@@ -1795,13 +1785,13 @@ holder.kill();
     ].join('\n'),
   );
   const bunPkgs = lib.readLockPackages(bunDir, 'bun') || [];
-  const bunVers = bunPkgs.map((x) => `${x.name}@${x.version}`).sort();
+  const bunVers = bunPkgs.map((x) => ("" + (x.name) + "@" + (x.version))).sort();
   if (
     bunVers.join(',') === 'axios@0.21.1,lodash@4.17.21,ms@2.0.0,ms@2.1.3,react-dom@19.0.0'
   ) {
     r.ok('bun.lock(JSONC) 解析：尾逗号/注释不影响，嵌套多版本与 peer 后缀都取对');
   } else {
-    r.fail(`bun.lock 解析错误：${JSON.stringify(bunVers)}`);
+    r.fail(("" + "bun.lock 解析错误：" + (JSON.stringify(bunVers))));
   }
 
   // ④ 二进制 bun.lockb 不硬解：宁可报未验证，也不能给猜出来的结论
@@ -1822,7 +1812,7 @@ holder.kill();
   if (endpointOk && netOk) {
     r.ok('审计端点缺失可识别，且不会把网络故障误判成端点缺失');
   } else {
-    r.fail(`端点判别错误：endpoint=${endpointOk} network=${netOk}`);
+    r.fail(("" + "端点判别错误：endpoint=" + (endpointOk) + " network=" + (netOk)));
   }
 
   // ⑥ 审计缓存：同锁文件命中，锁文件一变立即失效
@@ -1838,7 +1828,7 @@ holder.kill();
   if (hit && hit.result.counts.high === 1 && key1 !== key2 && !stale) {
     r.ok('审计缓存：同锁文件命中，锁文件一变即失效');
   } else {
-    r.fail(`审计缓存语义错误：hit=${Boolean(hit)} keyChanged=${key1 !== key2} staleHit=${Boolean(stale)}`);
+    r.fail(("" + "审计缓存语义错误：hit=" + (Boolean(hit)) + " keyChanged=" + (key1 !== key2) + " staleHit=" + (Boolean(stale))));
   }
 }
 
@@ -1853,18 +1843,18 @@ holder.kill();
   const notRegistered = diskFiles.filter((f) => !registryFiles.includes(f));
   const notOnDisk = registryFiles.filter((f) => !diskFiles.includes(f));
   if (notRegistered.length === 0 && notOnDisk.length === 0) {
-    r.ok(`registry 与磁盘一致：${diskFiles.length} 个脚本全部登记`);
+    r.ok(("" + "registry 与磁盘一致：" + (diskFiles.length) + " 个脚本全部登记"));
   } else {
-    if (notRegistered.length > 0) r.fail(`registry 漏登记：${notRegistered.join(', ')}`);
-    if (notOnDisk.length > 0) r.fail(`registry 登记了不存在的脚本：${notOnDisk.join(', ')}`);
+    if (notRegistered.length > 0) r.fail(("" + "registry 漏登记：" + (notRegistered.join(', '))));
+    if (notOnDisk.length > 0) r.fail(("" + "registry 登记了不存在的脚本：" + (notOnDisk.join(', '))));
   }
   // 同一个脚本登记两次：磁盘对账看不出来（文件确实存在），但 list 会把它列两遍，
   // 而且会分别落进两个分组。第九轮自查时 error-triage.mjs 就是这样被列了两遍。
   const dupRegistered = registryFiles.filter((f, i) => registryFiles.indexOf(f) !== i);
   r.assert(dupRegistered.length === 0 && registryFiles.length === diskFiles.length,
     'registry 里没有脚本被重复登记',
-    `registry 重复登记：${[...new Set(dupRegistered)].join(', ')}` +
-      `（登记 ${registryFiles.length} 条，磁盘 ${diskFiles.length} 个文件）`);
+    ("" + "registry 重复登记：" + ([...new Set(dupRegistered)].join(', '))) +
+      ("" + "（登记 " + (registryFiles.length) + " 条，磁盘 " + (diskFiles.length) + " 个文件）"));
 }
 
 /* list.mjs 是给人/模型选脚本用的入口，分组不能有空组，总数不能为 0 */
@@ -1883,9 +1873,9 @@ holder.kill();
   const total = groups.reduce((sum, g) => sum + (Array.isArray(g.scripts) ? g.scripts.length : 0), 0);
   const emptyGroup = groups.filter((g) => !Array.isArray(g.scripts) || g.scripts.length === 0);
   if (res.status === 0 && parsed && total > 0 && emptyGroup.length === 0) {
-    r.ok(`list --json：${groups.length} 组 ${total} 项，无空分组`);
+    r.ok(("" + "list --json：" + (groups.length) + " 组 " + (total) + " 项，无空分组"));
   } else {
-    r.fail(`list --json 异常（exit ${res.status}，解析${parsed ? '成功' : '失败'}，空分组 ${emptyGroup.length}）`);
+    r.fail(("" + "list --json 异常（exit " + (res.status) + "，解析" + (parsed ? '成功' : '失败') + "，空分组 " + (emptyGroup.length) + "）"));
   }
 }
 
@@ -1905,11 +1895,11 @@ holder.kill();
   const enOk = Boolean(en) && Number(en[1]) === real;
   const indexOk = Boolean(index) && Number(index[1]) === real;
   r.assert(zhOk, '介绍里的脚本数：中文 = 注册表',
-    `SKILL.md 中文介绍写 ${zh ? zh[1] : '未找到'} 个脚本，注册表是 ${real} 个`);
+    ("" + "SKILL.md 中文介绍写 " + (zh ? zh[1] : '未找到') + " 个脚本，注册表是 " + (real) + " 个"));
   r.assert(enOk, '介绍里的脚本数：英文 = 注册表',
-    `SKILL.md 英文介绍写 ${en ? en[1] : '未找到'} 个脚本，注册表是 ${real} 个`);
+    ("" + "SKILL.md 英文介绍写 " + (en ? en[1] : '未找到') + " 个脚本，注册表是 " + (real) + " 个"));
   r.assert(indexOk, '脚本索引标题里的脚本数 = 注册表',
-    `scripts-index.md 标题写 ${index ? index[1] : '未找到'} 个，注册表是 ${real} 个`);
+    ("" + "scripts-index.md 标题写 " + (index ? index[1] : '未找到') + " 个，注册表是 " + (real) + " 个"));
 }
 
 /* ------------------------------------------------------------------ *
@@ -1923,7 +1913,7 @@ const gateRoot = path.join(root, 'gate');
 let caseSeq = 0;
 const caseDir = (name) => {
   caseSeq += 1;
-  const dir = path.join(gateRoot, `${String(caseSeq).padStart(2, '0')}-${name}`);
+  const dir = path.join(gateRoot, ("" + (String(caseSeq).padStart(2, '0')) + "-" + (name)));
   fs.mkdirSync(dir, { recursive: true });
   return dir;
 };
@@ -1944,7 +1934,7 @@ const readUtf8 = (file) => fs.readFileSync(file, 'utf8');
   }
   r.assert(res.status === 2 && /不适用/.test(res.output) && Boolean(data) && data.exitCode === 2,
     'dep-doctor：非 Node 项目报不适用（exit 2），不判失败',
-    `dep-doctor 在非 Node 项目里处理不符预期（exit ${res.status}，JSON ${data ? data.exitCode : '无'}）`);
+    ("" + "dep-doctor 在非 Node 项目里处理不符预期（exit " + (res.status) + "，JSON " + (data ? data.exitCode : '无') + "）"));
 }
 
 // 干净样本必须放行：闸门自己误报比漏报更糟，会让人直接绕过它
@@ -1953,7 +1943,7 @@ const readUtf8 = (file) => fs.readFileSync(file, 'utf8');
   fs.writeFileSync(path.join(dir, 'clean.mjs'), 'export const ok = 1;\n', 'utf8');
   const res = runScript('lint-check.mjs', dir);
   r.assert(res.status === 0, 'lint-check：干净文件放行（exit 0）',
-    `lint-check 误报干净文件（exit ${res.status}）`);
+    ("" + "lint-check 误报干净文件（exit " + (res.status) + "）"));
 }
 
 // CRLF 是 AI 生成与编辑器改写最常见的痕迹，必须拦住
@@ -1963,7 +1953,7 @@ const readUtf8 = (file) => fs.readFileSync(file, 'utf8');
   const res = runScript('lint-check.mjs', dir);
   r.assert(res.status === 1 && /CRLF/.test(res.output),
     'lint-check：CRLF 判失败（exit 1，文案点名 CRLF）',
-    `lint-check 漏报 CRLF（exit ${res.status}）`);
+    ("" + "lint-check 漏报 CRLF（exit " + (res.status) + "）"));
 }
 
 // BOM 会让首字符变成不可见字符，shell 与 git hook 到处出问题
@@ -1973,7 +1963,7 @@ const readUtf8 = (file) => fs.readFileSync(file, 'utf8');
   const res = runScript('lint-check.mjs', dir);
   r.assert(res.status === 1 && /BOM/.test(res.output),
     'lint-check：UTF-8 BOM 判失败',
-    `lint-check 漏报 BOM（exit ${res.status}）`);
+    ("" + "lint-check 漏报 BOM（exit " + (res.status) + "）"));
 }
 
 // --fix 必须真的改字节，不能只是把报告换个说法
@@ -1986,7 +1976,7 @@ const readUtf8 = (file) => fs.readFileSync(file, 'utf8');
   const exact = after === 'export const a = 1;\n';
   r.assert(res.status === 0 && exact,
     'lint-check --fix：CRLF/尾随空白/多余空行修正，字节级复核一致',
-    `lint-check --fix 未真正修正（exit ${res.status}，内容 ${JSON.stringify(after)}）`);
+    ("" + "lint-check --fix 未真正修正（exit " + (res.status) + "，内容 " + (JSON.stringify(after)) + "）"));
 
   const mdDir = caseDir('fix-md');
   const mdFile = path.join(mdDir, 'doc.md');
@@ -1995,22 +1985,22 @@ const readUtf8 = (file) => fs.readFileSync(file, 'utf8');
   const mdAfter = readUtf8(mdFile);
   r.assert(mdRes.status === 0 && mdAfter === 'line one  \nline two\n',
     'lint-check --fix：保留 Markdown 行尾双空格硬换行',
-    `lint-check --fix 改掉了 Markdown 硬换行（exit ${mdRes.status}，内容 ${JSON.stringify(mdAfter)}）`);
+    ("" + "lint-check --fix 改掉了 Markdown 硬换行（exit " + (mdRes.status) + "，内容 " + (JSON.stringify(mdAfter)) + "）"));
 }
 
 // 行长两档：超 160 阻塞，120–160 只建议
 {
   const hardDir = caseDir('width-hard');
-  fs.writeFileSync(path.join(hardDir, 'a.mjs'), `const s = '${'ab '.repeat(120)}';\n`, 'utf8');
+  fs.writeFileSync(path.join(hardDir, 'a.mjs'), ("" + "const s = '" + ('ab '.repeat(120)) + "';" + "\n"), 'utf8');
   const hard = runScript('lint-check.mjs', hardDir);
   r.assert(hard.status === 1, 'lint-check：超 160 显示宽度的行判失败',
-    `lint-check 未拦住超宽行（exit ${hard.status}）`);
+    ("" + "lint-check 未拦住超宽行（exit " + (hard.status) + "）"));
 
   const softDir = caseDir('width-soft');
-  fs.writeFileSync(path.join(softDir, 'a.mjs'), `const s = '${'ab '.repeat(38)}';\n`, 'utf8');
+  fs.writeFileSync(path.join(softDir, 'a.mjs'), ("" + "const s = '" + ('ab '.repeat(38)) + "';" + "\n"), 'utf8');
   const soft = runScript('lint-check.mjs', softDir);
   r.assert(soft.status === 0, 'lint-check：120–160 宽的行只建议、不阻塞',
-    `lint-check 把中等长度行判成阻塞（exit ${soft.status}）`);
+    ("" + "lint-check 把中等长度行判成阻塞（exit " + (soft.status) + "）"));
 }
 
 // 字符串与正则里的 == 不是比较运算，报了就是误报
@@ -2024,7 +2014,7 @@ const readUtf8 = (file) => fs.readFileSync(file, 'utf8');
   const res = runScript('lint-check.mjs', dir);
   r.assert(res.status === 0 && /松散相等 == \/ != 0 个文件/.test(res.output),
     'lint-check：字符串/正则里的 == 不误报',
-    `lint-check 把字面量里的 == 当成松散相等（exit ${res.status}）`);
+    ("" + "lint-check 把字面量里的 == 当成松散相等（exit " + (res.status) + "）"));
 }
 
 // 真正的松散相等属于建议项：不阻塞交付，但要出现在输出里
@@ -2034,7 +2024,7 @@ const readUtf8 = (file) => fs.readFileSync(file, 'utf8');
   const res = runScript('lint-check.mjs', dir);
   r.assert(res.status === 0 && /松散相等 == \/ != 1 个文件/.test(res.output),
     'lint-check：松散相等报建议、不阻塞',
-    `lint-check 对松散相等处理异常（exit ${res.status}）`);
+    ("" + "lint-check 对松散相等处理异常（exit " + (res.status) + "）"));
 }
 
 // Windows 检出下工作区是 CRLF，仓库内仍是 LF：这不是代码问题。
@@ -2047,7 +2037,7 @@ const readUtf8 = (file) => fs.readFileSync(file, 'utf8');
   const res = runScript('lint-check.mjs', dir);
   r.assert(res.status === 0 && /git 行尾转换/.test(res.output),
     'lint-check：git autocrlf 下的工作区 CRLF 不判错',
-    `lint-check 把 git 转换出的 CRLF 判成问题（exit ${res.status}）`);
+    ("" + "lint-check 把 git 转换出的 CRLF 判成问题（exit " + (res.status) + "）"));
 }
 
 // 但仓库明确声明 eol=lf 时，工作区还出现 CRLF 就是配置没生效，要报
@@ -2059,7 +2049,7 @@ const readUtf8 = (file) => fs.readFileSync(file, 'utf8');
   const res = runScript('lint-check.mjs', dir);
   r.assert(res.status === 1 && /CRLF/.test(res.output),
     'lint-check：.gitattributes 声明 eol=lf 后 CRLF 仍判失败',
-    `lint-check 漏报 eol=lf 仓库里的 CRLF（exit ${res.status}）`);
+    ("" + "lint-check 漏报 eol=lf 仓库里的 CRLF（exit " + (res.status) + "）"));
 }
 
 // 文风：干净文档放行
@@ -2068,7 +2058,7 @@ const readUtf8 = (file) => fs.readFileSync(file, 'utf8');
   fs.writeFileSync(path.join(dir, 'doc.md'), '# 部署说明\n\n构建用 npm run build，产物在 dist。\n', 'utf8');
   const res = runScript('style-check.mjs', dir);
   r.assert(res.status === 0, 'style-check：干净文档放行（exit 0）',
-    `style-check 误报干净文档（exit ${res.status}）`);
+    ("" + "style-check 误报干净文档（exit " + (res.status) + "）"));
 }
 
 // 营销腔是阻塞项：它替换的是具体事实
@@ -2078,7 +2068,7 @@ const readUtf8 = (file) => fs.readFileSync(file, 'utf8');
   const res = runScript('style-check.mjs', dir);
   r.assert(res.status === 1 && /一站式|赋能/.test(res.output),
     'style-check：营销腔（一站式/赋能）判失败',
-    `style-check 漏报营销腔（exit ${res.status}）`);
+    ("" + "style-check 漏报营销腔（exit " + (res.status) + "）"));
 }
 
 // 模板收尾与未替换占位符同样是阻塞项
@@ -2088,24 +2078,24 @@ const readUtf8 = (file) => fs.readFileSync(file, 'utf8');
   const res = runScript('style-check.mjs', dir);
   r.assert(res.status === 1 && /综上所述/.test(res.output),
     'style-check：模板化收尾判失败',
-    `style-check 漏报模板化收尾（exit ${res.status}）`);
+    ("" + "style-check 漏报模板化收尾（exit " + (res.status) + "）"));
 
   const phDir = caseDir('style-placeholder');
   fs.writeFileSync(path.join(phDir, 'doc.md'), '# 说明\n\n配置项：待补充\n', 'utf8');
   const ph = runScript('style-check.mjs', phDir);
   r.assert(ph.status === 1 && /待补充/.test(ph.output),
     'style-check：未替换占位符判失败',
-    `style-check 漏报占位符（exit ${ph.status}）`);
+    ("" + "style-check 漏报占位符（exit " + (ph.status) + "）"));
 }
 
 // 代码块里的 TODO 是合法示例，不能算占位符残留
 {
   const dir = caseDir('style-codeblock');
-  const body = ['# 说明', '', '```js', '// TODO: 示例里可以有', '```', ''].join('\n');
+  const body = ['# 说明', '', '\x60\x60\x60js', '// TODO: 示例里可以有', '\x60\x60\x60', ''].join('\n');
   fs.writeFileSync(path.join(dir, 'doc.md'), body, 'utf8');
   const res = runScript('style-check.mjs', dir);
   r.assert(res.status === 0, 'style-check：代码块里的 TODO 不算占位符',
-    `style-check 把代码块里的 TODO 判成占位符（exit ${res.status}）`);
+    ("" + "style-check 把代码块里的 TODO 判成占位符（exit " + (res.status) + "）"));
 }
 
 // 临时目录不参与扫描：否则 mutation 跑完就会污染自己的结论
@@ -2116,7 +2106,7 @@ const readUtf8 = (file) => fs.readFileSync(file, 'utf8');
   fs.writeFileSync(path.join(dir, 'doc.md'), '# 说明\n\n直接执行 npm run build。\n', 'utf8');
   const res = runScript('style-check.mjs', dir);
   r.assert(res.status === 0, 'style-check：.mutation-tmp 目录被排除',
-    `style-check 扫进了 .mutation-tmp（exit ${res.status}）`);
+    ("" + "style-check 扫进了 .mutation-tmp（exit " + (res.status) + "）"));
 }
 
 /* ------------------------------------------------------------------
@@ -2138,7 +2128,7 @@ r.section('测试质量与产物泄漏');
   const res = runScript('test-quality-check.mjs', dir);
   r.assert(res.status === 1 && /\.only/.test(res.output),
     'test-quality：.only 残留判失败（exit 1）',
-    `test-quality 漏报 .only（exit ${res.status}）`);
+    ("" + "test-quality 漏报 .only（exit " + (res.status) + "）"));
 }
 
 // 有声明、零断言：框架认为通过，实际什么都没验证
@@ -2153,7 +2143,7 @@ r.section('测试质量与产物泄漏');
   const res = runScript('test-quality-check.mjs', dir);
   r.assert(res.status === 1 && /零断言/.test(res.output),
     'test-quality：零断言判失败',
-    `test-quality 漏报零断言（exit ${res.status}）`);
+    ("" + "test-quality 漏报零断言（exit " + (res.status) + "）"));
 }
 
 // 自研 runner 必须放行：它的断言是 judge()，不是 expect()。
@@ -2170,7 +2160,7 @@ r.section('测试质量与产物泄漏');
   const res = runScript('test-quality-check.mjs', dir);
   r.assert(res.status === 0 && /跳过零断言判定/.test(res.output),
     'test-quality：自研断言不被判零断言（exit 0）',
-    `test-quality 误报自研 runner（exit ${res.status}）`);
+    ("" + "test-quality 误报自研 runner（exit " + (res.status) + "）"));
 }
 
 // skip 与固定 sleep 属于建议项：不该阻塞，但必须报出来
@@ -2186,7 +2176,7 @@ r.section('测试质量与产物泄漏');
   const res = runScript('test-quality-check.mjs', dir);
   r.assert(res.status === 0 && /3000ms/.test(res.output),
     'test-quality：skip 与固定 sleep 只给建议（exit 0，点名 3000ms）',
-    `test-quality 对建议项处理不符预期（exit ${res.status}）`);
+    ("" + "test-quality 对建议项处理不符预期（exit " + (res.status) + "）"));
 }
 
 // 没有产物时必须退 2：把「没检查」报成「通过」是最容易埋雷的写法
@@ -2196,7 +2186,7 @@ r.section('测试质量与产物泄漏');
   const res = runScript('bundle-leak-check.mjs', dir);
   r.assert(res.status === 2 && /未验证/.test(res.output),
     'bundle-leak：无产物退 2（未验证，不是通过）',
-    `bundle-leak 无产物时退出码为 ${res.status}，未按未验证处理`);
+    ("" + "bundle-leak 无产物时退出码为 " + (res.status) + "，未按未验证处理"));
 }
 
 // 产物里的密钥必须报，且报告里不能出现完整密钥（日志会被贴到工单和聊天里）
@@ -2206,11 +2196,11 @@ r.section('测试质量与产物泄漏');
   // 拼接构造：本文件自身会被发布门禁的凭据扫描扫到，写成字面量会被判 BLOCK
   // （扫描器给出的修法就是拼接），值本身不变，测试语义不变
   const key = ['sk', 'proj', 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG'].join('-');
-  fs.writeFileSync(path.join(dir, 'dist', 'app.js'), `const k="${key}";\n`, 'utf8');
+  fs.writeFileSync(path.join(dir, 'dist', 'app.js'), ("" + "const k=\"" + (key) + "\";" + "\n"), 'utf8');
   const res = runScript('bundle-leak-check.mjs', dir);
   r.assert(res.status === 1 && /OpenAI/.test(res.output) && !res.output.includes(key),
     'bundle-leak：产物密钥判失败且脱敏（输出不含完整密钥）',
-    `bundle-leak 泄漏判定或脱敏不符预期（exit ${res.status}）`);
+    ("" + "bundle-leak 泄漏判定或脱敏不符预期（exit " + (res.status) + "）"));
 }
 
 // source map 带 sourcesContent 才叫源码泄漏；明确要公开时可以用开关放过
@@ -2227,10 +2217,10 @@ r.section('测试质量与产物泄漏');
   const allowed = runScript('bundle-leak-check.mjs', dir, ['--allow-sourcemap']);
   r.assert(res.status === 1 && /sourcesContent/.test(res.output),
     'bundle-leak：带 sourcesContent 的 source map 判失败',
-    `bundle-leak 漏报 source map（exit ${res.status}）`);
+    ("" + "bundle-leak 漏报 source map（exit " + (res.status) + "）"));
   r.assert(allowed.status === 0,
     'bundle-leak：--allow-sourcemap 放过（exit 0）',
-    `bundle-leak 的 --allow-sourcemap 未生效（exit ${allowed.status}）`);
+    ("" + "bundle-leak 的 --allow-sourcemap 未生效（exit " + (allowed.status) + "）"));
 }
 
 // 公开前缀 + 敏感名 = 一定进前端包；无前缀的 DB_PASSWORD 是服务端变量，不能报
@@ -2246,7 +2236,7 @@ r.section('测试质量与产物泄漏');
   const res = runScript('bundle-leak-check.mjs', dir);
   r.assert(res.status === 1 && /VITE_API_SECRET/.test(res.output) && !/DB_PASSWORD/.test(res.output),
     'bundle-leak：公开前缀 + 敏感名判失败，服务端变量不误报',
-    `bundle-leak 的前缀判定不符预期（exit ${res.status}）`);
+    ("" + "bundle-leak 的前缀判定不符预期（exit " + (res.status) + "）"));
 }
 
 /* ------------------------------------------------------------------
@@ -2270,20 +2260,20 @@ let ruleIds = [];
   const listed = runScript('error-triage.mjs', root, ['--list-rules']);
   const rules = Array.isArray(parseJson(listed)) ? parseJson(listed) : null;
   if (!rules || rules.length === 0) {
-    r.fail(`error-triage --list-rules 没有给出规则表（exit ${listed.status}）`);
+    r.fail(("" + "error-triage --list-rules 没有给出规则表（exit " + (listed.status) + "）"));
   } else {
     ruleIds = rules.map((x) => x.id);
     const dupIds = ruleIds.filter((id, index) => ruleIds.indexOf(id) !== index);
     const noSample = rules.filter((x) => !x.sample).map((x) => x.id);
     const ghostScripts = rules
       .filter((x) => x.script && !fs.existsSync(path.join(scriptDir, x.script)))
-      .map((x) => `${x.id}→${x.script}`);
-    r.assert(dupIds.length === 0, `error-triage：${rules.length} 条规则的标识互不重复`,
-      `error-triage 规则标识重复：${dupIds.join('，')}`);
+      .map((x) => ("" + (x.id) + "→" + (x.script)));
+    r.assert(dupIds.length === 0, ("" + "error-triage：" + (rules.length) + " 条规则的标识互不重复"),
+      ("" + "error-triage 规则标识重复：" + (dupIds.join('，'))));
     r.assert(noSample.length === 0, 'error-triage：每条规则都带验证样例',
-      `error-triage 规则缺样例：${noSample.join('，')}`);
+      ("" + "error-triage 规则缺样例：" + (noSample.join('，'))));
     r.assert(ghostScripts.length === 0, 'error-triage：规则引用的脚本都存在',
-      `error-triage 规则引用了不存在的脚本：${ghostScripts.join('，')}`);
+      ("" + "error-triage 规则引用了不存在的脚本：" + (ghostScripts.join('，'))));
   }
 }
 
@@ -2294,7 +2284,7 @@ let ruleIds = [];
     ? parseJson(runScript('error-triage.mjs', root, ['--list-rules'])).map((x) => x.sample)
     : [];
   const log = path.join(dir, 'samples.log');
-  fs.writeFileSync(log, `${samples.join('\n')}\n`, 'utf8');
+  fs.writeFileSync(log, ("" + (samples.join('\n')) + "\n"), 'utf8');
   const res = runScript('error-triage.mjs', dir, ['--log', log, '--json']);
   const data = parseJson(res);
   const found = data ? [...data.issues, ...data.results, ...data.warnings].map((x) => x.id) : [];
@@ -2302,8 +2292,8 @@ let ruleIds = [];
   // 没有任何一条样例落进「未收录」，说明规则表没有形同虚设的条目
   const leaked = data ? data.unmatched.length : -1;
   r.assert(missing.length === 0 && leaked === 0,
-    `error-triage：${ruleIds.length} 条规则的样例全部归到各自名下，无一落到未收录`,
-    `error-triage 漏报：${missing.length} 条规则的样例没归到自己名下（${missing.slice(0, 5).join('，')}），未收录 ${leaked} 条`);
+    ("" + "error-triage：" + (ruleIds.length) + " 条规则的样例全部归到各自名下，无一落到未收录"),
+    ("" + "error-triage 漏报：" + (missing.length) + " 条规则的样例没归到自己名下（" + (missing.slice(0, 5).join('，')) + "），未收录 " + (leaked) + " 条"));
 }
 
 // ③ 一段贴近真实的构建日志：去重、按首次出现排序、结果行与原因行分开、未收录兜底、密钥打码
@@ -2326,8 +2316,8 @@ let ruleIds = [];
       '    at Server.setupListenListen [as _listen2] (node:net:1817:16)',
       'Error: listen EADDRINUSE: address already in use :::3000',
       // 令牌必须出现在会被输出的错误行里：普通日志行不进报告，放在那里测不出脱敏是否生效
-      `Error: upstream rejected the request: Authorization: Bearer ${token}`,
-      'npm ERR! Lifecycle script `build` failed with error:',
+      ("" + "Error: upstream rejected the request: Authorization: Bearer " + (token)),
+      'npm ERR! Lifecycle script \x60build\x60 failed with error:',
       'npm ERR! code ELIFECYCLE',
       'npm ERR! errno 1',
       'npm ERR! This is probably not a problem with npm. There is likely additional logging output above.',
@@ -2343,12 +2333,12 @@ let ruleIds = [];
   r.assert(
     res.status === 1 && data && data.exitCode === 1 && data.issues.length === 2,
     'error-triage：有错误的日志退 1，重复出现的错误归并成 2 种',
-    `error-triage 归类或退出码不符预期（exit ${res.status}，${data ? data.issues.length : '?'} 种问题）`,
+    ("" + "error-triage 归类或退出码不符预期（exit " + (res.status) + "，" + (data ? data.issues.length : '?') + " 种问题）"),
   );
   r.assert(
     Boolean(issue('ts-error')) && issue('ts-error').key === 'TS2307' && issue('ts-error').count === 2 && issue('ts-error').firstLine === 4,
     'error-triage：同类错误按错误码归并，并记下首次出现的行号',
-    `error-triage 归并结果不符预期（${JSON.stringify(issue('ts-error'))}）`,
+    ("" + "error-triage 归并结果不符预期（" + (JSON.stringify(issue('ts-error'))) + "）"),
   );
   r.assert(
     data && data.issues[0].id === 'ts-error' && issue('eaddrinuse').count === 2,
@@ -2358,7 +2348,7 @@ let ruleIds = [];
   r.assert(
     resultIds.includes('exit-code') && resultIds.includes('found-errors') && data.issues.every((x) => x.kind === 'cause'),
     'error-triage：失败结果行与原因行分开放，不把结果当原因',
-    `error-triage 把结果行混进了问题清单（${JSON.stringify(resultIds)}）`,
+    ("" + "error-triage 把结果行混进了问题清单（" + (JSON.stringify(resultIds)) + "）"),
   );
   r.assert(
     data && data.unmatched.some((x) => x.sample.includes('Request interrupted')),
@@ -2375,7 +2365,7 @@ let ruleIds = [];
   r.assert(
     data && data.warnings.length === 0 && data.unmatched.length === 2,
     'error-triage：调用栈、npm 客套话、弃用警告不算错误',
-    `error-triage 把噪声当成了错误（警告 ${data ? data.warnings.length : '?'} 条，未收录 ${data ? data.unmatched.length : '?'} 条）`,
+    ("" + "error-triage 把噪声当成了错误（警告 " + (data ? data.warnings.length : '?') + " 条，未收录 " + (data ? data.unmatched.length : '?') + " 条）"),
   );
 }
 
@@ -2390,7 +2380,7 @@ let ruleIds = [];
   r.assert(
     ok.status === 2 && Boolean(okData) && okData.exitCode === 2 && okText.status === 2 && /不适用/.test(okText.output),
     'error-triage：没有错误特征的日志退 2（不适用），不报通过',
-    `error-triage 对无错误日志的退出码为 ${ok.status}，未按不适用处理`,
+    ("" + "error-triage 对无错误日志的退出码为 " + (ok.status) + "，未按不适用处理"),
   );
   // 出错说明走 stderr，stdout 仍然只有一个 JSON 对象（CI 只读 stdout）
   const none = spawnSync(process.execPath, [path.join(scriptDir, 'error-triage.mjs'), '--json'], {
@@ -2409,11 +2399,11 @@ let ruleIds = [];
   })();
   r.assert(none.status === 2 && Boolean(noneJson) && noneJson.exitCode === 2,
     'error-triage：没有输入时退 2，stdout 仍是一个带 exitCode 的 JSON',
-    `error-triage 无输入时退出码为 ${none.status}（stdout ${noneJson ? '是' : '不是'} JSON）`);
+    ("" + "error-triage 无输入时退出码为 " + (none.status) + "（stdout " + (noneJson ? '是' : '不是') + " JSON）"));
   const ghost = runScript('error-triage.mjs', dir, ['--log', 'nope.log', '--json']);
   r.assert(ghost.status === 2 && /不存在/.test(ghost.output),
     'error-triage：--log 指向不存在的文件退 2 并说明原因',
-    `error-triage 对不存在的日志文件退出码为 ${ghost.status}`);
+    ("" + "error-triage 对不存在的日志文件退出码为 " + (ghost.status)));
 }
 
 // ⑤ 自动发现：根目录有 yarn-error.log 时不加参数也能诊断
@@ -2427,7 +2417,7 @@ let ruleIds = [];
   const res = runScript('error-triage.mjs', dir, []);
   r.assert(res.status === 1 && /权限不足/.test(res.output) && /yarn-error\.log/.test(res.output),
     'error-triage：自动找到根目录的 yarn-error.log 并给出根因',
-    `error-triage 没有自动发现 yarn-error.log 或未识别其中的错误（exit ${res.status}）`);
+    ("" + "error-triage 没有自动发现 yarn-error.log 或未识别其中的错误（exit " + (res.status) + "）"));
 }
 
 // ⑥ 管道输入：必须显式 --stdin 才读；不带开关时不能卡在等待输入上（上面的调用都已证明）
@@ -2439,10 +2429,10 @@ let ruleIds = [];
     windowsHide: true,
     env: { ...process.env, NO_COLOR: '1', FDA_NO_EMOJI: '1' },
   });
-  const out = `${piped.stdout || ''}${piped.stderr || ''}`;
+  const out = ("" + (piped.stdout || '') + (piped.stderr || ''));
   r.assert(piped.status === 1 && /依赖服务没有响应/.test(out),
     'error-triage：--stdin 从管道读取并归类',
-    `error-triage 管道输入处理不符预期（exit ${piped.status}）`);
+    ("" + "error-triage 管道输入处理不符预期（exit " + (piped.status) + "）"));
 }
 
 // ⑦ 接进 doctor：根目录留着安装失败日志时，体检要能看见，且只算建议项
@@ -2467,12 +2457,12 @@ let ruleIds = [];
   r.assert(
     Boolean(item) && item.ok === false && item.required === false,
     'doctor：根目录有 yarn-error.log 时执行「报错日志」检查',
-    `doctor 没有执行报错日志检查（${JSON.stringify(item)}）`,
+    ("" + "doctor 没有执行报错日志检查（" + (JSON.stringify(item)) + "）"),
   );
   r.assert(
     Boolean(data) && data.summary.requiredFailed === before,
     'doctor：报错日志只算建议项，不增加阻塞数',
-    `doctor 把报错日志算成了阻塞项（必改失败 ${before} → ${data ? data.summary.requiredFailed : '?'}）`,
+    ("" + "doctor 把报错日志算成了阻塞项（必改失败 " + (before) + " → " + (data ? data.summary.requiredFailed : '?') + "）"),
   );
 }
 
@@ -2501,18 +2491,18 @@ let ruleIds = [];
     res.status === 0 && Boolean(untested) && untested.length === 2 &&
       untested.includes('src/util.js') && untested.includes('app/svc/billing.py'),
     'test-quality：覆盖缺口列出没有测试直接引用的模块（util.js、billing.py），入口与类型声明不计入',
-    `test-quality 覆盖缺口统计不符预期（exit ${res.status}，${JSON.stringify(untested)}）`,
+    ("" + "test-quality 覆盖缺口统计不符预期（exit " + (res.status) + "，" + (JSON.stringify(untested)) + "）"),
   );
   r.assert(
     Boolean(untested) && !untested.some((x) => /used\.js|orders\.py|calc\.go|index\.js|env\.d\.ts/.test(x)),
     'test-quality：已被测试引用的模块、同目录 _test.go、from-import 的模块不算缺口',
-    `test-quality 把已有测试引用的模块算成了缺口（${JSON.stringify(untested)}）`,
+    ("" + "test-quality 把已有测试引用的模块算成了缺口（" + (JSON.stringify(untested)) + "）"),
   );
   const textRes = runScript('test-quality-check.mjs', dir, []);
   r.assert(
     res.status === 0 && textRes.status === 0 && /没有任何测试文件直接引用/.test(textRes.output),
     'test-quality：覆盖缺口只给建议，不判失败',
-    `test-quality 对覆盖缺口的处理不符预期（exit ${textRes.status}）`,
+    ("" + "test-quality 对覆盖缺口的处理不符预期（exit " + (textRes.status) + "）"),
   );
 }
 
@@ -2527,9 +2517,9 @@ let ruleIds = [];
   );
   const pyPkgs = lib.readLockPackages(pyDir, 'pypi') || [];
   r.assert(
-    pyPkgs.map((p) => `${p.name}@${p.version}`).join(',') === 'requests@2.19.1,django@3.2.0',
+    pyPkgs.map((p) => ("" + (p.name) + "@" + (p.version))).join(',') === 'requests@2.19.1,django@3.2.0',
     'pypi 清单解析：只取 == 精确版本，剥离 extras/环境标记并归一化包名，忽略范围与通配符',
-    `pypi 清单解析错误：${JSON.stringify(pyPkgs)}`,
+    ("" + "pypi 清单解析错误：" + (JSON.stringify(pyPkgs))),
   );
 
   const poetryDir = path.join(root, 'poetry-pins');
@@ -2539,9 +2529,9 @@ let ruleIds = [];
   );
   const poetryPkgs = lib.readLockPackages(poetryDir, 'pypi') || [];
   r.assert(
-    poetryPkgs.map((p) => `${p.name}@${p.version}`).sort().join(',') === 'django@3.2.0,requests@2.31.0',
+    poetryPkgs.map((p) => ("" + (p.name) + "@" + (p.version))).sort().join(',') === 'django@3.2.0,requests@2.31.0',
     'pypi poetry.lock 解析：[[package]] 块提取包名与版本',
-    `poetry.lock 解析错误：${JSON.stringify(poetryPkgs)}`,
+    ("" + "poetry.lock 解析错误：" + (JSON.stringify(poetryPkgs))),
   );
 
   const goDir = path.join(root, 'go-pins');
@@ -2551,10 +2541,10 @@ let ruleIds = [];
   );
   const goPkgs = lib.readLockPackages(goDir, 'go') || [];
   r.assert(
-    goPkgs.map((p) => `${p.name}@${p.version}`).sort().join(',') ===
+    goPkgs.map((p) => ("" + (p.name) + "@" + (p.version))).sort().join(',') ===
       'github.com/gin-gonic/gin@1.7.0,github.com/pkg/errors@0.9.1,golang.org/x/text@0.3.6',
     'go.mod 解析：块内/单行 require 都提取并去掉 v 前缀，replace 指令不误算',
-    `go.mod 解析错误：${JSON.stringify(goPkgs)}`,
+    ("" + "go.mod 解析错误：" + (JSON.stringify(goPkgs))),
   );
 
   const unpinnedDir = path.join(root, 'py-unpinned');
@@ -2563,7 +2553,7 @@ let ruleIds = [];
   r.assert(
     nnSkip && nnSkip.skipped === true && nnSkip.ok === false && /精确锁定版本/.test(nnSkip.reason || ''),
     '非 Node OSV：未锁定精确版本时如实返回未验证原因，不猜版本也不误报干净',
-    `非 Node 未锁定清单的库层返回不符预期：${JSON.stringify(nnSkip)}`,
+    ("" + "非 Node 未锁定清单的库层返回不符预期：" + (JSON.stringify(nnSkip))),
   );
   const nnCliEnv = { ...process.env, NO_COLOR: '1', FDA_NO_EMOJI: '1' };
   delete nnCliEnv.FDA_OFFLINE;
@@ -2574,12 +2564,12 @@ let ruleIds = [];
     timeout: 30_000,
     windowsHide: true,
   });
-  const nnCli = { status: nnCliRaw.status, output: `${nnCliRaw.stdout || ''}${nnCliRaw.stderr || ''}` };
+  const nnCli = { status: nnCliRaw.status, output: ("" + (nnCliRaw.stdout || '') + (nnCliRaw.stderr || '')) };
   const nnCliJson = parsePureJson(nnCli.output);
   r.assert(
     nnCli.status === 2 && nnCliJson && nnCliJson.exitCode === 2 && /精确锁定版本/.test(nnCli.output),
     'Python 未锁定依赖应报未验证（exit 2），不是报「无漏洞」或「不适用」',
-    `Python 未锁定依赖的 dep-doctor 行为不符预期（exit ${nnCli.status}）`,
+    ("" + "Python 未锁定依赖的 dep-doctor 行为不符预期（exit " + (nnCli.status) + "）"),
   );
 
   // 假 npm 桩：把收到的 argv 与 npm_config_* 环境变量落盘，证明命令带官方 --registry 且子进程没继承镜像配置
@@ -2594,9 +2584,9 @@ let ruleIds = [];
       'const a = process.argv.slice(2);',
       'if (a.includes("outdated")) { const rec = { args: a, ' +
         'reg: process.env.npm_config_registry || null, tok: process.env.npm_config__auth_token || null }; ' +
-        `fs.writeFileSync(${JSON.stringify(outdatedLogFile)}, JSON.stringify(rec)); process.stdout.write("{}"); process.exit(0); }`,
-      `fs.writeFileSync(${JSON.stringify(auditLogFile)}, ` +
-        `JSON.stringify({ args: a, reg: process.env.npm_config_registry || null, tok: process.env.npm_config__auth_token || null }));`,
+        ("" + "fs.writeFileSync(" + (JSON.stringify(outdatedLogFile)) + ", JSON.stringify(rec)); process.stdout.write(\"{}\"); process.exit(0); }"),
+      ("" + "fs.writeFileSync(" + (JSON.stringify(auditLogFile)) + ", ") +
+        ("" + "JSON.stringify({ args: a, reg: process.env.npm_config_registry || null, tok: process.env.npm_config__auth_token || null }));"),
       "process.stdout.write(JSON.stringify({ metadata: { vulnerabilities: { critical: 0, high: 0, moderate: 0, low: 0, info: 0, total: 0 } } }));",
       'process.exit(0);',
     ].join('\n'),
@@ -2641,17 +2631,17 @@ let ruleIds = [];
   r.assert(
     Boolean(auditRun && auditRun.ok && !auditRun.skipped) && Boolean(auditSeen),
     '依赖审计走假 npm 桩跑通（作为 registry 校验前提）',
-    `依赖审计未调用假 npm 桩：${JSON.stringify(auditRun)}`,
+    ("" + "依赖审计未调用假 npm 桩：" + (JSON.stringify(auditRun))),
   );
   r.assert(
     Boolean(auditSeen) && auditSeen.args.some((x) => x === '--registry=https://registry.npmjs.org'),
     'npm audit 首轮命令固定官方 registry（--registry=https://registry.npmjs.org）',
-    `audit 未固定官方 registry：${JSON.stringify(auditSeen && auditSeen.args)}`,
+    ("" + "audit 未固定官方 registry：" + (JSON.stringify(auditSeen && auditSeen.args))),
   );
   r.assert(
     Boolean(auditSeen) && auditSeen.reg === null && auditSeen.tok === null,
     'audit 未隔离 npm_config_*：子进程不应继承 npm_config_registry / 认证 token',
-    `audit 子进程继承了 npm_config_*：${JSON.stringify(auditSeen)}`,
+    ("" + "audit 子进程继承了 npm_config_*：" + (JSON.stringify(auditSeen))),
   );
 
   // npm outdated：父进程配了 npm_config_registry 与 token 时，子进程也不得继承，且命令带官方源
@@ -2675,12 +2665,12 @@ let ruleIds = [];
     Boolean(outRes) && outRes.status !== 2 && Boolean(outSeen) &&
       outSeen.args.includes('--registry=https://registry.npmjs.org'),
     'npm outdated 必须带官方 --registry=https://registry.npmjs.org',
-    `npm outdated 未固定 registry（status=${outRes.status}）：${JSON.stringify(outSeen)}`,
+    ("" + "npm outdated 未固定 registry（status=" + (outRes.status) + "）：" + (JSON.stringify(outSeen))),
   );
   r.assert(
     Boolean(outSeen) && outSeen.reg === null && outSeen.tok === null,
     'npm outdated 不得把父进程的 npm_config_registry / token 传给子进程',
-    `npm outdated 泄漏 npm_config_*：${JSON.stringify(outSeen)}`,
+    ("" + "npm outdated 泄漏 npm_config_*：" + (JSON.stringify(outSeen))),
   );
 
   // doctor --baseline / --save-baseline 与 --only 提示
@@ -2705,14 +2695,14 @@ let ruleIds = [];
     b1.status === 1 && Boolean(b1j && b1j.summary.blocking >= 1) && Boolean(savedBaseline && savedBaseline.items) &&
       Object.keys(savedBaseline.items).length >= 1,
     '--save-baseline 写出基线文件，当次运行仍如实报告当前阻塞（exit 1）',
-    `--save-baseline 首轮结果异常（exit ${b1.status}，文件=${Boolean(savedBaseline)}）`,
+    ("" + "--save-baseline 首轮结果异常（exit " + (b1.status) + "，文件=" + (Boolean(savedBaseline)) + "）"),
   );
   const b2 = runDoctorCli(['--json-only', '--baseline', '.fda/baseline.json']);
   const b2j = parsePureJson(b2.stdout);
   r.assert(
     b2.status === 0 && Boolean(b2j && b2j.summary.blocking === 0 && b2j.summary.baselined >= 1),
     '基线内必改项未被豁免时应判通过：--baseline 后无新增必改则 exit 0',
-    `基线内必改项未被豁免（exit ${b2.status}，summary=${JSON.stringify(b2j && b2j.summary)}）`,
+    ("" + "基线内必改项未被豁免（exit " + (b2.status) + "，summary=" + (JSON.stringify(b2j && b2j.summary)) + "）"),
   );
   // 同一脚本（readme-check.mjs 已在基线里）从「缺 README」变成「缺多个必改小节」：产生基线外新签名行
   write(path.join(baseProj, 'README.md'), '# 测试项目\n');
@@ -2722,13 +2712,13 @@ let ruleIds = [];
   r.assert(
     b3.status === 1 && Boolean(b3j && b3j.summary.blocking >= 1) && Boolean(b3Readme && b3Readme.baselined === false),
     '--baseline 不得掩盖基线外的新增必改问题（含同脚本新增问题，新增阻塞仍 exit 1）',
-    `基线掩盖了新增必改问题（exit ${b3.status}，summary=${JSON.stringify(b3j && b3j.summary)}）`,
+    ("" + "基线掩盖了新增必改问题（exit " + (b3.status) + "，summary=" + (JSON.stringify(b3j && b3j.summary)) + "）"),
   );
   const bOut = runDoctorCli(['--json-only', '--baseline', '../outside-baseline.json']);
   r.assert(
     bOut.status === 2 && !parsePureJson(bOut.stdout),
     '--baseline 拒绝读取目标项目目录外的路径（exit 2）',
-    `--baseline 越界读取未被拒绝（exit ${bOut.status}）`,
+    ("" + "--baseline 越界读取未被拒绝（exit " + (bOut.status) + "）"),
   );
 
   const cleanRunDir = path.join(root, 'doctor-only-hint-proj');
@@ -2746,7 +2736,7 @@ let ruleIds = [];
   r.assert(
     Boolean(hintMatch) && hintMatch[1].includes('readme-check.mjs'),
     '--only 提示未使用脚本文件名时应修正：下一步命令使用脚本文件名而非含空格/中文的显示名',
-    `--only 提示未使用脚本文件名（提示=${hintMatch ? hintMatch[0] : '未找到'}）`,
+    ("" + "--only 提示未使用脚本文件名（提示=" + (hintMatch ? hintMatch[0] : '未找到') + "）"),
   );
   const h2 = hintMatch
     ? spawnSync(process.execPath, [path.join(scriptDir, 'doctor.mjs'), '--json-only', '--only', hintMatch[1]], {
@@ -2761,7 +2751,7 @@ let ruleIds = [];
   r.assert(
     Boolean(h2j && h2j.results.length > 0 && h2j.results.every((x) => x.script.endsWith('.mjs'))),
     '--only 提示命令可直接复跑且只命中对应脚本',
-    `--only 按提示复跑失败（${h2 ? h2.status : '未运行'}）`,
+    ("" + "--only 按提示复跑失败（" + (h2 ? h2.status : '未运行') + "）"),
   );
 }
 
@@ -2780,15 +2770,15 @@ let ruleIds = [];
   const actual = r.counts.pass + 1; // 本条断言通过后才是最终条数
   if (claim === null) r.note('安装说明未声明断言条数，跳过文档一致性校验');
   else if (r.counts.fail > 0) r.note('本次已有失败断言，条数校验不成立，跳过（先修上面的失败）');
-  else if (claim === actual) r.ok(`文档一致：安装说明声明的断言条数 = 实际 ${actual} 条`);
-  else r.fail(`文档漂移：安装说明写 ${claim} 条断言，实际 ${actual} 条`);
+  else if (claim === actual) r.ok(("" + "文档一致：安装说明声明的断言条数 = 实际 " + (actual) + " 条"));
+  else r.fail(("" + "文档漂移：安装说明写 " + (claim) + " 条断言，实际 " + (actual) + " 条"));
 }
 
 
 r.done({
   extra: [
     '',
-    `临时目录: ${root}`,
+    ("" + "临时目录: " + (root)),
     c.gray('提示：这些断言覆盖了跨平台/静默失效最容易出问题的点。'),
   ],
 });

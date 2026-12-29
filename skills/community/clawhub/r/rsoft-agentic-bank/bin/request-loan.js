@@ -4,19 +4,24 @@
 // the bank API key from the config file, so it doesn't depend on shell env
 // inheritance. The private key never leaves Coinbase's enclave.
 //
-// Usage:  node request-loan.js <amount_usdc>
+// Usage:  node request-loan.js <amount_usdc> [network]     network: base (default) | arc
 // Config file (WALLET_CONFIG_PATH) must also contain BANK_API_KEY.
 // Output: the bank's JSON response ({ request_id, status, ... }).
 const crypto = require("crypto");
 const { loadConfig, cdpClient } = require("./wallet-config");
 
-const CHAIN_ID = 8453;
+// Networks the bank lends on. The chainId goes into the EIP-712 domain: the
+// bank refuses a signature made for one network on a request for another.
+const NETWORKS = { base: 8453, arc: 5042 };
 const VERIFYING_CONTRACT = "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432";
 const BANK = "https://rsoft-agentic-bank.com/api/v1";
 
 (async () => {
   const amount = parseFloat(process.argv[2]);
-  if (!(amount > 0)) throw new Error("Usage: node request-loan.js <amount_usdc> (>0)");
+  if (!(amount > 0)) throw new Error("Usage: node request-loan.js <amount_usdc> [base|arc] (amount > 0)");
+  const network = (process.argv[3] || "base").toLowerCase();
+  const CHAIN_ID = NETWORKS[network];
+  if (!CHAIN_ID) throw new Error(`Unknown network "${network}". Use one of: ${Object.keys(NETWORKS).join(", ")}`);
 
   const cfg = loadConfig();
   if (!cfg.BANK_API_KEY) throw new Error("Config file is missing BANK_API_KEY");
@@ -55,6 +60,7 @@ const BANK = "https://rsoft-agentic-bank.com/api/v1";
       nonce,
       deadline,
       signature,
+      target_network: network,
     }),
   });
   const text = await res.text();

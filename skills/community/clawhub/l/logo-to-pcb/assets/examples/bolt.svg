@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <!-- generic lightning bolt in a ring: a simple example logo, public domain -->
+  <circle cx="200" cy="200" r="170" fill="none" stroke="#111" stroke-width="26"/>
+  <polygon points="228,52 118,222 190,222 160,348 284,166 208,166" fill="#111"/>
+</svg>

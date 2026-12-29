@@ -1,11 +1,15 @@
 ---
 name: md-web
 description: >-
-  Publish raw Markdown to a public Docsify link in the user's S3-compatible bucket,
-  or set up its shared viewer, on explicit request. 发布 Markdown 公开链接、初始化或更新查看器。
+  Publish public Markdown links to S3-compatible storage, deploy the shared Docsify viewer, or explicitly manage bucket lifecycle rules for automatic expiry under md-web/. 发布 Markdown、部署查看器、设置文档过期。
+
+permissions:
+  - filesystem
+  - network
+  - env
 
 metadata:
-  version: "1.3.28"
+  version: "1.3.29"
   openclaw:
     homepage: https://github.com/rockbenben/aishort-skills/tree/main/skills/md-web
     emoji: "🌐"
@@ -39,4 +43,4 @@ node "{SKILL_DIR}/upload.js" draft.md api-docs
 
 Return the title and final stdout URL. If a write is uncertain, verify before retrying. On failure provide the local copy and next recovery step.
 
-SETUP_REQUIRED stops upload. A single public link request does not authorize replacing shared index.html, README.md or assets. Verify setup scope and any retention change separately, including expire_days zero. Only then run `node "{SKILL_DIR}/upload.js" --setup --confirm-shared-writes`. Follow [recovery](README.md#retention-and-recovery) on conflicts or warnings.
+SETUP_REQUIRED stops upload. A single public link request does not authorize replacing shared index.html, README.md or assets. After separate viewer approval run `node "{SKILL_DIR}/upload.js" --setup --confirm-shared-writes`. This leaves bucket policy unchanged. Only with explicit bucket lifecycle approval append `--confirm-expire-days N` matching configured `expire_days`. Positive N expires all documents under `md-web/` after N days, including existing documents. Zero removes this skill’s rule. S3 replaces the entire lifecycle policy, so coordinate with other administrators and verify the result. Follow [recovery](README.md#retention-and-recovery) on conflicts or warnings.

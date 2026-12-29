@@ -2,7 +2,7 @@
 name: fullstack-dev-assistant
 displayName: 全栈开发攻坚专家
 description: "Full-stack development assistant: feature work, bug fixing, scaffolding, APIs and UI, tests, security/performance/SEO/accessibility checks, and documentation review (Markdown style, AI-writing attribution). Every step requires verifiable output. Scope note — `port-check --kill` can terminate local processes only on explicitly named ports, limited to an allowlist of dev-server runtimes (node/python/java/vite/next/...); by default it only reports. Scope & network/process use: built-in checks contact the target URL passed via --base/positional/BASE_URL (default http://localhost:3000) or the database URL configured for `db-check --status`; page checks (SEO/accessibility/perf/Lighthouse --run) also load resources referenced by that page; `--openapi` uses the server URL from the user-supplied OpenAPI document only when --base is omitted (such requests carry no credentials); dependency audit sends only package names/versions to OSV/npm registry; `--install`/`--build`/`--run-scripts`/`--serve` and `doctor --full` run the project's own package manager/scripts and may download dependencies; `lighthouse-basic.mjs --run` uses a locally installed lighthouse when present, otherwise downloads and runs lighthouse@12.2.1 via the npm npx CLI; regression tests clone baseline public repositories into a temp dir; AI app templates include client code that sends prompt/document content to the model provider configured by the user (OPENAI_BASE_URL or the Doubao endpoint) with an inline privacy warning but no runtime redaction; in-repo self-tests use loopback URLs, while `tests/lockfile-real.mjs` creates temporary projects and may run package-manager installs and download a fixed Yarn release. `install-hooks.mjs` can install a persistent Git pre-commit hook (writes only inside the repository's .git/hooks by default, refuses an external core.hooksPath unless --allow-external-hooks, backs up an existing hook under --force, and removes only its own hook with --uninstall). `port-check --kill` ends processes only for explicitly named ports and allowlisted dev-server runtimes, and spawned child processes are cleaned up (taskkill /T on Windows); cross-origin redirects strip all headers except Accept/Accept-Language. It also covers module-dependency checks (dangling/cyclic imports, orphan modules), locale-key parity, HTTP security header checks, and coverage/bundle-size baselines; dependency audit and npm outdated only send package names and versions to the npm registry/OSV."
-version: 2.0.40
+version: 2.0.42
 license: MIT-0
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep
 metadata:
@@ -129,7 +129,7 @@ node "$SKILL_DIR/scripts/doctor.mjs" --with-server --base http://127.0.0.1:3000 
 - **版本固定**：文档里用 npx（包执行器）跑工具时，优先解析项目本地依赖（版本由 package.json/lockfile 锁定）；项目里没有该依赖时，先安装为 devDependency，或写明固定版本（包名后接 `@x.y.z`）。Docker 示例用固定 tag 或 digest（`image:tag` / `image@sha256:...`）。不要在 CI/生产里裸跑 `@latest` 或未固定版本的上游包。
 - **进程结束（port-check --kill）**：默认只报告端口占用，不结束任何进程；`--kill` 必须显式给出端口，且只允许结束常见开发服务器运行时（node/python/java/ruby/php/deno/bun/npm/pnpm/yarn/vite/next），其它进程一律拒绝。
 - **外部 AI 服务与检索数据**：示例中把对话/文档发给外部模型提供商时，先确认内容不含密钥、个人信息或客户数据，并告知用户数据会发送给该提供商；能本地处理的优先本地处理。检索到的文档、向量缓存与对话日志不要长期留存原文，需脱敏并设置保留期与删除机制。
-- **HTTP 重定向**：`scripts/_lib.mjs` 的 `httpRequest`/`httpProbe` 跟随重定向时，跨源（不同 origin）只保留 `Accept`/`Accept-Language` 白名单头（`Authorization`、`Cookie` 及任何自定义认证头全部剥掉）并丢弃请求体，301/302/303 的写请求降级为 GET；同源重定向保持原样。
+- **HTTP 重定向**：HTTP 公共模块的 `httpRequest`/`httpProbe` 跟随重定向时，跨源（不同 origin）只保留 `Accept`/`Accept-Language` 白名单头（`Authorization`、`Cookie` 及任何自定义认证头全部剥掉）并丢弃请求体，301/302/303 的写请求降级为 GET；同源重定向保持原样。
 - **生成式/破坏性操作**：批量改库、发送通知、清缓存、重置服务等会产生副作用或服务负载的操作，先给 dry-run/影响面清单，用户确认后再执行；避免重复触发数据变更。
 - **Git 钩子**：`install-hooks.mjs` 默认只在仓库内 `.git/hooks` 安装，`core.hooksPath` 指向仓库外时直接拒绝（需显式 `--allow-external-hooks`）；`--force` 覆盖前会备份原钩子。不要静默改写用户的 hooks 目录。
 - **项目自带脚本**：`doctor --full` / `build-check` / `dev-verify --run-scripts|--build|--serve|--install` / `test-run` 会在目标项目目录执行该项目 `package.json` 里的 scripts（`npm ci`、`npm run build/test/dev` 等）——这等同于执行项目自带代码。只对可信项目运行；不信任的仓库先审查脚本或不要加这些开关。`dev-verify` 默认只读：不执行项目脚本、不构建、不启动服务、不装依赖。`doctor --offline` 会传递给所有子检查（依赖审计不联网）。测试工具只运行项目本地已安装的 `node_modules`（vitest/jest/prisma），不会用 npx（包执行器）自动下载未固定版本。
@@ -138,4 +138,15 @@ node "$SKILL_DIR/scripts/doctor.mjs" --with-server --base http://127.0.0.1:3000 
 - **脚本读取的环境变量**（其余一概不读）：`BASE_URL`（目标地址）、`DATABASE_URL`（仅 `db-check --status` 连接数据库）、`FDA_OFFLINE` / `FDA_NO_EMOJI` / `FDA_NO_COLOR` / `FDA_TARGET_DIR` / `FDA_ALLOW_UNKNOWN_FLAGS`（行为开关）。`api-smoke` 的鉴权令牌与请求头只认显式命令行 `--token` / `--header`，不读环境变量；凭据类变量不会被传给依赖审计等子进程（子进程用最小环境白名单）。文档模板（如 AI 接入示例）里出现的 `OPENAI_API_KEY` / `ARK_API_KEY` / `OPENAI_BASE_URL` 只是示例代码读取，脚本本身不读取。
 - **联网范围**：只有两类对外请求——① `dep-doctor` 固定访问 `https://registry.npmjs.org`（`npm/pnpm/bun audit` 与 `npm outdated` 均显式带 `--registry=https://registry.npmjs.org`，不透传 `npm_config_*`）和 `https://api.osv.dev`（OSV 漏洞查询：包管理器缺失/审计失败兜底，以及 Python `requirements.txt` / `poetry.lock`、Go `go.mod` 的精确锁定版本查询）；两类请求只发送包名与版本，不发送源码或环境变量，`--offline` 或 `FDA_OFFLINE=1` 全部关闭。② 向用户显式指定（未指定时默认 localhost）的目标地址发探测请求：`smoke-test` / `api-smoke` / `perf-check` / `seo-check` / `accessibility-check` / `http-headers-check` / `lighthouse-basic`。脚本不收集遥测。
 - **环境变量模板**：`env-template.mjs` 只输出 `KEY=占位值`，不复制 `.env` 里的注释（含行尾注释）——注释可能写着真实密码或内网地址；写盘前还会做泄漏自检，发现原值残留即拒绝写入并以退出码 1 结束（报错只给序号与长度，不打印任何原值片段）。
-- **API 冒烟凭据**：`api-smoke.mjs` 的 `--token` / `--header` 只会发给显式指定的 `--base`（或位置参数 / `BASE_URL`）或默认本机地址 `http://localhost:3000`；如果目标地址来自 OpenAPI 文档里的 `servers`，带凭据时直接拒绝执行。带凭据时默认只允许本机目标（localhost/127.0.0.1）；测远程测试环境需显式加 `--allow-remote-token`。该脚本的目标、端点、方法（含 POST/DELETE）、请求体、令牌、请求头全部只认命令行，项目里的 `fda.config.json` 不能悄悄开启写/删方法或改目标；一个端点都没通过时结论是「未验证」（exit 2），不算通过。`_lib.mjs` 跟随跨源重定向时只保留 `Accept`/`Accept-Language` 白名单头，其余自定义认证头全部剥掉。
+- **API 冒烟凭据**：`api-smoke.mjs` 的 `--token` / `--header` 只会发给显式指定的 `--base`（或位置参数 / `BASE_URL`）或默认本机地址 `http://localhost:3000`；如果目标地址来自 OpenAPI 文档里的 `servers`，带凭据时直接拒绝执行。带凭据时默认只允许本机目标（localhost/127.0.0.1）；测远程测试环境需显式加 `--allow-remote-token`。该脚本的目标、端点、方法（含 POST/DELETE）、请求体、令牌、请求头全部只认命令行，项目里的 `fda.config.json` 不能悄悄开启写/删方法或改目标；一个端点都没通过时结论是「未验证」（exit 2），不算通过。公共 HTTP 模块跟随跨源重定向时只保留 `Accept`/`Accept-Language` 白名单头，其余自定义认证头全部剥掉。
+
+## Gotchas（踩坑实录）
+
+> 以下条目来自本技能 `SKILL.md` 白名单约束与 `tests/realworld-regression.mjs`、`tests/mutation_test.mjs` 的真实测试设计说明。
+
+- **失效**：以为 `port-check --kill` 会直接杀掉占用端口的任意进程（生产数据库或别人的服务），或以为不带参数就会杀进程  
+  **绕法**：该脚本**默认只报告不杀进程**；显式 `--kill` 也只对常见开发服务器白名单进程名（node/python/java/vite/next 等）生效，且须显式给端口。非白名单端口进程交用户手工核实 PID 后处理。
+- **失效**：改完检查脚本只跑自造小夹具（CRLF 换行、pnpm 命令差异在自造夹具里测不出来，测试注释明确记录过这类漏检），就宣称「检查全过零误报」  
+  **绕法**：按 `tests/realworld-regression.mjs` 口径做真实项目回归（覆盖多技术栈开源仓基线）；该基线锁定的是「项目类型 / 阻塞项名称集合 / 必改未验证数」，**不锁检查项总数与建议项数**（增删检查项属于正常演进）。
+- **失效**：给脚本做修改时不做变异测试，或变异测试跑完没确认文件已按字节还原  
+  **绕法**：改动检查项后用 `node tests/mutation_test.mjs` 验证（退出码 0 = 全部变异被拦且还原成功，1 = 有变异逃逸或还原失败），不要把「跑完脚本」当等价验证。

@@ -1,0 +1,23 @@
+{
+  "mpn": "CAND-COMPATIBLE",
+  "package": "SOT-23",
+  "lifecycle": "active",
+  "stock": 8000,
+  "pin_map": {
+    "1": "B",
+    "2": "E",
+    "3": "C"
+  },
+  "params": {
+    "vceo": {
+      "value": 50,
+      "unit": "V",
+      "direction": "min"
+    },
+    "vcesat": {
+      "value": 220,
+      "unit": "mV",
+      "direction": "max"
+    }
+  }
+}

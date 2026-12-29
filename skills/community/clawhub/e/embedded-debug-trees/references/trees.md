@@ -2,6 +2,24 @@
 
 # 决策树全量参考（自动生成）
 
+<!-- TOC -->
+## 目录
+
+- [决策树全量参考（自动生成）](#决策树全量参考自动生成)
+  - [hardfault — 代码跑飞 / HardFault](#hardfault-代码跑飞-hardfault)
+  - [comm — 通信链路不通（I2C/SPI/UART）](#comm-通信链路不通i2cspiuart)
+  - [dma — DMA 异常（丢数据/错位/不启动）](#dma-dma-异常丢数据错位不启动)
+  - [rtos — RTOS 应用异常](#rtos-rtos-应用异常)
+  - [boot — 启动失败](#boot-启动失败)
+  - [can — CAN / CAN-FD 通信不通](#can-can-can-fd-通信不通)
+  - [pwr — 低功耗与唤醒异常](#pwr-低功耗与唤醒异常)
+  - [usb — USB 枚举失败 / CDC 不通](#usb-usb-枚举失败-cdc-不通)
+  - [flash — 片内 Flash 编程/擦除异常](#flash-片内-flash-编程擦除异常)
+  - [rtc — RTC 走不准 / 备份域丢配置](#rtc-rtc-走不准-备份域丢配置)
+  - [display — 显示黑屏 / 花屏 / 触摸异常](#display-显示黑屏-花屏-触摸异常)
+
+<!-- /TOC -->
+
 ## hardfault — 代码跑飞 / HardFault
 
 高频根因（按实战经验排序，非实测统计）：

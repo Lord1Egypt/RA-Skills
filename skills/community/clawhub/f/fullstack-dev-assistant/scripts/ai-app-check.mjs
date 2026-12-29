@@ -24,7 +24,7 @@ const r = report('🤖 AI 应用专项检查');
 
 const parsed = readJson(path.join(cwd, 'package.json'));
 if (!parsed.ok) {
-  r.fail(`未找到/无法解析 package.json：${parsed.error}`);
+  r.fail(("" + "未找到/无法解析 package.json：" + (parsed.error)));
   r.done();
   process.exit(1);
 }
@@ -36,12 +36,12 @@ const deps = {
 /* 1. SDK / 向量库 / 框架 ---------------------------------------------- */
 r.section('依赖');
 const LLM_SDKS = ['openai', '@anthropic-ai/sdk', '@google/generative-ai', 'ai', 'langchain', 'llamaindex'];
-r.check(LLM_SDKS.some((dep) => deps[dep]), `LLM SDK: ${LLM_SDKS.filter((d) => deps[d]).join(', ') || '未检测到'}`, 'warn');
+r.check(LLM_SDKS.some((dep) => deps[dep]), ("" + "LLM SDK: " + (LLM_SDKS.filter((d) => deps[d]).join(', ') || '未检测到')), 'warn');
 const VECTOR = ['pgvector', '@pinecone-database/pinecone', 'chromadb', 'weaviate-ts-client', 'qdrant', '@zilliz/milvus2-sdk-node'];
-r.check(VECTOR.some((dep) => deps[dep]), `向量库: ${VECTOR.filter((d) => deps[d]).join(', ') || '未检测到'}`, 'warn');
+r.check(VECTOR.some((dep) => deps[dep]), ("" + "向量库: " + (VECTOR.filter((d) => deps[d]).join(', ') || '未检测到')), 'warn');
 r.check(
   ['langchain', 'llamaindex', 'ai'].some((dep) => deps[dep]),
-  `编排框架: ${['langchain', 'llamaindex', 'ai'].filter((d) => deps[d]).join(', ') || '未使用（小项目可接受）'}`,
+  ("" + "编排框架: " + (['langchain', 'llamaindex', 'ai'].filter((d) => deps[d]).join(', ') || '未使用（小项目可接受）')),
   'warn',
 );
 
@@ -61,9 +61,9 @@ if (example) {
     .map((line, index) => ({ line, index: index + 1 }))
     .filter((item) => envLineIsRealSecret(item.line));
   if (leaked.length > 0) {
-    r.fail(`${path.basename(example)} 填了真实值（第 ${leaked.map((i) => i.index).join(', ')} 行），模板文件不能提交真实密钥`);
+    r.fail(("" + (path.basename(example)) + " 填了真实值（第 " + (leaked.map((i) => i.index).join(', ')) + " 行），模板文件不能提交真实密钥"));
   } else {
-    r.ok(`${path.basename(example)} 只含占位值，没有真实密钥`);
+    r.ok(("" + (path.basename(example)) + " 只含占位值，没有真实密钥"));
   }
   r.check(/MODEL|MODEL_NAME/.test(content), '.env.example 声明了模型名配置', 'warn');
   r.check(/TIMEOUT|MAX_TOKENS/.test(content), '.env.example 声明了超时/最大 token 配置', 'warn');
@@ -75,7 +75,7 @@ if (envFiles.length > 0) {
   if (isGitRepo(cwd)) {
     const tracked = gitTrackedFiles(cwd);
     const trackedEnv = tracked.filter((f) => /(^|\/)\.env(\.|$)/.test(f) && !/\.(example|sample|template)$/.test(f));
-    r.check(trackedEnv.length === 0, trackedEnv.length === 0 ? '.env 未被 Git 跟踪' : `.env 被 Git 跟踪: ${trackedEnv.join(', ')}`);
+    r.check(trackedEnv.length === 0, trackedEnv.length === 0 ? '.env 未被 Git 跟踪' : ("" + ".env 被 Git 跟踪: " + (trackedEnv.join(', '))));
   } else {
     r.info('不是 Git 仓库，跳过 .env 跟踪检查');
   }
@@ -102,7 +102,7 @@ r.check(has(/RecursiveCharacterTextSplitter|chunkSize|splitText|text_splitter/),
 r.check(has(/(prompt|system)\s*[:=][\s\S]{0,200}(不要|不得|ignore|忽略)/), 'Prompt 中带有防注入/边界约束（可选）', 'warn');
 
 const T = readAll.filter((item) => /temperature/.test(item.content)).length;
-if (T > 0) r.info(`${T} 个文件显式设置 temperature`);
+if (T > 0) r.info(("" + (T) + " 个文件显式设置 temperature"));
 
 jsonOut({ files: readAll.length });
 

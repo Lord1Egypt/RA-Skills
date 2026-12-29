@@ -88,16 +88,16 @@ const rule = (id, re, title, cause, fix, extra = {}) => ({
 const byCode = (table, generic) => (m) => {
   const code = String(m[1] || '');
   const found = Object.entries(table).find(([k]) => code.includes(k));  const [title, cause, fix] = found ? found[1] : generic;
-  return { title: `${title}（${m[1]}）`, cause, fix };
+  return { title: ("" + (title) + "（" + (m[1]) + "）"), cause, fix };
 };
 
 const RULES = [
   /* ---------------- 失败结果行：说明失败了，原因在它上面 ---------------- */
   rule('exit-code',
     any('Command failed with exit code \\d+', 'Exit status [1-9]\\d*', 'exit status [1-9]\\d*',
-      'Process completed with exit code \\d+', 'Lifecycle script `[^`]+` failed with error', 'ELIFECYCLE'),
+      'Process completed with exit code \\d+', 'Lifecycle script \x60[^\x60]+\x60 failed with error', 'ELIFECYCLE'),
     '命令以非零退出码结束', '这是失败的结果，不是原因', '往上翻到第一条错误，修它；只看这一行定位不到问题',
-    { kind: 'result', sample: 'npm ERR! Lifecycle script `build` failed with error:' }),
+    { kind: 'result', sample: 'npm ERR! Lifecycle script \x60build\x60 failed with error:' }),
   rule('test-failed',
     any('(?:^|\\s)FAIL(?:ED)?\\s+[\\w./\\\\\\[\\]-]+(?:[:\\s(]|$)', '^\\s*× .+\\(\\d+(?:\\.\\d+)? ?m?s\\)$',
       'Test Files\\s+\\d+ failed', 'Tests:.*\\d+ failed', '--- FAIL: Test', 'not ok \\d+ -',
@@ -227,12 +227,12 @@ const RULES = [
     '依赖版本冲突', '两个包对同一个依赖要求的版本范围没有交集', '把冲突的几个包升级到互相兼容的版本；--legacy-peer-deps 是最后手段',
     { script: 'dep-doctor.mjs', sample: 'npm ERR! ERESOLVE unable to resolve dependency tree' }),
   rule('lockfile-mismatch',
-    any('`npm ci` can only install packages when your package\\.json and package-lock\\.json',
+    any('\x60npm ci\x60 can only install packages when your package\\.json and package-lock\\.json',
       'ERR_PNPM_OUTDATED_LOCKFILE', 'lockfile needs to be updated', 'EINTEGRITY', 'integrity checksum failed', 'shasum check failed'),
     '锁文件与清单对不上', 'package.json 改了依赖但没重新生成锁文件，或者包管理器缓存损坏',
     '重新生成锁文件并一起提交；缓存损坏时先清缓存',
     { cmd: 'npm install',
-      sample: 'npm ERR! `npm ci` can only install packages when your package.json and package-lock.json or npm-shrinkwrap.json are in sync.' }),
+      sample: 'npm ERR! \x60npm ci\x60 can only install packages when your package.json and package-lock.json or npm-shrinkwrap.json are in sync.' }),
   rule('engine-warn', /EBADENGINE/,
     '运行时版本与依赖声明不一致（警告）', '依赖要求的版本范围与本机不同，目前只是警告', '按 wanted 一栏的版本核对运行时，避免上线环境踩到同一个问题',
     { level: 'warn', script: 'env-doctor.mjs',
@@ -245,7 +245,7 @@ const RULES = [
   rule('sass-error', /SassError: /,
     '样式预处理失败', '变量或 mixin 没定义、括号没闭合，或者 import 的路径不对', '按报错的文件与行号查看样式源码；共享变量要先 import 再使用',
     { sample: 'SassError: Undefined variable.' }),
-  rule('tailwind-missing', /PostCSS plugin tailwindcss requires PostCSS 8|tailwindcss` is not a PostCSS plugin|Unknown utility class/i,
+  rule('tailwind-missing', /PostCSS plugin tailwindcss requires PostCSS 8|tailwindcss\x60 is not a PostCSS plugin|Unknown utility class/i,
     'Tailwind 的工具链没接好', 'Tailwind 与 PostCSS 的版本不配套，或者用了没注册的工具类', '让 Tailwind 与 PostCSS 的版本配套；自定义类名要注册后才会生成',
     { sample: 'Error: PostCSS plugin tailwindcss requires PostCSS 8.' }),
   rule('chunk-outdated', /Failed to fetch dynamically imported module|ChunkLoadError|Loading chunk \d+ failed|Outdated Optimize Dep/,
@@ -356,8 +356,8 @@ const RULES = [
     'Prisma 报错', '数据库访问没有成功', '在 Prisma 文档里查这个错误码',
     { resolve: byCode(PRISMA_CODES, ['Prisma 报错', '数据库访问没有成功', '在 Prisma 文档里查这个错误码']),
       key: 1, script: 'db-check.mjs',
-      sample: "PrismaClientKnownRequestError: Invalid `prisma.user.create()` invocation, code: 'P2002'," +
-        " meta: { cause: 'Unique constraint failed on the fields: (`email`)' }" }),
+      sample: "PrismaClientKnownRequestError: Invalid \x60prisma.user.create()\x60 invocation, code: 'P2002'," +
+        " meta: { cause: 'Unique constraint failed on the fields: (\x60email\x60)' }" }),
   rule('mongo-dup', /E11000 duplicate key error/,
     '写入了重复的唯一键', '这条记录的唯一索引值已经存在', '先查再写，或者给建了唯一索引的字段补上去重逻辑',
     { sample: 'MongoServerError: E11000 duplicate key error collection: app.users index: email_1 dup key: { email: "a@b.c" }' }),
@@ -425,7 +425,7 @@ const RULES = [
     { sample: "django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'x.example'. You may need to add 'x.example' to ALLOWED_HOSTS." }),
 
   /* ---------------- Go / Rust / Java ---------------- */
-  rule('go-undefined', /undefined: `?[\w./]+`?$/,
+  rule('go-undefined', /undefined: \x60?[\w./]+\x60?$/,
     'Go 标识符未定义', '没有 import 对应的包，或者名字拼错', '按提示名补 import 或改正拼写',
     { sample: './main.go:8:2: undefined: fmtl' }),
   rule('go-unused', /imported and not used|declared and not used|declared but not used|unused variable/,
@@ -443,7 +443,7 @@ const RULES = [
   rule('rust-error', /error\[(E\d{4})\]: (.*)/,
     'Rust 编译错误', '编译器的类型或所有权检查没有通过', '按提示修改；编译器给出的 help 段通常就是改法',
     { resolve: byCode(RUST_CODES, ['Rust 编译错误', '编译器检查没有通过', '按编译器的 help 提示修改']), key: 1,
-      sample: 'error[E0432]: unresolved import `foo::bar`' }),
+      sample: 'error[E0432]: unresolved import \x60foo::bar\x60' }),
   rule('java-symbol', /cannot find symbol|package [\w.]+ does not exist|ClassNotFoundException|NoClassDefFoundError/,
     'Java 类或包找不到', '依赖没有引入构建文件，或者源码没有参与编译', '核对构建文件里的依赖坐标；多模块项目确认模块依赖已声明',
     { sample: '[ERROR] /app/src/main/java/A.java:[5,10] cannot find symbol' }),
@@ -558,7 +558,7 @@ const clip = (text, max) => {
   let out = '';
   for (const ch of String(text).trim()) {
     width += isWide(ch) ? 2 : 1;
-    if (width > max) return `${out}…`;
+    if (width > max) return ("" + (out) + "…");
     out += ch;
   }
   return out;
@@ -566,7 +566,7 @@ const clip = (text, max) => {
 /* 未收录错误按「去掉具体值之后的形状」归并：行号、数量、引号里的内容都不影响是同一类问题 */
 const signatureOf = (line) =>
   clip(
-    line.trim().replace(/'[^']*'|"[^"]*"|`[^`]*`|“[^”]*”/g, '…').replace(/\d+/g, 'N').replace(/\s+/g, ' '),
+    line.trim().replace(/'[^']*'|"[^"]*"|\x60[^\x60]*\x60|“[^”]*”/g, '…').replace(/\d+/g, 'N').replace(/\s+/g, ' '),
     110,
   );
 
@@ -602,13 +602,13 @@ function triage(text) {
     const { rule: item, m } = hit;
     const key = item.key ? String(m[item.key]) : m.slice(1).filter((x) => x !== undefined).join('|');
     const group = item.kind === 'result' ? groups.result : item.level === 'warn' ? groups.warn : groups.cause;
-    const known = group.get(`${item.id}|${key}`);
+    const known = group.get(("" + (item.id) + "|" + (key)));
     if (known) {
       known.count += 1;
       return;
     }
     const detail = item.resolve ? item.resolve(m) : item;
-    group.set(`${item.id}|${key}`, {
+    group.set(("" + (item.id) + "|" + (key)), {
       id: item.id, key, title: detail.title, cause: detail.cause, fix: detail.fix,
       cmd: detail.cmd || item.cmd || '', script: item.script || '',
       level: item.level, kind: item.kind, count: 1, firstLine: no, sample: maskSecrets(line),
@@ -642,7 +642,7 @@ const finish = (summary, code) => {
   // 退出事件里才能拿到最终退出码；同步写避免管道下丢字节
   const emitPayload = (payload) => {
     // 整个 JSON 再统一过一遍打码：signature/key/title 等字段都可能带出原始日志片段
-    fs.writeSync(1, `${JSON.stringify(payload, (k, v) => (typeof v === 'string' ? maskSecrets(v) : v), null, 2)}\n`);
+    fs.writeSync(1, ("" + (JSON.stringify(payload, (k, v) => (typeof v === 'string' ? maskSecrets(v) : v), null, 2)) + "\n"));
   };
   process.on('exit', () => {
     emitPayload({ ...summary, ok: code === 0, exitCode: code });
@@ -671,8 +671,8 @@ function resolveInput() {
   if (given && typeof given !== 'string') return { error: '--log 后面要跟日志文件路径，例如 --log build.log' };
   if (given) {
     const full = path.resolve(base, given);
-    if (!fs.existsSync(full)) return { error: `日志文件不存在: ${given}` };
-    if (fs.statSync(full).isDirectory()) return { error: `--log 需要的是文件，不是目录: ${given}` };
+    if (!fs.existsSync(full)) return { error: ("" + "日志文件不存在: " + (given)) };
+    if (fs.statSync(full).isDirectory()) return { error: ("" + "--log 需要的是文件，不是目录: " + (given)) };
     return { file: full, label: given };
   }
   const found = AUTO_LOGS.map((name) => ({ name, full: path.join(base, name) }))
@@ -699,9 +699,9 @@ function report(input, text, truncated) {
   };
   emit(c.bold('🧭 报错定位'));
   emit('='.repeat(64));
-  emit(`${icon('info')} 输入: ${input}（${lines} 行）${truncated ? '，超过上限只分析了前 10MB' : ''}`);
-  emit(`${icon('info')} 问题 ${issues.length} 种（${sum(issues)} 处）· 失败结果 ${results.length} 条 · 未收录 ${unmatched.length} 种`);
-  if (warnings.length) emit(`${icon('info')} 警告类 ${sum(warnings)} 处（默认折叠，--all 查看）`);
+  emit(("" + (icon('info')) + " 输入: " + (input) + "（" + (lines) + " 行）" + (truncated ? '，超过上限只分析了前 10MB' : '')));
+  emit(("" + (icon('info')) + " 问题 " + (issues.length) + " 种（" + (sum(issues)) + " 处）· 失败结果 " + (results.length) + " 条 · 未收录 " + (unmatched.length) + " 种"));
+  if (warnings.length) emit(("" + (icon('info')) + " 警告类 " + (sum(warnings)) + " 处（默认折叠，--all 查看）"));
 
   if (issues.length > 1) {
     const typed = issues[0].id === 'ts-error';
@@ -714,34 +714,34 @@ function report(input, text, truncated) {
   }
   issues.slice(0, top).forEach((item, index) => {
     emit('');
-    emit(`${index + 1}. ${c.bold(item.title)}`);
-    emit(`   出现   ${item.count} 处，首次在第 ${item.firstLine} 行`);
-    emit(`   证据   ${c.gray(clip(item.sample, 150))}`);
-    emit(`   根因   ${item.cause}`);
-    emit(`   修复   ${item.fix}`);
-    if (item.cmd) emit(`   命令   ${item.cmd}`);
-    if (item.script) emit(`   接着查 ${item.script}`);
+    emit(("" + (index + 1) + ". " + (c.bold(item.title))));
+    emit(("" + "   出现   " + (item.count) + " 处，首次在第 " + (item.firstLine) + " 行"));
+    emit(("" + "   证据   " + (c.gray(clip(item.sample, 150)))));
+    emit(("" + "   根因   " + (item.cause)));
+    emit(("" + "   修复   " + (item.fix)));
+    if (item.cmd) emit(("" + "   命令   " + (item.cmd)));
+    if (item.script) emit(("" + "   接着查 " + (item.script)));
   });
-  if (issues.length > top) emit(`\n… 另有 ${issues.length - top} 种问题，--top ${issues.length} 查看全部`);
+  if (issues.length > top) emit(("" + "\n" + "… 另有 " + (issues.length - top) + " 种问题，--top " + (issues.length) + " 查看全部"));
 
   if (results.length) {
     emit('');
     emit(c.bold('失败结果（说明失败了，原因见上）'));
     for (const item of results.slice(0, 3)) {
-      emit(`   ${clip(item.sample, 120)}  ×${item.count}  第 ${item.firstLine} 行`);
+      emit(("" + "   " + (clip(item.sample, 120)) + "  ×" + (item.count) + "  第 " + (item.firstLine) + " 行"));
     }
-    if (results.length > 3) emit(`   … 另有 ${results.length - 3} 条`);
+    if (results.length > 3) emit(("" + "   … 另有 " + (results.length - 3) + " 条"));
   }
   if (unmatched.length) {
     emit('');
     emit(c.bold('未收录（规则表没有命中，需要人工判断）'));
     for (const item of unmatched.slice(0, 5)) {
-      emit(`   ×${item.count}  第 ${item.firstLine} 行  ${clip(item.sample, 130)}`);
+      emit(("" + "   ×" + (item.count) + "  第 " + (item.firstLine) + " 行  " + (clip(item.sample, 130))));
     }
-    if (unmatched.length > 5) emit(`   … 另有 ${unmatched.length - 5} 种，--json 查看全部`);
+    if (unmatched.length > 5) emit(("" + "   … 另有 " + (unmatched.length - 5) + " 种，--json 查看全部"));
   }
   if (hasFlag('all')) {
-    warnings.forEach((item) => emit(`   [警告] ${item.title}  ×${item.count}  第 ${item.firstLine} 行`));
+    warnings.forEach((item) => emit(("" + "   [警告] " + (item.title) + "  ×" + (item.count) + "  第 " + (item.firstLine) + " 行")));
   }
   emit('');
   emit(c.gray('范围：按规则表对日志逐行归类，不执行命令、不读项目文件；未命中不代表没有错误。'));
@@ -757,7 +757,7 @@ if (hasFlag('list-rules')) {
     id: item.id, title: item.title, level: item.level, kind: item.kind,
     script: item.script || '', sample: item.sample,
   }));
-  process.stdout.write(`${JSON.stringify(list, null, hasFlag('json') ? 2 : 0)}\n`);
+  process.stdout.write(("" + (JSON.stringify(list, null, hasFlag('json') ? 2 : 0)) + "\n"));
   process.exit(0);
 }
 if (hasFlag('stdin') && flag('log')) {
@@ -768,7 +768,7 @@ const input = hasFlag('stdin') ? null : resolveInput();
 if (input && input.error) {
   emit(c.bold('🧭 报错定位'));
   emit('='.repeat(64));
-  console.error(`❌ ${input.error}`);
+  console.error(("" + "❌ " + (input.error)));
   finish({ error: input.error }, 2);
 } else {
   const source = input

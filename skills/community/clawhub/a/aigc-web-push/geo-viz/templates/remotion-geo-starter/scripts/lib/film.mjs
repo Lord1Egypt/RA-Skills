@@ -40,7 +40,9 @@ export const SHADERS = {
 };
 
 const DEFAULT_TRANSITION = { type: "fade", seconds: 0.8 };
-const CARD_FIELDS = ["title", "subtitle", "note", "seconds", "center"];
+const CARD_FIELDS = ["title", "subtitle", "note", "seconds", "center", "visual", "image"];
+/** Card backdrop: clean (default), image (local public/ path), or globe (Blue Marble). */
+const CARD_VISUALS = ["clean", "image", "globe"];
 
 /**
  * The scenes.config.json sections a scene reads: its "data" sections plus "config" (sections it reads without fetching).
@@ -87,12 +89,12 @@ function cameraScale(c) {
 /**
  * @param {{ transition?: string | {type?: string, seconds?: number}, fadeOut?: number, audio?: string | {file: string, volume?: number}, credits?: "end" | "shots",
  *   shots: ({scene: string, transition?: string | {type: string, seconds?: number}, title?: string, subtitle?: string, titles?: boolean}
- *          | {card: {title: string, subtitle?: string, note?: string, seconds?: number, center?: [number, number]}, transition?: string | {type: string, seconds?: number}})[] }} film
+ *          | {card: {title: string, subtitle?: string, note?: string, seconds?: number, visual?: "clean" | "image" | "globe", image?: string, center?: [number, number]}, transition?: string | {type: string, seconds?: number}})[] }} film
  * @param {{id: string, seconds: number}[]} sceneList
  */
 export function filmTimeline(film, sceneList) {
-  const unknown = Object.keys(film).filter((k) => !["transition", "fadeOut", "audio", "credits", "shots", "waive"].includes(k));
-  if (unknown.length) throw new Error(`film.json: unknown field ${unknown.map((k) => `"${k}"`).join(", ")}. Allowed: transition fadeOut audio credits shots waive`);
+  const unknown = Object.keys(film).filter((k) => !["transition", "fadeOut", "audio", "sfx", "credits", "shots", "waive"].includes(k));
+  if (unknown.length) throw new Error(`film.json: unknown field ${unknown.map((k) => `"${k}"`).join(", ")}. Allowed: transition fadeOut audio sfx credits shots waive`);
   const credits = film.credits ?? "end";
   if (!["end", "shots"].includes(credits)) throw new Error(`film.json "credits": "end" (sources on the closing card) or "shots" (a source line under every shot)`);
   for (const [k, v] of Object.entries(film.waive ?? {})) {
@@ -118,9 +120,23 @@ export function filmTimeline(film, sceneList) {
       if (extra.length) throw new Error(`${where}.card: unknown field ${extra.map((k) => `"${k}"`).join(", ")}. Allowed: ${CARD_FIELDS.join(" ")}`);
       const cs = shot.card.seconds;
       if (cs !== undefined && !(typeof cs === "number" && cs >= 1 && cs <= 20)) throw new Error(`${where}.card.seconds: 1–20`);
+      const visual = shot.card.visual ?? "clean";
+      if (shot.card.visual !== undefined && !CARD_VISUALS.includes(shot.card.visual)) {
+        throw new Error(`${where}.card.visual: one of ${CARD_VISUALS.join(" ")} (default clean)`);
+      }
+      if (visual === "image") {
+        if (typeof shot.card.image !== "string" || !shot.card.image.trim()) {
+          throw new Error(`${where}.card.image: required when visual is "image" (path under public/, e.g. geo/…)`);
+        }
+      } else if (shot.card.image !== undefined) {
+        throw new Error(`${where}.card.image: only with "visual": "image"`);
+      }
       const c = shot.card.center;
-      if (c !== undefined && !(Array.isArray(c) && c.length === 2 && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90)) {
-        throw new Error(`${where}.card.center: [lng, lat], the point the globe faces (WGS-84)`);
+      if (c !== undefined) {
+        if (visual !== "globe") throw new Error(`${where}.card.center: only with "visual": "globe"`);
+        if (!(Array.isArray(c) && c.length === 2 && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90)) {
+          throw new Error(`${where}.card.center: [lng, lat] the globe faces at mid-card (WGS-84)`);
+        }
       }
     } else if (!(shot.scene in seconds)) {
       throw new Error(`${where}: unknown scene "${shot.scene}". Use a card or one of: ${Object.keys(seconds).join(" ")}`);
@@ -129,7 +145,7 @@ export function filmTimeline(film, sceneList) {
       if (!(shot.task in TASKS)) throw new Error(`${where}: "task" — what this shot tells, one of: ${Object.entries(TASKS).map(([k, v]) => `${k} (${v})`).join(", ")}`);
       if (typeof shot.beat !== "string" || shot.beat.trim().length < 4) throw new Error(`${where}: "beat" — the part of the story this shot carries, in a sentence (e.g. the narration it plays under)`);
     }
-    const fields = shot.card ? ["card", "transition"] : ["scene", "task", "beat", "transition", "title", "subtitle", "titles"];
+    const fields = shot.card ? ["card", "transition", "sfx"] : ["scene", "task", "beat", "transition", "title", "subtitle", "titles", "sfx"];
     const extra = Object.keys(shot).filter((k) => !fields.includes(k));
     if (extra.length) {
       throw new Error(`${where}: unknown field ${extra.map((k) => `"${k}"`).join(", ")}. Allowed: ${fields.join(" ")}. A scene's length is its "seconds" in src/scene-list.json (a flight's: "seconds" in its config section).`);
@@ -154,6 +170,14 @@ export function filmTimeline(film, sceneList) {
     throw new Error(`film.json: the sources go on the closing card ("credits": "end"), so the last shot must be a card. Add one, or set "credits": "shots" to keep a source line under every shot.`);
   }
   const fadeOut = Math.round((film.fadeOut ?? 1) * FPS);
+  const sfx = [];
+  collectSfx(film.sfx, 0, 'film.json "sfx"', true, sfx);
+  for (const s of shots) collectSfx(s.shot.sfx, s.from / FPS, `film.json shots[${s.index}].sfx`, false, sfx);
+  const filmSeconds = end / FPS;
+  for (const e of sfx) {
+    if (e.at >= filmSeconds) throw new Error(`film.json "sfx": ${e.file} at ${e.at}s starts after the film ends (${filmSeconds.toFixed(1)}s). Action points must land inside the film.`);
+  }
+  sfx.sort((a, b) => a.at - b.at);
   return {
     shots,
     credits,
@@ -161,8 +185,33 @@ export function filmTimeline(film, sceneList) {
     durationInFrames: end,
     fadeOut: Math.min(fadeOut, Math.floor(shots[shots.length - 1].duration / 3)),
     audio: filmAudio(film.audio),
+    sfx,
     audioFadeOut: Math.round(AUDIO_FADE_OUT * FPS),
   };
+}
+
+/**
+ * Sound effects at action points. Film level: [{ file, at, volume? }] with `at` in seconds from the film start (required).
+ * Shot level: same, but `at` is relative to the shot's own start and defaults to 0. Compiled here to absolute seconds.
+ * The film renders muted and every track is mixed in afterwards, so <Audio> inside scenes never reaches the output:
+ * sfx must be declared here, not in components.
+ */
+function collectSfx(list, base, where, filmLevel, out) {
+  if (list === undefined || list === null) return;
+  if (!Array.isArray(list)) throw new Error(`${where}: write an array of { "file": "audio/sfx/<name>.wav", "at": <seconds>, "volume": 0.5 }`);
+  list.forEach((e, j) => {
+    const w = `${where}[${j}]`;
+    if (!e || typeof e !== "object" || Array.isArray(e)) throw new Error(`${w}: write { "file": "audio/sfx/<name>.wav", "at": <seconds> }`);
+    const extra = Object.keys(e).filter((k) => !["file", "at", "volume"].includes(k));
+    if (extra.length) throw new Error(`${w}: unknown field ${extra.map((k) => `"${k}"`).join(", ")}. Allowed: file at volume`);
+    if (typeof e.file !== "string" || !e.file.trim()) throw new Error(`${w}.file: a file in public/, e.g. "audio/sfx/whoosh.wav"`);
+    const at = e.at ?? (filmLevel ? null : 0);
+    if (at === null) throw new Error(`${w}.at: seconds from the film start (required at film level)`);
+    if (typeof at !== "number" || !(at >= 0)) throw new Error(`${w}.at: seconds, 0 or more`);
+    const volume = e.volume ?? 0.5;
+    if (typeof volume !== "number" || volume <= 0 || volume > 1) throw new Error(`${w}.volume: between 0 and 1; the library peaks at -3 dB, so keep it low enough to sit under the narration (design-video.md §7.4)`);
+    out.push({ file: e.file.replace(/^\/?(public\/)?/, ""), at: base + at, volume });
+  });
 }
 
 /** Scales a shot can show, coarse → fine; src/scene-list.json gives each scene its range as [coarsest, finest]. */
@@ -197,7 +246,7 @@ export function checkSceneList(sceneList) {
 /** Film-level rules (design-video.md §3.3, §4.1). A film may break one only by giving the reason in film.json "waive". */
 export const PLAN_RULES = {
   realism: "With 3+ scenes, or any shot whose task is \"looks\", a film that reaches region/city/site needs at least one imagery/3-D shot (source \"imagery\"). One or two data/location/network shots alone do not.",
-  journey: "With 3+ scenes, show at least two scale levels and establish the place first: the first scene starts at (or one level below) the film's coarsest scale. One or two scenes skip this.",
+  journey: "With 3+ scenes, show at least two scale levels. Opening follows the film's home scale. One or two scenes skip this.",
   variety: "No scene twice in a row, and no 3 scenes in a row with the same source and the same scale range.",
   sample: "No shot shows example numbers (a config section with \"sample\": true): a finished film uses real data.",
   story: "Each shot's scene can tell its task (scene-list.json \"tells\"): the shot list follows the story, not a template.",
@@ -221,15 +270,16 @@ export function filmPlanIssues(timeline, sceneList) {
     const looks = timeline.shots.some((s) => !s.shot.card && s.shot.task === "looks");
     const finest = scenes.length ? Math.max(...scenes.map((s) => lv(s.scale[1]))) : -1;
     if ((scenes.length >= 3 || looks) && finest >= lv("region") && !scenes.some((s) => s.source === "imagery")) {
-      issues.push({ rule: "realism", detail: `no imagery/3-D shot among ${scenes.map((s) => s.id).join(", ")}; add SpaceZoom, TerrainFlyover, SatelliteCompare, CityMassing… (or keep to 1–2 non-looks shots)` });
+      issues.push({ rule: "realism", detail: `no imagery/3-D shot among ${scenes.map((s) => s.id).join(", ")}; add an imagery scene that fits the story (CityMassing, SatelliteCompare, Landmark, TerrainFlyover, SpaceZoom…) or keep to 1–2 non-looks shots` });
     }
   }
   if (scenes.length >= 3) {
     const levels = new Set(scenes.flatMap((s) => SCALES.slice(lv(s.scale[0]), lv(s.scale[1]) + 1)));
-    const coarsest = Math.min(...scenes.map((s) => lv(s.scale[0])));
-    if (levels.size < 2) issues.push({ rule: "journey", detail: `every scene is at the "${[...levels][0]}" scale` });
-    else if (lv(scenes[0].scale[0]) > coarsest + 1) {
-      issues.push({ rule: "journey", detail: `the first scene ${scenes[0].id} starts at "${scenes[0].scale[0]}", the film reaches "${SCALES[coarsest]}"; open wider (SpaceZoom, ChinaLocator, a globe…)` });
+    if (levels.size < 2) {
+      issues.push({
+        rule: "journey",
+        detail: `every scene is at the "${[...levels][0]}" scale; vary scale (city↔site, country↔city…) or waive journey if the film stays at one scale on purpose`,
+      });
     }
   }
   scenes.forEach((s, i) => {
@@ -243,19 +293,59 @@ export function filmPlanIssues(timeline, sceneList) {
 }
 
 /**
- * The sources of every shot, for the closing card when "credits" is "end": the "attribution" and "notice" of the
- * sections the film's scenes read, split at "；" and without repeats.
+ * Attribution fragments that are on-shot caveats (not publisher sources). When credits is "end",
+ * SourceNote (src/lib/ui.tsx) imports this and keeps matching parts on the map shot;
+ * filmCredits excludes them from the closing card.
+ */
+export const ON_SHOT_ATTRIBUTION =
+  /示意图|非标准地图|schematic|not an official|体量示意|非真实立面|示意航线|非实际航班|直线距离|示例数据|仅演示版式/i;
+
+/**
+ * The sources of every shot, for the closing card when "credits" is "end": attributions of the sections the
+ * film's scenes read, split at "；", de-duplicated, then merged into a few short category lines so the closing
+ * card does not bury the title under a wall of text. Cartography `notice` and on-shot caveats stay on the
+ * map shot via SourceNote, not on the end card.
  */
 export function filmCredits(timeline, sceneList, cfg) {
   const meta = Object.fromEntries(sceneList.map((s) => [s.id, s]));
-  const parts = timeline.shots
-    .filter((s) => !s.shot.card)
-    .flatMap((s) => sceneSections(meta[s.shot.scene], cfg))
-    .flatMap((k) => [cfg[k].attribution, cfg[k].notice])
-    .flatMap((t) => (typeof t === "string" ? t.split(/[；;]/) : []))
-    .map((t) => t.trim())
-    .filter(Boolean);
-  return [...new Set(parts)];
+  const parts = [
+    ...new Set(
+      timeline.shots
+        .filter((s) => !s.shot.card)
+        .flatMap((s) => sceneSections(meta[s.shot.scene], cfg))
+        .flatMap((k) => [cfg[k].attribution])
+        .flatMap((t) => (typeof t === "string" ? t.split(/[；;]/) : []))
+        .map((t) => t.trim())
+        .filter((t) => t && !ON_SHOT_ATTRIBUTION.test(t)),
+    ),
+  ];
+  const buckets = { imagery: [], terrain: [], boundary: [], data: [] };
+  for (const p of parts) {
+    if (/Sentinel|Landsat|Blue Marble|GIBS|EOX|影像|NASA|USGS|卫星/i.test(p)) buckets.imagery.push(p);
+    else if (/Mapterhorn|地形|DEM|Blender|高程/i.test(p)) buckets.terrain.push(p);
+    else if (/DataV|GeoAtlas|边界|标准地图/i.test(p)) buckets.boundary.push(p);
+    else buckets.data.push(p);
+  }
+  const uniqShort = (items) => {
+    const out = [];
+    for (const t of items) {
+      const clean = t.replace(/^(影像|地形|边界|数据)[：:]\s*/, "");
+      if (!clean || out.some((x) => x.includes(clean) || clean.includes(x))) continue;
+      out.push(clean);
+    }
+    return out;
+  };
+  const line = (label, items) => {
+    const u = uniqShort(items);
+    return u.length ? `${label}${u.join("、")}` : null;
+  };
+  const lines = [
+    line("影像：", buckets.imagery),
+    line("地形：", buckets.terrain),
+    line("边界：", buckets.boundary),
+    line("数据：", buckets.data),
+  ].filter(Boolean);
+  return lines.length ? lines : parts;
 }
 
 /** Files ({ "text" }) with sources only known after fetching, e.g. which satellites the imagery came from. */
@@ -264,12 +354,78 @@ export function filmCreditFiles(timeline, sceneList) {
   return [...new Set(timeline.shots.filter((s) => !s.shot.card).map((s) => meta[s.shot.scene].credit).filter(Boolean))];
 }
 
+/**
+ * Whether a config section will fetch DataV admin boundaries (must keep 示意图，非标准地图 on screen).
+ * Mirrors scripts/fetch-data.mjs — decide from real fetch flags, not from attribution text
+ * (stale "DataV" in attribution when chinaProvinces is false must not force a false notice).
+ * @param {string} key
+ * @param {Record<string, any>} sec
+ */
+export function sectionNeedsSchematicNotice(key, sec) {
+  if (!sec || typeof sec !== "object") return false;
+  const k = key.toLowerCase();
+  if (["china", "chinadata", "cityplan", "dashboard"].includes(k)) return true;
+  if (k === "density" && sec.basemap === "china") return true;
+  if (k === "rings" && (sec.basemap === "china" || sec.highlight)) return true;
+  if (k === "track" && sec.chinaProvinces) return true;
+  if (k === "space" && sec.outline) return true; // space.outline is a 6-digit adcode → datav
+  const of = typeof sec.outline === "string" ? sec.outline : sec.outline?.of;
+  // layers: "china" / "100000" / any other 6-digit adcode → datav; "world" → Natural Earth only
+  if (k === "layers" && of && of !== "world") return true;
+  return false;
+}
+
+/**
+ * Closing-card credits and on-shot schematic notices. Not waiveable via plan "waive".
+ * @returns {string[]}
+ */
+export function filmDeliveryIssues(timeline, sceneList, cfg) {
+  const issues = [];
+  const meta = Object.fromEntries(sceneList.map((s) => [s.id, s]));
+  if (timeline.credits === "end") {
+    const lines = filmCredits(timeline, sceneList, cfg);
+    if (!lines.length) {
+      issues.push('closing card has no "数据与影像来源" lines; every finished film needs sources on the last card (or set "credits": "shots")');
+    }
+    if (lines.length > 4) {
+      issues.push(`closing card would show ${lines.length} credit lines; filmCredits must keep ≤ 4 short category lines`);
+    }
+    for (const L of lines) {
+      if (L.length > 180) issues.push(`credit line too long (${L.length} chars, max 180): "${L.slice(0, 48)}…"`);
+    }
+    const files = filmCreditFiles(timeline, sceneList);
+    if (lines.length + files.length > 6) {
+      issues.push(`closing card has ${lines.length} lines + ${files.length} fetch credit files; merge sources so the block stays within the bottom band`);
+    }
+  }
+  for (const { index, shot } of timeline.shots) {
+    if (shot.card) continue;
+    const scene = meta[shot.scene];
+    if (!scene) continue;
+    for (const k of sceneSections(scene, cfg)) {
+      const sec = cfg[k];
+      if (!sectionNeedsSchematicNotice(k, sec)) continue;
+      if (!/示意图|非标准地图|schematic|not an official/i.test(String(sec.notice ?? ""))) {
+        issues.push(`shots[${index}] ${shot.scene}: scenes.config.json "${k}.notice" must keep "示意图，非标准地图" (DataV boundaries), or replace with a standard map`);
+      }
+    }
+  }
+  return issues;
+}
+
 /** Throw when the film plan breaks a rule it has not waived. */
-export function assertFilmPlan(timeline, sceneList) {
+export function assertFilmPlan(timeline, sceneList, cfg) {
   const issues = filmPlanIssues(timeline, sceneList);
-  if (!issues.length) return;
-  const lines = issues.map((x) => `  ✗ ${x.rule}: ${x.detail}\n    rule: ${PLAN_RULES[x.rule]}`);
-  throw new Error(`film.json breaks ${issues.length} plan rule(s):\n${lines.join("\n")}\nFix the shot list, or, if this film really should not follow a rule, add "waive": { "<rule>": "<reason>" } to film.json.`);
+  if (issues.length) {
+    const lines = issues.map((x) => `  ✗ ${x.rule}: ${x.detail}\n    rule: ${PLAN_RULES[x.rule]}`);
+    throw new Error(`film.json breaks ${issues.length} plan rule(s):\n${lines.join("\n")}\nFix the shot list, or, if this film really should not follow a rule, add "waive": { "<rule>": "<reason>" } to film.json.`);
+  }
+  if (cfg) {
+    const delivery = filmDeliveryIssues(timeline, sceneList, cfg);
+    if (delivery.length) {
+      throw new Error(`film delivery checks failed (${delivery.length}):\n${delivery.map((d) => `  ✗ ${d}`).join("\n")}`);
+    }
+  }
 }
 
 /** The sound fades over the film's last 1.5 s so it never stops on a cut. */

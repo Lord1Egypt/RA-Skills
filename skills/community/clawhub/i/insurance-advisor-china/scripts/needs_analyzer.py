@@ -1,26 +1,11 @@
-#!/usr/bin/env python3
-"""
-保险需求分析工具
-输入：客户基本信息（年龄、职业、家庭结构、已有保单、预算）
-输出：结构化需求分析报告
-
-🆕 2026-10-27 计算口径修正（收入/预算）
-   修复 SDI-4：原实现把"年收入 15%/10%"的百分比实际套在 annual_budget 上，
-   注释与口径自相矛盾（收入 20 万 / 预算 2 万时报 3000 与 2000）。
-   现改为：百分比按 **年收入** 计算，再与用户给出的年度预算取较小值。
-       income_ceiling  = annual_income * 0.15
-       ideal_premium   = min(income_ceiling, annual_budget)
-       essential_premium = min(annual_income * 0.10, annual_budget)
-   保费计算公式、风险评分、保障缺口算法均未改动。
-"""
+""
 
 import json
 import math
 import sys
 
-
 def analyze_risks(age, has_family, has_house_mortgage, existing_coverage, annual_income):
-    """分析四大风险"""
+    ""
     risks = {
         "death_risk": {
             "score": 0,
@@ -44,7 +29,6 @@ def analyze_risks(age, has_family, has_house_mortgage, existing_coverage, annual
         }
     }
 
-    # 身故风险评分
     if has_family:
         risks["death_risk"]["score"] += 40
         risks["death_risk"]["recommendations"].append("定期寿险：覆盖家庭责任，保护家人")
@@ -56,25 +40,21 @@ def analyze_risks(age, has_family, has_house_mortgage, existing_coverage, annual
     if existing_coverage.get("定期寿险", 0) == 0:
         risks["death_risk"]["recommendations"].append("优先配置定期寿险，保费低保障高")
 
-    # 大病风险评分
     risks["critical_illness_risk"]["score"] = 60 + (1 if age > 35 else 0) * 10 + (1 if age > 45 else 0) * 10
     risks["critical_illness_risk"]["recommendations"].append("重疾险：确诊即赔付，弥补收入损失")
     if existing_coverage.get("重疾险", 0) == 0:
         risks["critical_illness_risk"]["recommendations"].append("建议重疾险保额 = 年收入 × 3-5倍")
 
-    # 意外风险评分
     risks["accident_risk"]["score"] = 40 + (1 if age < 40 else 0) * 20
     risks["accident_risk"]["recommendations"].append("意外险：保费低保障高，1年期消费型")
     if existing_coverage.get("意外险", 0) == 0:
         risks["accident_risk"]["recommendations"].append("意外险保额建议：年收入5-10倍")
 
-    # 住院风险评分
     risks["hospitalization_risk"]["score"] = 50 + (1 if age > 30 else 0) * 10
     risks["hospitalization_risk"]["recommendations"].append("医疗险：报销高额医疗费用")
     if existing_coverage.get("医疗险", 0) == 0:
         risks["hospitalization_risk"]["recommendations"].append("优先选择保证续保的百万医疗险")
 
-    # 生成描述
     for risk_name, risk_data in risks.items():
         if risk_data["score"] >= 80:
             risk_data["level"] = "极高"
@@ -87,9 +67,8 @@ def analyze_risks(age, has_family, has_house_mortgage, existing_coverage, annual
 
     return risks
 
-
 def _validate_financial_inputs(params):
-    """验证所有会参与保障缺口/预算运算的输入，拒绝 NaN、Infinity 和 bool 数值。"""
+    ""
     if not isinstance(params, dict):
         raise ValueError("输入必须是 JSON 对象")
 
@@ -138,12 +117,10 @@ def _validate_financial_inputs(params):
 
     return params
 
-
 def analyze_needs(age, gender, occupation, has_family, family_members,
                   has_child, child_age, has_house_mortgage, mortgage_balance,
                   annual_income, annual_expense, existing_coverage, annual_budget):
-    """综合需求分析"""
-    # 🆕 2026-10-30 SDI-4：入口处校验财务输入（直接调用本函数时同样受保护）
+    ""
     _validate_financial_inputs({
         "age": age,
         "annual_income": annual_income,
@@ -158,26 +135,23 @@ def analyze_needs(age, gender, occupation, has_family, family_members,
         "existing_coverage": existing_coverage,
     })
 
-    # 风险分析
     risks = analyze_risks(age, has_family, has_house_mortgage, existing_coverage, annual_income)
 
-    # 保障缺口计算
     death_coverage_needed = 0
     if has_family:
-        death_coverage_needed += annual_expense * 10  # 10年家庭支出
+        death_coverage_needed += annual_expense * 10
     if has_child:
-        death_coverage_needed += (22 - child_age) * 20000  # 子女教育费
+        death_coverage_needed += (22 - child_age) * 20000
     if has_house_mortgage:
-        death_coverage_needed += mortgage_balance  # 房贷余额
-    death_coverage_needed += 200000  # 父母赡养
+        death_coverage_needed += mortgage_balance
+    death_coverage_needed += 200000
 
-    ci_coverage_needed = annual_income * 3  # 3年收入
+    ci_coverage_needed = annual_income * 3
     if age > 40:
-        ci_coverage_needed = annual_income * 5  # 40岁以上建议5年收入
+        ci_coverage_needed = annual_income * 5
 
-    hospital_coverage_needed = 2000000  # 200万医疗险
+    hospital_coverage_needed = 2000000
 
-    # 优先级排序
     priority_list = []
     if existing_coverage.get("定期寿险", 0) < death_coverage_needed:
         priority_list.append({"type": "定期寿险", "priority": 1, "gap": death_coverage_needed - existing_coverage.get("定期寿险", 0)})
@@ -188,10 +162,9 @@ def analyze_needs(age, gender, occupation, has_family, family_members,
     if existing_coverage.get("意外险", 0) == 0:
         priority_list.append({"type": "意外险", "priority": 4, "gap": annual_income * 5})
 
-    # 预算规划（口径修正：百分比按年收入计算，再与年度预算取较小值）
-    income_ceiling = annual_income * 0.15      # 收入基准：年保费不超过年收入 15%
-    essential_ceiling = annual_income * 0.10  # 收入基准：基础保障约占年收入 10%
-    budget_cap = annual_budget                 # 用户给出的年度预算上限
+    income_ceiling = annual_income * 0.15
+    essential_ceiling = annual_income * 0.10
+    budget_cap = annual_budget
     ideal_premium = min(income_ceiling, budget_cap)
     essential_premium = min(essential_ceiling, budget_cap)
 
@@ -257,8 +230,6 @@ def analyze_needs(age, gender, occupation, has_family, family_members,
 
     return result
 
-
-# 示例档案（仅在 stdin 未提供输入时作为演示数据打印，并明确标注来源）
 EXAMPLE_PROFILE = {
     "age": 35,
     "gender": "男",
@@ -275,9 +246,8 @@ EXAMPLE_PROFILE = {
     "annual_budget": 500000
 }
 
-
 def _read_stdin_text():
-    """读取 stdin 文本；TTY（无管道输入）返回空串。"""
+    ""
     try:
         if sys.stdin is None or sys.stdin.isatty():
             return ""
@@ -285,11 +255,9 @@ def _read_stdin_text():
     except Exception:
         return ""
 
-
 def main():
     raw = _read_stdin_text().strip()
     if not raw:
-        # 未提供输入：明确标注示例数据，不静默把示例档案当作正式结果
         sys.stderr.write("⚠️ 未提供输入，以下为示例数据（示例档案，非真实客户数据）：\n")
         sys.stderr.write(json.dumps(EXAMPLE_PROFILE, ensure_ascii=False, indent=2) + "\n")
         params = EXAMPLE_PROFILE
@@ -302,7 +270,6 @@ def main():
     try:
         _validate_financial_inputs(params)
     except ValueError as e:
-        # 🆕 2026-10-30 SDI-4：财务输入非法 → 明确报错，不出看似正常的错误建议
         print(json.dumps({"error": f"输入校验失败：{e}"}, ensure_ascii=False))
         return 1
     try:
@@ -312,7 +279,6 @@ def main():
         return 1
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

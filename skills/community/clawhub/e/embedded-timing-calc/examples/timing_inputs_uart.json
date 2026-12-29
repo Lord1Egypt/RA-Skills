@@ -1,0 +1,4 @@
+{
+  "pclk": {"value": 72000000, "unit": "Hz", "source": "datasheet RCC 时钟树 72MHz APB1 定时器倍频"},
+  "baud": {"value": 115200, "unit": "bit/s", "source": "产品通信协议规格书串口波特率"}
+}

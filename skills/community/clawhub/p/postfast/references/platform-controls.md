@@ -16,7 +16,7 @@ All controls are passed in the `controls` object of `POST /social-posts`.
 | `tiktokAutoAddMusic` | boolean | `false` | Let TikTok add background music. Photo posts only. Mutually exclusive with `tiktokMusicSoundId` (both set returns `tiktokMusic.conflictAutoAddMusic`) |
 | `tiktokMusicSoundId` | string | — | A licensed trending track: the `musicSoundId` from `GET /social-media/{id}/tiktok-sounds` (max 128 chars). Photo carousels and videos, Business-API connections only. On a video the track and the original sound each play at 50% volume (no volume or trim controls). Ids rotate daily, so fetch fresh ones per session. Not applied to TikTok app drafts |
 | `tiktokMusicSoundName` | string | — | Display-only label for the chosen sound (max 256 chars), never sent to TikTok. Set it whenever `tiktokMusicSoundId` is set |
-| `tiktokIsAigc` | boolean | `false` | Labels video as AI-generated. TikTok displays "Creator labeled as AI-generated" tag. Only effective for video posts. Set at creation only |
+| `tiktokIsAigc` | boolean | `false` | Labels video as AI-generated. TikTok displays "Creator labeled as AI-generated" tag. Only effective for video posts. Can change until the post goes out |
 | `tiktokIsDraft` | boolean | `false` | Pushes the post to the TikTok app's draft inbox so the user finishes editing on their phone. **Not** a PostFast draft state: the post still needs `scheduledAt`. For a regular PostFast draft (any platform, no scheduling), use top-level `status: "DRAFT"` instead and omit `scheduledAt`. |
 
 **Media notes:**
@@ -38,7 +38,7 @@ All controls are passed in the `controls` object of `POST /social-posts`.
 | `instagramTrialReelStrategy` | string | — | Publishes reel as a trial (shown only to non-followers). `MANUAL` = creator graduates via Instagram app. `SS_PERFORMANCE` = auto-graduates after 72h if it performs well. Requires `instagramPublishType: "REEL"`. Cannot be combined with `instagramCollaborators` |
 | `instagramLocationId` | string | — | Geotag a single-media post (image/video/reel/story, not carousels) with a place ID from `GET /social-media/search-places`. Same numeric ID as `facebookPlaceId` |
 | `instagramLocationName` | string | — | Optional display-only place label. Stored for your dashboard; never sent to Meta |
-| `instagramIsAiGenerated` | boolean | `false` | Adds Instagram's "AI info" label to images, videos, reels, stories and carousels (the whole post, not single slides). Set at creation only; it can't be removed after publishing |
+| `instagramIsAiGenerated` | boolean | `false` | Adds Instagram's "AI info" label to images, videos, reels, stories and carousels (the whole post, not single slides). Can change until the post goes out; it can't be added or removed after publishing |
 | `instagramAudioId` | string | — | Music on a Reel: the `audioId` from `GET /social-media/{id}/instagram-audio`, sent as a string (digits). A track from Instagram's music library or a creator's original sound. Reels only: a single video with `REEL` or `TIMELINE` |
 | `instagramAudioLabel` | string | — | Display-only label for the track (max 256 chars), never sent to Instagram. Set it to the title and artist whenever `instagramAudioId` is set |
 | `instagramAudioVolume` | integer | `100` | Volume of the music, 1 to 100 |
@@ -63,6 +63,7 @@ All controls are passed in the `controls` object of `POST /social-posts`.
 |---|---|---|---|
 | `facebookContentType` | string | `POST` | `POST`, `REEL`, `STORY` |
 | `facebookReelsCollaborators` | string[] | `[]` | Facebook usernames for Reel collaboration |
+| `facebookIsAiGenerated` | boolean | `false` | Adds Facebook's "AI content" label to Reels (`REEL`) and video Stories (`STORY` with a video) only. Can change until the post goes out; it can't be added or removed after publishing |
 | `facebookPlaceId` | string | — | Geotag a feed post (text/photo/carousel, not Reels/Stories/video) with a place ID from `GET /social-media/search-places`. Same numeric ID as `instagramLocationId` |
 | `facebookPlaceName` | string | — | Optional display-only place label. Stored for your dashboard; never sent to Meta |
 | `facebookTargetCountries` | string[] | — | Restrict a feed post to up to 25 ISO 3166-1 alpha-2 country codes (case-insensitive). Audience gating: hidden from everyone else and from logged-out users. Combinable with `facebookPlaceId` |
@@ -95,9 +96,9 @@ All controls are passed in the `controls` object of `POST /social-posts`.
 | `youtubeTags` | string[] | `[]` | Video tags |
 | `youtubeCategoryId` | string | — | YouTube category ID |
 | `youtubeThumbnailKey` | string | — | S3 media key for custom thumbnail image. Upload via `/file/get-signed-upload-urls` first. JPEG/PNG/GIF, max 2MB, recommended 1280x720 (16:9), min width 640px. Requires phone-verified YouTube channel. Set after video uploads; if thumbnail upload fails, video still publishes without it |
-| `youtubeContainsSyntheticMedia` | boolean | `false` | Discloses realistic altered or synthetic content to YouTube (sent only when `true`). Set at creation only |
-| `youtubeLanguage` | string | — | The video's language as a BCP-47 code (`en`, `en-GB`, `es`, `es-419`, `fr`, `pt-BR`). Sets both YouTube's "Video language" and "Title and description language"; PostFast normalizes the code (`pt-br` becomes `pt-BR`). Unknown code: `400 youtubeLanguage.invalid`. Set at creation only |
-| `youtubeCaptionKey` | string | — | Key of an uploaded .srt or .vtt file (`file/{uuid}.srt` or `file/{uuid}.vtt`, from `contentType` `application/x-subrip` or `text/vtt`), added as a caption track in `youtubeLanguage` right after the video uploads. Needs `youtubeLanguage` (`400 youtubeCaptionKey.languageRequired`). One track per video. Set at creation only |
+| `youtubeContainsSyntheticMedia` | boolean | `false` | Discloses realistic altered or synthetic content to YouTube (sent only when `true`). Can change until the post goes out |
+| `youtubeLanguage` | string | — | The video's language as a BCP-47 code (`en`, `en-GB`, `es`, `es-419`, `fr`, `pt-BR`). Sets both YouTube's "Video language" and "Title and description language"; PostFast normalizes the code (`pt-br` becomes `pt-BR`). Unknown code: `400 youtubeLanguage.invalid`. Can change until the post goes out |
+| `youtubeCaptionKey` | string | — | Key of an uploaded .srt or .vtt file (`file/{uuid}.srt` or `file/{uuid}.vtt`, from `contentType` `application/x-subrip` or `text/vtt`), added as a caption track in `youtubeLanguage` right after the video uploads. Needs `youtubeLanguage` (`400 youtubeCaptionKey.languageRequired`). One track per video. Can change until the post goes out |
 
 **Media notes:**
 - 1 video per post, no images
@@ -241,6 +242,7 @@ No platform-specific controls.
 | Invalid Threads topic | `threadsTopicTag.invalid` |
 | First comment on a TikTok account that can't post comments | `firstComment.tiktok.notSupported` |
 | Geo field sent for the wrong platform | `facebookPlaceId.notSupported` / `instagramLocationId.notSupported` / `facebookTargetCountries.notSupported` |
+| AI label on a Facebook feed post or photo Story | `facebookIsAiGenerated.contentType.notSupported` |
 | Geotag on a Facebook Reel or Story | `facebookPlaceId.contentType.notSupported` |
 | Geotag on a Facebook video post | `facebookPlaceId.video.notSupported` |
 | Geotag on an Instagram carousel | `instagramLocationId.carousel.notSupported` |

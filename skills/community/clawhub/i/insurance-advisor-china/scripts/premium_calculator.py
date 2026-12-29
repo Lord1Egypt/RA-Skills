@@ -1,112 +1,4 @@
-#!/usr/bin/env python3
-"""
-保费计算工具
-输入：年龄、性别、保额、保障期限（coverage_year）、产品类型
-输出：各产品年缴保费，支持不同缴费期对比
-
-🆕 2026-11-27 保障期限（coverage_year）**真实接线**（SDI-4 残余 AE-3）
-   ── 官方 finding 原文（ai v2.4.48 · Excessive Agency · MEDIUM）：
-     「The documented coverage-duration input is accepted but has no effect on
-       premium calculations or product selection.」
-   ── 整改前：`calculate_premium(..., coverage_year=None)` 与
-     `calculate_all_premiums(..., coverage_year=None)` 都**声明了不用**
-     （参数被吞）→ 不同保障期限给出**完全相同**的报价，且把**不满足**客户
-     要求的保障期限的产品也一并返回。
-   ── 整改后（口径 · 与 SKILL 侧文档一致）：
-     ① **入参校验**：coverage_year 必须是 **None** 或**正整数**（单位：年）；
-        非法值（0 / 负数 / 非整数 / 布尔）→ **显式报错**（`CoverageYearError`）
-        → **不再**静默忽略（官方 remediation：reject unsupported duration
-        queries explicitly rather than silently ignoring them）。
-     ② **产品筛选**（用产品库**已验证**的 `coverage_period_*` 字段 ·
-        语义 = 保障期限 ≥ 客户要求的年限）：
-        · `coverage_period_is_lifetime is True` → 满足任意年限；
-        · `coverage_period_duration_unit == "year"` 且
-          `coverage_period_duration_value >= coverage_year` → 满足；
-        · `coverage_period_duration_unit == "to_age"`（如「至70周岁」）→
-          覆盖年数 = `duration_value - age` → 同上；
-        · 期限**无法验证**（`coverage_period_parse_quality` ∉
-          {'parsed','parsed_long'} / 字段缺失 / 单位未知）→ **不得**声称满足
-          → **排除**，排除数量在 `_meta.coverage_year_filtered_out` **披露**。
-     ③ **保费口径（诚实处理）**：产品库**没有**按保障期限分档的费率表
-        ⇒ **不**自造「期限加权系数」假装是保险公司定价；**期限筛选后**，
-        每款产品的保费仍按**它自己**的费率数据 + 启发式系数**估算**
-        （既有公式**不改**）⇒ 不同 coverage_year → 不同产品集 → 不同报价；
-        该限制与「保费为非绑定启发式估算」一并写入 `_meta.disclaimers`
-        **显式披露**。
-     ④ **显式拒绝**：给定 coverage_year 后**筛不出任何产品** → **显式报错**
-        （不得返回空列表假装成功）。
-   ⚠ **本模块不做**「按保障期限加权的定价」（产品库无分档费率）——
-     不得宣称「同一产品、不同保障期限 → 保费不同」。
-
-🆕 2026-10-27 停售产品过滤（I3）
-   ── references/products.json 字段取值分布探查结论（2536 款，2026-10-27 实测）──
-   is_active          : True 603 / False 1933（无缺失）
-   validity_status    : '已停售' 1897 / 'DISCONTINUED' 80 / '在售新品' 222
-                        / '在售老品' 176 / '在售常规' 116 / 'MODIFIED' 17
-                        / 'VALID' 5 / 'SKIPPED' 4 / '信息缺失' 3 / 字段缺失 16
-   delisting_time     : '已停售' 1880 / '仍在售' 454 / 日期串(YYYY 或 YYYY-MM) 57
-                        / '待核实' 37 / 缺失或 null 108
-   data_quality       : 'garbage' 37 / 其余无此字段
-   is_duplicate       : True 56 / False 68 / 字段缺失 2412
-
-   判定口径（基于上述真实分布，不臆造字段语义）：
-     已停售/已下架 = is_active is False
-                     或 validity_status ∈ {'已停售', 'DISCONTINUED'}
-                     或 delisting_time == '已停售'
-                     或 delisting_time 为日期串（YYYY / YYYY-MM / YYYY-MM-DD）
-   三条信号并集 → 排除 2017 款；剩余 519 款再剔除 data_quality=='garbage' 37 款
-   与 is_duplicate==True 1 款 → 481 款进入默认产品池。
-   说明：'SKIPPED' / 'MODIFIED' / '信息缺失' 未被视为停售（它们表示状态未知或条款调整），
-        但 is_active / delisting_time 的日期串仍会命中停售判定。
-
-   行为：默认（include_discontinued=False）已停售/已下架产品不进入推荐与对比列表；
-        它们仍计入"全部产品"总数口径，并在 _meta.disclaimers 中说明排除数量。
-        在售产品的保费计算公式未做任何改动。
-
-🆕 2026-11-28 缴费期（payment_term）**真实生效**（SDI-4 残余 AG-4）
-   ── 官方 finding 原文（china v2.4.47 · Excessive Agency · MEDIUM）：
-     「A requested payment term is silently ignored when unavailable, despite
-       the comment promising to return only that term.」
-   ── 整改前的**两个**根因（都已被主侧实测复现）：
-     ① **契约**：请求了 payment_term 但产品不支持 → `else` 分支**静默返回全部
-        缴费期**（官方点名 L593–620）→ 下游把「成功返回」当成「满足了客户要求」。
-     ② **字段根因**：`available_terms = product.get("payment_terms", ["年交"])`
-        —— **`payment_terms` 这个 key 在产品库里根本不存在**（2592 款命中 0 款）；
-        真实字段是 **`payment_choices`**（list · 2111 款命中）
-        ⇒ `available_terms` **恒等于 ["年交"]** ⇒ 任何请求的缴费期都「不可用」
-        ⇒ **每一款产品都落进 all-terms fallback**。
-        同源 bug：`compare_payment_terms` 读的是同一个不存在的字段 → 恒空 → 空转。
-   ── 整改后（口径）：
-     ① **入参校验**：payment_term 必须是 **None** 或**非空字符串**；
-        非法值 → **显式报错**（`PaymentTermError`）→ **不得**静默忽略。
-     ② **真实字段**：`payment_choices` 为**权威**缴费期来源；
-        `payment_choices` 缺失时**兼容**既有 `payment_terms` 字段；
-        两者都缺失 → 沿用既有默认 `["年交"]`（**零漂移**；
-        **不得**把「缺失」解释成「支持所有缴费期」）。
-     ③ **筛选**（payment_term 已指定时）：
-        支持 ⇔ `payment_term ∈ 可用缴费期`；
-        · 支持 → **只**返回该缴费期的**单期**结果（`annual_premium` +
-          `payment_term`）→ **不得**再走 all-terms 分支；
-        · 不支持 → **排除该产品**，排除数量在 `_meta.payment_term_filtered_out`
-          **披露**；
-        · **无法验证**（缴费期字段缺失/为空）→ 按「不支持」排除
-          （**无法验证 ≠ 满足**，与 AE-3 轮 `coverage_year` 同口径）。
-     ④ **区分两种「拿不到价」**：
-        · 不支持该缴费期 → **排除该产品**（不进结果）；
-        · 支持该缴费期但**缺费率** → **保留该产品**，沿用既有 AF-5 口径
-          （`premium_unavailable=True` + `premium_unavailable_reason`，
-          **不输出任何数字**、**不编造**兜底价）。
-     ⑤ **显式拒绝**：给定 payment_term 后**筛不出任何产品** → **显式报错**
-        （`PaymentTermError`；**不得**返回空列表假装成功、
-        **不得**回退到全缴费期）。
-     ⑥ **零漂移**：`payment_term=None` → 行为与整改前**完全一致**
-        （返回全部可用缴费期 · 不筛选 · 不报错）；
-        启发式缴费期系数（趸交 0.85 / 3年 0.95 / 5年 1.0 / 10年 1.05 /
-        20年 1.15 / 30年 1.25）与「医疗险 / 意外险一律按年交算」**未改动**；
-        `premium_is_estimate` / `pricing_basis` / `premium_unavailable`
-        字段**未删改**；既有 `CoverageYearError` 路径**未受影响**
-        （`coverage_year` 与 `payment_term` 两条筛选**可叠加**）。
-"""
+""
 
 import json
 import math
@@ -114,10 +6,6 @@ import os
 import re
 import sys
 
-# ── 运行时自举：保证任何加载方式都能找到**同目录**模块 ──────────────────
-#   拆分后 crx_ci_claims / crx_ci_scope / product_catalog 都是同目录模块，
-#   用普通模块名 import；若加载方（工具 / 验收器 / importlib）没把 scripts/
-#   放进 sys.path → ModuleNotFoundError。⇒ 这里自己把脚本目录挂上去。
 import os as _os_mod, sys as _sys_mod
 _SCRIPTS_DIR = _os_mod.path.dirname(_os_mod.path.abspath(__file__))
 if _SCRIPTS_DIR not in _sys_mod.path:
@@ -125,61 +13,19 @@ if _SCRIPTS_DIR not in _sys_mod.path:
 
 from product_catalog import load_product_catalog
 
-# 已停售判定：delisting_time 为日期串（2021-12 / 2025-02-14 / 2021 等）
 _RE_DELIST_DATE = re.compile(r"^\d{4}(-\d{2}(-\d{2})?)?$")
 
-# 视为"已停售/已下架"的 validity_status 取值（实测分布见文件头注释）
 _DISCONTINUED_VALIDITY = ("已停售", "DISCONTINUED")
 
-# ══════════════════════════════════════════════════════════════════════
-# 保障期限（coverage_year）· **已验证**期限信息的判定口径
-#
-# ⚠ 官方 SDI-4 残余 AE-3（2026-11-27 公开复扫 · ai v2.4.48）：
-#   「The documented coverage-duration input is accepted but has no effect on
-#    premium calculations or product selection.」
-#   remediation 原文：
-#   「Validate coverage_year against a documented schema, filter products using
-#    verified coverage-duration information, and calculate premiums using
-#    authoritative rates for the selected duration. Until duration-aware pricing
-#    is implemented, reject unsupported duration queries explicitly rather than
-#    silently ignoring them.」
-#
-# ⇒ 产品库里**没有**按保障期限分档的费率表 → **不得**自造「期限加权系数」
-#   假装是保险公司定价 → 正确做法：**按已验证期限筛选产品**，每款产品的保费
-#   仍按**它自己**的费率数据 + 启发式系数**估算**（既有公式**不改**）
-#   → 不同 coverage_year → 不同产品集 → 不同报价。
-#
-# ⚠⚠ 官方 SDI-4 残余 AF-5（2026-11-28 公开复扫 · ai AF-S3 / china AF-S3'）
-#   finding 原文：
-#     「Documentation promises authoritative product-specific premiums, but
-#       calculations use generic rates and heuristic multipliers.」
-#   ⇒ 上述官方原文描述的是**目标态**；**当前实现不满足**（产品库无分档费率表）
-#     → 实际输出为**非绑定启发式估算**，已在 `_meta.disclaimers` **显式披露**。
-# ══════════════════════════════════════════════════════════════════════
-
-# **已验证**的期限解析质量取值（其余一律视为「期限无法验证」→ 不得声称满足）
 _COVERAGE_PERIOD_VERIFIED_QUALITIES = ("parsed", "parsed_long")
-# 可换算成「年」的期限单位
 _COVERAGE_PERIOD_UNIT_YEAR = "year"
 _COVERAGE_PERIOD_UNIT_TO_AGE = "to_age"
 
-
 class CoverageYearError(ValueError):
-    """保障期限入参非法 / 按期限筛不出任何产品（**显式拒绝** · 不得静默忽略）。
-
-    ⚠ 官方 SDI-4 残余 AE-3 remediation 原文：
-      「… reject unsupported duration queries explicitly rather than silently
-        ignoring them.」
-    ⇒ 继承 `ValueError` → 既有 `except ValueError` 的调用方仍能捕获。
-    """
-
+    ""
 
 def _validate_coverage_year(coverage_year):
-    """coverage_year 入参校验 → 规范化后的值（None 或正整数）
-
-    口径：**None**（不按保障期限筛选）或**正整数**（单位：年）。
-    ⚠ 非法值（0 / 负数 / 非整数 / 布尔）→ **显式报错**（不静默忽略）。
-    """
+    ""
     if coverage_year is None:
         return None
     if isinstance(coverage_year, bool) or not isinstance(coverage_year, int):
@@ -191,54 +37,18 @@ def _validate_coverage_year(coverage_year):
             "coverage_year 必须是正整数（单位：年），实际收到：%r" % (coverage_year,))
     return coverage_year
 
-
-# ══════════════════════════════════════════════════════════════════════
-# 缴费期（payment_term）· **真实字段**与**显式拒绝**口径
-#
-# ⚠ 官方 SDI-4 残余 AG-4（2026-11-28 公开复扫 · ai AG-S4 / china AG-S4'）：
-#   「A requested payment term is silently ignored when unavailable, despite the
-#    comment promising to return only that term.」
-#   remediation 原文：
-#     「Validate payment_term and, when it is specified, return only products
-#       supporting that term. Explicitly report products excluded for an
-#       unsupported term, distinguish unavailable rate data from unsupported
-#       payment schedules, and return an error if no products can satisfy the
-#       request.」
-#
-# ⇒ ① `payment_terms` **不是**产品库的字段（实测 2592 款命中 0 款）→ 真实字段是
-#     **`payment_choices`**；② 请求的缴费期不支持时**不得**静默回退到全部缴费期。
-# ══════════════════════════════════════════════════════════════════════
-
-# 产品库中**不存在**的字段名（保留注释以说明历史根因，不再用于取值）
 _LEGACY_PAYMENT_TERMS_FIELD = "payment_terms"
-# 产品库中**真实存在**的缴费期字段
 _PAYMENT_CHOICES_FIELD = "payment_choices"
-# 缴费期字段全部缺失时的**历史默认**（**保留定义 · 已不再作为兜底**）
-#   ⚠ 官方 SDI-4 第 10 轮 P1/P2/P3：缴费期数据缺失时**不得**拿它编造「年交」→
-#     `_available_payment_terms()` 在无有效数据时返回 **[]**（fail-closed）。
-#   ⇒ 本常量**不再**被任何运行时路径引用（仅保留历史语义 · 便于追溯）。
 _DEFAULT_PAYMENT_TERMS = ("年交",)
-# 缴费期**无法验证**时的产品级降级说明（**不编造**任何缴费期报价）
 _PAYMENT_SCHEDULE_UNAVAILABLE_REASON = (
     "产品库缴费期字段（payment_choices）缺失或无效 → 缴费期无法验证"
     "（未产出任何缴费期报价；不编造默认缴费期）")
 
-
 class PaymentTermError(ValueError):
-    """缴费期入参非法 / 按缴费期筛不出任何产品（**显式拒绝** · 不得静默忽略）。
-
-    ⚠ 官方 SDI-4 残余 AG-4 remediation 原文：
-      「… return an error if no products can satisfy the request.」
-    ⇒ 继承 `ValueError` → 既有 `except ValueError` 的调用方仍能捕获。
-    """
-
+    ""
 
 def _validate_payment_term(payment_term):
-    """payment_term 入参校验 → 规范化后的值（None 或非空字符串）
-
-    口径：**None**（不按缴费期筛选）或**非空字符串**（如「10年」/「趸交」）。
-    ⚠ 非法值（空串 / 空白串 / 非字符串）→ **显式报错**（不静默忽略）。
-    """
+    ""
     if payment_term is None:
         return None
     if not isinstance(payment_term, str) or not payment_term.strip():
@@ -247,13 +57,8 @@ def _validate_payment_term(payment_term):
             "实际收到：%r" % (payment_term,))
     return payment_term.strip()
 
-
 def _normalize_payment_terms(raw):
-    """缴费期取值列表 → 归一化列表（非空字符串 · 去空白 · 去重 · 保序）
-
-    ⚠ **不得**把 `payment_choices` 的取值改写成「年交」等其它口径
-      （真实语料取值：趸交 / 1年 / 3年 / 5年 / 10年 / 15年 / 20年 / 30年）。
-    """
+    ""
     if not isinstance(raw, (list, tuple)):
         return []
     out = []
@@ -265,26 +70,8 @@ def _normalize_payment_terms(raw):
             out.append(term)
     return out
 
-
 def _available_payment_terms(product):
-    """产品**已验证可用**的缴费期 → list[str]
-
-    ⚠ **本函数 = 缴费期解析的唯一 canonical 实现**（全模块**只此一处**）
-      → `_product_supports_payment_term` / `calculate_all_premiums` /
-        `compare_payment_terms` **全部**调用它；
-        **任何**模块都不得自己再解析一遍 `payment_choices`
-        （否则「同一口径」无法保证 · 官方 SDI-4 第 10 轮 P1 的根因）。
-
-    口径（**单一事实源** · 优先级从高到低）：
-      ① `payment_choices`（产品库**真实字段**）→ 归一化后**非空**即结果；
-      ② ① 不成立（字段缺失 / 为空 / 格式不对）→ 兼容既有 `payment_terms`
-         字段（历史记录）→ 归一化后**非空**即结果；
-      ③ 两个字段都拿不到有效数据 → **[]**（= 缴费期**无法验证**）
-         ⇒ **绝不**返回 `["年交"]` 之类的**假设值**
-         （官方 SDI-4 第 10 轮 P1：缺失数据曾被当成「已验证支持年交」）。
-         「无法验证」≠「确认支持年交」→ 调用方须**显式降级**
-         （`payment_schedule_unavailable` 标记）而非编造一条「年交」报价。
-    """
+    ""
     if not isinstance(product, dict):
         return []
     choices = _normalize_payment_terms(product.get(_PAYMENT_CHOICES_FIELD))
@@ -293,16 +80,10 @@ def _available_payment_terms(product):
     legacy = _normalize_payment_terms(product.get(_LEGACY_PAYMENT_TERMS_FIELD))
     if legacy:
         return legacy
-    # ⚠ 缴费期**无法验证** → 空列表（fail-closed · **不编造**默认缴费期）
     return []
 
-
 def _product_supports_payment_term(product, payment_term):
-    """该产品是否**支持**客户要求的缴费期 → bool
-
-    ⚠ 缴费期**无法验证**（字段缺失且无默认 / 字段为空）→ **不得**声称满足
-      → **False**（与 AE-3 轮 `coverage_year` 同口径：无法验证 ≠ 满足）。
-    """
+    ""
     if payment_term is None:
         return True
     terms = _available_payment_terms(product)
@@ -310,70 +91,17 @@ def _product_supports_payment_term(product, payment_term):
         return False
     return payment_term in terms
 
-
-# ── 单一 canonical 保险期间解析器（fail-closed）────────────────────────────
-# 官方 SDI-4（ai v2.4.100 / china v2.4.93 · scripts/premium_calculator.py）
-# finding 原文：
-#   "The to-age coverage verifier accepts conflicting insurance periods despite
-#    promising to accept only a single unambiguous period."
-#   "Coverage verification accepts conflicting insurance periods despite
-#    promising a single unambiguous period."
-# remediation 原文：
-#   "Validate the entire coverage-period text before accepting a to-age match.
-#    Require one unambiguous insurance-period expression consistent with the
-#    structured fields, reject additional independent year, month, day,
-#    lifetime, or age-limit durations, and distinguish explicitly identified
-#    guaranteed-renewal periods from insurance periods."
-#   "Require exactly one independent insurance-duration match after excluding
-#    guarantee-renewal expressions, and require that match to agree with the
-#    structured value. Reject conflicting or ambiguous raw periods as
-#    unverifiable, and add regression tests containing multiple non-renewal
-#    durations."
-#
-# ⇒ 架构口径（**不是**词表补丁）：全库**一个** canonical 解析器负责保险期间判定
-#   1) 全文**一次性**扫描 → token 列表（每个 span 只记一次：
-#      「至70周岁」不会被重复计成「70岁」）
-#   2) 「保证续保 / 可续保 / 续保至…」**明确续保**表达先行剥离
-#      → 单独归类，**不算**保险期间（官方 remediation 要求的区分）
-#   3) 独立保险期间 token 必须**恰好一个**、类型与结构化 unit 一致、取值相等
-#      → 出现任何**额外**独立时长（年 / 月 / 天 / 终身 / 年龄上限）
-#        ⇒ 冲突 ⇒ 不可验证（fail-closed · 不猜、不取第一个）
-_COVERAGE_RENEWAL_SPAN_PATTERN = re.compile(
-    r"(?:保证续保至|保证续保|可续保至|可续保|续保至|续保)\s*\d+\s*(?:年|岁|周岁)"
-    r"|\d+\s*(?:年|岁|周岁)\s*(?:保证续保|可续保)"
-    r"|(?:保证续保|可续保|续保)终身"
-    r"|(?:保证续保至|保证续保|可续保至|可续保|续保至|续保)\s*(?:终身|保终身)"
-)
-
-# ⚠ 官方 SDI-4（2026-12-24 公开复扫 · Excessive Agency · MEDIUM）finding 原文：
-#   "Coverage verification can mistake a guaranteed-renewal period for the
-#    insurance coverage period, contradicting its documented fail-closed
-#    separation of the two."
-# remediation 原文：
-#   "Classify duration expressions by their semantic role before accepting them
-#    as insurance periods, including renewal wording with intervening terms such
-#    as '期间' and '期限'. Reject renewal-only or ambiguous text unless a
-#    separate, explicit insurance-period expression agrees with the structured
-#    fields."
-#
-# ⇒ **架构**：时长跨度先按**语义角色**分类（续保 / 保险期间），再谈「是否接受」：
-#   ① 续保线索（保证续保 / 可续保 / 续保至 / 续保）+ 连接词
-#      （期间 / 期限 / 期 / 年限 / 为 / 是 / 标点 …）+ 时长 ⇒ 角色 = **续保**
-#      → 剥离（**续保期限 ≠ 保险期间**）；
-#   ② 其余独立时长 ⇒ 角色 = 保险期间（候选）；
-#   ③ 只有续保时长（renewal-only）⇒ 保险期间 token 为空 ⇒ 不可验证
-#      （fail-closed · 除非另有**独立且明确**的保险期间表述与结构化字段一致）。
-_COVERAGE_RENEWAL_CUE_PATTERN = re.compile(r"(?:保证续保|可续保|续保至|续保)")
+_COVERAGE_RENEWAL_CUE_PATTERN = re.compile(r"(?:保证续保|可续保|续保)(?:至)?")
 _COVERAGE_RENEWAL_CONNECTOR_CHARS = frozenset("期间内限年为是：:至，,、；;")
 _COVERAGE_INSURANCE_PERIOD_MARKERS = (
     "保险期间", "保障期间", "承保期间", "保险期限", "保障期限", "承保期限",
     "保险期", "保障期", "承保期",
 )
+_COVERAGE_PERIOD_BINDING_FILLERS = frozenset("为是：:于的")
 _COVERAGE_CLAUSE_DELIMITERS = "，,、；;。！!？?\n"
 
-
 def _coverage_clause_bounds(text, pos):
-    """pos 所在的子句边界 → (start, end)（标点分隔；子句 = 续保作用域的单位）"""
+    ""
     start = 0
     end = len(text)
     for index, char in enumerate(text):
@@ -385,80 +113,169 @@ def _coverage_clause_bounds(text, pos):
                 break
     return start, end
 
+def _coverage_candidate_tokens(text):
+    ""
+    if not isinstance(text, str) or not text:
+        return []
+    return [
+        (m.start(), m.end(), m.lastgroup)
+        for m in _COVERAGE_DURATION_TOKEN_PATTERN.finditer(text)
+    ]
+
+def _coverage_renewal_cue_spans(text):
+    ""
+    if not isinstance(text, str) or not text:
+        return []
+    return [(m.start(), m.end()) for m in _COVERAGE_RENEWAL_CUE_PATTERN.finditer(text)]
+
+def _coverage_period_bound_token(text, tokens, pos, forward):
+    ""
+    if forward:
+        for idx, (start, end, _kind) in enumerate(tokens):
+            if start < pos:
+                continue
+            gap = text[pos:start]
+            if gap and not all(ch in _COVERAGE_PERIOD_BINDING_FILLERS for ch in gap):
+                return None
+            return idx
+    for idx in range(len(tokens) - 1, -1, -1):
+        start, end, _kind = tokens[idx]
+        if end > pos:
+            continue
+        gap = text[end:pos]
+        if gap and not all(ch in _COVERAGE_PERIOD_BINDING_FILLERS for ch in gap):
+            return None
+        return idx
+    return None
+
+def _coverage_explicit_period_tokens(text, tokens):
+    ""
+    bound = set()
+    if not isinstance(text, str) or not text:
+        return bound
+    for marker in _COVERAGE_INSURANCE_PERIOD_MARKERS:
+        pos = text.find(marker)
+        while pos >= 0:
+            m_start, m_end = pos, pos + len(marker)
+            idx = _coverage_period_bound_token(text, tokens, m_end, forward=True)
+            if idx is None:
+                idx = _coverage_period_bound_token(text, tokens, m_start, forward=False)
+            if idx is not None:
+                bound.add(idx)
+            pos = text.find(marker, pos + 1)
+    return bound
+
+def _coverage_preceding_renewal_token(text, tokens, cue_start, protected):
+    ""
+    for idx in range(len(tokens) - 1, -1, -1):
+        start, end, _kind = tokens[idx]
+        if end > cue_start:
+            continue
+        gap = text[end:cue_start]
+        if any(ch in _COVERAGE_CLAUSE_DELIMITERS for ch in gap):
+            return None
+        if gap and not all(ch in _COVERAGE_RENEWAL_CONNECTOR_CHARS for ch in gap):
+            return None
+        if idx in protected:
+            return None
+        return idx
+    return None
+
+def _coverage_following_renewal_token(text, tokens, cue_end, protected, same_clause):
+    ""
+    clause_start, clause_end = _coverage_clause_bounds(text, cue_end)
+    for idx, (start, end, _kind) in enumerate(tokens):
+        if start < cue_end:
+            continue
+        if same_clause:
+            if not (clause_start <= start and end <= clause_end):
+                continue
+        else:
+            gap = text[cue_end:start]
+            if gap and not all(ch in _COVERAGE_RENEWAL_CONNECTOR_CHARS for ch in gap):
+                return None
+        if idx in protected:
+            return None
+        return idx
+    return None
+
+def _coverage_renewal_token_indices(text, tokens=None, cues=None):
+    ""
+    if not isinstance(text, str) or not text:
+        return set()
+    if tokens is None:
+        tokens = _coverage_candidate_tokens(text)
+    if cues is None:
+        cues = _coverage_renewal_cue_spans(text)
+    protected = _coverage_explicit_period_tokens(text, tokens)
+    renewal = set()
+    claimed = set()
+    for cue_start, cue_end in cues:
+        forward = _coverage_following_renewal_token(
+            text, tokens, cue_end, protected | claimed, same_clause=False)
+        if forward is None:
+            forward = _coverage_following_renewal_token(
+                text, tokens, cue_end, protected | claimed, same_clause=True)
+        overlap = None
+        for idx, (start, end, _kind) in enumerate(tokens):
+            if start < cue_end and cue_start < end:
+                overlap = idx
+                break
+        reverse = _coverage_preceding_renewal_token(
+            text, tokens, cue_start, protected | claimed)
+        fwd = forward if forward is not None else overlap
+        target = None
+        if text[cue_end - 1:cue_end] == "至":
+            target = fwd if fwd is not None else reverse
+        elif fwd is not None and reverse is not None:
+            fwd_kind = tokens[fwd][2]
+            rev_kind = tokens[reverse][2]
+            if fwd_kind == "lifetime" and rev_kind != "lifetime":
+                target = fwd
+            elif rev_kind == "lifetime" and fwd_kind != "lifetime":
+                target = reverse
+            else:
+                target = None
+        elif reverse is not None:
+            target = reverse
+        else:
+            target = fwd
+        if target is not None:
+            renewal.add(target)
+            claimed.add(target)
+    for idx, (start, end, _kind) in enumerate(tokens):
+        if idx in renewal:
+            continue
+        for cue_start, cue_end in cues:
+            if start < cue_end and cue_start < end:
+                renewal.add(idx)
+                break
+    for cue_start, cue_end in cues:
+        clause_start, clause_end = _coverage_clause_bounds(text, cue_end)
+        bound_in_clause = False
+        leftover_lifetime = []
+        for idx, (start, end, kind) in enumerate(tokens):
+            if not (clause_start <= start and end <= clause_end):
+                continue
+            if idx in renewal:
+                if kind != "lifetime":
+                    bound_in_clause = True
+                continue
+            if kind == "lifetime":
+                leftover_lifetime.append(idx)
+        if bound_in_clause and leftover_lifetime:
+            for idx in leftover_lifetime:
+                renewal.add(idx)
+    return renewal
 
 def _coverage_duration_token_role(text, cues, start, end):
-    """时长跨度在原文中的**语义角色** → "renewal" | "insurance"
-
-    ① 续保线索**先于**该时长，且两者之间**只隔着连接词 / 标点**
-      （期间 / 期限 / 期 / 年限 / 为 / 是 / ，…）⇒ 角色 = 续保；
-    ② 续保线索与该时长**同一子句**且线索在前 ⇒ 该时长落在**续保作用域**
-      （如「保证续保长达20年」）⇒ 角色 = 续保；
-      —— 但若其后出现**明确的保险期间表述**（保险期间 / 保障期间 / 保险期限 …）
-         ⇒ 该时长属于保险期间（独立表述）⇒ 角色 = 保险期间；
-    ③ 该时长**先于**续保线索（如「20年保证续保」）⇒ 角色 = 续保；
-    ④ 其余 ⇒ 角色 = 保险期间。
-    """
-    clause_start, clause_end = _coverage_clause_bounds(text, start)
-    for cue_start, cue_end in cues:
-        if end <= cue_start:
-            # ③ 时长先于续保线索 → 续保语境（除非前面有明确的保险期间表述）
-            gap = text[end:cue_start]
-            if not gap or all(ch in _COVERAGE_RENEWAL_CONNECTOR_CHARS for ch in gap):
-                before = text[clause_start:end]
-                if not any(m in before for m in _COVERAGE_INSURANCE_PERIOD_MARKERS):
-                    return "renewal"
-            continue
-        if cue_end <= start:
-            gap = text[cue_end:start]
-            between = text[cue_end:start]
-            # ① 只隔着连接词 / 标点 → 续保语境
-            if gap and all(ch in _COVERAGE_RENEWAL_CONNECTOR_CHARS for ch in gap):
-                if not any(m in between for m in _COVERAGE_INSURANCE_PERIOD_MARKERS):
-                    return "renewal"
-                continue
-            # ② 同一子句内、线索在前 → 续保作用域（除非有明确的保险期间表述）
-            if clause_start <= cue_start and start < clause_end:
-                if not any(m in between for m in _COVERAGE_INSURANCE_PERIOD_MARKERS):
-                    return "renewal"
+    ""
+    tokens = _coverage_candidate_tokens(text)
+    renewal = _coverage_renewal_token_indices(text, tokens, cues)
+    for idx, (token_start, token_end, _kind) in enumerate(tokens):
+        if token_start == start and token_end == end:
+            return "renewal" if idx in renewal else "insurance"
     return "insurance"
-# ⚠ 官方 SDI-4（2026-12-26 公开复扫 · Excessive Agency · MEDIUM）finding 原文：
-#   "Coverage verification can accept a fractional duration as a longer
-#    whole-year period, contradicting its promise of strict agreement between
-#    raw and structured coverage durations."
-# remediation 原文：
-#   "Recognize complete numeric duration expressions before validating them, and
-#    explicitly reject fractional or otherwise unsupported numeric formats rather
-#    than matching integer substrings. Require supported numeric boundaries and
-#    agreement between the entire raw …"
-#
-# ⇒ **架构**：时长数值**先整体识别**（完整数值表达式：整数 / 小数 / 千分位），
-#   再判定格式是否**受支持**：
-#   · 受支持 = 纯整数 ⇒ 正常取值；
-#   · 不受支持 = 小数（1.5）/ 带分隔符（1,000）⇒ **显式拒绝**
-#     （标记 unsupported ⇒ 该保险期间**不可验证**，fail-closed），
-#     **绝不**退化成「整数子串」（旧口径把 1.5年 当成 5年 ⇒ 更长的整年期间）。
-# official SDI-4 (public rescan 2026-12-27 / ai v2.4.133 / premium_calculator.py L483-500)
-#   finding:
-#     "A leading-decimal coverage duration can be accepted as a longer whole-year
-#      period despite the documented rejection of fractional durations."
-#   remediation:
-#     "Recognize complete numeric expressions, including leading-decimal forms such
-#      as .5 and .5 (fullwidth), and explicitly reject unsupported fractional
-#      durations rather than matching their integer suffixes. Enforce numeric-token
-#      boundaries consistently across year, month, day, and age-limit expressions."
-#
-# => ARCHITECTURE: ONE canonical numeric expression (_COVERAGE_DURATION_NUM_EXPR)
-#   shared by BOTH the token recognizer and the value extractor => structurally
-#   impossible to recognise ".5" as "5" and then extract "5".
-#   * numeric expression = a complete number (integer / decimal / thousands
-#     separator / LEADING decimal .5 or fullwidth .5)
-#   * left boundary: the previous char must not be a digit or . / fullwidth dot /
-#     comma / fullwidth comma (otherwise the digits are only the tail of a longer
-#     number expression and are not an independent duration)
-#   * format gate: only a PURE INTEGER is supported; decimal / thousands
-#     separator / leading decimal => "unsupported" => that coverage period is
-#     UNVERIFIABLE (fail-closed); it must never degrade to the integer substring
-#     (the old policy read ".5 years" as 5 years => a LONGER whole-year period).
 _COVERAGE_DURATION_NUM_EXPR = r"(?<![0-9.\uff0e])(?:\d+(?:[.\uff0e,\uff0c]\d+)*|[.\uff0e]\d+)"
 _COVERAGE_DURATION_NUMBER_PATTERN = re.compile(_COVERAGE_DURATION_NUM_EXPR)
 _COVERAGE_DURATION_TOKEN_PATTERN = re.compile(
@@ -474,32 +291,160 @@ _COVERAGE_DURATION_UNIT_TOKEN = {
     _COVERAGE_PERIOD_UNIT_TO_AGE: "to_age",
 }
 
+_COVERAGE_ALTERNATIVE_SEPARATORS = ("/", "／", "、", "或", "|")
+_COVERAGE_RANGE_SEPARATORS = "-–—－~～至到"
+_COVERAGE_DURATION_UNIT_CHARS = ("年", "个月", "月", "天", "日")
+_COVERAGE_AGE_UNIT_CHARS = ("周岁", "岁")
+_COVERAGE_RANGE_EXPRESSION_PATTERN = re.compile(
+    _COVERAGE_DURATION_NUM_EXPR
+    + r"\s*(?P<u1>年|个月|月|天|日|周岁|岁)?"
+    + r"\s*(?P<sep>[" + re.escape(_COVERAGE_RANGE_SEPARATORS) + r"])\s*"
+    + _COVERAGE_DURATION_NUM_EXPR
+    + r"\s*(?P<u2>年|个月|月|天|日|周岁|岁)?"
+)
+
+def _coverage_is_duration_unit(unit):
+    ""
+    return bool(unit) and unit in _COVERAGE_DURATION_UNIT_CHARS
+
+def _coverage_expression_is_ambiguous(text):
+    ""
+    if not isinstance(text, str) or not text:
+        return False
+    if any(sep in text for sep in _COVERAGE_ALTERNATIVE_SEPARATORS):
+        return True
+    for match in _COVERAGE_RANGE_EXPRESSION_PATTERN.finditer(text):
+        if _coverage_is_duration_unit(match.group("u1")):
+            return True
+        if _coverage_is_duration_unit(match.group("u2")):
+            return True
+    return False
+
+"""在 premium_calculator 中新增 canonical 续保年限解析器（两库同口径）。
+
+为什么需要（main 2026-12-27 自查 · D 项）：
+  · 结构化字段 duration_value 的语义**随形态而变**：
+    「20年保证续保」时它是**续保年限**；
+    「1年（保证续保20年）」时它是**保险期间**（1 年），续保年限是 20 年。
+    ⇒ 只看结构化字段无法区分。
+  · ai 库此前自带一份**原文正则**旁路 ⇒ 与 premium_calculator 的 canonical
+    解析器构成**两个事实源** ⇒ SDI-4 反复复发；
+    china 库则只用结构化字段 ⇒ 把「保证续保20年」误判成「1年保证续保」
+    （实测 41 款判错 ⇒ 「保证续保≥6年」筛选错误排除 41 款合格医疗险）。
+  ⇒ 正确修法：**两库都改用 canonical 解析器**读原文续保年限
+    （单一事实源），而不是各自维护一份正则或字段假设。
+"""
+import re
+
+_RE_GUARANTEED_YEARS = re.compile(r"guaranteed_renewable_(\d+)\s*年")
+_RE_LONG_TERM_MARK = re.compile(r"long_term_with_guaranteed_renewable")
+
+def _coverage_text_has_affirmative_renewal_guarantee(text):
+    ""
+    if not isinstance(text, str) or not text:
+        return False
+    for start, end in _coverage_renewal_cue_spans(text):
+        if not text[start:end].startswith("保证续保"):
+            continue
+        prefix = text[max(0, start - 1):start]
+        if prefix and prefix[-1] in ("不", "未", "非", "无", "否", "免"):
+            continue
+        return True
+    return False
+
+def _coverage_renewal_duration_years(text):
+    ""
+    if not isinstance(text, str) or not text:
+        return None
+    compact = re.sub(r"\s+", "", text)
+    if _coverage_expression_is_ambiguous(compact):
+        return None
+    cues = _coverage_renewal_cue_spans(compact)
+    if not cues:
+        return None
+    tokens = _coverage_candidate_tokens(compact)
+    renewal_idx = _coverage_renewal_token_indices(compact, tokens, cues)
+    years = []
+    for idx in sorted(renewal_idx):
+        start, end, kind = tokens[idx]
+        span = compact[start:end]
+        if kind == "lifetime":
+            return None
+        if kind in ("month", "day"):
+            return None
+        if kind != "year":
+            continue
+        m = _COVERAGE_DURATION_NUMBER_PATTERN.search(span)
+        if not m:
+            continue
+        num_text = m.group(0)
+        if not num_text.isdecimal():
+            continue
+        years.append(int(num_text))
+    if not years:
+        return None
+    if len(set(years)) > 1:
+        return None
+    value = years[0]
+    return value if value > 0 else None
+
+def _product_renewal_duration_years(product):
+    ""
+    if not isinstance(product, dict):
+        return None
+    notes = product.get("coverage_period_parse_notes")
+    if notes is None:
+        notes = []
+    elif isinstance(notes, str):
+        notes = [notes]
+    elif isinstance(notes, (list, tuple)):
+        notes = [str(n) for n in notes]
+    else:
+        notes = []
+    for note in notes:
+        if _RE_LONG_TERM_MARK.search(note):
+            return None
+    for note in notes:
+        m = _RE_GUARANTEED_YEARS.search(note)
+        if m:
+            return int(m.group(1))
+
+    raw = product.get("coverage_period")
+    if isinstance(raw, str):
+        if "长期保证续保" in raw:
+            return None
+        if _coverage_text_has_affirmative_renewal_guarantee(raw):
+            years = _coverage_renewal_duration_years(raw)
+            if years is not None:
+                return years
+        if "续保" in raw:
+            return None
+
+    if product.get("coverage_period_guaranteed_renewable") is not True:
+        return None
+    if product.get("coverage_period_is_lifetime") is True:
+        return None
+    unit = (product.get("coverage_period_duration_unit") or "").strip().lower()
+    if unit == "long_term":
+        return None
+    value = product.get("coverage_period_duration_value")
+    if unit == "year" and isinstance(value, (int, float)) and not isinstance(value, bool):
+        return int(value) if value > 0 else None
+    return None
 
 def _canonical_coverage_duration_tokens(text):
-    """原始保险期间文本 → canonical 独立时长 token 列表。
-
-    token 形如 ("to_age" | "year" | "month" | "day" | "lifetime" | "age", 数值|None)。
-    「保证续保 / 可续保 / 续保至…」等**明确续保**表达先行剥离 ⇒ 不算保险期间。
-    ⚠ 官方 SDI-4（2026-12-24 公开复扫）：续保表达带**间隔词**（「期间」「期限」…）时
-      也必须按**语义角色**归为续保 ⇒ 续保期限**不得**被当成保险期间
-      （见 `_coverage_duration_token_role`）。
-    """
+    ""
     if not isinstance(text, str) or not text:
         return []
-    masked = _COVERAGE_RENEWAL_SPAN_PATTERN.sub(
-        lambda match: "@" * len(match.group(0)), text
-    )
-    cues = [
-        (m.start(), m.end())
-        for m in _COVERAGE_RENEWAL_CUE_PATTERN.finditer(masked)
-    ]
+    if _coverage_expression_is_ambiguous(text):
+        return [("unsupported", None)]
+    cues = _coverage_renewal_cue_spans(text)
     tokens = []
-    for match in _COVERAGE_DURATION_TOKEN_PATTERN.finditer(masked):
+    for match in _COVERAGE_DURATION_TOKEN_PATTERN.finditer(text):
         kind = match.lastgroup
         raw_value = match.group(kind)
-        # ⚠ 语义角色分类：续保语境下的时长（续保期间 / 续保期限 …）⇒ **不算**保险期间
         if cues and _coverage_duration_token_role(
-            masked, cues, match.start(), match.end()
+            text, cues, match.start(), match.end()
         ) == "renewal":
             continue
         if kind == "lifetime":
@@ -508,47 +453,21 @@ def _canonical_coverage_duration_tokens(text):
         num_match = _COVERAGE_DURATION_NUMBER_PATTERN.search(raw_value)
         num_text = num_match.group(0) if num_match else ""
         if not num_text.isdecimal():
-            # ⚠ 小数 / 千分位等**不受支持**的数值格式 ⇒ 显式拒绝（不可验证 · fail-closed）
             tokens.append(("unsupported", None))
             continue
         tokens.append((kind, int(num_text)))
     return tokens
 
-
 def _canonical_single_lifetime_matches(text):
-    """原文是否**恰好一个**独立终身保险期间 token → bool（canonical 解析器口径）
-
-    ⚠ 官方 SDI-4（ai v2.4.102 / china v2.4.95 · premium_calculator.py L441-451）
-      finding: "The lifetime-coverage fallback accepts conflicting durations and
-       renewal-only lifetime wording despite promising strict verification of a
-       single insurance period."
-      remediation: "Route lifetime verification through the canonical duration
-       parser: remove explicitly identified renewal expressions and require
-       exactly one remaining token of type lifetime … Reject conflicting or
-       ambiguous periods as unverifiable …"
-
-    ⇒ 架构：终身判定与 year / to_age **共用同一个 canonical 解析器**
-      （_canonical_coverage_duration_tokens）：
-        ① 明确续保表达（保证续保 / 可续保 / 续保至…）先行剥离 ⇒ 不算保险期间；
-        ② 剩余 token 必须**恰好一个**且类型为 lifetime；
-        ③ 多选项分隔符（/ ／ 、 或 |）⇒ 歧义 ⇒ 不可验证。
-      「可续保至终身」这类续保型表述被剥离后没有保险期间 token ⇒ 不可验证。
-    """
+    ""
     if not isinstance(text, str) or not text:
         return False
     compact = re.sub(r"\s+", "", text)
-    if any(sep in compact for sep in ("/", "／", "、", "或", "|")):
-        return False
     tokens = _canonical_coverage_duration_tokens(compact)
     return len(tokens) == 1 and tokens[0][0] == "lifetime"
 
-
 def _canonical_single_duration_matches(text, unit, value):
-    """结构化 unit/value 与原始文本的**唯一**保险期间是否严格一致 → bool
-
-    ⇒ 恰好一个独立保险期间 token + 类型一致 + 取值相等；
-      其余任何独立时长 ⇒ 冲突 ⇒ False（无法验证 ≠ 满足）。
-    """
+    ""
     expected_kind = _COVERAGE_DURATION_UNIT_TOKEN.get(unit)
     if expected_kind is None:
         return False
@@ -558,20 +477,10 @@ def _canonical_single_duration_matches(text, unit, value):
         return False
     if matched[0][1] != value:
         return False
-    # 「恰好一个」：任何**额外**独立时长（年 / 月 / 天 / 终身 / 年龄上限）都是冲突
     return len(tokens) == 1
 
-
 def _raw_duration_matches_structured(product, unit, value):
-    """无质量标记时，用原始保险期间文字交叉验证结构化期限。
-
-    只接受单一、明确且与结构化数值一致的保险期间。保证续保年限单独
-    从原始文本中剥离；若文本只有「20年保证续保」而没有独立保险期间，
-    不得把20年保证续保期限误当成保险期间20年。
-
-    ⚠ 官方 SDI-4（两库同口径）：year / to_age 两个分支**共用**同一个
-      canonical 解析器（见上文）⇒ 全文口径统一 · 失败即不可验证。
-    """
+    ""
     raw = product.get("coverage_period") if isinstance(product, dict) else None
     if not isinstance(raw, str):
         return False
@@ -583,18 +492,7 @@ def _raw_duration_matches_structured(product, unit, value):
     return _canonical_single_duration_matches(text, unit, value)
 
 def _verified_coverage_duration(product, age=None):
-    """产品的可验证保险期间 → ("lifetime" | "years" | "unverifiable", years|None)。
-
-    优先使用经质量标记确认的结构化字段；本产品库暂缺解析质量标签时，
-    仅在原始 coverage_period 文本能与结构化数值、单位严格互相印证时回退。
-    「无法验证」不等于「满足」。
-
-    ⚠ 2026-12-11 移植（ai → china）：发布期裁剪会剥离
-      `coverage_period_parse_quality`（全库 2618 款皆为 null）
-      ⇒ 只认该标记的旧口径会把**所有**产品判成「无法验证」
-      ⇒ 保障期限筛选后一款都选不出来（报价链路整体失效）。
-      ⇒ 改为与 ai 库同口径：原始 coverage_period 文本交叉验证兜底。
-    """
+    ""
     if not isinstance(product, dict):
         return ("unverifiable", None)
     raw_period = product.get("coverage_period")
@@ -603,35 +501,21 @@ def _verified_coverage_duration(product, age=None):
     value = product.get("coverage_period_duration_value")
 
     if product.get("coverage_period_is_lifetime") is True:
-        # ⚠ 官方 SDI-4（同上）⇒ 架构：终身判定与 year / to_age **共用同一个
-        #   canonical 解析器（_canonical_coverage_duration_tokens）：明确续保表达
-        #   先行剥离 → 只剩「恰好一个 lifetime token」才认定终身；
-        #   **质量标签不得绕过**冲突（结构化 / 原文冲突一律拒绝）。
         raw_text = raw_period if isinstance(raw_period, str) else ""
         raw_single_lifetime = _canonical_single_lifetime_matches(raw_text)
-        # 结构化冲突：终身标记 + 其它结构化期限 ⇒ 互斥 ⇒ 不可验证
         structured_conflict = (
             isinstance(value, int) and not isinstance(value, bool) and value > 0
         )
         if raw_text and not raw_single_lifetime:
-            # 原文存在但**不是**唯一终身 token ⇒ 冲突 / 歧义 / 续保型表述
             return ("unverifiable", None)
         if structured_conflict:
             return ("unverifiable", None)
         if quality in _COVERAGE_PERIOD_VERIFIED_QUALITIES or raw_single_lifetime:
             return ("lifetime", None)
-        # 无原文、无质量标签 ⇒ 不可验证（无法验证 ≠ 满足）
         return ("unverifiable", None)
 
     if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
         return ("unverifiable", None)
-    # ⚠ 官方 SDI-4（2026-12-16 公开复扫 · ai v2.4.103 / china v2.4.96）remediation 原文：
-    #   "When raw coverage-period text is present, reject conflicting or
-    #    ambiguous durations even when a recognized quality label exists.
-    #    Require consistency between the raw text and structured year/to-age
-    #    fields."
-    # ⇒ **架构（fail-closed）**：原文存在时唯一事实源 = 「原文 ↔ 结构化」互相印证；
-    #   **质量标签不得**绕过冲突 / 歧义拒绝（标签只用于「无原文」时的兜底）。
     verified_by_quality = quality in _COVERAGE_PERIOD_VERIFIED_QUALITIES
     verified_by_source = _raw_duration_matches_structured(product, unit, value)
     raw_text = raw_period if isinstance(raw_period, str) else ""
@@ -657,12 +541,8 @@ def _verified_coverage_duration(product, age=None):
         return ("years", years)
     return ("unverifiable", None)
 
-
 def _product_meets_coverage_year(product, coverage_year, age=None):
-    """该产品的**可验证**保障期限是否满足客户要求的年限 → bool
-
-    ⚠ 期限**无法验证** → **不得**声称满足（→ 排除）。
-    """
+    ""
     if coverage_year is None:
         return True
     status, years = _verified_coverage_duration(product, age)
@@ -672,26 +552,8 @@ def _product_meets_coverage_year(product, coverage_year, age=None):
         return years >= coverage_year
     return False
 
-
 def _extract_quality_hints(product):
-    """🆕 2026-08-20 quality-aware：从产品提取质量提示
-
-    基于 P0/P1 数据处理引入的字段（产品库质量治理）：
-    - data_quality="garbage" → skip_for_recommendation=True （37 个产品过滤）
-    - coverage_period_quality="missing" → coverage_period 替换为"未明确"（112 个产品）
-    - listing_time_quality=verified/estimated/missing/unknown → 各自对应 disclaimer
-      （verified=541 / estimated=80 / missing=75 / unknown=1838）
-
-    Returns:
-        dict: {
-            skip_for_recommendation: bool,
-            disclaimers: list[str],
-            coverage_period: str | None,
-            data_quality: str | None,
-            coverage_period_quality: str | None,
-            listing_time_quality: str | None,
-        }
-    """
+    ""
     result = {
         "skip_for_recommendation": False,
         "disclaimers": [],
@@ -701,21 +563,18 @@ def _extract_quality_hints(product):
         "listing_time_quality": product.get("listing_time_quality"),
     }
 
-    # P0-1: garbage 数据不可信，跳过推荐
     if product.get("data_quality") == "garbage":
         result["skip_for_recommendation"] = True
         result["disclaimers"].append(
             "⚠️ 此产品信息未完全核实，请联系保险公司确认详情"
         )
 
-    # P0-2 coverage_period: missing 提示 + 默认"未明确"
     if product.get("coverage_period_quality") == "missing":
         result["coverage_period"] = "未明确"
         result["disclaimers"].append(
             "⚠️ 保险期间未明确，建议联系保险公司确认"
         )
 
-    # P0-2 listing_time: 分级 disclaimer（verified 不加提示）
     ltq = product.get("listing_time_quality")
     if ltq == "estimated":
         result["disclaimers"].append(
@@ -732,15 +591,8 @@ def _extract_quality_hints(product):
 
     return result
 
-
 def is_discontinued(product):
-    """判断产品是否已停售/已下架。
-
-    判定依据见文件头「字段取值分布探查结论」：
-      - is_active is False
-      - validity_status ∈ {'已停售', 'DISCONTINUED'}
-      - delisting_time == '已停售' 或为日期串
-    """
+    ""
     if product.get("is_active") is False:
         return True
     if product.get("validity_status") in _DISCONTINUED_VALIDITY:
@@ -752,20 +604,8 @@ def is_discontinued(product):
         return True
     return False
 
-
 def is_eligible_for_pool(product, filter_garbage=True, include_discontinued=False):
-    """产品是否可进入默认产品池（报价 / 对比 / 计数共用的**唯一**资格谓词）。
-
-    ⚠️ 2026-11-08 整改（R7 · SDI-4）：原先 `load_products()` 与 `load_product_stats()`
-    各写一套过滤条件，`load_products()` **漏了 is_duplicate 过滤**，
-    导致报价池里仍混有重复记录，且 `eligible_products` != len(load_products())。
-    现在两者共用本谓词，口径不会再漂移。
-
-    过滤项：
-      - data_quality == 'garbage'      → 数据不可信
-      - is_duplicate is True            → 重复记录
-      - 已停售/已下架（除非 include_discontinued=True）
-    """
+    ""
     if filter_garbage:
         if _extract_quality_hints(product)["skip_for_recommendation"] is not False:
             return False
@@ -775,18 +615,8 @@ def is_eligible_for_pool(product, filter_garbage=True, include_discontinued=Fals
         return False
     return True
 
-
 def load_products(filter_garbage=True, include_discontinued=False):
-    """加载产品数据。
-
-    Args:
-        filter_garbage: True=跳过 data_quality=garbage 的产品（默认）。
-        include_discontinued: False=跳过已停售/已下架产品（默认）；
-                              True=保留它们（显式查询停售产品时使用）。
-
-    Returns:
-        list[dict]: 产品列表（已过滤 garbage、重复记录与停售产品）
-    """
+    ""
     product_file = os.path.join(os.path.dirname(__file__), "../references/products.json")
     data = load_product_catalog(product_file)
     products = [
@@ -796,20 +626,8 @@ def load_products(filter_garbage=True, include_discontinued=False):
     ]
     return products
 
-
 def load_product_stats(include_discontinued=False):
-    """产品池计数口径（含"全部产品"总数与停售排除数）。
-
-    Returns:
-        dict: {
-            total_products: int,          # 产品库总数（"全部产品"口径）
-            garbage_excluded: int,
-            duplicate_excluded: int,
-            discontinued_excluded: int,   # 默认被排除的停售/下架数量
-            eligible_products: int,       # 默认返回列表长度
-            include_discontinued: bool,
-        }
-    """
+    ""
     product_file = os.path.join(os.path.dirname(__file__), "../references/products.json")
     data = load_product_catalog(product_file)
     all_products = data["products"]
@@ -818,8 +636,6 @@ def load_product_stats(include_discontinued=False):
     duplicates = [p for p in all_products if p.get("is_duplicate") is True]
     discontinued = [p for p in all_products if is_discontinued(p)]
 
-    # ⚠️ 2026-11-08 整改（R7 · SDI-4）：与 load_products() 共用同一资格谓词，
-    #    保证 eligible_products == len(load_products())。
     eligible = [
         p for p in all_products
         if is_eligible_for_pool(p, filter_garbage=True,
@@ -834,9 +650,8 @@ def load_product_stats(include_discontinued=False):
         "include_discontinued": include_discontinued,
     }
 
-
 def _pool_disclaimers(stats):
-    """产品池口径说明（进入结果的 _meta.disclaimers）。"""
+    ""
     disclaimers = []
     if stats["include_discontinued"]:
         disclaimers.append(
@@ -861,22 +676,9 @@ def _pool_disclaimers(stats):
         )
     return disclaimers
 
-
-# ⚠ 官方 SDI-4 残余 AF-5（2026-11-28 公开复扫 · ai AF-S3 / china AF-S3'）
-#   remediation 原文：
-#     「… Reject unsupported combinations and missing rates instead of inventing
-#       fallback prices; until authoritative pricing exists, explicitly label
-#       every result as a non-binding heuristic estimate, remove
-#       authoritative-rate claims, and prevent estimates from being presented as
-#       confirmed quotes.」
-# ⇒ 产品库**没有**经核实的费率表 → 本模块所有保费均为**非绑定启发式估算**
-#   （年龄 / 性别 / 缴费期系数 = 启发式乘数；医疗险 / 意外险 = 通用费率）；
-#   缺费率时**不得**编造兜底价（整改前的 `coverage_amount * 0.01` 已移除）。
 _PRICING_BASIS = "heuristic_estimate"
 _RATE_UNAVAILABLE_REASON = "产品库缺少该产品的费率数据，未编造兜底价"
 
-
-# strict rate parsing (official SDI-4 2026-12-17 remediation): whole-value parse, sign preserved, closed unit whitelist, finite and strictly positive only (fail-closed).
 _RATE_ALLOWED_UNITS = ('', '元', '元/万', '元/元万', '元/元万保额')
 
 def _parse_rate_text(value):
@@ -920,25 +722,15 @@ def _parse_rate_per_10k(value):
         return _parse_rate_text(value)
     return None
 def _product_rate_available(product):
-    """该产品的费率是否**可用**（医疗险 / 意外险用通用费率 → 恒可用）"""
+    ""
     if not isinstance(product, dict):
         return False
     if product.get("type") in ("医疗险", "意外险"):
         return True
     return _parse_rate_per_10k(product.get("premium_per_10k")) is not None
 
-
 def calculate_premium(product, age, gender, coverage_amount, payment_term=None, coverage_year=None):
-    """计算单一产品保费
-
-    Args:
-        coverage_year: 客户要求的**保障年限**（单位：年 · None = 不校验）。
-            ⚠ 官方 SDI-4 残余 AE-3：此参数**必须**真正生效 →
-            给定后**校验该产品的已验证保障期限是否满足该年限**
-            （`_product_meets_coverage_year`）→ 不满足 / 无法验证 →
-            抛 `CoverageYearError`
-            （**不再**留一个「声明了但完全不用」的参数）。
-    """
+    ""
     if coverage_year is not None:
         coverage_year = _validate_coverage_year(coverage_year)
         if not _product_meets_coverage_year(product, coverage_year, age):
@@ -947,7 +739,6 @@ def calculate_premium(product, age, gender, coverage_amount, payment_term=None, 
                 % (product.get("name") or product.get("id") or "?", coverage_year))
     product_type = product.get("type")
 
-    # 基础费率调整系数
     age_factor = 1.0
     if age >= 18 and age <= 30:
         age_factor = 0.8
@@ -966,7 +757,6 @@ def calculate_premium(product, age, gender, coverage_amount, payment_term=None, 
     elif gender in ["男", "男性"]:
         gender_factor = 1.0
 
-    # 缴费期系数
     payment_term_factor = 1.0
     if product_type in ["重疾险", "定期寿险", "储蓄险"]:
         if payment_term == "趸交":
@@ -982,7 +772,6 @@ def calculate_premium(product, age, gender, coverage_amount, payment_term=None, 
         elif payment_term == "30年":
             payment_term_factor = 1.25
 
-    # 医疗险和意外险按固定费率（与年龄相关）
     if product_type == "医疗险":
         if age <= 30:
             annual_premium = coverage_amount * 0.0003
@@ -994,19 +783,14 @@ def calculate_premium(product, age, gender, coverage_amount, payment_term=None, 
             annual_premium = coverage_amount * 0.001
         else:
             annual_premium = coverage_amount * 0.0015
-        return max(annual_premium, 200)  # 最低保费200元
+        return max(annual_premium, 200)
 
     if product_type == "意外险":
         annual_premium = coverage_amount * 0.001
-        return max(annual_premium, 100)  # 最低保费100元
+        return max(annual_premium, 100)
 
-    # 重疾险、定期寿险、储蓄险（按产品**自身**的费率数据 + 启发式系数估算）
     rate = _parse_rate_per_10k(product.get("premium_per_10k"))
     if rate is None:
-        # ⚠ 官方 SDI-4 残余 AF-5：缺费率 → **不编造兜底价**（不输出任何数字）
-        #   （整改前的 `coverage_amount * 0.01` 已被官方点名为「编造兜底价」）
-        #   → 调用方（`calculate_all_premiums`）据此标记 `premium_unavailable`
-        #     并在 `_meta` 披露；**不**静默给一个看起来像价的数字。
         return None
 
     base_premium = (coverage_amount / 10000) * rate
@@ -1015,95 +799,48 @@ def calculate_premium(product, age, gender, coverage_amount, payment_term=None, 
 
     return round(total_premium, 2)
 
-
 def calculate_all_premiums(age, gender, coverage_amount, product_types=None, payment_term=None,
                            coverage_year=None, include_discontinued=False):
-    """计算所有符合条件的产品的保费（quality-aware + 停售过滤 + **保障期限筛选**）
-
-    Args:
-        coverage_year: 客户要求的**保障年限**（单位：年 · None = 不按期限筛选）。
-            · 必须是 **None** 或**正整数** → 非法值**显式报错**
-              （`CoverageYearError`）→ **不得**静默忽略。
-            · 给定后**按产品库已验证的 `coverage_period_*` 字段筛选**产品
-              （终身 / 期限 ≥ 要求年限者保留；期限**无法验证**或不足者排除，
-              排除数量在 `_meta.coverage_year_filtered_out` **披露**）。
-            · 给定后**筛不出任何产品** → **显式报错**（`CoverageYearError`）
-              → 不得返回空列表假装成功。
-            · ⚠ 保费按各产品**自身**的费率数据 + 启发式系数**估算**
-              （产品库**没有**按期限分档的费率表 → **不**自造「期限加权系数」）
-              → 结果为**非绑定启发式估算**，该限制在 `_meta.disclaimers`
-              **显式披露**。
-        include_discontinued: False=默认不返回已停售/已下架产品；
-                              True=显式查询停售产品（含在结果中并标注）。
-        payment_term: 客户要求的**缴费期**（如「10年」/「趸交」· None = 不按缴费期筛选）。
-            · 必须是 **None** 或**非空字符串** → 非法值**显式报错**
-              （`PaymentTermError`）→ **不得**静默忽略。
-            · 给定后**按产品库真实字段 `payment_choices` 筛选**产品
-              （支持该缴费期者保留；不支持 / 缴费期**无法验证**者排除，
-              排除数量在 `_meta.payment_term_filtered_out` **披露**）。
-            · 支持该缴费期的产品**只**返回该缴费期的**单期**结果
-              （`annual_premium` + `payment_term`）→ **不得**走全部缴费期分支。
-            · 给定后**筛不出任何产品** → **显式报错**（`PaymentTermError`）
-              → 不得返回空列表假装成功、不得回退到全部缴费期。
-    """
+    ""
     coverage_year = _validate_coverage_year(coverage_year)
-    # ⚠ 官方 SDI-4 残余 AG-4：payment_term **真实生效**（校验 + 筛选 + 单期返回）
     payment_term = _validate_payment_term(payment_term)
     products = load_products(include_discontinued=include_discontinued)
     stats = load_product_stats(include_discontinued=include_discontinued)
     pool_disclaimers = _pool_disclaimers(stats)
-    # ⚠ 官方 SDI-4 残余 AE-3：coverage_year **真实生效**（产品筛选）
     coverage_filtered_out = 0
-    # ⚠ 官方 SDI-4 残余 AG-4：payment_term **真实生效**（产品筛选）
     payment_term_filtered_out = 0
-    # ⚠ 官方 SDI-4 残余 AF-5：缺费率的产品计数（**不编造兜底价**）
     rate_unavailable_count = 0
-    # ⚠ 官方 SDI-4 第 10 轮 P2/P3：缴费期**无法验证**的产品计数
-    #   （**不编造**默认缴费期报价 · 产品**仍留在结果里** · 只是不给数字）
     payment_schedule_unavailable_count = 0
 
     results = {}
     for product in products:
-        # 按类型筛选
         if product_types:
             if product.get("type") not in product_types:
                 continue
 
-        # 年龄筛选
         if age > 55 and product.get("type") in ["定期寿险", "储蓄险"]:
-            continue  # 定期寿险55岁以上不推荐
+            continue
         if age > 60 and product.get("type") == "意外险":
             continue
 
-        # ⚠ 官方 SDI-4 残余 AE-3：coverage_year **真实生效**（产品筛选）
-        #   （期限**无法验证** / 不足要求年限 → **不得**声称满足 → 排除）
         if coverage_year is not None and not _product_meets_coverage_year(
                 product, coverage_year, age):
             coverage_filtered_out += 1
             continue
 
-        # ⚠ 官方 SDI-4 残余 AG-4：payment_term **真实生效**（产品筛选）
-        #   （不支持 / 缴费期无法验证 → **不得**声称满足 → 排除）
         if payment_term is not None and not _product_supports_payment_term(
                 product, payment_term):
             payment_term_filtered_out += 1
             continue
 
-        # 计算保费
         premiums_by_term = {}
         rate_unavailable = False
-        # ⚠ 官方 SDI-4 第 10 轮 P2/P3：缴费期**无法验证** → 产品级显式降级
         payment_schedule_unavailable = False
         if payment_term is not None:
-            # ⚠ AG-4：指定缴费期 → **只算该期**（不得走 all-terms 分支）
             available_terms = [payment_term]
         else:
-            # ⚠ 官方 SDI-4 第 10 轮 P2/P3：未指定缴费期 → **只算已验证的真实缴费期**
-            #   （canonical 解析器 = `_available_payment_terms`；
-            #     **不再**用 `_DEFAULT_PAYMENT_TERMS` 兜底编造「年交」）
             available_terms = _available_payment_terms(product)
             if not available_terms:
-                # 缴费期**无法验证** → 显式降级（**不编造**任何缴费期报价）
                 payment_schedule_unavailable = True
 
         for term in available_terms:
@@ -1112,12 +849,10 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
             else:
                 term_premium = calculate_premium(product, age, gender, coverage_amount, term)
 
-            # ⚠ 官方 SDI-4 残余 AF-5：缺费率 → **不输出任何数字**
             if term_premium is None:
                 rate_unavailable = True
                 continue
 
-            # 标准化缴费期名称
             term_name = term
             premiums_by_term[term_name] = term_premium
 
@@ -1126,7 +861,6 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
         if payment_schedule_unavailable:
             payment_schedule_unavailable_count += 1
 
-        # 🆕 2026-08-20 quality-aware：获取 disclaimers 和数据质量标记
         hints = _extract_quality_hints(product)
         product_disclaimers = list(hints["disclaimers"])
         if payment_schedule_unavailable:
@@ -1138,10 +872,6 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
                 "⚠️ 该产品已停售/已下架（仅在显式查询停售产品时返回），不可投保"
             )
 
-        # 如果指定了缴费期，只返回该缴费期
-        # ⚠ 官方 SDI-4 残余 AG-4：请求的缴费期**不支持**的产品已在上面被排除
-        #   ⇒ 走到这里的**一定**是「支持该缴费期」的产品 → **单期**结果
-        #   （缺费率时 annual_premium = None，**不编造**兜底价）
         if payment_term is not None:
             results[product.get("id")] = {
                 "name": product.get("name"),
@@ -1149,24 +879,20 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
                 "type": product.get("type"),
                 "annual_premium": premiums_by_term.get(payment_term),
                 "payment_term": payment_term,
-                # ⚠ 官方 SDI-4 残余 AF-5：结果为**非绑定启发式估算**（显式标记）
                 "pricing_basis": _PRICING_BASIS,
                 "premium_is_estimate": True,
                 "premium_unavailable": rate_unavailable,
                 "premium_unavailable_reason": (_RATE_UNAVAILABLE_REASON
                                                if rate_unavailable else ""),
-                # ⚠ 官方 SDI-4 第 10 轮 P2/P3：缴费期**无法验证** → 显式标记
-                #   （产品**仍在结果里** · 但**不产出**任何缴费期报价）
                 "payment_schedule_unavailable": payment_schedule_unavailable,
                 "payment_schedule_unavailable_reason": (
                     _PAYMENT_SCHEDULE_UNAVAILABLE_REASON
                     if payment_schedule_unavailable else ""),
                 "coverage_amount": coverage_amount,
-                "coverage_period": hints["coverage_period"],  # 🆕 缺失时为"未明确"
+                "coverage_period": hints["coverage_period"],
                 "waiting_period": product.get("waiting_period"),
                 "core_coverage": ", ".join(product.get("key_benefits", [])) if isinstance(product.get("key_benefits"), list) else product.get("core_coverage", ""),
                 "notes": product.get("notes", ""),
-                # 🆕 质量提示（SKILL 用来给客户附 disclaimer）
                 "data_quality": hints["data_quality"],
                 "coverage_period_quality": hints["coverage_period_quality"],
                 "listing_time_quality": hints["listing_time_quality"],
@@ -1174,30 +900,25 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
                 "is_discontinued": is_discontinued(product),
             }
         else:
-            # 返回所有可用缴费期
             results[product.get("id")] = {
                 "name": product.get("name"),
                 "company": product.get("company"),
                 "type": product.get("type"),
                 "premiums_by_term": premiums_by_term,
-                # ⚠ 官方 SDI-4 残余 AF-5：结果为**非绑定启发式估算**（显式标记）
                 "pricing_basis": _PRICING_BASIS,
                 "premium_is_estimate": True,
                 "premium_unavailable": rate_unavailable,
                 "premium_unavailable_reason": (_RATE_UNAVAILABLE_REASON
                                                if rate_unavailable else ""),
-                # ⚠ 官方 SDI-4 第 10 轮 P2/P3：缴费期**无法验证** → 显式标记
-                #   （产品**仍在结果里** · 但**不产出**任何缴费期报价）
                 "payment_schedule_unavailable": payment_schedule_unavailable,
                 "payment_schedule_unavailable_reason": (
                     _PAYMENT_SCHEDULE_UNAVAILABLE_REASON
                     if payment_schedule_unavailable else ""),
                 "coverage_amount": coverage_amount,
-                "coverage_period": hints["coverage_period"],  # 🆕 缺失时为"未明确"
+                "coverage_period": hints["coverage_period"],
                 "waiting_period": product.get("waiting_period"),
                 "core_coverage": ", ".join(product.get("key_benefits", [])) if isinstance(product.get("key_benefits"), list) else product.get("core_coverage", ""),
                 "notes": product.get("notes", ""),
-                # 🆕 质量提示（SKILL 用来给客户附 disclaimer）
                 "data_quality": hints["data_quality"],
                 "coverage_period_quality": hints["coverage_period_quality"],
                 "listing_time_quality": hints["listing_time_quality"],
@@ -1206,23 +927,18 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
             }
 
     returned_count = len([k for k in results if k != "_meta"])
-    # ⚠ 官方 SDI-4 残余 AE-3：给定 coverage_year 却**筛不出任何产品**
-    #   → **显式报错**（不得返回空列表假装成功）
     if coverage_year is not None and returned_count == 0:
         raise CoverageYearError(
             "按保障期限 %d 年筛选后没有任何产品满足条件"
             "（产品池 %d 款，其中 %d 款因保障期限无法验证或不足被排除）"
             % (coverage_year, stats["eligible_products"], coverage_filtered_out))
 
-    # ⚠ 官方 SDI-4 残余 AG-4：给定 payment_term 却**筛不出任何产品**
-    #   → **显式报错**（不得返回空列表假装成功 · 不得回退到全部缴费期）
     if payment_term is not None and returned_count == 0:
         raise PaymentTermError(
             "按缴费期 %s 筛选后没有任何产品满足条件"
             "（产品池 %d 款，其中 %d 款因不支持该缴费期或缴费期无法验证被排除）"
             % (payment_term, stats["eligible_products"], payment_term_filtered_out))
 
-    # ⚠ 官方 SDI-4 残余 AE-3：**如实披露**保障期限口径与保费口径
     coverage_disclaimers = []
     if coverage_year is not None:
         coverage_disclaimers.append(
@@ -1233,7 +949,6 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
             "ℹ️ 保费按各产品自身费率计算，未按保障期限加权"
             "（产品库无按保障期限分档的费率表）")
 
-    # ⚠ 官方 SDI-4 残余 AG-4：**如实披露**缴费期筛选口径
     payment_term_disclaimers = []
     if payment_term is not None:
         payment_term_disclaimers.append(
@@ -1244,8 +959,6 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
             "ℹ️ 仅返回支持 %s 的产品的该缴费期报价（未回退为全部缴费期）"
             % payment_term)
 
-    # ⚠ 官方 SDI-4 第 10 轮 P2/P3：**如实披露**缴费期口径
-    #   （真实缴费期 / 缴费期无法验证 · **不编造**默认缴费期）
     payment_schedule_disclaimers = []
     if payment_term is None:
         payment_schedule_disclaimers.append(
@@ -1258,8 +971,6 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
             "不编造默认缴费期）"
             % payment_schedule_unavailable_count)
 
-    # ⚠ 官方 SDI-4 残余 AF-5：**定价口径诚实化**（非绑定启发式估算）
-    #   ⚠ 披露内容必须覆盖**这一层**定价限制（既有 disclaimers 只覆盖保障期限）。
     pricing_disclaimers = [
         "ℹ️ 保费为**非绑定启发式估算**：年龄 / 性别 / 缴费期系数为启发式乘数，"
         "医疗险 / 意外险使用通用费率；本结果不构成保险公司的承保报价、不具约束力，"
@@ -1270,7 +981,6 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
             "ℹ️ 有 %d 款产品缺少费率数据，已标记为保费不可用（缺费率不编造兜底价）"
             % rate_unavailable_count)
 
-    # 🆕 I3：全部产品计数口径 + 停售排除说明（不影响单产品保费公式）
     results["_meta"] = {
         "total_products": stats["total_products"],
         "eligible_products": stats["eligible_products"],
@@ -1279,17 +989,13 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
         "garbage_excluded": stats["garbage_excluded"],
         "duplicate_excluded": stats["duplicate_excluded"],
         "include_discontinued": include_discontinued,
-        # ⚠ 官方 SDI-4 残余 AE-3：coverage_year 的**可观测**效果
         "coverage_year": coverage_year,
         "coverage_year_filtered_out": coverage_filtered_out,
-        # ⚠ 官方 SDI-4 残余 AG-4：payment_term 的**可观测**效果
         "payment_term": payment_term,
         "payment_term_filtered_out": payment_term_filtered_out,
-        # ⚠ 官方 SDI-4 残余 AF-5：定价口径（机器可读标记 + 缺费率计数）
         "pricing_basis": _PRICING_BASIS,
         "premium_is_estimate": True,
         "rate_unavailable_count": rate_unavailable_count,
-        # ⚠ 官方 SDI-4 第 10 轮 P2/P3：缴费期**无法验证**的产品计数（**不编造**）
         "payment_schedule_unavailable_count": payment_schedule_unavailable_count,
         "disclaimers": (pool_disclaimers + coverage_disclaimers
                         + payment_term_disclaimers
@@ -1299,14 +1005,8 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
 
     return results
 
-
 def compare_payment_terms(products_list, age, gender, coverage_amount, include_discontinued=False):
-    """对比不同缴费期的保费
-
-    ⚠ 官方 SDI-4 残余 AG-4：整改前读的是产品库里**不存在**的 `payment_terms`
-      → 恒空 → 本函数**空转**（永远不产出任何缴费期报价）
-      ⇒ 改读**真实字段** `payment_choices`（同 `_available_payment_terms` 口径）。
-    """
+    ""
     products = load_products(include_discontinued=include_discontinued)
     comparison = []
 
@@ -1323,20 +1023,16 @@ def compare_payment_terms(products_list, age, gender, coverage_amount, include_d
 
         row["pricing_basis"] = _PRICING_BASIS
         row["premium_is_estimate"] = True
-        # ⚠ 官方 SDI-4 第 10 轮 P1：缴费期**无法验证** → 显式标记
-        #   （**不编造**任何缴费期报价 · canonical 解析器只此一处）
         pc_terms = _available_payment_terms(product)
         row["payment_schedule_unavailable"] = not pc_terms
         row["payment_schedule_unavailable_reason"] = (
             _PAYMENT_SCHEDULE_UNAVAILABLE_REASON if not pc_terms else "")
-        # ⚠ 官方 SDI-4 残余 AG-4：真实缴费期字段（`payment_choices`）
         for term in pc_terms:
             if product.get("type") in ["医疗险", "意外险"]:
                 annual = calculate_premium(product, age, gender, coverage_amount, "年交")
             else:
                 annual = calculate_premium(product, age, gender, coverage_amount, term)
             if annual is None:
-                # ⚠ 官方 SDI-4 残余 AF-5：缺费率 → 不给数字（如实标记）
                 row["premium_unavailable"] = True
                 row["premium_unavailable_reason"] = _RATE_UNAVAILABLE_REASON
                 row[term] = None
@@ -1347,8 +1043,6 @@ def compare_payment_terms(products_list, age, gender, coverage_amount, include_d
 
     return comparison
 
-
-# 示例档案（仅在 stdin 未提供输入时作为演示数据打印，并明确标注来源）
 EXAMPLE_PREMIUM_INPUT = {
     "age": 35,
     "gender": "男",
@@ -1358,9 +1052,8 @@ EXAMPLE_PREMIUM_INPUT = {
     "coverage_year": None
 }
 
-
 def _read_stdin_text():
-    """读取 stdin 文本；TTY（无管道输入）返回空串。"""
+    ""
     try:
         if sys.stdin is None or sys.stdin.isatty():
             return ""
@@ -1368,11 +1061,9 @@ def _read_stdin_text():
     except Exception:
         return ""
 
-
 def main():
     raw = _read_stdin_text().strip()
     if not raw:
-        # 未提供输入：明确标注示例数据，不静默把示例档案当作正式结果
         sys.stderr.write("⚠️ 未提供输入，以下为示例数据（示例档案，非真实客户数据）：\n")
         sys.stderr.write(json.dumps(EXAMPLE_PREMIUM_INPUT, ensure_ascii=False, indent=2) + "\n")
         params = EXAMPLE_PREMIUM_INPUT
@@ -1393,14 +1084,10 @@ def main():
             params.get("include_discontinued", False)
         )
     except Exception as e:
-        # ⚠ 官方 SDI-4 残余 AE-3：**显式拒绝**（非法 coverage_year /
-        #   按期限筛不出任何产品）→ 以**非零退出码**返回
-        #   （不得让「被拒绝」看起来像「成功」）。
         print(json.dumps({"error": str(e)}, ensure_ascii=False))
         return 1
     print(json.dumps(results, ensure_ascii=False, indent=2))
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

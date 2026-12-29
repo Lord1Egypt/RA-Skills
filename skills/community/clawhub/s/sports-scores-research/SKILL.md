@@ -159,8 +159,10 @@ articles; use its discovery endpoints to identify available tournaments and
 series. These are editorial/provider snapshots, not an official league record.
 
 Sportskeeda adds news/articles, author and topic coverage, supported football
-and other sports-data surfaces, plus community and media pages. Inspect the endpoint reference for each route's
-specific league, section, and identifier requirements; discover options with
+and other sports-data surfaces, plus public wiki articles, aggregate community
+counts, and media pages. Inspect the endpoint reference for each route's specific
+league, section, and identifier requirements. For community participation, use the
+aggregate counts in the wiki summary. Discover options with
 `sportskeeda_football_options` before selecting a football view. Editorial depth
 charts and news reports are not official roster announcements or live score feeds.
 Do not carry ESPN/SofaScore IDs into Sportskeeda.

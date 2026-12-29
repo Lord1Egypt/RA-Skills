@@ -69,29 +69,32 @@ absence can improve coverage without improving the AI-native score. Use
 submission validation to inspect projected changes after collecting evidence.
 
 For product `budget_caps`, use `yes` only when a hard cap stops billable usage
-by default, or `available` when it requires opt-in or has limited plan/service
-scope. Cite official pricing, billing, or spending-limit documentation. Vendor
-billing controls described as "max spend", "maximum spending threshold",
-"spending limit", or equivalent wording support `available`. A pricing-page
-feature label such as "Set maximum spend threshold" is sufficient. A separate
-statement that usage stops is unnecessary. Usage alerts, spending alerts, and
-threshold notifications alone do not qualify. Preserve explicit alert-only or
-continued-billing qualifications. An optional setting alone does not support
-`yes`.
+by default across all metered usage. Use `configurable` when setup can cover all
+usage and `partial` for known exclusions or enforcement delays. Use `available`
+when a control exists but its scope is unclear. Use `fixed_price` when official
+terms cover all plans and rule out usage charges, including optional overages.
+Check what happens at quota exhaustion. Cite official pricing, billing, or
+spending-limit documentation. Vendor billing controls described as "max spend",
+"maximum spending threshold", "spending limit", or equivalent wording support
+`available`. A pricing-page feature label such as "Set maximum spend threshold"
+is sufficient. A separate statement that usage stops is unnecessary. Usage
+alerts, spending alerts, and threshold notifications alone do not qualify.
+Preserve explicit alert-only or continued-billing qualifications. An optional
+setting alone does not support `yes`.
 
 Use `no_billing` for an entirely free product with no billable usage. Cite an
 official pricing or free-usage page establishing that the whole product is free;
 a free account or free tier within a paid product does not qualify. Billing
-controls are unnecessary for `no_billing`. Use `no` for corroborated absence.
-Preserve scope and overage qualifications in citations. Alerts, soft budgets,
-rate limits and fixed subscription prices alone do not establish a cap. A `no`
-value requires a whole-field `absence_attestations` entry with
-`field_key: "budget_caps"`, `method`, and `source_url`. Cite supporting pages in
-the submission envelope’s existing `source_urls` list. Supply `checked_at` or
-omit it to use the submission time; the server records the actor. Cite complete
-authoritative billing documentation for page silence, or a scoped explicit
-negative quotation. Leave unknown values unset; send an empty string to clear a
-prior value.
+controls are unnecessary for `no_billing`. Use `no` only for usage charges with
+corroborated absence of an enforced stop. Preserve scope and overage
+qualifications in citations. Alerts, soft budgets, rate limits and fixed
+subscription prices alone do not establish a cap. A `no` value requires a
+whole-field `absence_attestations` entry with `field_key: "budget_caps"`,
+`method`, and `source_url`. Cite supporting pages in the submission envelope’s
+existing `source_urls` list. Supply `checked_at` or omit it to use the
+submission time; the server records the actor. Cite complete authoritative
+billing documentation for page silence, or a scoped explicit negative quotation.
+Leave unknown values unset; send an empty string to clear a prior value.
 
 For example, after checking complete official billing documentation, submit this
 product payload with the actual evidence URL, inspection time and method:

@@ -29,7 +29,7 @@ const cliTarget =
   (typeof args.flags.base === 'string' && args.flags.base) ||
   (typeof args.flags['base-url'] === 'string' && args.flags['base-url']) ||
   args.positional.find((item) => item && !item.startsWith('-'));
-const withScheme = (t) => (t ? (/^https?:\/\//i.test(t) ? t : `http://${t}`) : null);
+const withScheme = (t) => (t ? (/^https?:\/\//i.test(t) ? t : ("" + "http://" + (t))) : null);
 const base = (
   withScheme(cliTarget) ||
   flag('base') ||
@@ -41,26 +41,26 @@ const paths = (flag('paths') || '/,/health,/api/health')
   .split(',')
   .map((p) => p.trim())
   .filter(Boolean);
-const r = report(`⚡ 性能基线: ${base}`);
+const r = report(("" + "⚡ 性能基线: " + (base)));
 
 /* 1. 接口响应时间 ----------------------------------------------------- */
 r.section('接口响应时间');
 let reachable = 0;
 for (const route of paths) {
-  const result = await httpRequest(`${base}${route}`, { timeout: 10_000 });
+  const result = await httpRequest(("" + (base) + (route)), { timeout: 10_000 });
   if (!result.ok) {
-    r.info(`${route.padEnd(18)} 无法访问（${result.error}）`);
+    r.info(("" + (route.padEnd(18)) + " 无法访问（" + (result.error) + "）"));
     continue;
   }
   reachable++;
   if (result.status >= 500) {
-    r.fail(`${route.padEnd(18)} HTTP ${result.status}`);
+    r.fail(("" + (route.padEnd(18)) + " HTTP " + (result.status)));
   } else if (result.time > 1000) {
-    r.fail(`${route.padEnd(18)} ${result.time}ms（>1000ms，明显偏慢）`);
+    r.fail(("" + (route.padEnd(18)) + " " + (result.time) + "ms（>1000ms，明显偏慢）"));
   } else if (result.time > 300) {
-    r.warn(`${route.padEnd(18)} ${result.time}ms（>300ms，建议排查慢查询/冷启动）`);
+    r.warn(("" + (route.padEnd(18)) + " " + (result.time) + "ms（>300ms，建议排查慢查询/冷启动）"));
   } else {
-    r.ok(`${route.padEnd(18)} ${result.time}ms`);
+    r.ok(("" + (route.padEnd(18)) + " " + (result.time) + "ms"));
   }
 }
 if (reachable === 0) r.warn('接口耗时未能验证：服务未启动或地址不可达（构建产物与依赖检查仍然有效）');
@@ -90,15 +90,15 @@ if (distDirs.length === 0) {
         js.push({ file: path.relative(cwd, file), size });
       }
     }
-    r.info(`${dir}/ 共 ${files.length} 个文件，${humanSize(total)}`);
-    if (total > 10 * 1024 * 1024) r.warn(`${dir}/ 体积 ${humanSize(total)}，超过 10MB，检查是否含大资源`);
+    r.info(("" + (dir) + "/ 共 " + (files.length) + " 个文件，" + (humanSize(total))));
+    if (total > 10 * 1024 * 1024) r.warn(("" + (dir) + "/ 体积 " + (humanSize(total)) + "，超过 10MB，检查是否含大资源"));
     js.sort((a, b) => b.size - a.size);
     for (const item of js.slice(0, 5)) {
-      if (item.size > 500 * 1024) r.warn(`单个 JS > 500KB: ${item.file} ${humanSize(item.size)}`);
-      else r.note(`  ${item.file}  ${humanSize(item.size)}`);
+      if (item.size > 500 * 1024) r.warn(("" + "单个 JS > 500KB: " + (item.file) + " " + (humanSize(item.size))));
+      else r.note(("" + "  " + (item.file) + "  " + (humanSize(item.size))));
     }
     const maps = files.filter((file) => file.endsWith('.map'));
-    if (maps.length > 0) r.warn(`${dir}/ 存在 ${maps.length} 个 sourcemap（生产环境可考虑关闭）`);
+    if (maps.length > 0) r.warn(("" + (dir) + "/ 存在 " + (maps.length) + " 个 sourcemap（生产环境可考虑关闭）"));
   }
 }
 
@@ -117,7 +117,7 @@ if (!parsed.ok || !fs.existsSync(path.join(cwd, 'node_modules'))) {
   sizes
     .slice(0, 10)
     .forEach((item, index) =>
-      r.note(`${String(index + 1).padStart(2)}. ${item.dep.padEnd(30)} ${humanSize(item.bytes)}`),
+      r.note(("" + (String(index + 1).padStart(2)) + ". " + (item.dep.padEnd(30)) + " " + (humanSize(item.bytes)))),
     );
 }
 
@@ -128,7 +128,7 @@ if (!parsed.ok || !fs.existsSync(path.join(cwd, 'node_modules'))) {
  */
 r.section('首屏资源预算');
 let serviceUp = reachable > 0;
-const homeRes = await httpRequest(`${base}/`, { timeout: 10_000 });
+const homeRes = await httpRequest(("" + (base) + "/"), { timeout: 10_000 });
 if (!homeRes.ok || typeof homeRes.body !== 'string' || homeRes.body.length === 0) {
   r.info('首页 HTML 未取到（服务不可达或无响应），跳过首屏预算');
 } else {
@@ -138,12 +138,12 @@ if (!homeRes.ok || typeof homeRes.body !== 'string' || homeRes.body.length === 0
   const headHtml = headEnd >= 0 ? html.slice(0, headEnd) : '';
 
   const attrOf = (tag, name) => {
-    const m = tag.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'));
+    const m = tag.match(new RegExp(("" + "\\" + "b" + (name) + "\\" + "s*=" + "\\" + "s*(?:\"([^\"]*)\"|'([^']*)'|([^" + "\\" + "s>]+))"), 'i'));
     return m ? (m[1] ?? m[2] ?? m[3] ?? '') : null;
   };
   const abs = (ref) => {
     try {
-      return new URL(ref, `${base}/`).toString();
+      return new URL(ref, ("" + (base) + "/")).toString();
     } catch {
       return null;
     }
@@ -199,38 +199,38 @@ if (!homeRes.ok || typeof homeRes.body !== 'string' || homeRes.body.length === 0
 
   const htmlBytes = Buffer.byteLength(html, 'utf8');
   const domNodes = (html.match(/<[a-zA-Z][^>]*>/g) || []).length;
-  r.info(`首页 HTML ≈ ${humanSize(htmlBytes)}，DOM 节点 ≈ ${domNodes} 个，初始资源 ${targets.length} 个`);
+  r.info(("" + "首页 HTML ≈ " + (humanSize(htmlBytes)) + "，DOM 节点 ≈ " + (domNodes) + " 个，初始资源 " + (targets.length) + " 个"));
   if (refs.size > targets.length) {
-    r.note(`首页共 ${refs.size} 个初始资源，只统计前 ${targets.length} 个（避免把首页当压测目标）`);
+    r.note(("" + "首页共 " + (refs.size) + " 个初始资源，只统计前 " + (targets.length) + " 个（避免把首页当压测目标）"));
   }
 
   if (targets.length === 0) {
     r.note('首页未引用任何外链 JS/CSS（可能全内联，或由前端框架运行时注入）');
   } else {
-    const jsLabel = `初始 JS ${humanSize(budget.js)}（gzip）`;
-    const cssLabel = `初始 CSS ${humanSize(budget.css)}（gzip）`;
-    if (budget.js > 400 * 1024) r.fail(`${jsLabel}，超过 400KB 硬预算，首屏必然偏慢`);
-    else if (budget.js > 200 * 1024) r.warn(`${jsLabel}，超过 200KB 常见预算，考虑拆包/按需加载`);
+    const jsLabel = ("" + "初始 JS " + (humanSize(budget.js)) + "（gzip）");
+    const cssLabel = ("" + "初始 CSS " + (humanSize(budget.css)) + "（gzip）");
+    if (budget.js > 400 * 1024) r.fail(("" + (jsLabel) + "，超过 400KB 硬预算，首屏必然偏慢"));
+    else if (budget.js > 200 * 1024) r.warn(("" + (jsLabel) + "，超过 200KB 常见预算，考虑拆包/按需加载"));
     else r.ok(jsLabel);
-    if (budget.css > 100 * 1024) r.warn(`${cssLabel}，超过 100KB，检查是否引入整套 UI 库`);
+    if (budget.css > 100 * 1024) r.warn(("" + (cssLabel) + "，超过 100KB，检查是否引入整套 UI 库"));
     else r.ok(cssLabel);
   }
 
-  if (htmlBytes > 200 * 1024) r.warn(`首页 HTML ${humanSize(htmlBytes)}，超过 200KB，内联内容过多`);
-  if (domNodes > 1500) r.warn(`DOM 节点 ≈ ${domNodes} 个，超过 1500（Lighthouse excessive DOM 口径），渲染与内存成本偏高`);
+  if (htmlBytes > 200 * 1024) r.warn(("" + "首页 HTML " + (humanSize(htmlBytes)) + "，超过 200KB，内联内容过多"));
+  if (domNodes > 1500) r.warn(("" + "DOM 节点 ≈ " + (domNodes) + " 个，超过 1500（Lighthouse excessive DOM 口径），渲染与内存成本偏高"));
 
   if (blockingNames.length > 0) {
     r.warn(
-      `${blockingNames.length} 个阻塞首屏的关键资源（无 async/defer 的 script 或非 print 的 stylesheet）：${blockingNames
+      ("" + (blockingNames.length) + " 个阻塞首屏的关键资源（无 async/defer 的 script 或非 print 的 stylesheet）：" + (blockingNames
         .slice(0, 3)
-        .join('、')}${blockingNames.length > 3 ? ' …' : ''}`,
+        .join('、')) + (blockingNames.length > 3 ? ' …' : '')),
     );
   } else if (targets.length > 0) {
     r.ok('无阻塞首屏的关键资源（script 均 async/defer/module，stylesheet 无阻塞项）');
   }
 
   for (const item of big.slice(0, 5)) {
-    r.warn(`单个${item.kind === 'js' ? ' JS' : ' CSS'} > 200KB(gzip): ${item.url.replace(base, '')} ${humanSize(item.bytes)}`);
+    r.warn(("" + "单个" + (item.kind === 'js' ? ' JS' : ' CSS') + " > 200KB(gzip): " + (item.url.replace(base, '')) + " " + (humanSize(item.bytes))));
   }
 
   const fonts = (html.match(/<link\b[^>]*>/gi) || []).filter((tag) =>
@@ -240,9 +240,9 @@ if (!homeRes.ok || typeof homeRes.body !== 'string' || homeRes.body.length === 0
   if (fonts.length === 0) {
     r.note('未发现字体预加载声明（若首屏用了自定义字体，缺 preload 会拖慢文字渲染）');
   } else if (fontPreload.length === 0) {
-    r.note(`${fonts.length} 处字体引用但无 preload，首屏文字可能延迟渲染`);
+    r.note(("" + (fonts.length) + " 处字体引用但无 preload，首屏文字可能延迟渲染"));
   } else {
-    r.ok(`${fontPreload.length} 个字体 preload`);
+    r.ok(("" + (fontPreload.length) + " 个字体 preload"));
   }
 }
 

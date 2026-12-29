@@ -41,7 +41,7 @@ AI-native VMware compliance scanner — built-in CIS / vSphere SCG / 等保 2.0 
 | Drift Detection | Snapshot-to-snapshot configuration diff (per-node added/removed/changed fields) | 1 type | Read |
 | Remediation Advisor | LLM-driven (Anthropic) suggestions per violation; mock fallback when no key | 1 advisor | Read |
 | Web Dashboard | FastAPI + Jinja2 read-only UI for violations / drift / advice | 1 server | Read |
-| MCP Server | Compliance query tools | 8 | All Read |
+| MCP Server | Compliance query tools | 9 | All Read |
 
 For VMSA reports, read each node's `cves`, `cve_results` and `fixed_in`. Rule severity describes the
 whole advisory; `max_affected_cvss` describes the CVEs still affecting that node. Missing mappings or
@@ -50,11 +50,11 @@ builds remain unknown. See [advisory evidence and refresh provenance](references
 ## Quick Install
 
 ```bash
-uv tool install "vmware-harden[collectors]==1.23.0"
+uv tool install "vmware-harden[collectors]==1.24.0"
 vmware-harden baseline list
 ```
 
-The `[collectors]` extra is what `scan` needs: inventory is read through vmware-aiops / vmware-storage / vmware-nsx-security, and `uv tool install` isolates each tool's environment — installing those packages on their own leaves harden unable to import them. Plain `uv tool install vmware-harden==1.23.0` is enough to report on an existing twin DB.
+The `[collectors]` extra is what `scan` needs: inventory is read through vmware-aiops / vmware-storage / vmware-nsx-security, and `uv tool install` isolates each tool's environment — installing those packages on their own leaves harden unable to import them. Plain `uv tool install vmware-harden==1.24.0` is enough to report on an existing twin DB.
 
 For first-time use, ensure a vmware-aiops target is configured (harden uses aiops collectors) and optionally set `ANTHROPIC_API_KEY` for live remediation advice.
 
@@ -95,7 +95,7 @@ Use vmware-harden when the user needs to:
 
 ### 1. First-time scan with 等保 2.0 三级
 
-1. Install: `uv tool install "vmware-harden[collectors]==1.23.0"` (the extra carries the inventory collectors `scan` reads through)
+1. Install: `uv tool install "vmware-harden[collectors]==1.24.0"` (the extra carries the inventory collectors `scan` reads through)
 2. Verify aiops is configured: `vmware-aiops doctor` — harden reuses aiops connection for the vCenter collector
 3. List baselines: `vmware-harden baseline list` — confirm `dengbao-2.0-level3-vmware` is present
 4. Scan: `vmware-harden scan --baseline dengbao-2.0-level3-vmware --target prod-vcenter`
@@ -143,11 +143,13 @@ use the [security event workflow](references/security-events.md) with captured s
 | Scenario | Recommended | Why |
 |----------|:-----------:|-----|
 | Local CLI scans by an operator | **CLI** | Direct, scripts well into CI |
-| AI agent integration | **MCP** | 8 read-only tools, structured responses |
+| AI agent integration | **MCP** | 9 read-only tools, structured responses |
 | Reviewing posture interactively | **Web** | `vmware-harden web` — sortable tables, drift timeline |
 | CI/CD pipeline gates | **CLI** | Exit code reflects compliance pass/fail |
 
-## MCP Tools (8 — 8 read, 0 write)
+[Selected snapshot reports](references/security-report.md): historical evidence; current unknown.
+
+## MCP Tools (9 — 9 read, 0 write)
 
 | Category | Tool | Description |
 |----------|------|-------------|
@@ -158,11 +160,12 @@ use the [security event workflow](references/security-events.md) with captured s
 | Violation | `list_violations` | Current violations, filterable by severity |
 | Violation | `get_remediation` | Remediation suggestion for a violation_id (LLM or mock) |
 | Drift | `list_drift_events` | Recent drift events from snapshot diff |
+| Security | `get_security_posture_report` | Selected historical evidence |
 | Scan | `scan_target` | Trigger a scan against a target (read-only on the target) |
 
-All 8 tools are **read-only** with respect to vSphere/NSX. Writes to the local Twin DuckDB are scan-internal and do not modify any VMware resource. Harden never runs a remediation: the CLI-only `vmware-harden apply` saves a Suggestion as a **pending** vmware-pilot workflow and stops — nothing changes until someone runs it through pilot and approves its gate (see [references/cross-skill-workflows.md](./references/cross-skill-workflows.md)).
+All 9 tools are **read-only** with respect to vSphere/NSX. Writes to the local Twin DuckDB are scan-internal and do not modify any VMware resource. Harden never runs a remediation: the CLI-only `vmware-harden apply` saves a Suggestion as a **pending** vmware-pilot workflow and stops — nothing changes until someone runs it through pilot and approves its gate (see [references/cross-skill-workflows.md](./references/cross-skill-workflows.md)).
 
-**List results are enveloped.** `list_baselines`, `get_baseline_rules`, and `list_drift_events` return `{items, returned, limit, total, truncated, hint}` rather than a bare list, so completeness is stated rather than inferred — read the rows from `items`, and treat `truncated: true` as "there is more, raise `limit`". Because the twin is a local DuckDB, `total` is a real count, not an estimate: a page that exactly fills `limit` is still reported `truncated: false` when it is genuinely the whole set. `list_violations` keeps its own older `{violations, total, limit, offset, has_more}` envelope with the same guarantee.
+**List results are enveloped.** `list_baselines`, `get_baseline_rules`, and `list_drift_events` return `{items, returned, limit, total, truncated, hint}` rather than a bare list, so completeness is stated rather than inferred — read the rows from `items`, and treat `truncated: true` as "there is more, raise `limit`". Local DuckDB totals are exact; a complete page reports `truncated: false`. `list_violations` keeps its own older `{violations, total, limit, offset, has_more}` envelope with the same guarantee.
 
 **An empty violation list is not a compliance verdict.** A rule can only judge configuration that was actually gathered, and that fails two independent ways — both reported, neither as passing:
 
@@ -200,7 +203,7 @@ Harden does not connect to vCenter directly — it relies on vmware-aiops collec
 The advisor falls back to a deterministic mock template when no API key is present. Set `export ANTHROPIC_API_KEY=...` in your shell or in `~/.vmware-harden/.env` for live LLM-driven suggestions.
 
 ### `uvx` reports "UnknownIssuer" behind a corporate TLS proxy
-Don't use `uvx` for the MCP server in this environment. Use the entry point installed by `uv tool install`:
+Don't use `uvx` for the [MCP](https://github.com/vmware-skills/marketplace/blob/main/docs/mcp-guide.md) server in this environment. Use the entry point installed by `uv tool install`:
 
 ```json
 {
@@ -227,7 +230,7 @@ Verify the dashboard is reading the same DuckDB. If `VMWARE_HARDEN_DB` is set in
 3. **Webhook data scope**: none. Harden makes **no outbound network calls** other than (a) optional Anthropic API requests when `ANTHROPIC_API_KEY` is set for advisor suggestions, (b) the local web dashboard bound to `127.0.0.1` by default, and (c) `vmware-harden advisories update`, run only on request and audited, which downloads public data from cisa.gov (KEV feed) and, with `--nvd`, nvd.nist.gov (one request per catalogued CVE), and sends nothing about your estate.
 4. **TLS verification**: harden does not connect to vCenter/NSX directly — TLS handling is delegated to vmware-aiops. The advisor's HTTPS calls to `api.anthropic.com` and the advisory refresh's calls to cisa.gov / nvd.nist.gov use system TLS verification (no opt-out).
 5. **Prompt injection protection**: advisor LLM context is built exclusively from typed Twin queries (rule id, severity, evidence dict) — no free-text user input is forwarded. Evidence text passes through `_sanitize()` (truncate ≤500 chars, strip C0/C1 control characters).
-6. **Least privilege**: all 8 MCP tools are read-only, and no harden command changes a VMware system. The CLI-only `apply` hands a Suggestion to **vmware-pilot** as a pending workflow; execution happens only in pilot, after its approval gate, under the sibling skill's own gate and audit.
+6. **Least privilege**: all 9 MCP tools are read-only, and no harden command changes a VMware system. The CLI-only `apply` hands a Suggestion to **vmware-pilot** as a pending workflow; execution happens only in pilot, after its approval gate, under the sibling skill's own gate and audit.
 
 All MCP operations are audited via the `@vmware_tool` decorator (vmware-policy dependency) to `~/.vmware/audit.db`. View with `vmware-audit log --last 20`.
 

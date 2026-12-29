@@ -99,10 +99,12 @@ def capture(src, prefix, scale=2, find_h=9000):
     # 1) 诊断：拿到整页高度与溢出清单
     probe_path = os.path.join(tmp_dir, f'_m_{base}.html')
     build_variant(src, probe_path, extra_head=FORCE_STYLE, extra_body=PROBE)
-    out, err, rc = chrome(['--headless=new', '--disable-gpu', '--no-sandbox',
+    out, err, rc = chrome(['--headless=new', '--disable-gpu',
                            '--hide-scrollbars', '--virtual-time-budget=4000',
                            f'--window-size={CSS_W + 307},{find_h}',
                            '--dump-dom', url_of(probe_path)])
+    if rc != 0:
+        raise RuntimeError('Sandboxed Chrome viewport probe failed')
     m = re.search(r'<title>(.*?)</title>', out, re.S)
     info = m.group(1) if m else '(no title)'
     meta = {}
@@ -127,11 +129,11 @@ def capture(src, prefix, scale=2, find_h=9000):
     if os.path.exists(raw):
         os.remove(raw)
     win_h = max(full_h + 240, WIN_H)
-    chrome(['--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
+    _, _, rc = chrome(['--headless=new', '--disable-gpu', '--hide-scrollbars',
             '--virtual-time-budget=4000', f'--force-device-scale-factor={scale}',
             f'--window-size={CSS_W + 307},{win_h}',
             f'--screenshot={raw}', url_of(render_path)])
-    if not os.path.exists(raw):
+    if rc != 0 or not os.path.exists(raw):
         return None
 
     # 3) 裁到正文列；底边按像素内容判定，避免高度测量偏差造成截断

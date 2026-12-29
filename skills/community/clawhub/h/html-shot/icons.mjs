@@ -23,6 +23,7 @@ Usage: node icons.mjs <source.svg|html|png|url> <existing-outdir> [options]
   --pwa                   Add 192/512 PNGs for web or docusaurus
   --bg COLOR              Opaque Apple touch background (default #ffffff)
   --small SOURCE          Local alternate artwork for 16/32 ICO entries
+  --ico-frame SIZE=SOURCE Repeat for each exact ICO size (1–256px, local only)
   --allow-upscale         Explicitly allow undersized raster sources
   --url-prefix /PATH      Public URL directory for printed HTML/manifest snippets
   --scale N --wait MS --base DIR --style CSS --channel C --executable PATH
@@ -62,6 +63,7 @@ async function main() {
     "only",
     "bg",
     "small",
+    "ico-frame",
     "scale",
     "wait",
     "base",
@@ -75,14 +77,23 @@ async function main() {
   ]);
   const BOOL_FLAGS = new Set(["pwa", "allow-upscale", "offline"]);
   const opts = {};
+  const icoFrames = new Map();
   for (let i = 0; i < rest.length; i++) {
     if (!rest[i].startsWith("--")) fail(`unexpected argument "${rest[i]}"`);
     const name = rest[i].slice(2);
     if (BOOL_FLAGS.has(name)) opts[name] = true;
     else if (VALUE_FLAGS.has(name)) {
-      opts[name] = rest[++i];
-      if (opts[name] === undefined || opts[name].startsWith("--"))
+      const value = rest[++i];
+      if (value === undefined || value.startsWith("--"))
         fail(`--${name} needs a value`);
+      if (name === "ico-frame") {
+        const match = /^(\d{1,3})=(.+)$/s.exec(value);
+        const size = match ? Number(match[1]) : 0;
+        if (size < 1 || size > 256)
+          fail('--ico-frame expects SIZE=SOURCE with an integer size from 1 to 256');
+        if (icoFrames.has(size)) fail(`duplicate --ico-frame size: ${size}`);
+        icoFrames.set(size, match[2]);
+      } else opts[name] = value;
     } else fail(`unknown option --${name}`);
   }
 
@@ -281,6 +292,20 @@ async function main() {
       );
   }
 
+  if (icoFrames.size) {
+    if (opts.small) fail("--ico-frame and --small are mutually exclusive");
+    if (!want.has("ico") || !preset.ico)
+      fail("--ico-frame requires an ICO output");
+    for (const [size, input] of icoFrames) {
+      const frame = /^file:\/\//i.test(input) ? fileURLToPath(input) : input;
+      if (/^[a-z][a-z0-9+.-]*:\/\//i.test(frame))
+        fail(`--ico-frame ${size} requires a local file`);
+      if (!existsSync(resolve(frame)) || !statSync(resolve(frame)).isFile())
+        fail(`--ico-frame ${size} source not found: ${frame}`);
+      icoFrames.set(size, frame);
+    }
+  }
+
   const MASTER = 1024;
   const tmp = mkdtempSync(join(outDir, ".html-shot-"));
   const stage = join(tmp, "stage");
@@ -309,7 +334,8 @@ async function main() {
 
   const UNDECODABLE = new Set([".bmp", ".ico"]);
 
-  async function makeMaster(src, outPath) {
+  async function makeMaster(src, outPath, frameSize = null) {
+    const target = frameSize ?? MASTER;
     const ext = /^https?:\/\//i.test(src)
       ? ""
       : extname(resolve(src)).toLowerCase();
@@ -317,23 +343,27 @@ async function main() {
       fail(
         `${basename(src)} is a ${ext} file, which nothing in this pipeline can decode — export the artwork as SVG (best, it stays crisp at every size) or as a PNG at 1024×1024, and pass that`,
       );
+    if (frameSize !== null && !RASTER.has(ext) && ![".svg", ".html", ".htm"].includes(ext))
+      fail(`--ico-frame ${frameSize} requires SVG, HTML or a supported raster image`);
     if (RASTER.has(ext)) {
       const m = await sharp(resolve(src)).metadata();
       // The flag loop above already bounds --max-pixels to a safe integer >= 1,
       // so there is nothing left to re-check here.
       const maxPixels = Number(opts["max-pixels"] ?? 64_000_000);
       assertBudget(m.width, m.height, 1, maxPixels, "raster source");
+      if (frameSize !== null) assertBudget(target, target, 1, maxPixels, "ICO frame");
       if (m.width !== m.height)
         fail(
           `${basename(src)} is ${m.width}×${m.height}; an icon master must be square`,
         );
-      if (m.width < MASTER)
-        warn(
-          `${basename(src)} is ${m.width}×${m.width}; ${MASTER}×${MASTER} or larger keeps the big icons sharp`,
-        );
+      if (m.width < target) {
+        if (frameSize !== null && !opts["allow-upscale"])
+          fail(`--ico-frame ${frameSize} source is ${m.width}×${m.height}; use larger artwork or --allow-upscale`);
+        warn(`${basename(src)} is ${m.width}×${m.width}; ${target}×${target} or larger keeps the icon sharp`);
+      }
       await sharp(resolve(src))
         .rotate()
-        .resize(MASTER, MASTER, { withoutEnlargement: true })
+        .resize(target, target, { withoutEnlargement: frameSize === null || !opts["allow-upscale"] })
         .toColourspace("srgb")
         .png({ compressionLevel: 9 })
         .toFile(outPath);
@@ -353,9 +383,9 @@ async function main() {
         src,
         outPath,
         "--width",
-        String(MASTER),
+        String(target),
         "--height",
-        String(MASTER),
+        String(target),
         "--transparent",
       ];
       for (const f of [
@@ -433,7 +463,7 @@ async function main() {
   }
 
   const needsMaster =
-    want.has("ico") ||
+    (want.has("ico") && !icoFrames.size) ||
     want.has("icns") ||
     want.has("png") ||
     want.has("apple") ||
@@ -451,7 +481,7 @@ async function main() {
 
     const out = (name) => join(stage, name);
     const requestedSize = Math.max(
-      want.has("ico") ? 256 : 0,
+      want.has("ico") && !icoFrames.size ? 256 : 0,
       want.has("icns") ? 1024 : 0,
       want.has("apple") ? 180 : 0,
       want.has("pwa") ? 512 : 0,
@@ -483,7 +513,20 @@ async function main() {
 
     if (preset.ico && want.has("ico")) {
       let ico, how;
-      if (smallBuf) {
+      if (icoFrames.size) {
+        const entries = [];
+        for (const [size, src] of [...icoFrames].sort(([a], [b]) => a - b)) {
+          const buf = await makeMaster(src, join(tmp, `frame-${size}.png`), size);
+          const meta = await sharp(buf).metadata();
+          if (meta.width !== size || meta.height !== size || meta.format !== "png")
+            fail(`--ico-frame ${size} did not render an exact ${size}×${size} PNG`);
+          entries.push({ size, buf });
+        }
+        ico = packIco(entries);
+        how = `exact frames: ${entries.map(({ size }) => size).join(", ")}px`;
+        if (preset.kind === "app")
+          warn("--ico-frame packs PNG entries; test embedded icons on target Windows versions (the default BMP path is more reliable before Windows 10)");
+      } else if (smallBuf) {
         const png = (buf, size) =>
           sharp(buf).resize(size, size).png({ compressionLevel: 9 }).toBuffer();
         const entries = [
@@ -600,7 +643,7 @@ async function main() {
     try {
       for (const name of names) {
         const dest = join(outDir, name);
-        for (const input of [isUrl ? null : source, opts.small].filter(
+        for (const input of [isUrl ? null : source, opts.small, ...icoFrames.values()].filter(
           Boolean,
         )) {
           if (existsSync(dest) && sameFile(input, dest)) {

@@ -1,0 +1,5 @@
+start_s,end_s,state
+0,1.5,activity
+2,3.5,pause
+4,5.5,activity
+6,7.5,unusable

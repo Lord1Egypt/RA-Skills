@@ -1,9 +1,9 @@
 ---
 name: ai-visibility
-description: Track how often AI answers (ChatGPT, Perplexity, Google AI Overviews and AI Mode, Gemini, Claude, Grok and others) name the user's brand, which brands they name instead, and which pages they cite, then turn the cited pages into link targets and measure what won links did. Use for "do AI assistants recommend us", "AI visibility", "share of voice in ChatGPT", "GEO", "which pages do AI answers cite", "did that link help in AI answers", or to set AI visibility up. Covers prompts, brands, markets and cost (estimate_ai_visibility_cost, batch_update_ai_visibility_prompts, update_ai_visibility_settings), reading share of voice (get_ai_visibility_overview, list_ai_visibility_answers, list_ai_visibility_citations), link targets (list_ai_visibility_targets), one-off Google AI Overview checks (create_ai_overview_check, get_ai_overview_check) and impact (list_ai_visibility_link_impacts).
+description: Use when the user asks BacklinkGPT to track or explain how AI answers (ChatGPT, Perplexity, Google AI Overviews and AI Mode, Gemini, Claude, Grok and others) name their brand, to set that tracking up, or in a step of a BacklinkGPT routine that reads it. General questions about AI search that do not involve BacklinkGPT do not qualify. Shows which brands the answers name instead and which pages they cite, turns the cited pages into link targets and measures what won links did. Covers prompts, brands, markets and cost (estimate_ai_visibility_cost, batch_update_ai_visibility_prompts, update_ai_visibility_settings), reading share of voice (get_ai_visibility_overview, list_ai_visibility_answers, list_ai_visibility_citations), link targets (list_ai_visibility_targets), one-off Google AI Overview checks (create_ai_overview_check, get_ai_overview_check) and impact (list_ai_visibility_link_impacts).
 metadata:
-  version: "3.1.1"
-  updated: "2026-12-20"
+  version: "3.1.2"
+  updated: "2026-12-28"
 ---
 
 # AI visibility

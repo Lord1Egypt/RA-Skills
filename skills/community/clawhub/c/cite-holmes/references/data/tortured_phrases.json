@@ -1,0 +1,196 @@
+{
+ "version": 1,
+ "description": "Illustrative, non-exhaustive sample lexicon of tortured phrases reported in the research-integrity literature (problematic-paper screening). Advisory screening only; some phrases may occur legitimately in narrow contexts — every hit must be reviewed by a human in context. Replace or extend with --triage-lexicon for domain-specific lists.",
+ "phrases": [
+  {
+   "phrase": "bosom peril",
+   "intended": "breast cancer",
+   "note": "tortured synonym pair (breast→bosom, cancer→peril)"
+  },
+  {
+   "phrase": "bosom malignancy",
+   "intended": "breast cancer",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "counterfeit consciousness",
+   "intended": "artificial intelligence",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "counterfeit intellect",
+   "intended": "artificial intelligence",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "man-made brainpower",
+   "intended": "artificial intelligence",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "simulated intelligence",
+   "intended": "artificial intelligence",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "profound neural organization",
+   "intended": "deep neural network",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "profound neural systems",
+   "intended": "deep neural network",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "profound neural system",
+   "intended": "deep neural network",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "profound learning",
+   "intended": "deep learning",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "convolutional neural organization",
+   "intended": "convolutional neural network",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "convolutional neural system",
+   "intended": "convolutional neural network",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "recurring neural organization",
+   "intended": "recurrent neural network",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "recurring neural system",
+   "intended": "recurrent neural network",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "fake neural organization",
+   "intended": "artificial neural network",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "irregular timberland",
+   "intended": "random forest",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "random timberland",
+   "intended": "random forest",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "choice tree",
+   "intended": "decision tree",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "gullible Bayes",
+   "intended": "naive Bayes",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "large information",
+   "intended": "big data",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "picture handling",
+   "intended": "image processing",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "hereditary calculation",
+   "intended": "genetic algorithm",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "hereditary computation",
+   "intended": "genetic algorithm",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "hereditary programming",
+   "intended": "genetic programming",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "fortification learning",
+   "intended": "reinforcement learning",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "reenactment learning",
+   "intended": "reinforcement learning",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "profound strengthening learning",
+   "intended": "deep reinforcement learning",
+   "note": "tortured phrase"
+  },
+  {
+   "phrase": "fluffy rationale",
+   "intended": "fuzzy logic",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "fluffy control",
+   "intended": "fuzzy control",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "fluffy grouping",
+   "intended": "fuzzy clustering",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "cellular breakdown in the lungs",
+   "intended": "lung cancer",
+   "note": "tortured phrase"
+  },
+  {
+   "phrase": "worldwide temperature alteration",
+   "intended": "global warming",
+   "note": "tortured phrase"
+  },
+  {
+   "phrase": "remote detecting",
+   "intended": "remote sensing",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "insusceptible framework",
+   "intended": "immune system",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "insusceptible reaction",
+   "intended": "immune response",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "coronary episode",
+   "intended": "myocardial infarction",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "principal segment examination",
+   "intended": "principal component analysis",
+   "note": "tortured synonym pair"
+  },
+  {
+   "phrase": "independent component investigation",
+   "intended": "independent component analysis",
+   "note": "tortured synonym pair"
+  }
+ ]
+}

@@ -23,9 +23,8 @@ function textOf(rec) {
 }
 
 (async () => {
-  const FILE_ID = process.argv[2];
-  if (!FILE_ID) { console.error("请传入你的多维表 file_id（第一个参数）"); process.exitCode = 1; return; }
-  const SHEET = process.argv[3] || "1";
+  const FILE_ID = process.argv[2], SHEET = process.argv[3];
+  if (!FILE_ID || !SHEET) { console.error("用法: node dbsheet_records_list.cjs <file_id> <sheet_id> [record_id1,record_id2,...]"); process.exit(2); }
   const idsArg = process.argv[4];
   const tok = await ensureToken();
   const base = "/v7/coop/dbsheet/" + FILE_ID + "/sheets/" + SHEET + "/records/";

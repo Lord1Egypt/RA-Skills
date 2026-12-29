@@ -45,8 +45,8 @@ def pick(chats, a):
         if a.end:
             sel = [m for m in sel if m["ts"].date() <= date.fromisoformat(a.end)]
         if a.sender:
-            w = [s.lower() for s in a.sender]
-            sel = [m for m in sel if m["sender"] and any(x in m["sender"].lower() for x in w)]
+            w = {s.strip().lower() for s in a.sender}
+            sel = [m for m in sel if m["sender"] and m["sender"].lower() in w]
         c["sel"] = sel
     return [c for c in chats if c["sel"]]
 
@@ -65,20 +65,28 @@ def people(msgs):
     return counts
 
 
-def write_chat(c, out, a, me):
+def write_chat(c, out, a, me, used):
     sel, title = c["sel"], c["title"]
-    folder = os.path.join(out, safe(title.replace(":", " -")))
+    name, k = safe(title.replace(":", " -")), 1
+    while name.lower() in used:  # two chats with the same name get their own folders
+        k += 1
+        name = f"{safe(title.replace(':', ' -'))[:84]} ({k})"
+    used.add(name.lower())
+    folder = os.path.join(out, name)
     os.makedirs(folder, exist_ok=True)
     counts = people(sel)
     meta = [f"{len(sel)} messages, {sel[0]['ts']:%d %b %Y} to {sel[-1]['ts']:%d %b %Y}",
             "Participants: " + ", ".join(f"{p} ({n})" for p, n in sorted(counts.items(), key=lambda x: -x[1])),
             f"Source: {c['source']} export"]
     fm = {x.strip() for x in a.formats.split(",")}
-    res = {"title": title, "folder": os.path.basename(folder), "messages": len(sel), "people": len(counts),
+    res = {"title": title, "label": title + (f" ({k})" if k > 1 else ""), "folder": name, "messages": len(sel), "people": len(counts),
            "first": sel[0]["ts"].isoformat(), "last": sel[-1]["ts"].isoformat(), "notes": list(c["notes"])}
     if "html" in fm:
         saved, missing = write_html(sel, folder, title, me, c["media"], a.embed, meta)
-        res["media_saved"], res["media_missing"] = saved, missing
+        res["media_saved"], res["media_missing"] = saved, 0 if c["source"] == "Slack" else missing
+    links = sum(1 for m in sel for f in m["files"] if f.startswith(("http://", "https://")))
+    if links and c["source"] != "Slack":
+        res["notes"].append(f"{links} attachment(s) are links to files online, not files in the export.")
     if "pdf" in fm:
         info = write_pdf(sel, folder, title, me, a.font, meta, c["media"])
         if info.get("replaced"):
@@ -113,7 +121,7 @@ def main(argv=None):
     for p in a.inputs:
         if not os.path.exists(p):
             sys.exit(f"Not found: {p}")
-    _, chats = read_all(a.inputs, tz, a.me or "Me", a.source)
+    ex, chats = read_all(a.inputs, tz, a.me or "Me", a.source)
     if not chats:
         print("No chats found. Supported: Telegram Desktop JSON (result.json), Slack workspace export, Discord data "
               "package or DiscordChatExporter JSON, Facebook or Instagram download (JSON). For WhatsApp exports use "
@@ -134,8 +142,9 @@ def main(argv=None):
             close = sorted(s for s in senders if me.lower() in s.lower())
             me = close[0] if len(close) == 1 else me
     os.makedirs(a.out, exist_ok=True)
-    results = [write_chat(c, a.out, a, me) for c in chats]
-    rows = "".join(f"<tr><td><a href='{href(r['folder'] + '/' + safe(r['title']) + '.html')}'>{html.escape(r['title'])}</a></td>"
+    used = set()
+    results = [write_chat(c, a.out, a, me, used) for c in chats]
+    rows = "".join(f"<tr><td><a href='{href(r['folder'] + '/' + safe(r['title']) + '.html')}'>{html.escape(r['label'])}</a></td>"
                    f"<td>{r['messages']}</td><td>{r['people']}</td><td>{r['first'][:10]} to {r['last'][:10]}</td></tr>" for r in results)
     with open(os.path.join(a.out, "index.html"), "w", encoding="utf-8") as f:
         f.write("<!doctype html><html><head><meta charset='utf-8'><title>Chats</title><style>body{font:15px system-ui,sans-serif;"
@@ -144,13 +153,19 @@ def main(argv=None):
                 f"{rows}</table></body></html>")
     digest = ", ".join(f"{os.path.basename(p)} SHA-256 {hashlib.sha256(open(p, 'rb').read()).hexdigest()}"
                        for p in a.inputs if os.path.isfile(p))
+    main_files = sorted({c["file"] for c in chats if c.get("file") in ex.files and ex.files[c["file"]][0] == "fs"
+                         and ex.files[c["file"]][1] not in a.inputs})
     rep = ["# Chat export report", "", f"Inputs: {', '.join(os.path.basename(p.rstrip('/')) for p in a.inputs)}"]
     if digest:
         rep.append(f"Fingerprints: {digest}")
+    if main_files:
+        rep += ["", "Folder input: fingerprints of the main export file(s) the chats were read from (media files and "
+                "Slack day files aren't included; zip the folder and keep the zip for one fingerprint of everything):", ""]
+        rep += [f"- {n}: SHA-256 {hashlib.sha256(ex.read(n)).hexdigest()}" for n in main_files]
     rep += ["", "| Chat | Messages | People | First | Last |", "|---|---|---|---|---|"]
-    rep += [f"| {r['title']} | {r['messages']} | {r['people']} | {r['first'][:16]} | {r['last'][:16]} |" for r in results]
-    notes = [f"- {r['title']}: {n}" for r in results for n in r["notes"]]
-    notes += [f"- {r['title']}: {r['media_missing']} attachment(s) named but not in the export folder" for r in results if r.get("media_missing")]
+    rep += [f"| {r['label']} | {r['messages']} | {r['people']} | {r['first'][:16]} | {r['last'][:16]} |" for r in results]
+    notes = [f"- {r['label']}: {n}" for r in results for n in r["notes"]]
+    notes += [f"- {r['label']}: {r['media_missing']} attachment(s) named but not in the export folder" for r in results if r.get("media_missing")]
     if notes:
         rep += ["", "## Notes", ""] + notes
     rep += ["", "An export is a copy, not a certified record. Keep the original files unchanged; the fingerprints above show "

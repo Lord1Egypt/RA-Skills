@@ -114,11 +114,13 @@ Or manually:
 
 ## Usage
 
-**Auto-triggers when you mention:**
-- "design a skill", "create a skill", "new agent"
-- "skill review", "agent architecture", "skill quality"
-- "workflow or agent", "which pattern should I use"
-- "optimize skill", "skill checklist"
+**Use only for an explicit AI skill or agent architecture task, such as:**
+- "design an AI skill" or "review this agent architecture"
+- "review the design quality of this AI skill"
+- "which workflow pattern should this AI skill use?"
+- "audit this AI skill against the design checklist"
+
+Generic requests to check quality, compare options, or choose a pattern do not trigger the guide.
 
 **Or explicitly:** "Load the skill-design-guide skill."
 
@@ -182,7 +184,7 @@ skill-design-guide/
 
 ## License
 
-MIT License. See [LICENSE](LICENSE).
+Declared license: MIT.
 
 ## Contributing
 

@@ -25,7 +25,6 @@
 | znlgis/opengis-skills（MIT） | GDAL、PROJ、PostGIS、QGIS 等 GIS 处理 | 复杂数据准备（大栅格裁切、重投影、空间数据库）时参考 |
 | mapbox/mapbox-agent-skills（MIT） | Mapbox 官方数据可视化模式 | 需要 Mapbox token |
 | OpenCesium/SuperGIS-Skills | 21 个网页地图库的官方示例索引（含高德、百度、天地图） | 交互式网页地图用；**无许可证**，只作参考 |
-| Vincentwei1021/video-shotcraft（Apache-2.0） | 产品宣传片镜头配方（运镜、节奏、转场） | 不含地理内容；可借鉴片头片尾和镜头节奏 |
 
 ## 按需
 

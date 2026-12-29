@@ -1,0 +1,127 @@
+seller_country,marketplace,variant,sale_price_eur,payout_eur,fees_eur,kept_pct,fees_checked,fx_date,note
+ES,StockX,Level 1,150,124.00,26.00,82.7,2026-11-18,2026-10-26,
+ES,StockX,Level 1,250,212.00,38.00,84.8,2026-11-18,2026-10-26,
+ES,StockX,Level 1,500,432.00,68.00,86.4,2026-11-18,2026-10-26,
+ES,StockX,Level 3,150,125.50,24.50,83.7,2026-11-18,2026-10-26,
+ES,StockX,Level 3,250,214.50,35.50,85.8,2026-11-18,2026-10-26,
+ES,StockX,Level 3,500,437.00,63.00,87.4,2026-11-18,2026-10-26,
+ES,Alias / GOAT,Rating 90+,150,124.25,25.75,82.8,2026-09-28,2026-10-26,
+ES,Alias / GOAT,Rating 90+,250,211.85,38.15,84.7,2026-09-28,2026-10-26,
+ES,Alias / GOAT,Rating 90+,500,430.85,69.15,86.2,2026-09-28,2026-10-26,
+ES,eBay,Business seller,150,135.53,14.47,90.4,2026-10-09,2026-10-26,
+ES,eBay,Business seller,250,226.18,23.82,90.5,2026-10-09,2026-10-26,
+ES,eBay,Business seller,500,452.80,47.20,90.6,2026-10-09,2026-10-26,
+ES,POIZON,US company scheme,150,,,,2026-09-28,2026-10-26,POIZON publishes a fee table for US companies only
+ES,POIZON,US company scheme,250,,,,2026-09-28,2026-10-26,POIZON publishes a fee table for US companies only
+ES,POIZON,US company scheme,500,,,,2026-09-28,2026-10-26,POIZON publishes a fee table for US companies only
+ES,WeTheNew,Bank transfer,150,147.50,2.50,98.3,2026-09-28,2026-10-26,Price of an offer that WeTheNew accepts: not comparable with a buyer price
+ES,WeTheNew,Bank transfer,250,247.50,2.50,99.0,2026-09-28,2026-10-26,Price of an offer that WeTheNew accepts: not comparable with a buyer price
+ES,WeTheNew,Bank transfer,500,497.50,2.50,99.5,2026-09-28,2026-10-26,Price of an offer that WeTheNew accepts: not comparable with a buyer price
+DE,StockX,Level 1,150,127.00,23.00,84.7,2026-11-18,2026-10-26,
+DE,StockX,Level 1,250,215.00,35.00,86.0,2026-11-18,2026-10-26,
+DE,StockX,Level 1,500,435.00,65.00,87.0,2026-11-18,2026-10-26,
+DE,StockX,Level 3,150,128.50,21.50,85.7,2026-11-18,2026-10-26,
+DE,StockX,Level 3,250,217.50,32.50,87.0,2026-11-18,2026-10-26,
+DE,StockX,Level 3,500,440.00,60.00,88.0,2026-11-18,2026-10-26,
+DE,Alias / GOAT,Rating 90+,150,126.93,23.07,84.6,2026-09-28,2026-10-26,
+DE,Alias / GOAT,Rating 90+,250,214.53,35.47,85.8,2026-09-28,2026-10-26,
+DE,Alias / GOAT,Rating 90+,500,433.53,66.47,86.7,2026-09-28,2026-10-26,
+DE,eBay,Business seller,150,139.05,10.95,92.7,2026-10-09,2026-10-26,
+DE,eBay,Business seller,250,232.05,17.95,92.8,2026-10-09,2026-10-26,
+DE,eBay,Business seller,500,464.55,35.45,92.9,2026-10-09,2026-10-26,
+DE,POIZON,US company scheme,150,,,,2026-09-28,2026-10-26,POIZON publishes a fee table for US companies only
+DE,POIZON,US company scheme,250,,,,2026-09-28,2026-10-26,POIZON publishes a fee table for US companies only
+DE,POIZON,US company scheme,500,,,,2026-09-28,2026-10-26,POIZON publishes a fee table for US companies only
+DE,WeTheNew,Bank transfer,150,147.50,2.50,98.3,2026-09-28,2026-10-26,Price of an offer that WeTheNew accepts: not comparable with a buyer price
+DE,WeTheNew,Bank transfer,250,247.50,2.50,99.0,2026-09-28,2026-10-26,Price of an offer that WeTheNew accepts: not comparable with a buyer price
+DE,WeTheNew,Bank transfer,500,497.50,2.50,99.5,2026-09-28,2026-10-26,Price of an offer that WeTheNew accepts: not comparable with a buyer price
+FR,StockX,Level 1,150,125.00,25.00,83.3,2026-11-18,2026-10-26,
+FR,StockX,Level 1,250,213.00,37.00,85.2,2026-11-18,2026-10-26,
+FR,StockX,Level 1,500,433.00,67.00,86.6,2026-11-18,2026-10-26,
+FR,StockX,Level 3,150,126.50,23.50,84.3,2026-11-18,2026-10-26,
+FR,StockX,Level 3,250,215.50,34.50,86.2,2026-11-18,2026-10-26,
+FR,StockX,Level 3,500,438.00,62.00,87.6,2026-11-18,2026-10-26,
+FR,Alias / GOAT,Rating 90+,150,126.04,23.96,84.0,2026-09-28,2026-10-26,
+FR,Alias / GOAT,Rating 90+,250,213.64,36.36,85.5,2026-09-28,2026-10-26,
+FR,Alias / GOAT,Rating 90+,500,432.64,67.36,86.5,2026-09-28,2026-10-26,
+FR,eBay,Business seller,150,131.13,18.88,87.4,2026-10-09,2026-10-26,
+FR,eBay,Business seller,250,218.78,31.22,87.5,2026-10-09,2026-10-26,
+FR,eBay,Business seller,500,437.90,62.10,87.6,2026-10-09,2026-10-26,
+FR,POIZON,US company scheme,150,,,,2026-09-28,2026-10-26,POIZON publishes a fee table for US companies only
+FR,POIZON,US company scheme,250,,,,2026-09-28,2026-10-26,POIZON publishes a fee table for US companies only
+FR,POIZON,US company scheme,500,,,,2026-09-28,2026-10-26,POIZON publishes a fee table for US companies only
+FR,WeTheNew,Bank transfer,150,147.50,2.50,98.3,2026-09-28,2026-10-26,Price of an offer that WeTheNew accepts: not comparable with a buyer price
+FR,WeTheNew,Bank transfer,250,247.50,2.50,99.0,2026-09-28,2026-10-26,Price of an offer that WeTheNew accepts: not comparable with a buyer price
+FR,WeTheNew,Bank transfer,500,497.50,2.50,99.5,2026-09-28,2026-10-26,Price of an offer that WeTheNew accepts: not comparable with a buyer price
+IT,StockX,Level 1,150,125.00,25.00,83.3,2026-11-18,2026-10-26,
+IT,StockX,Level 1,250,213.00,37.00,85.2,2026-11-18,2026-10-26,
+IT,StockX,Level 1,500,433.00,67.00,86.6,2026-11-18,2026-10-26,
+IT,StockX,Level 3,150,126.50,23.50,84.3,2026-11-18,2026-10-26,
+IT,StockX,Level 3,250,215.50,34.50,86.2,2026-11-18,2026-10-26,
+IT,StockX,Level 3,500,438.00,62.00,87.6,2026-11-18,2026-10-26,
+IT,Alias / GOAT,Rating 90+,150,124.25,25.75,82.8,2026-09-28,2026-10-26,
+IT,Alias / GOAT,Rating 90+,250,211.85,38.15,84.7,2026-09-28,2026-10-26,
+IT,Alias / GOAT,Rating 90+,500,430.85,69.15,86.2,2026-09-28,2026-10-26,
+IT,eBay,Business seller,150,135.63,14.38,90.4,2026-10-09,2026-10-26,
+IT,eBay,Business seller,250,230.28,19.72,92.1,2026-10-09,2026-10-26,
+IT,eBay,Business seller,500,466.90,33.10,93.4,2026-10-09,2026-10-26,
+IT,POIZON,US company scheme,150,,,,2026-09-28,2026-10-26,POIZON publishes a fee table for US companies only
+IT,POIZON,US company scheme,250,,,,2026-09-28,2026-10-26,POIZON publishes a fee table for US companies only
+IT,POIZON,US company scheme,500,,,,2026-09-28,2026-10-26,POIZON publishes a fee table for US companies only
+IT,WeTheNew,Bank transfer,150,147.50,2.50,98.3,2026-09-28,2026-10-26,Price of an offer that WeTheNew accepts: not comparable with a buyer price
+IT,WeTheNew,Bank transfer,250,247.50,2.50,99.0,2026-09-28,2026-10-26,Price of an offer that WeTheNew accepts: not comparable with a buyer price
+IT,WeTheNew,Bank transfer,500,497.50,2.50,99.5,2026-09-28,2026-10-26,Price of an offer that WeTheNew accepts: not comparable with a buyer price
+NL,StockX,Level 1,150,127.00,23.00,84.7,2026-11-18,2026-10-26,
+NL,StockX,Level 1,250,215.00,35.00,86.0,2026-11-18,2026-10-26,
+NL,StockX,Level 1,500,435.00,65.00,87.0,2026-11-18,2026-10-26,
+NL,StockX,Level 3,150,128.50,21.50,85.7,2026-11-18,2026-10-26,
+NL,StockX,Level 3,250,217.50,32.50,87.0,2026-11-18,2026-10-26,
+NL,StockX,Level 3,500,440.00,60.00,88.0,2026-11-18,2026-10-26,
+NL,Alias / GOAT,Rating 90+,150,126.04,23.96,84.0,2026-09-28,2026-10-26,
+NL,Alias / GOAT,Rating 90+,250,213.64,36.36,85.5,2026-09-28,2026-10-26,
+NL,Alias / GOAT,Rating 90+,500,432.64,67.36,86.5,2026-09-28,2026-10-26,
+NL,eBay,Business seller,150,,,,2026-10-09,2026-10-26,eBay publishes no fee table for sellers in the Netherlands
+NL,eBay,Business seller,250,,,,2026-10-09,2026-10-26,eBay publishes no fee table for sellers in the Netherlands
+NL,eBay,Business seller,500,,,,2026-10-09,2026-10-26,eBay publishes no fee table for sellers in the Netherlands
+NL,POIZON,US company scheme,150,,,,2026-09-28,2026-10-26,POIZON publishes a fee table for US companies only
+NL,POIZON,US company scheme,250,,,,2026-09-28,2026-10-26,POIZON publishes a fee table for US companies only
+NL,POIZON,US company scheme,500,,,,2026-09-28,2026-10-26,POIZON publishes a fee table for US companies only
+NL,WeTheNew,Bank transfer,150,147.50,2.50,98.3,2026-09-28,2026-10-26,Price of an offer that WeTheNew accepts: not comparable with a buyer price
+NL,WeTheNew,Bank transfer,250,247.50,2.50,99.0,2026-09-28,2026-10-26,Price of an offer that WeTheNew accepts: not comparable with a buyer price
+NL,WeTheNew,Bank transfer,500,497.50,2.50,99.5,2026-09-28,2026-10-26,Price of an offer that WeTheNew accepts: not comparable with a buyer price
+GB,StockX,Level 1,150,127.23,22.77,84.8,2026-11-18,2026-10-26,
+GB,StockX,Level 1,250,215.23,34.77,86.1,2026-11-18,2026-10-26,
+GB,StockX,Level 1,500,435.23,64.77,87.0,2026-11-18,2026-10-26,
+GB,StockX,Level 3,150,128.73,21.27,85.8,2026-11-18,2026-10-26,
+GB,StockX,Level 3,250,217.73,32.27,87.1,2026-11-18,2026-10-26,
+GB,StockX,Level 3,500,440.23,59.77,88.0,2026-11-18,2026-10-26,
+GB,Alias / GOAT,Rating 90+,150,126.93,23.07,84.6,2026-09-28,2026-10-26,
+GB,Alias / GOAT,Rating 90+,250,214.53,35.47,85.8,2026-09-28,2026-10-26,
+GB,Alias / GOAT,Rating 90+,500,433.53,66.47,86.7,2026-09-28,2026-10-26,
+GB,eBay,Business seller,150,138.50,11.50,92.3,2026-10-09,2026-10-26,
+GB,eBay,Business seller,250,231.15,18.85,92.5,2026-10-09,2026-10-26,
+GB,eBay,Business seller,500,462.77,37.23,92.6,2026-10-09,2026-10-26,
+GB,POIZON,US company scheme,150,,,,2026-09-28,2026-10-26,POIZON publishes a fee table for US companies only
+GB,POIZON,US company scheme,250,,,,2026-09-28,2026-10-26,POIZON publishes a fee table for US companies only
+GB,POIZON,US company scheme,500,,,,2026-09-28,2026-10-26,POIZON publishes a fee table for US companies only
+GB,WeTheNew,Bank transfer,150,,,,2026-09-28,2026-10-26,"Not modelled: the Seller Space fee is published in EUR, so the index shows EU sellers only"
+GB,WeTheNew,Bank transfer,250,,,,2026-09-28,2026-10-26,"Not modelled: the Seller Space fee is published in EUR, so the index shows EU sellers only"
+GB,WeTheNew,Bank transfer,500,,,,2026-09-28,2026-10-26,"Not modelled: the Seller Space fee is published in EUR, so the index shows EU sellers only"
+US,StockX,Level 1,150,127.53,22.47,85.0,2026-11-18,2026-10-26,
+US,StockX,Level 1,250,215.53,34.47,86.2,2026-11-18,2026-10-26,
+US,StockX,Level 1,500,435.53,64.47,87.1,2026-11-18,2026-10-26,
+US,StockX,Level 3,150,129.03,20.97,86.0,2026-11-18,2026-10-26,
+US,StockX,Level 3,250,218.03,31.97,87.2,2026-11-18,2026-10-26,
+US,StockX,Level 3,500,440.53,59.47,88.1,2026-11-18,2026-10-26,
+US,Alias / GOAT,Rating 90+,150,126.93,23.07,84.6,2026-09-28,2026-10-26,
+US,Alias / GOAT,Rating 90+,250,214.53,35.47,85.8,2026-09-28,2026-10-26,
+US,Alias / GOAT,Rating 90+,500,433.53,66.47,86.7,2026-09-28,2026-10-26,
+US,eBay,Business seller,150,138.00,12.00,92.0,2026-10-09,2026-10-26,
+US,eBay,Business seller,250,230.00,20.00,92.0,2026-10-09,2026-10-26,
+US,eBay,Business seller,500,460.00,40.00,92.0,2026-10-09,2026-10-26,
+US,POIZON,US company scheme,150,135.91,14.09,90.6,2026-09-28,2026-10-26,
+US,POIZON,US company scheme,250,229.91,20.09,92.0,2026-09-28,2026-10-26,
+US,POIZON,US company scheme,500,464.91,35.09,93.0,2026-09-28,2026-10-26,
+US,WeTheNew,Bank transfer,150,,,,2026-09-28,2026-10-26,"Not modelled: the Seller Space fee is published in EUR, so the index shows EU sellers only"
+US,WeTheNew,Bank transfer,250,,,,2026-09-28,2026-10-26,"Not modelled: the Seller Space fee is published in EUR, so the index shows EU sellers only"
+US,WeTheNew,Bank transfer,500,,,,2026-09-28,2026-10-26,"Not modelled: the Seller Space fee is published in EUR, so the index shows EU sellers only"

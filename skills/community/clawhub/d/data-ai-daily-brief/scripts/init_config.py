@@ -131,11 +131,11 @@ def main():
 
     if output_file.exists():
         print(f"[跳过] 配置文件已存在: {output_file}")
-        print("  如需重新生成，请先删除现有文件")
+        print("Existing configuration was not modified.")
         return
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    with open(output_file, "w", encoding="utf-8") as f:
+    with open(output_file, "x", encoding="utf-8") as f:
         json.dump(DEFAULT_CONFIG, f, ensure_ascii=False, indent=2)
 
     print(f"[成功] 配置文件已生成: {output_file}")

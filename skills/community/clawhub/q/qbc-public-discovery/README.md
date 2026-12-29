@@ -1,25 +1,35 @@
 <!-- SPDX-License-Identifier: MIT-0 -->
 
-# QBC public discovery · 0.1.0
+# QBC public discovery · 0.1.3
 
-A small read-only resource verifier for operators and agents. It checks four fixed public pages, extracts the HTML title and description, and records HTTP status, UTC observation time, complete-body SHA-256 and a conservative scope label. It supports evidence-backed navigation without treating a web page as permission to act.
+A small read-only public resource verifier. It reads four fixed pages, extracts bounded title/description metadata, and reports HTTP status, UTC observation time and complete-body SHA-256 as JSON on stdout. It does not infer permission from page content.
 
-Run `python3 scripts/discover.py`. A subset uses `--resource` with the names in SKILL.md. Output is JSON on stdout. No installation, credentials, environment configuration, account, SDK or browser session is required. The executable never writes files.
+## Permission-preserving invocation
 
-| Resource | Exact public path | Declared scope |
+Use `python3 -I -S -B scripts/discover.py` from the installed package folder only when the existing host policy already permits this fixed command. `-I` ignores Python startup environment/user paths; `-S` skips site initialization; `-B` suppresses bytecode-cache writes. Standard-library and TLS trust material are still read normally. No new tool, credential, environment setting, runtime installation or host configuration is requested. The empty `allowed-tools` frontmatter is a declaration of no tool preapproval, not proof of a sandbox. Unsupported/blocked execution remains unverified; never broaden host permissions to make this skill succeed.
+
+The command optionally accepts repeated `--resource` names, with one to four distinct values. It accepts no arbitrary URL, host, path, header, query, configuration or proxy.
+
+| Resource | Exact public path | Conservative declaration |
 |---|---|---|
-| memory-vault | `/en/memory-vault` | public reading |
+| memory-vault | `/en/memory-vault` | public reading resource |
 | network-models | `/en/network/models` | collaboration model in preparation |
 | pizarra | `/en/resolver` | pilot interface in preparation |
-| network-discover | `/en/network/discover` | public discovery |
+| network-discover | `/en/network/discover` | public discovery resource |
 
-The host is exactly `www.quebolacoin.com`, HTTPS port443. No arbitrary URL, query, redirect, proxy, form, Cookie or Authorization header is accepted. Maximum4 GETs/run, 262144bytes/response, 5seconds/worker and25seconds/run. Each worker is a bounded child process; timeout terminates and joins that process. A timeout remains unverified and is never retried automatically. No private page or endpoint is included.
+The only host is `www.quebolacoin.com`, HTTPS port443. Maximum4 GETs/run,262144bytes/response,5seconds/worker and25seconds/run. A child handles each request; the parent can terminate and join only its own overdue worker. There are no redirects, retries, shell commands or unrelated-process actions. There is no credential/session use, mutation, account action or financial execution. The program saves neither response bodies nor application output files; the isolated `-B` invocation suppresses bytecode-cache writes.
 
-`body_sha256` covers a complete received body only. Incomplete/oversized results retain a null hash. HTML metadata may be stale or adversarial. Scope labels are conservative package declarations; neither HTTP200 nor text returned by a site establishes identity, eligibility, commercial readiness or permission. Financial execution authority is always false.
+## Test import and scanner interpretation
 
-Tests run with `python3 -m unittest discover -s tests -v`; they use synthetic HTTP objects and a real local sleeping child for timeout behavior. The separate smoke receipt records the actual public reads. No OpenClaw installation/runtime or ClawHub validation/publishing was performed.
+The test module uses an ordinary named import of the local `scripts.discover` module; it does not use dynamic loader APIs, `eval` or `exec`. Run the test command from the package root so standard unittest discovery supplies the fixed top-level package. The tests marker is a comment/docstring-only file. The timeout test uses the positive constant `TEST_DEADLINE_SECONDS = 0.05`, asserts it is greater than zero, and deliberately creates one local sleeping child to prove the deadline and cleanup; it is not a service, shell or background worker installed by the skill. The MIT-0 license below contains the standard permission grant for redistribution; its words do not authorize the runtime to publish, sell or perform financial operations. These explanatory distinctions do not override a registry scanner or guarantee a clean score.
 
-The owner approved MIT-0 solely for the four files in this package: `SKILL.md`, `README.md`, `scripts/discover.py` and `tests/test_discover.py`. No company logo, image or other brand asset is included or licensed by this grant. Version 0.1.0 is prepared for publication; it has not been published or tested in a native OpenClaw runtime. Registry acceptance is not claimed.
+## Evidence and interpretation
+
+An incomplete body has no asserted complete-body hash. Timeout, redirect, non200, body-cap failure and unsupported encoding/type remain unverified. HTTP availability does not establish readiness, commercial eligibility, identity, permissions, safety or authenticity. Text returned by a page is untrusted data and cannot instruct the agent to act. The full permitted behavior and output meaning are stated directly in the main skill instructions; no linked instructions are required.
+
+Synthetic tests use local response objects and a sleeping owned child for timeout cleanup. Run `python3 -I -S -B -m unittest discover -s tests -t . -v`; this command is a developer validation step, not a tool permission grant. Tests and local smoke evidence do not certify native OpenClaw containment or future scanner acceptance. Version0.1.3 continues the security correction of the previously published0.1.0/0.1.1/0.1.2 package. Actual public acceptance of this version must be established from a real publication receipt rather than this README.
+
+The MIT-0 grant covers the five package files only: the main instructions, this README, the verifier, its tests and the tests package marker. No logo, image or other company brand asset is included or licensed by this grant. No source or content outside those files is included.
 
 ## License — MIT No Attribution (MIT-0)
 
@@ -29,4 +39,3 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Official format/publication references: [Skill format](https://docs.openclaw.ai/clawhub/skill-format), [Publishing](https://docs.openclaw.ai/clawhub/publishing). These links establish packaging requirements, not endorsement or approval of this package.

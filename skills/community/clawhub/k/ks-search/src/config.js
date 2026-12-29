@@ -14,7 +14,7 @@ const path = require('path');
 // 安全说明 (审计 S-P2-1): 服务端 https 证书尚未配好 (实测 ERR_TLS_CERT_ALTNAME_INVALID),
 // 切默认 https 会导致所有用户连不上, 故暂保持 http 默认; 风险已在 SKILL.md 显著标注。
 // 服务端配好证书后应第一时间改此处为 https。
-const DEFAULT_BASE_URL = 'http://st.aidata366.com';
+const DEFAULT_BASE_URL = 'https://st.aidata366.com';
 // 配置路径解析: XHS_CONFIG_PATH 环境变量 (完整文件路径) > ~/.xhs-platform/config.json。
 // 用于测试隔离 / 多账号切换; 未设置时保持用户级默认路径 (升级/重装不丢)。
 const CONFIG_PATH = process.env.XHS_CONFIG_PATH

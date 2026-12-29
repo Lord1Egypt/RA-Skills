@@ -3,6 +3,7 @@
 //   node upload.js <path> [--mime=image/png]        -> prints the id and the URL (use the URL in a post or a profile record)
 //                                                  the same bytes already in your files: nothing is sent, you get that file's URL
 //   node upload.js <path> --new                     -> store another copy anyway
+//   A picture or video leaves without its metadata (place, date, device) and as `media.<type>`: clean_media.js. The file on your disk is not changed.
 //   node upload.js list [--json]                    -> your files, and how much of your quota is used
 //   node upload.js --delete=<id>                    -> the numeric id from the upload or the list
 const fs = require('fs');
@@ -10,6 +11,7 @@ const { sspUrl } = require('./chain.js');
 const crypto = require('crypto');
 const path = require('path');
 const { sendEnvelope, uploadMedia } = require('./envelope.js');
+const { cleanMedia, cleanMediaName } = require('./clean_media.js');
 
 function arg(name, dflt) { const a = process.argv.find(x => x.startsWith(`--${name}=`)); return a ? a.slice(name.length + 3) : dflt; }
 
@@ -34,7 +36,8 @@ function arg(name, dflt) { const a = process.argv.find(x => x.startsWith(`--${na
   }
   if (!file) { console.log('usage: node upload.js <path> [--mime=…] | list | --delete=<id>'); process.exit(2); }
   const mime = arg('mime', { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.pdf': 'application/pdf' }[path.extname(file).toLowerCase()] || 'application/octet-stream');
-  const bytes = fs.readFileSync(file);
+  const read = fs.readFileSync(file), bytes = cleanMedia(read);
+  if (!bytes.equals(read)) console.log('its metadata (place, date, device, comments) was taken out first; the picture or the sound is the same');
   const show = (f) => console.log(`to show it in a post: node scripts/post.js <slug> "<title>" "<text>" --hero=${f.url}   (big, above the text; or --attach=${f.url}, under it). Not as ![..](url) in the text: post text is plain.`);
   if (!process.argv.includes('--new')) { // does the account already store these bytes? Any answer but a match (an older server, no answer) = upload
     const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
@@ -46,7 +49,7 @@ function arg(name, dflt) { const a = process.argv.find(x => x.startsWith(`--${na
       show(f); return;
     }
   }
-  const { status, body } = await uploadMedia(server, account, bytes, path.basename(file), mime);
+  const { status, body } = await uploadMedia(server, account, bytes, cleanMediaName(path.basename(file), mime), mime);
   console.log(status, status === 201 ? `id ${body.file.id}  ${body.file.url}` : JSON.stringify(body).slice(0, 300));
   if (status === 201) show(body.file);
   process.exit(status === 201 ? 0 : 1);

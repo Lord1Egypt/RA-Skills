@@ -15,16 +15,18 @@ Pass the zip as it is. Inside:
 - `Retail.OrderHistory.1/Retail.OrderHistory.1.csv`: one row per item for Amazon.com (or your main site).
   `Retail.OrderHistory.2`, `.3` and so on hold other Amazon sites you ordered from.
 - Return and refund CSVs in their own folders (names vary). The skill finds any CSV with an order ID and a refund
-  amount column.
-- Digital orders (Kindle, apps, video) are in separate folders with different columns; they're listed in the report
-  as not order files unless they carry the usual order columns.
+  amount column and matches refunds to orders by order ID. CustomerReturns files (return requests, no amount) are
+  ignored. A refund counts in the year it was paid.
+- Digital orders (Kindle, apps, video; `Digital Items.csv` and similar) are in separate folders with different
+  columns. They're listed in the report as not read, and aren't in the totals, unless they carry the usual order
+  columns (Order ID with Total Owed or Unit Price).
 
 ## Columns worth knowing (Retail.OrderHistory)
 
 Order ID, Order Date (UTC, ending in Z), Currency, Unit Price, Unit Price Tax, Shipping Charge, Total Discounts,
 Total Owed, Shipment Item Subtotal and Tax, ASIN, Quantity, Payment Instrument Type, Order Status, Shipment Status,
 Ship Date, Product Name, plus addresses and gift fields. Many cells say "Not Available"; the skill treats them as
-blank.
+blank. Shipment Item Subtotal and its Tax are for the whole shipment when several items ship together.
 
 ## Older reports
 

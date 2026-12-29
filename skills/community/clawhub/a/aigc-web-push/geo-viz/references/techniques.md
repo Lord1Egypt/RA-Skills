@@ -87,7 +87,7 @@ MapLibre 设置：`interactive: false`、`fadeDuration: 0`、`pixelRatio: 1`、`
 **地标近景（`Landmark`，`scripts/lib/landmark.mjs`）**
 - 相机始终看着 `target`：水平距离从 `startDistanceKm` 按几何级数缩到 `endDistanceKm`，同时绕转 `orbitDegrees`，缓入缓出；每帧 `calculateCameraOptionsFromTo(相机, 海拔, 目标, 目标地面高)`。
 - 取数脚本沿相机轨迹查周围地面，低于 `clearance` 时抬高相机（滑动最大 + 平均，不颠簸），写入 `geo/landmark/camera.json`。
-- 影像取到 14 级（EOX 原生约 10 米），`endDistanceKm` 小于 4 时画面发软。
+- 影像默认取到 14 级（EOX 原生约 10 米），`endDistanceKm` 小于 4 时画面发软；配了 `tiandituTk` 且目标在中国时，最近两环自动加深一级（15 级，国内亚米级数据），近景推镜明显更锐利，缺失瓦片由上一级过采样补齐。
 
 **通用图层（`GeoLayers`，`scripts/lib/layers.mjs`）**
 - 相机：关键帧 `{center, zoom, pitch, bearing, at}`（`fit` 由取数脚本按画幅换算成中心和缩放），段间缓入缓出；缩放时中心按 `(2^−z0 − 2^−z)/(2^−z0 − 2^−z1)` 移动，被推近的地方在画面上不动。取数与场景共用这个函数，按每一帧的视野下载影像、地形或矢量瓦片。
@@ -124,7 +124,7 @@ MapLibre 设置：`interactive: false`、`fadeDuration: 0`、`pixelRatio: 1`、`
 - 每个镜头保持自己在 `scene-list.json` 里的时长（场景内的节奏大多按这个时长的比例计算）；转场让下一镜提前开始、与上一镜重叠，重叠不超过任一镜头的三分之一。
 - 在 `<Sequence>` 里 `useVideoConfig().durationInFrames` 返回的是该镜头自己的时长，所以场景代码不用改就能放进成片。
 - 逐镜标题覆盖经 `ShotContext` 传给 `Title`。
-- 片头片尾卡（`src/film/TitleCard.tsx`）：Blue Marble 等距圆柱贴图（`earth`），加载时把近黑的海洋提亮成深蓝；每个像素的正交投影反算（倾斜到 `center` 纬度）只算一次，自转只平移经度，每帧在 Canvas 上双线性采样，加左上方光照和边缘大气。
+- 片头片尾卡（`src/film/TitleCard.tsx`）：`visual` 默认 `clean`（径向渐变 + 轻经纬网格）；`image` 铺 `public/` 本地图并加暗晕；`globe` 加载 Blue Marble（`earth`）——近黑海洋提亮、正交投影反算到 `center` 纬度、自转只平移经度、每帧 Canvas 双线性采样并加光照与大气。
 - HyperFrames：`FilmShot-<画幅>` 合成按序号单独渲染一个镜头（含标题覆盖、不含转场），`hyperframes.mjs` 把它们写成每镜一个子合成，转场在镜头外层 `div` 上用 GSAP `fromTo` 重建（视频本身只计时，不做动画）。
 
 ## 关于 Cesium
@@ -137,7 +137,7 @@ Remotion 官方 Cesium 技法（`CesiumFlythrough`）用 MapTiler 地形影像�
 
 ```bash
 npx remotion render <入口> <合成ID> out/x.mp4 --gl=angle      # 有 GPU
-npx remotion render <入口> <合成ID> out/x.mp4 --gl=swangle    # 没有可用 WebGL2：服务器、WSL、容器
+npx remotion render <入口> <合成ID> out/x.mp4 --gl=swangle    # 没有可用 WebGL2
 ```
 
 报错 `WebGL2 is required` 就是没有可用 GPU，改用 `swangle`（模板脚本自动切换）。地图场景保持 `--concurrency=1`。WebGL 场景在软件渲染下很慢（倾斜城市 1080p 每帧可达 10 秒），交付机最好有 GPU。

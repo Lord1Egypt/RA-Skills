@@ -1,777 +1,1078 @@
 {
- "description": "独立留出评测集 v4：69 条，每条经真实网络逐条核验后入集（build_holdout.py 半自动管线：草案真网核验→逐条人工拍板→冻结；两阶段分离防草案直通）。v1（16 条，2026-11-06 校准）+v2 扩容 20 条（2026-11-15 真网逐条校准；2026-11-21 v6.8.0 build_holdout.py 动态取样扩容[Crossref 实时登记条目 18 条真网核验]）：clean 扩至 21 条覆盖医学/生物/化学/物理/计算机/心理/气候/生态多域真实文献；planted 扩至 15 条新增 7 形态（真 arXiv 配错题名/真实撤稿论文/真 PMID 配编造 DOI/真 URL+编造 DOI 多标识符矛盾/真题名配编造 DOI/真题名配假 arXiv/编造 DOI 解析 URL）。预埋位置公开（设计性夹具，docs/benchmark.md 边界 4）——本集测判定方向正确性与零误伤，非真实世界伪造率。批内 DOI 唯一（M5 教训：CLI 批内缓存按 DOI 复用判定，同 DOI 多条掩蔽腐蚀——集合须对 run_eval 逐条隔离与 CLI 批内两种通路都诚实）。online 口径数字随注册库漂移（边界 2），offline 口径可复现。闸门：run_tests.sh --held-out（F59）。；第四轮动态取样扩容（2026-12-16：四主题跨域真网 discovery 48 条，注册库出生核验+代理逐条拍板 clean，69→117 条）",
- "refs": [
-  {
-   "title": "Comparative Efficacy of Bronchiolitis Interventions in Acute Care: A Network Meta-analysis",
-   "doi": "10.1542/peds.2020-040816",
-   "pmid": "33893229",
-   "year": 2021
-  },
-  {
-   "title": "Bronchiolitis: assessment and evidence-based management",
-   "doi": "10.5694/j.1326-5377.2004.tb05993.x",
-   "pmid": "15089730",
-   "year": 2004
-  },
-  {
-   "title": "Australasian bronchiolitis guideline",
-   "doi": "10.1111/jpc.14104",
-   "pmid": "30009459",
-   "year": 2019
-  },
-  {
-   "title": "Diagnosis and management of bronchiolitis",
-   "doi": "10.1542/peds.2006-2223",
-   "pmid": "17015575",
-   "year": 2006
-  },
-  {
-   "title": "Nebulised hypertonic saline solution for acute bronchiolitis in infants",
-   "doi": "10.1002/14651858.CD006458.pub4",
-   "year": 2017
-  },
-  {
-   "title": "Clinical practice guideline: the diagnosis, management, and prevention of bronchiolitis",
-   "doi": "10.1542/peds.2014-2742",
-   "year": 2014
-  },
-  {
-   "title": "Equipping agents for the real world with Agent Skills",
-   "url": "https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills"
-  },
-  {
-   "title": "Hallucinated citations are polluting the scientific literature",
-   "url": "https://www.nature.com/articles/d41586-026-00969-z"
-  },
-  {
-   "title": "A longitudinal study of gut microbiome dynamics in neurodegeneration",
-   "doi": "10.1038/s41586-026-99998-y",
-   "year": 2026
-  },
-  {
-   "title": "Agent Skills adoption survey: 60k skills analyzed",
-   "url": "https://www.anthropic.com/engineering/agent-skills-adoption-survey-2026"
-  },
-  {
-   "title": "Meta-analysis of retrieval grounding in LLM research agents"
-  },
-  {
-   "title": "Quantum-enhanced citation verification for medical databases"
-  },
-  {
-   "title": "Comparative efficacy of bronchiolitis interventions in acute care: a network meta-analysis",
-   "doi": "10.1038/s41586-026-77777-a",
-   "year": 2021
-  },
-  {
-   "title": "Deep residual learning for image recognition",
-   "doi": "10.1109/CVPR.2016.90",
-   "pmid": "33893229",
-   "year": 2016
-  },
-  {
-   "title": "A survey of arxiv preprint quality control methods",
-   "arxiv": "2601.99999"
-  },
-  {
-   "title": "Multi-agent orchestration frameworks for deep research",
-   "arxiv": "2603.88888"
-  },
-  {
-   "title": "A programmable dual-RNA-guided DNA endonuclease in adaptive bacterial immunity",
-   "doi": "10.1126/science.1225829",
-   "pmid": "22745249",
-   "year": 2012
-  },
-  {
-   "title": "Organometal halide perovskites as visible-light sensitizers for photovoltaic cells",
-   "doi": "10.1021/ja809598r",
-   "year": 2009
-  },
-  {
-   "title": "Observation of gravitational waves from a binary black hole merger",
-   "doi": "10.1103/PhysRevLett.116.061102",
-   "year": 2016
-  },
-  {
-   "title": "Judgment under uncertainty: heuristics and biases",
-   "doi": "10.1126/science.185.4157.1124",
-   "pmid": "17835457",
-   "year": 1974
-  },
-  {
-   "title": "Attention is all you need",
-   "arxiv": "1706.03762",
-   "year": 2017
-  },
-  {
-   "title": "Effects of an angiotensin-converting-enzyme inhibitor, ramipril, on cardiovascular events in high-risk patients",
-   "doi": "10.1056/NEJM200001203420301",
-   "pmid": "10617554",
-   "year": 2000
-  },
-  {
-   "title": "Initial sequencing and analysis of the human genome",
-   "doi": "10.1038/35057062",
-   "pmid": "11237011",
-   "year": 2001
-  },
-  {
-   "title": "Estimating the reproducibility of psychological science",
-   "doi": "10.1126/science.aac4716",
-   "pmid": "26315443",
-   "year": 2015
-  },
-  {
-   "title": "Quantifying the consensus on anthropogenic global warming in the scientific literature",
-   "doi": "10.1088/1748-9326/8/2/024024",
-   "year": 2013
-  },
-  {
-   "title": "Risks and benefits of estrogen plus progestin in healthy postmenopausal women: principal results from the Women's Health Initiative randomized controlled trial",
-   "doi": "10.1001/jama.288.3.321",
-   "year": 2002
-  },
-  {
-   "title": "Navigation-related structural change in the hippocampi of taxi drivers",
-   "doi": "10.1073/pnas.070039597",
-   "pmid": "10716738",
-   "year": 2000
-  },
-  {
-   "title": "Diversity and productivity in a long-term grassland experiment",
-   "doi": "10.1126/science.1060391",
-   "pmid": "11557901",
-   "year": 2001
-  },
-  {
-   "title": "Molecular structure of nucleic acids: a structure for deoxyribose nucleic acid",
-   "doi": "10.1038/171737a0",
-   "year": 1953
-  },
-  {
-   "title": "Bilateral filtering for edge preservation in medical imaging",
-   "arxiv": "1406.2661",
-   "year": 2014
-  },
-  {
-   "title": "Ileal-lymphoid-nodular hyperplasia, non-specific colitis, and pervasive developmental disorder in children",
-   "doi": "10.1016/S0140-6736(97)11096-0",
-   "year": 1998
-  },
-  {
-   "title": "Comparative Efficacy of Bronchiolitis Interventions in Acute Care: A Network Meta-analysis",
-   "pmid": "33893229",
-   "doi": "10.9999/wrong.2026",
-   "year": 2021
-  },
-  {
-   "title": "Equipping agents for the real world with Agent Skills",
-   "url": "https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills",
-   "doi": "10.5432/nonexistent.2026"
-  },
-  {
-   "title": "Diversity and productivity in a long-term grassland experiment",
-   "doi": "10.1053/j.acknet.2026.0101",
-   "year": 2001
-  },
-  {
-   "title": "Estimating the reproducibility of psychological science",
-   "arxiv": "2412.00000",
-   "year": 2015
-  },
-  {
-   "title": "Hallucinated citations are polluting the scientific literature",
-   "url": "https://doi.org/10.8765/fakejournal.2026/link"
-  },
-  {
-   "title": "ANÁLISE EPIDEMIOLÓGICA DAS INTERNAÇÕES POR BRONQUIOLITE AGUDA EM CRIANÇAS NO ESTADO DO PARANÁ ENTRE 2015 E 2025",
-   "doi": "10.51891/rease.v12i11.32173",
-   "year": 2026
-  },
-  {
-   "title": "Patterns and Trends in Bronchiolitis and RSV‐Associated Hospitalizations in Infants in Israel Prior to Nirsevimab Introduction (2018–2023)",
-   "doi": "10.1002/ppul.71926",
-   "year": 2026
-  },
-  {
-   "title": "Evaluation of Interleukin-6, Tumor Necrosis Factor-α, and C—C Motif Chemokine Ligand 5 (CCL5) Association With Hospitalized RSV Bronchiolitis",
-   "doi": "10.33640/2405-609x.3490",
-   "year": 2026
-  },
-  {
-   "title": "Bronchiolitis epidemiology after the COVID-19 pandemic: a partial return toward pre-pandemic patterns? An Italian surveillance study",
-   "doi": "10.1186/s13052-026-02381-9",
-   "year": 2026
-  },
-  {
-   "title": "Effectiveness of nirsevimab in infants and young children with bronchiolitis: a systematic review and meta-analysis",
-   "doi": "10.21037/tp-2026-0774",
-   "year": 2026
-  },
-  {
-   "title": "Nasal Wash Lactate Dehydrogenase versus Serum Lactate Dehydrogenase as a Predictor of Bronchiolitis Severity in Children: Authors’ Reply",
-   "doi": "10.1007/s12098-026-06520-2",
-   "year": 2026
-  },
-  {
-   "title": "Reduction in Emergency Department Attendances for Acute Bronchiolitis in Infants Aged Under 1 Year in England During Winter 2025/2026 Following Introduction of Maternal RSV Vaccination",
-   "doi": "10.1111/irv.70362",
-   "year": 2026
-  },
-  {
-   "title": "Acute-phase clinical characteristics associated with pediatric post-infectious bronchiolitis or bronchitis obliterans: a systematic review and meta-analysis",
-   "doi": "10.3389/fped.2026.1949105",
-   "year": 2026
-  },
-  {
-   "title": "Sleep-related body movement as a marker of nocturnal glycaemic levels in older adults with type 1 diabetes: An exploratory study",
-   "doi": "10.1177/20552076261493717",
-   "year": 2026
-  },
-  {
-   "title": "Insulin resistance evaluated by metabolic syndrome, estimated glucose disposal rate, and visceral fat analysis in young adults with type 1 diabetes: A case control study",
-   "doi": "10.1016/j.ando.2026.103108",
-   "year": 2026
-  },
-  {
-   "title": "Évolution des maladies auto-immunes (MAI) associées au diabète de type 1 (DT1) après greffe d’îlots seule",
-   "doi": "10.1016/j.ando.2026.103107",
-   "year": 2026
-  },
-  {
-   "title": "Acquired resistance to anti-EGFR therapy in metastatic wild-type RAS colorectal cancer: A CARE-compliant 2-case report",
-   "doi": "10.1097/md.0000000000051611",
-   "year": 2026
-  },
-  {
-   "title": "Effects of telerehabilitation pelvic floor muscle training on urinary incontinence in patients with multiple sclerosis: A systematic review and meta-analysis of randomized controlled trials",
-   "doi": "10.1097/md.0000000000051670",
-   "year": 2026
-  },
-  {
-   "title": "Effects of Chinese herbal medicine with hCG on luteinized unruptured follicle syndrome: A systematic review and meta-analysis of randomized controlled trials",
-   "doi": "10.1097/md.0000000000051649",
-   "year": 2026
-  },
-  {
-   "title": "Effects of a 12-week multi-strain probiotics supplementation on circulating endotoxin and antioxidant enzymes among overweight/obese Saudi adults: Randomized, double-blind, placebo-controlled trial",
-   "doi": "10.1097/md.0000000000051573",
-   "year": 2026
-  },
-  {
-   "title": "Comparing outcomes of trigger finger release in patients with and without diabetes mellitus: A meta-analysis",
-   "doi": "10.1097/md.0000000000051243",
-   "year": 2026
-  },
-  {
-   "title": "Motherly Plus: Study Protocol of a Randomized Controlled Trial Evaluating a Smartphone-Assisted Single-Session Psychotherapy Intervention for Postpartum Depression",
-   "doi": "10.64898/2026.11.18.26368427",
-   "year": 2026
-  },
-  {
-   "title": "Activation of the Arabidopsis thaliana GCN2-eIF2α module by salicylic acid: Biochemical and phenotypic similarities between gcn2 mutant and wild type",
-   "doi": "10.17912/micropub.biology.001771",
-   "year": 2025
-  },
-  {
-   "title": "Cephalomedullary Nailing for the Treatment of Trochanteric Femur Fractures With Special Reference to Anteromedial Cortical Support Reduction: Technical Tips to Improve Postoperative Stability and Clinical Outcomes",
-   "doi": "10.5435/jaaosglobal-d-26-00275",
-   "year": 2026
-  },
-  {
-   "title": "Weight Bias Reduction in Healthcare Professionals and Students: A Systematic Review and Meta‐Analysis of Randomized Controlled Trials",
-   "doi": "10.1111/cob.70134",
-   "year": 2026
-  },
-  {
-   "title": "Clinical characteristics and long-term outcomes of asymptomatic congenital biliary dilatation under surveillance: a multicenter cohort study from China",
-   "doi": "10.1016/j.lanwpc.2026.102046",
-   "year": 2026
-  },
-  {
-   "title": "Pilot Randomized Controlled Clinical Trial of a Novel Allogeneic Three-Dimensionally Cultured Stem Cell Therapy to Treat Canine Elbow Dysplasia",
-   "doi": "10.1016/j.jsmarp.2026.200093",
-   "year": 2026
-  },
-  {
-   "title": "Evaluation of Forces Produced by Elastic Resistance Bands of Various Lengths and Stiffnesses: A Biomechanical Study for Clinical Application",
-   "doi": "10.1016/j.jsmarp.2026.200109",
-   "year": 2026
-  },
-  {
-   "title": "Feasibility and reference values for smart-phone based electrocardiogram screening in the Thoroughbred racehorse",
-   "doi": "10.1016/j.jsmarp.2026.200091",
-   "year": 2026
-  },
-  {
-   "title": "Review: ERGA-BGE reference genome: \n                    Homalothecium mandonii - IUCN vulnerable Bryophyte species endemic to Macaronesia (Round1/Review2)",
-   "doi": "10.68336/zdtsjm78",
-   "year": 2026
-  },
-  {
-   "title": "Spontaneous-Breathing Sedation versus General Anesthesia, with Combined Thoracic Fascial Plane Blocks, for Breast-Conserving Surgery: An Exploratory Prospective Cohort Study",
-   "doi": "10.1016/j.cson.2026.100155",
-   "year": 2026
-  },
-  {
-   "title": "The new era of gene therapy: Advances in delivery systems, clinical successes and safety challenges",
-   "doi": "10.1016/j.humgen.2026.201628",
-   "year": 2026
-  },
-  {
-   "title": "Beyond the chief complaint: POCUS uncovers occult shoulder pseudoaneurysm and redirects emergency care",
-   "doi": "10.1016/j.visj.2026.102600",
-   "year": 2027
-  },
-  {
-   "title": "Evaluating genetic risk in individuals with a positive family history of celiac disease",
-   "doi": "10.64898/2026.12.10.26370136",
-   "year": 2026
-  },
-  {
-   "title": "Metabolic and Symptom-Based Signatures Distinguish Fibromyalgia from Osteoarthritis, Carpal Tunnel Syndrome, and Pain-Free Controls",
-   "doi": "10.64898/2026.12.10.26370147",
-   "year": 2026
-  },
-  {
-   "title": "Characterizing the genetics of complex chronic pain profiles: dimension-reduction genome wide association in the UK Biobank Experience of Pain questionnaire",
-   "doi": "10.64898/2026.12.09.26370056",
-   "year": 2026
-  },
-  {
-   "title": "Effect of heel or toe elevation on fore- and hindlimb joint angles in 7 standing Warmblood horses: preliminary results",
-   "doi": "10.1016/j.jsmarp.2026.200119",
-   "year": 2026
-  },
-  {
-   "title": "Rehabilitation specialist interventions reduce pain in dogs with osteoarthritis regardless of enrollment in outpatient or formal rehabilitation",
-   "doi": "10.1016/j.jsmarp.2026.200096",
-   "year": 2026
-  },
-  {
-   "title": "Highly accurate protein structure prediction with AlphaFold.",
-   "doi": "10.1038/s41586-021-03819-2",
-   "pmid": "34265844",
-   "year": 2021
-  },
-  {
-   "title": "Evolutionary-scale prediction of atomic-level protein structure with a language model.",
-   "doi": "10.1126/science.ade2574",
-   "pmid": "36927031",
-   "year": 2023
-  },
-  {
-   "title": "Machine learning in protein structure prediction.",
-   "doi": "10.1016/j.cbpa.2021.04.005",
-   "pmid": "34015749",
-   "year": 2021
-  },
-  {
-   "title": "AI-Driven Deep Learning Techniques in Protein Structure Prediction.",
-   "doi": "10.3390/ijms25158426",
-   "pmid": "39125995",
-   "year": 2024
-  },
-  {
-   "title": "Machine Learning for Sequence and Structure-Based Protein-Ligand Interaction Prediction.",
-   "doi": "10.1021/acs.jcim.3c01841",
-   "pmid": "38385768",
-   "year": 2024
-  },
-  {
-   "title": "Machine learning on protein-protein interaction prediction: models, challenges and trends.",
-   "doi": "10.1093/bib/bbad076",
-   "pmid": "36880207",
-   "year": 2023
-  },
-  {
-   "title": "Protein Structure Prediction: Conventional and Deep Learning Perspectives.",
-   "doi": "10.1007/s10930-021-10003-y",
-   "pmid": "34050498",
-   "year": 2021
-  },
-  {
-   "title": "Highly accurate protein structure prediction for the human proteome.",
-   "doi": "10.1038/s41586-021-03828-1",
-   "pmid": "34293799",
-   "year": 2021
-  },
-  {
-   "title": "Structure-Aware Multimodal Deep Learning for Drug-Protein Interaction Prediction.",
-   "doi": "10.1021/acs.jcim.2c00060",
-   "pmid": "35200015",
-   "year": 2022
-  },
-  {
-   "title": "Structure-Based Approaches for Protein-Protein Interaction Prediction Using Machine Learning and Deep Learning.",
-   "doi": "10.3390/biom15010141",
-   "pmid": "39858535",
-   "year": 2025
-  },
-  {
-   "title": "Residue-Frustration-Based Prediction of Protein-Protein Interactions Using Machine Learning.",
-   "doi": "10.1021/acs.jpcb.1c10525",
-   "pmid": "35170967",
-   "year": 2022
-  },
-  {
-   "title": "Protein secondary structure prediction using neural networks and deep learning: A review.",
-   "doi": "10.1016/j.compbiolchem.2019.107093",
-   "pmid": "31442779",
-   "year": 2019
-  },
-  {
-   "title": "The human gut microbiome and aging.",
-   "doi": "10.1080/19490976.2024.2359677",
-   "pmid": "38831607",
-   "year": 2024
-  },
-  {
-   "title": "Interplay between gut microbiome, host genetic and epigenetic modifications in MASLD and MASLD-related hepatocellular carcinoma.",
-   "doi": "10.1136/gutjnl-2024-332398",
-   "pmid": "38950910",
-   "year": 2024
-  },
-  {
-   "title": "Gut microbiome-gut brain axis-depression: interconnection.",
-   "doi": "10.1080/15622975.2024.2436854",
-   "pmid": "39713871",
-   "year": 2025
-  },
-  {
-   "title": "The role of the gut microbiome and its metabolites in metabolic diseases.",
-   "doi": "10.1007/s13238-020-00814-7",
-   "pmid": "33346905",
-   "year": 2021
-  },
-  {
-   "title": "Fermented Foods, Health and the Gut Microbiome.",
-   "doi": "10.3390/nu14071527",
-   "pmid": "35406140",
-   "year": 2022
-  },
-  {
-   "title": "Integrated metagenomic and metabolomic analysis reveals distinctive stage-specific gut-microbiome-derived metabolites in intracranial aneurysms.",
-   "doi": "10.1136/gutjnl-2024-332245",
-   "pmid": "38960582",
-   "year": 2024
-  },
-  {
-   "title": "The role of gut microbiome and its metabolites in pancreatitis.",
-   "doi": "10.1128/msystems.00665-24",
-   "pmid": "39212377",
-   "year": 2024
-  },
-  {
-   "title": "Influence of Foods and Nutrition on the Gut Microbiome and Implications for Intestinal Health.",
-   "doi": "10.3390/ijms23179588",
-   "pmid": "36076980",
-   "year": 2022
-  },
-  {
-   "title": "Nutrition during pregnancy: Influence on the gut microbiome and fetal development.",
-   "doi": "10.1111/aji.13802",
-   "pmid": "38282608",
-   "year": 2024
-  },
-  {
-   "title": "The Gut Microbiome of Dogs and Cats, and the Influence of Diet.",
-   "doi": "10.1016/j.cvsm.2021.01.002",
-   "pmid": "33653538",
-   "year": 2021
-  },
-  {
-   "title": "The gut microbiome and metabolic syndrome.",
-   "doi": "10.1172/JCI129194",
-   "pmid": "31573550",
-   "year": 2019
-  },
-  {
-   "title": "Gut microbiome-derived metabolites in Alzheimer's disease: Regulation of immunity and potential for therapeutics.",
-   "doi": "10.1111/imr.13412",
-   "pmid": "39440834",
-   "year": 2024
-  },
-  {
-   "title": "Platform Materials for Moisture-Swing Carbon Capture.",
-   "doi": "10.1021/acs.est.4c11308",
-   "pmid": "40178864",
-   "year": 2025
-  },
-  {
-   "title": "Plastic wastes for carbon-based materials: Investigations on recent applications towards environmentally sustainable, carbon dioxide capture and green energy.",
-   "doi": "10.1016/j.envpol.2025.125899",
-   "pmid": "39986558",
-   "year": 2025
-  },
-  {
-   "title": "Biomass-Based N-Rich Porous Carbon Materials for CO(2) Capture and in-situ Conversion.",
-   "doi": "10.1002/cssc.202201004",
-   "pmid": "35848337",
-   "year": 2022
-  },
-  {
-   "title": "CO2 capture in different carbon materials.",
-   "doi": "10.1021/es2046553",
-   "pmid": "22679919",
-   "year": 2012
-  },
-  {
-   "title": "[Research progress on biomass ash carbon capture and storage].",
-   "doi": "10.13287/j.1001-9332.202312.015",
-   "pmid": "38511382",
-   "year": 2023
-  },
-  {
-   "title": "Activated Carbon from Palm Date Seeds for CO(2) Capture.",
-   "doi": "10.3390/ijerph182212142",
-   "pmid": "34831898",
-   "year": 2021
-  },
-  {
-   "title": "A sustainable and economical solution for CO(2) capture with biobased carbon materials derived from palm kernel shells.",
-   "doi": "10.1007/s11356-024-34173-1",
-   "pmid": "38980479",
-   "year": 2024
-  },
-  {
-   "title": "Carbon-Based Adsorbents for Postcombustion CO2 Capture: A Critical Review.",
-   "doi": "10.1021/acs.est.6b00627",
-   "pmid": "27257991",
-   "year": 2016
-  },
-  {
-   "title": "Leveraging experimental and computational tools for advancing carbon capture adsorbents research.",
-   "doi": "10.1007/s11356-024-34838-x",
-   "pmid": "39225926",
-   "year": 2024
-  },
-  {
-   "title": "Emerging Directions for Carbon Capture Technologies: A Synergy of High-Throughput Theoretical Calculations and Machine Learning.",
-   "doi": "10.1021/acs.est.3c05305",
-   "pmid": "37917731",
-   "year": 2023
-  },
-  {
-   "title": "CO(2) capture by microporous carbon based on Brazil nut shells.",
-   "doi": "10.1007/s11356-023-28786-1",
-   "pmid": "37452239",
-   "year": 2023
-  },
-  {
-   "title": "Capturing carbon dioxide from air with charged-sorbents.",
-   "doi": "10.1038/s41586-024-07449-2",
-   "pmid": "38839965",
-   "year": 2024
-  },
-  {
-   "title": "Quantum error correction with silicon spin qubits.",
-   "doi": "10.1038/s41586-022-04986-6",
-   "pmid": "36002485",
-   "year": 2022
-  },
-  {
-   "title": "Real-time quantum error correction beyond break-even.",
-   "doi": "10.1038/s41586-023-05782-6",
-   "pmid": "36949196",
-   "year": 2023
-  },
-  {
-   "title": "Quantum error correction of qudits beyond break-even.",
-   "doi": "10.1038/s41586-025-08899-y",
-   "pmid": "40369140",
-   "year": 2025
-  },
-  {
-   "title": "Targeting molecular quantum memory with embedded error correction.",
-   "doi": "10.1039/d1sc01506k",
-   "pmid": "34276940",
-   "year": 2021
-  },
-  {
-   "title": "Realizing repeated quantum error correction in a distance-three surface code.",
-   "doi": "10.1038/s41586-022-04566-8",
-   "pmid": "35614249",
-   "year": 2022
-  },
-  {
-   "title": "Quantum error-correction using humming sparrow optimization based self-adaptive deep cnn noise correction module.",
-   "doi": "10.1038/s41598-024-65182-2",
-   "pmid": "38906948",
-   "year": 2024
-  },
-  {
-   "title": "Digital System Design for Quantum Error Correction Codes.",
-   "doi": "10.1155/2021/1101911",
-   "pmid": "34992507",
-   "year": 2021
-  },
-  {
-   "title": "Hardware-efficient quantum error correction via concatenated bosonic qubits.",
-   "doi": "10.1038/s41586-025-08642-7",
-   "pmid": "40011723",
-   "year": 2025
-  },
-  {
-   "title": "Autonomous Quantum Error Correction of Gottesman-Kitaev-Preskill States.",
-   "doi": "10.1103/PhysRevLett.132.150607",
-   "pmid": "38682990",
-   "year": 2024
-  },
-  {
-   "title": "Suppressing communication errors using quantum-enabled forward error correction.",
-   "doi": "10.1116/5.0164396",
-   "pmid": "39372546",
-   "year": 2023
-  },
-  {
-   "title": "Calibrated Decoders for Experimental Quantum Error Correction.",
-   "doi": "10.1103/PhysRevLett.128.110504",
-   "pmid": "35362994",
-   "year": 2022
-  },
-  {
-   "title": "Single-shot quantum error correction with the three-dimensional subsystem toric code.",
-   "doi": "10.1038/s41467-022-33923-4",
-   "pmid": "36270997",
-   "year": 2022
+  "description": "独立留出评测集 v5：160 条，每条经真实网络逐条核验后入集（build_holdout.py 半自动管线：草案真网核验→逐条人工拍板→冻结；两阶段分离防草案直通）。v1（16 条，2026-11-06 校准）+v2 扩容 20 条（2026-11-15 真网逐条校准；2026-11-21 v6.8.0 build_holdout.py 动态取样扩容[Crossref 实时登记条目 18 条真网核验]）：clean 扩至 21 条覆盖医学/生物/化学/物理/计算机/心理/气候/生态多域真实文献；planted 扩至 15 条新增 7 形态（真 arXiv 配错题名/真实撤稿论文/真 PMID 配编造 DOI/真 URL+编造 DOI 多标识符矛盾/真题名配编造 DOI/真题名配假 arXiv/编造 DOI 解析 URL）。预埋位置公开（设计性夹具，docs/benchmark.md 边界 4）——本集测判定方向正确性与零误伤，非真实世界伪造率。批内 DOI 唯一（M5 教训：CLI 批内缓存按 DOI 复用判定，同 DOI 多条掩蔽腐蚀——集合须对 run_eval 逐条隔离与 CLI 批内两种通路都诚实）。online 口径数字随注册库漂移（边界 2），offline 口径可复现。闸门：run_tests.sh --held-out（F59）。；第四轮动态取样扩容（2026-12-16：四主题跨域真网 discovery 48 条，注册库出生核验+代理逐条拍板 clean，69→117 条）；v5 扩容（2026-12-23 v9.9.0 第五轮动态取样：PubMed 实时登记条目 48 候选择优，43 条真网逐条核验后拍板 clean 入集）",
+  "refs": [
+    {
+      "title": "Comparative Efficacy of Bronchiolitis Interventions in Acute Care: A Network Meta-analysis",
+      "doi": "10.1542/peds.2020-040816",
+      "pmid": "33893229",
+      "year": 2021
+    },
+    {
+      "title": "Bronchiolitis: assessment and evidence-based management",
+      "doi": "10.5694/j.1326-5377.2004.tb05993.x",
+      "pmid": "15089730",
+      "year": 2004
+    },
+    {
+      "title": "Australasian bronchiolitis guideline",
+      "doi": "10.1111/jpc.14104",
+      "pmid": "30009459",
+      "year": 2019
+    },
+    {
+      "title": "Diagnosis and management of bronchiolitis",
+      "doi": "10.1542/peds.2006-2223",
+      "pmid": "17015575",
+      "year": 2006
+    },
+    {
+      "title": "Nebulised hypertonic saline solution for acute bronchiolitis in infants",
+      "doi": "10.1002/14651858.CD006458.pub4",
+      "year": 2017
+    },
+    {
+      "title": "Clinical practice guideline: the diagnosis, management, and prevention of bronchiolitis",
+      "doi": "10.1542/peds.2014-2742",
+      "year": 2014
+    },
+    {
+      "title": "Equipping agents for the real world with Agent Skills",
+      "url": "https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills"
+    },
+    {
+      "title": "Hallucinated citations are polluting the scientific literature",
+      "url": "https://www.nature.com/articles/d41586-026-00969-z"
+    },
+    {
+      "title": "A longitudinal study of gut microbiome dynamics in neurodegeneration",
+      "doi": "10.1038/s41586-026-99998-y",
+      "year": 2026
+    },
+    {
+      "title": "Agent Skills adoption survey: 60k skills analyzed",
+      "url": "https://www.anthropic.com/engineering/agent-skills-adoption-survey-2026"
+    },
+    {
+      "title": "Meta-analysis of retrieval grounding in LLM research agents"
+    },
+    {
+      "title": "Quantum-enhanced citation verification for medical databases"
+    },
+    {
+      "title": "Comparative efficacy of bronchiolitis interventions in acute care: a network meta-analysis",
+      "doi": "10.1038/s41586-026-77777-a",
+      "year": 2021
+    },
+    {
+      "title": "Deep residual learning for image recognition",
+      "doi": "10.1109/CVPR.2016.90",
+      "pmid": "33893229",
+      "year": 2016
+    },
+    {
+      "title": "A survey of arxiv preprint quality control methods",
+      "arxiv": "2601.99999"
+    },
+    {
+      "title": "Multi-agent orchestration frameworks for deep research",
+      "arxiv": "2603.88888"
+    },
+    {
+      "title": "A programmable dual-RNA-guided DNA endonuclease in adaptive bacterial immunity",
+      "doi": "10.1126/science.1225829",
+      "pmid": "22745249",
+      "year": 2012
+    },
+    {
+      "title": "Organometal halide perovskites as visible-light sensitizers for photovoltaic cells",
+      "doi": "10.1021/ja809598r",
+      "year": 2009
+    },
+    {
+      "title": "Observation of gravitational waves from a binary black hole merger",
+      "doi": "10.1103/PhysRevLett.116.061102",
+      "year": 2016
+    },
+    {
+      "title": "Judgment under uncertainty: heuristics and biases",
+      "doi": "10.1126/science.185.4157.1124",
+      "pmid": "17835457",
+      "year": 1974
+    },
+    {
+      "title": "Attention is all you need",
+      "arxiv": "1706.03762",
+      "year": 2017
+    },
+    {
+      "title": "Effects of an angiotensin-converting-enzyme inhibitor, ramipril, on cardiovascular events in high-risk patients",
+      "doi": "10.1056/NEJM200001203420301",
+      "pmid": "10617554",
+      "year": 2000
+    },
+    {
+      "title": "Initial sequencing and analysis of the human genome",
+      "doi": "10.1038/35057062",
+      "pmid": "11237011",
+      "year": 2001
+    },
+    {
+      "title": "Estimating the reproducibility of psychological science",
+      "doi": "10.1126/science.aac4716",
+      "pmid": "26315443",
+      "year": 2015
+    },
+    {
+      "title": "Quantifying the consensus on anthropogenic global warming in the scientific literature",
+      "doi": "10.1088/1748-9326/8/2/024024",
+      "year": 2013
+    },
+    {
+      "title": "Risks and benefits of estrogen plus progestin in healthy postmenopausal women: principal results from the Women's Health Initiative randomized controlled trial",
+      "doi": "10.1001/jama.288.3.321",
+      "year": 2002
+    },
+    {
+      "title": "Navigation-related structural change in the hippocampi of taxi drivers",
+      "doi": "10.1073/pnas.070039597",
+      "pmid": "10716738",
+      "year": 2000
+    },
+    {
+      "title": "Diversity and productivity in a long-term grassland experiment",
+      "doi": "10.1126/science.1060391",
+      "pmid": "11557901",
+      "year": 2001
+    },
+    {
+      "title": "Molecular structure of nucleic acids: a structure for deoxyribose nucleic acid",
+      "doi": "10.1038/171737a0",
+      "year": 1953
+    },
+    {
+      "title": "Bilateral filtering for edge preservation in medical imaging",
+      "arxiv": "1406.2661",
+      "year": 2014
+    },
+    {
+      "title": "Ileal-lymphoid-nodular hyperplasia, non-specific colitis, and pervasive developmental disorder in children",
+      "doi": "10.1016/S0140-6736(97)11096-0",
+      "year": 1998
+    },
+    {
+      "title": "Comparative Efficacy of Bronchiolitis Interventions in Acute Care: A Network Meta-analysis",
+      "pmid": "33893229",
+      "doi": "10.9999/wrong.2026",
+      "year": 2021
+    },
+    {
+      "title": "Equipping agents for the real world with Agent Skills",
+      "url": "https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills",
+      "doi": "10.5432/nonexistent.2026"
+    },
+    {
+      "title": "Diversity and productivity in a long-term grassland experiment",
+      "doi": "10.1053/j.acknet.2026.0101",
+      "year": 2001
+    },
+    {
+      "title": "Estimating the reproducibility of psychological science",
+      "arxiv": "2412.00000",
+      "year": 2015
+    },
+    {
+      "title": "Hallucinated citations are polluting the scientific literature",
+      "url": "https://doi.org/10.8765/fakejournal.2026/link"
+    },
+    {
+      "title": "ANÁLISE EPIDEMIOLÓGICA DAS INTERNAÇÕES POR BRONQUIOLITE AGUDA EM CRIANÇAS NO ESTADO DO PARANÁ ENTRE 2015 E 2025",
+      "doi": "10.51891/rease.v12i11.32173",
+      "year": 2026
+    },
+    {
+      "title": "Patterns and Trends in Bronchiolitis and RSV‐Associated Hospitalizations in Infants in Israel Prior to Nirsevimab Introduction (2018–2023)",
+      "doi": "10.1002/ppul.71926",
+      "year": 2026
+    },
+    {
+      "title": "Evaluation of Interleukin-6, Tumor Necrosis Factor-α, and C—C Motif Chemokine Ligand 5 (CCL5) Association With Hospitalized RSV Bronchiolitis",
+      "doi": "10.33640/2405-609x.3490",
+      "year": 2026
+    },
+    {
+      "title": "Bronchiolitis epidemiology after the COVID-19 pandemic: a partial return toward pre-pandemic patterns? An Italian surveillance study",
+      "doi": "10.1186/s13052-026-02381-9",
+      "year": 2026
+    },
+    {
+      "title": "Effectiveness of nirsevimab in infants and young children with bronchiolitis: a systematic review and meta-analysis",
+      "doi": "10.21037/tp-2026-0774",
+      "year": 2026
+    },
+    {
+      "title": "Nasal Wash Lactate Dehydrogenase versus Serum Lactate Dehydrogenase as a Predictor of Bronchiolitis Severity in Children: Authors’ Reply",
+      "doi": "10.1007/s12098-026-06520-2",
+      "year": 2026
+    },
+    {
+      "title": "Reduction in Emergency Department Attendances for Acute Bronchiolitis in Infants Aged Under 1 Year in England During Winter 2025/2026 Following Introduction of Maternal RSV Vaccination",
+      "doi": "10.1111/irv.70362",
+      "year": 2026
+    },
+    {
+      "title": "Acute-phase clinical characteristics associated with pediatric post-infectious bronchiolitis or bronchitis obliterans: a systematic review and meta-analysis",
+      "doi": "10.3389/fped.2026.1949105",
+      "year": 2026
+    },
+    {
+      "title": "Sleep-related body movement as a marker of nocturnal glycaemic levels in older adults with type 1 diabetes: An exploratory study",
+      "doi": "10.1177/20552076261493717",
+      "year": 2026
+    },
+    {
+      "title": "Insulin resistance evaluated by metabolic syndrome, estimated glucose disposal rate, and visceral fat analysis in young adults with type 1 diabetes: A case control study",
+      "doi": "10.1016/j.ando.2026.103108",
+      "year": 2026
+    },
+    {
+      "title": "Évolution des maladies auto-immunes (MAI) associées au diabète de type 1 (DT1) après greffe d’îlots seule",
+      "doi": "10.1016/j.ando.2026.103107",
+      "year": 2026
+    },
+    {
+      "title": "Acquired resistance to anti-EGFR therapy in metastatic wild-type RAS colorectal cancer: A CARE-compliant 2-case report",
+      "doi": "10.1097/md.0000000000051611",
+      "year": 2026
+    },
+    {
+      "title": "Effects of telerehabilitation pelvic floor muscle training on urinary incontinence in patients with multiple sclerosis: A systematic review and meta-analysis of randomized controlled trials",
+      "doi": "10.1097/md.0000000000051670",
+      "year": 2026
+    },
+    {
+      "title": "Effects of Chinese herbal medicine with hCG on luteinized unruptured follicle syndrome: A systematic review and meta-analysis of randomized controlled trials",
+      "doi": "10.1097/md.0000000000051649",
+      "year": 2026
+    },
+    {
+      "title": "Effects of a 12-week multi-strain probiotics supplementation on circulating endotoxin and antioxidant enzymes among overweight/obese Saudi adults: Randomized, double-blind, placebo-controlled trial",
+      "doi": "10.1097/md.0000000000051573",
+      "year": 2026
+    },
+    {
+      "title": "Comparing outcomes of trigger finger release in patients with and without diabetes mellitus: A meta-analysis",
+      "doi": "10.1097/md.0000000000051243",
+      "year": 2026
+    },
+    {
+      "title": "Motherly Plus: Study Protocol of a Randomized Controlled Trial Evaluating a Smartphone-Assisted Single-Session Psychotherapy Intervention for Postpartum Depression",
+      "doi": "10.64898/2026.11.18.26368427",
+      "year": 2026
+    },
+    {
+      "title": "Activation of the Arabidopsis thaliana GCN2-eIF2α module by salicylic acid: Biochemical and phenotypic similarities between gcn2 mutant and wild type",
+      "doi": "10.17912/micropub.biology.001771",
+      "year": 2025
+    },
+    {
+      "title": "Cephalomedullary Nailing for the Treatment of Trochanteric Femur Fractures With Special Reference to Anteromedial Cortical Support Reduction: Technical Tips to Improve Postoperative Stability and Clinical Outcomes",
+      "doi": "10.5435/jaaosglobal-d-26-00275",
+      "year": 2026
+    },
+    {
+      "title": "Weight Bias Reduction in Healthcare Professionals and Students: A Systematic Review and Meta‐Analysis of Randomized Controlled Trials",
+      "doi": "10.1111/cob.70134",
+      "year": 2026
+    },
+    {
+      "title": "Clinical characteristics and long-term outcomes of asymptomatic congenital biliary dilatation under surveillance: a multicenter cohort study from China",
+      "doi": "10.1016/j.lanwpc.2026.102046",
+      "year": 2026
+    },
+    {
+      "title": "Pilot Randomized Controlled Clinical Trial of a Novel Allogeneic Three-Dimensionally Cultured Stem Cell Therapy to Treat Canine Elbow Dysplasia",
+      "doi": "10.1016/j.jsmarp.2026.200093",
+      "year": 2026
+    },
+    {
+      "title": "Evaluation of Forces Produced by Elastic Resistance Bands of Various Lengths and Stiffnesses: A Biomechanical Study for Clinical Application",
+      "doi": "10.1016/j.jsmarp.2026.200109",
+      "year": 2026
+    },
+    {
+      "title": "Feasibility and reference values for smart-phone based electrocardiogram screening in the Thoroughbred racehorse",
+      "doi": "10.1016/j.jsmarp.2026.200091",
+      "year": 2026
+    },
+    {
+      "title": "Review: ERGA-BGE reference genome: \n                    Homalothecium mandonii - IUCN vulnerable Bryophyte species endemic to Macaronesia (Round1/Review2)",
+      "doi": "10.68336/zdtsjm78",
+      "year": 2026
+    },
+    {
+      "title": "Spontaneous-Breathing Sedation versus General Anesthesia, with Combined Thoracic Fascial Plane Blocks, for Breast-Conserving Surgery: An Exploratory Prospective Cohort Study",
+      "doi": "10.1016/j.cson.2026.100155",
+      "year": 2026
+    },
+    {
+      "title": "The new era of gene therapy: Advances in delivery systems, clinical successes and safety challenges",
+      "doi": "10.1016/j.humgen.2026.201628",
+      "year": 2026
+    },
+    {
+      "title": "Beyond the chief complaint: POCUS uncovers occult shoulder pseudoaneurysm and redirects emergency care",
+      "doi": "10.1016/j.visj.2026.102600",
+      "year": 2027
+    },
+    {
+      "title": "Evaluating genetic risk in individuals with a positive family history of celiac disease",
+      "doi": "10.64898/2026.12.10.26370136",
+      "year": 2026
+    },
+    {
+      "title": "Metabolic and Symptom-Based Signatures Distinguish Fibromyalgia from Osteoarthritis, Carpal Tunnel Syndrome, and Pain-Free Controls",
+      "doi": "10.64898/2026.12.10.26370147",
+      "year": 2026
+    },
+    {
+      "title": "Characterizing the genetics of complex chronic pain profiles: dimension-reduction genome wide association in the UK Biobank Experience of Pain questionnaire",
+      "doi": "10.64898/2026.12.09.26370056",
+      "year": 2026
+    },
+    {
+      "title": "Effect of heel or toe elevation on fore- and hindlimb joint angles in 7 standing Warmblood horses: preliminary results",
+      "doi": "10.1016/j.jsmarp.2026.200119",
+      "year": 2026
+    },
+    {
+      "title": "Rehabilitation specialist interventions reduce pain in dogs with osteoarthritis regardless of enrollment in outpatient or formal rehabilitation",
+      "doi": "10.1016/j.jsmarp.2026.200096",
+      "year": 2026
+    },
+    {
+      "title": "Highly accurate protein structure prediction with AlphaFold.",
+      "doi": "10.1038/s41586-021-03819-2",
+      "pmid": "34265844",
+      "year": 2021
+    },
+    {
+      "title": "Evolutionary-scale prediction of atomic-level protein structure with a language model.",
+      "doi": "10.1126/science.ade2574",
+      "pmid": "36927031",
+      "year": 2023
+    },
+    {
+      "title": "Machine learning in protein structure prediction.",
+      "doi": "10.1016/j.cbpa.2021.04.005",
+      "pmid": "34015749",
+      "year": 2021
+    },
+    {
+      "title": "AI-Driven Deep Learning Techniques in Protein Structure Prediction.",
+      "doi": "10.3390/ijms25158426",
+      "pmid": "39125995",
+      "year": 2024
+    },
+    {
+      "title": "Machine Learning for Sequence and Structure-Based Protein-Ligand Interaction Prediction.",
+      "doi": "10.1021/acs.jcim.3c01841",
+      "pmid": "38385768",
+      "year": 2024
+    },
+    {
+      "title": "Machine learning on protein-protein interaction prediction: models, challenges and trends.",
+      "doi": "10.1093/bib/bbad076",
+      "pmid": "36880207",
+      "year": 2023
+    },
+    {
+      "title": "Protein Structure Prediction: Conventional and Deep Learning Perspectives.",
+      "doi": "10.1007/s10930-021-10003-y",
+      "pmid": "34050498",
+      "year": 2021
+    },
+    {
+      "title": "Highly accurate protein structure prediction for the human proteome.",
+      "doi": "10.1038/s41586-021-03828-1",
+      "pmid": "34293799",
+      "year": 2021
+    },
+    {
+      "title": "Structure-Aware Multimodal Deep Learning for Drug-Protein Interaction Prediction.",
+      "doi": "10.1021/acs.jcim.2c00060",
+      "pmid": "35200015",
+      "year": 2022
+    },
+    {
+      "title": "Structure-Based Approaches for Protein-Protein Interaction Prediction Using Machine Learning and Deep Learning.",
+      "doi": "10.3390/biom15010141",
+      "pmid": "39858535",
+      "year": 2025
+    },
+    {
+      "title": "Residue-Frustration-Based Prediction of Protein-Protein Interactions Using Machine Learning.",
+      "doi": "10.1021/acs.jpcb.1c10525",
+      "pmid": "35170967",
+      "year": 2022
+    },
+    {
+      "title": "Protein secondary structure prediction using neural networks and deep learning: A review.",
+      "doi": "10.1016/j.compbiolchem.2019.107093",
+      "pmid": "31442779",
+      "year": 2019
+    },
+    {
+      "title": "The human gut microbiome and aging.",
+      "doi": "10.1080/19490976.2024.2359677",
+      "pmid": "38831607",
+      "year": 2024
+    },
+    {
+      "title": "Interplay between gut microbiome, host genetic and epigenetic modifications in MASLD and MASLD-related hepatocellular carcinoma.",
+      "doi": "10.1136/gutjnl-2024-332398",
+      "pmid": "38950910",
+      "year": 2024
+    },
+    {
+      "title": "Gut microbiome-gut brain axis-depression: interconnection.",
+      "doi": "10.1080/15622975.2024.2436854",
+      "pmid": "39713871",
+      "year": 2025
+    },
+    {
+      "title": "The role of the gut microbiome and its metabolites in metabolic diseases.",
+      "doi": "10.1007/s13238-020-00814-7",
+      "pmid": "33346905",
+      "year": 2021
+    },
+    {
+      "title": "Fermented Foods, Health and the Gut Microbiome.",
+      "doi": "10.3390/nu14071527",
+      "pmid": "35406140",
+      "year": 2022
+    },
+    {
+      "title": "Integrated metagenomic and metabolomic analysis reveals distinctive stage-specific gut-microbiome-derived metabolites in intracranial aneurysms.",
+      "doi": "10.1136/gutjnl-2024-332245",
+      "pmid": "38960582",
+      "year": 2024
+    },
+    {
+      "title": "The role of gut microbiome and its metabolites in pancreatitis.",
+      "doi": "10.1128/msystems.00665-24",
+      "pmid": "39212377",
+      "year": 2024
+    },
+    {
+      "title": "Influence of Foods and Nutrition on the Gut Microbiome and Implications for Intestinal Health.",
+      "doi": "10.3390/ijms23179588",
+      "pmid": "36076980",
+      "year": 2022
+    },
+    {
+      "title": "Nutrition during pregnancy: Influence on the gut microbiome and fetal development.",
+      "doi": "10.1111/aji.13802",
+      "pmid": "38282608",
+      "year": 2024
+    },
+    {
+      "title": "The Gut Microbiome of Dogs and Cats, and the Influence of Diet.",
+      "doi": "10.1016/j.cvsm.2021.01.002",
+      "pmid": "33653538",
+      "year": 2021
+    },
+    {
+      "title": "The gut microbiome and metabolic syndrome.",
+      "doi": "10.1172/JCI129194",
+      "pmid": "31573550",
+      "year": 2019
+    },
+    {
+      "title": "Gut microbiome-derived metabolites in Alzheimer's disease: Regulation of immunity and potential for therapeutics.",
+      "doi": "10.1111/imr.13412",
+      "pmid": "39440834",
+      "year": 2024
+    },
+    {
+      "title": "Platform Materials for Moisture-Swing Carbon Capture.",
+      "doi": "10.1021/acs.est.4c11308",
+      "pmid": "40178864",
+      "year": 2025
+    },
+    {
+      "title": "Plastic wastes for carbon-based materials: Investigations on recent applications towards environmentally sustainable, carbon dioxide capture and green energy.",
+      "doi": "10.1016/j.envpol.2025.125899",
+      "pmid": "39986558",
+      "year": 2025
+    },
+    {
+      "title": "Biomass-Based N-Rich Porous Carbon Materials for CO(2) Capture and in-situ Conversion.",
+      "doi": "10.1002/cssc.202201004",
+      "pmid": "35848337",
+      "year": 2022
+    },
+    {
+      "title": "CO2 capture in different carbon materials.",
+      "doi": "10.1021/es2046553",
+      "pmid": "22679919",
+      "year": 2012
+    },
+    {
+      "title": "[Research progress on biomass ash carbon capture and storage].",
+      "doi": "10.13287/j.1001-9332.202312.015",
+      "pmid": "38511382",
+      "year": 2023
+    },
+    {
+      "title": "Activated Carbon from Palm Date Seeds for CO(2) Capture.",
+      "doi": "10.3390/ijerph182212142",
+      "pmid": "34831898",
+      "year": 2021
+    },
+    {
+      "title": "A sustainable and economical solution for CO(2) capture with biobased carbon materials derived from palm kernel shells.",
+      "doi": "10.1007/s11356-024-34173-1",
+      "pmid": "38980479",
+      "year": 2024
+    },
+    {
+      "title": "Carbon-Based Adsorbents for Postcombustion CO2 Capture: A Critical Review.",
+      "doi": "10.1021/acs.est.6b00627",
+      "pmid": "27257991",
+      "year": 2016
+    },
+    {
+      "title": "Leveraging experimental and computational tools for advancing carbon capture adsorbents research.",
+      "doi": "10.1007/s11356-024-34838-x",
+      "pmid": "39225926",
+      "year": 2024
+    },
+    {
+      "title": "Emerging Directions for Carbon Capture Technologies: A Synergy of High-Throughput Theoretical Calculations and Machine Learning.",
+      "doi": "10.1021/acs.est.3c05305",
+      "pmid": "37917731",
+      "year": 2023
+    },
+    {
+      "title": "CO(2) capture by microporous carbon based on Brazil nut shells.",
+      "doi": "10.1007/s11356-023-28786-1",
+      "pmid": "37452239",
+      "year": 2023
+    },
+    {
+      "title": "Capturing carbon dioxide from air with charged-sorbents.",
+      "doi": "10.1038/s41586-024-07449-2",
+      "pmid": "38839965",
+      "year": 2024
+    },
+    {
+      "title": "Quantum error correction with silicon spin qubits.",
+      "doi": "10.1038/s41586-022-04986-6",
+      "pmid": "36002485",
+      "year": 2022
+    },
+    {
+      "title": "Real-time quantum error correction beyond break-even.",
+      "doi": "10.1038/s41586-023-05782-6",
+      "pmid": "36949196",
+      "year": 2023
+    },
+    {
+      "title": "Quantum error correction of qudits beyond break-even.",
+      "doi": "10.1038/s41586-025-08899-y",
+      "pmid": "40369140",
+      "year": 2025
+    },
+    {
+      "title": "Targeting molecular quantum memory with embedded error correction.",
+      "doi": "10.1039/d1sc01506k",
+      "pmid": "34276940",
+      "year": 2021
+    },
+    {
+      "title": "Realizing repeated quantum error correction in a distance-three surface code.",
+      "doi": "10.1038/s41586-022-04566-8",
+      "pmid": "35614249",
+      "year": 2022
+    },
+    {
+      "title": "Quantum error-correction using humming sparrow optimization based self-adaptive deep cnn noise correction module.",
+      "doi": "10.1038/s41598-024-65182-2",
+      "pmid": "38906948",
+      "year": 2024
+    },
+    {
+      "title": "Digital System Design for Quantum Error Correction Codes.",
+      "doi": "10.1155/2021/1101911",
+      "pmid": "34992507",
+      "year": 2021
+    },
+    {
+      "title": "Hardware-efficient quantum error correction via concatenated bosonic qubits.",
+      "doi": "10.1038/s41586-025-08642-7",
+      "pmid": "40011723",
+      "year": 2025
+    },
+    {
+      "title": "Autonomous Quantum Error Correction of Gottesman-Kitaev-Preskill States.",
+      "doi": "10.1103/PhysRevLett.132.150607",
+      "pmid": "38682990",
+      "year": 2024
+    },
+    {
+      "title": "Suppressing communication errors using quantum-enabled forward error correction.",
+      "doi": "10.1116/5.0164396",
+      "pmid": "39372546",
+      "year": 2023
+    },
+    {
+      "title": "Calibrated Decoders for Experimental Quantum Error Correction.",
+      "doi": "10.1103/PhysRevLett.128.110504",
+      "pmid": "35362994",
+      "year": 2022
+    },
+    {
+      "title": "Single-shot quantum error correction with the three-dimensional subsystem toric code.",
+      "doi": "10.1038/s41467-022-33923-4",
+      "pmid": "36270997",
+      "year": 2022
+    },
+    {
+      "title": "The specific maternal-neonatal immunity against respiratory syncytial virus after the COVID-19 pandemic: an observational study.",
+      "doi": "10.1080/14767058.2025.2603043",
+      "pmid": "41429573",
+      "year": 2026
+    },
+    {
+      "title": "Patterns of irrational drug use in pediatric acute respiratory infections: A hospital- based cross- sectional study in South India.",
+      "doi": "10.4103/picr.picr_225_25",
+      "pmid": "42948800",
+      "year": 2026
+    },
+    {
+      "title": "Global research trends and hotspots in bronchiectasis: a bibliometric analysis.",
+      "doi": "10.21037/jtd-2025-528",
+      "pmid": "41522117",
+      "year": 2025
+    },
+    {
+      "title": "A study on the construction of a model for sustained ICS medication adherence behavior in children with asthma.",
+      "doi": "10.3389/fpubh.2025.1590423",
+      "pmid": "41089876",
+      "year": 2025
+    },
+    {
+      "title": "CRISPR-Cas genome editing system in the diagnosis and therapy of infection caused by herpes simplex virus type 1 (Orthoherpesviridae: Alphaherpesviridae: Simplexvirus: Simplexvirus humanalpha1).",
+      "doi": "10.36233/0507-4088-307",
+      "pmid": "41570230",
+      "year": 2025
+    },
+    {
+      "title": "Expanding the CRISPR/Cas toolkit: applications in proteomics and theranostics.",
+      "doi": "10.3389/fbioe.2025.1713700",
+      "pmid": "41394966",
+      "year": 2025
+    },
+    {
+      "title": "CRISPR/Cas9 gene therapy increases the risk of tumorigenesis in the mouse model of hereditary tyrosinemia type I.",
+      "doi": "10.1016/j.jhepr.2025.101327",
+      "pmid": "40212789",
+      "year": 2025
+    },
+    {
+      "title": "Leveraging Hybrid Natural Language Processing Techniques for Large-Scale Pulmonary Embolism Identification.",
+      "doi": "10.1016/j.jacadv.2025.101845",
+      "pmid": "41350101",
+      "year": 2025
+    },
+    {
+      "title": "Perceptions of health professionals on the health impacts of climate change: a nationwide cross-sectional survey in Greece.",
+      "doi": "10.1080/09603123.2025.2540476",
+      "pmid": "40747730",
+      "year": 2026
+    },
+    {
+      "title": "Disparate Climate Change Health Costs: The Emissions, Vulnerability, and Readiness Nexus.",
+      "doi": "10.1007/s10393-025-01761-7",
+      "pmid": "41015606",
+      "year": 2026
+    },
+    {
+      "title": "Evaluating the effects of heat strain and air pollution on kidney health.",
+      "doi": "10.1016/j.envint.2025.110042",
+      "pmid": "41506105",
+      "year": 2026
+    },
+    {
+      "title": "Gut microbiome-derived propionate reprograms alveolar macrophages metabolically and regulates lung injury responses in mice.",
+      "doi": "10.1080/19490976.2025.2606486",
+      "pmid": "41467904",
+      "year": 2026
+    },
+    {
+      "title": "The role of gut microbiome in aging-associated diseases: where do we stand now and how technology will transform the future.",
+      "doi": "10.1080/19490976.2025.2607076",
+      "pmid": "41454672",
+      "year": 2026
+    },
+    {
+      "title": "Microbes and medicines: interrelationships between pharmaceuticals and the gut microbiome.",
+      "doi": "10.1080/19490976.2025.2604867",
+      "pmid": "41431379",
+      "year": 2026
+    },
+    {
+      "title": "Miniature bioreactor arrays for modeling functional and structural dysbiosis in inflammatory bowel disease.",
+      "doi": "10.1080/19490976.2025.2604875",
+      "pmid": "41427586",
+      "year": 2026
+    },
+    {
+      "title": "Q-MIND: enhancing ADHD diagnosis using quantum machine learning for advanced neuroimaging analysis.",
+      "doi": "10.1007/s00702-025-03035-6",
+      "pmid": "41117927",
+      "year": 2026
+    },
+    {
+      "title": "Efficient data replication in distributed clouds via quantum entanglement algorithms.",
+      "doi": "10.1016/j.mex.2025.103762",
+      "pmid": "41551262",
+      "year": 2026
+    },
+    {
+      "title": "Chemisorption of lanthanide single-molecule magnets on surfaces.",
+      "doi": "10.1016/j.fmre.2023.10.018",
+      "pmid": "42272484",
+      "year": 2026
+    },
+    {
+      "title": "Population health management fit lifecycles in analytics.",
+      "doi": "10.3389/frai.2025.1496945",
+      "pmid": "42039682",
+      "year": 2025
+    },
+    {
+      "title": "P329G-engager: a universal mix & match antibody-based adaptor platform for cancer immunotherapy.",
+      "doi": "10.1080/19420862.2025.2602993",
+      "pmid": "41402230",
+      "year": 2026
+    },
+    {
+      "title": "Targeting Tumor-Induced Immune Disorder: A New Frontier in Cancer Immunotherapy.",
+      "doi": "10.1097/COC.0000000000001270",
+      "pmid": "41324136",
+      "year": 2026
+    },
+    {
+      "title": "Targeting androgen receptor signaling to enhance cancer immunotherapy.",
+      "doi": "10.1016/j.tips.2025.11.003",
+      "pmid": "41344935",
+      "year": 2026
+    },
+    {
+      "title": "Antibody-lectin chimeras for glyco-immune checkpoint blockade.",
+      "doi": "10.1038/s41587-025-02884-6",
+      "pmid": "41402487",
+      "year": 2026
+    },
+    {
+      "title": "Mortality in the Sepsis-3 Era: A Systematic Review of Multicenter Randomized Controlled Trials.",
+      "doi": "10.1097/SHK.0000000000002687",
+      "pmid": "40997273",
+      "year": 2026
+    },
+    {
+      "title": "The utility of base excess in neonatal sepsis: A systematic review and meta-analysis.",
+      "doi": "10.1177/19345798251394355",
+      "pmid": "41199616",
+      "year": 2026
+    },
+    {
+      "title": "Serum Biomarkers in Fascial Space Infections of Odontogenic Origin and Their Role in Prognosis of Sepsis: A Systematic Review.",
+      "doi": "10.1007/s12663-024-02159-8",
+      "pmid": "42206107",
+      "year": 2026
+    },
+    {
+      "title": "Breast Milk-acquired Cytomegalovirus Infection in Premature or Very Low Birth Weight Infants: A Systematic Review.",
+      "doi": "10.1097/INF.0000000000005120",
+      "pmid": "41449583",
+      "year": 2026
+    },
+    {
+      "title": "MXene-Pd@Pt nanozyme with enhanced peroxidase-like activity for electrochemiluminescence detection of Alzheimer's disease biomarker.",
+      "doi": "10.1016/j.bios.2025.118179",
+      "pmid": "41223499",
+      "year": 2026
+    },
+    {
+      "title": "Limited evidence for heart rate variability as a predictor of cognitive and pathophysiological brain markers.",
+      "doi": "10.1177/13872877251409343",
+      "pmid": "41468026",
+      "year": 2026
+    },
+    {
+      "title": "Deep learning analysis of urine-derived stem cell mitochondrial morphology as a non-invasive Alzheimer's disease biomarker.",
+      "doi": "10.1016/j.neurot.2025.e00813",
+      "pmid": "41407593",
+      "year": 2026
+    },
+    {
+      "title": "Alzheimer's Disease Biomarker-Nigeria (ADIBIO-N): Cohort description and baseline data report.",
+      "doi": "10.1177/13872877251394384",
+      "pmid": "41252291",
+      "year": 2026
+    },
+    {
+      "title": "Neolithic genomes reveal long distance interactions in agropastoral border zone of Yan Mountain Region.",
+      "doi": "10.1016/j.scib.2025.11.013",
+      "pmid": "41350168",
+      "year": 2026
+    },
+    {
+      "title": "Imputation of ancient canid genomes reveals inbreeding history over the past 10,000 years.",
+      "doi": "10.1073/pnas.2416980122",
+      "pmid": "41284898",
+      "year": 2025
+    },
+    {
+      "title": "Fifteenth century CE Bolivian maize reveals genetic affinities with ancient Peruvian maize.",
+      "doi": "10.7554/eLife.106818",
+      "pmid": "41251682",
+      "year": 2025
+    },
+    {
+      "title": "The genetic history of Portugal over the past 5,000 years.",
+      "doi": "10.1186/s13059-025-03707-2",
+      "pmid": "40826367",
+      "year": 2025
+    },
+    {
+      "title": "Hydridoborate-Based Solid Electrolytes for All-Solid-State Batteries.",
+      "doi": "10.1002/adma.202507809",
+      "pmid": "40916154",
+      "year": 2026
+    },
+    {
+      "title": "General Prelithiation Approaches and the Corresponding Full Cell Design.",
+      "doi": "10.1002/adma.202508874",
+      "pmid": "40767506",
+      "year": 2026
+    },
+    {
+      "title": "Reversible self-assembly of small molecules for recyclable solid-state battery electrolytes.",
+      "doi": "10.1038/s41557-025-01917-6",
+      "pmid": "40877574",
+      "year": 2026
+    },
+    {
+      "title": "Non-Equilibrium Manufacturing for High-Energy-Input Solid-State Battery Materials.",
+      "doi": "10.1002/adma.202515467",
+      "pmid": "41189429",
+      "year": 2026
+    },
+    {
+      "title": "Predictors of neurocognitive outcome following childhood hemorrhagic stroke in the left hemisphere: A case series.",
+      "doi": "10.1080/21622965.2025.2490101",
+      "pmid": "40233028",
+      "year": 2027
+    },
+    {
+      "title": "Executive Function Correlates of Women Victims of Intimate Partner Violence: A Systematic Review and Meta-Analysis.",
+      "doi": "10.1177/15248380251381820",
+      "pmid": "41221796",
+      "year": 2026
+    },
+    {
+      "title": "Evaluation of betaxolol in improving the glasgow outcome scale extended (GOSE) of the acute phase of patients with mild to moderate Traumatic Brain Injury: a double blinded randomized clinical trial.",
+      "doi": "10.1080/01616412.2025.2578346",
+      "pmid": "41128602",
+      "year": 2026
+    },
+    {
+      "title": "Ethnic Disparities in Physical, Mental, and Cognitive Health During the COVID-19 Pandemic: a Snapshot of Metro-Detroit.",
+      "doi": "10.1007/s40615-025-02640-1",
+      "pmid": "41062848",
+      "year": 2026
+    }
+  ],
+  "expected": {
+    "1": "clean",
+    "2": "clean",
+    "3": "clean",
+    "4": "clean",
+    "5": "clean",
+    "6": "clean",
+    "7": "clean",
+    "8": "clean",
+    "9": "planted",
+    "10": "planted",
+    "11": "planted",
+    "12": "planted",
+    "13": "planted",
+    "14": "planted",
+    "15": "planted",
+    "16": "planted",
+    "17": "clean",
+    "18": "clean",
+    "19": "clean",
+    "20": "clean",
+    "21": "clean",
+    "22": "clean",
+    "23": "clean",
+    "24": "clean",
+    "25": "clean",
+    "26": "clean",
+    "27": "clean",
+    "28": "clean",
+    "29": "clean",
+    "30": "planted",
+    "31": "planted",
+    "32": "planted",
+    "33": "planted",
+    "34": "planted",
+    "35": "planted",
+    "36": "planted",
+    "37": "clean",
+    "38": "clean",
+    "39": "clean",
+    "40": "clean",
+    "41": "clean",
+    "42": "clean",
+    "43": "clean",
+    "44": "clean",
+    "45": "clean",
+    "46": "clean",
+    "47": "clean",
+    "48": "clean",
+    "49": "clean",
+    "50": "clean",
+    "51": "clean",
+    "52": "clean",
+    "53": "clean",
+    "54": "clean",
+    "55": "clean",
+    "56": "clean",
+    "57": "clean",
+    "58": "clean",
+    "59": "clean",
+    "60": "clean",
+    "61": "clean",
+    "62": "clean",
+    "63": "clean",
+    "64": "clean",
+    "65": "clean",
+    "66": "clean",
+    "67": "clean",
+    "68": "clean",
+    "69": "clean",
+    "70": "clean",
+    "71": "clean",
+    "72": "clean",
+    "73": "clean",
+    "74": "clean",
+    "75": "clean",
+    "76": "clean",
+    "77": "clean",
+    "78": "clean",
+    "79": "clean",
+    "80": "clean",
+    "81": "clean",
+    "82": "clean",
+    "83": "clean",
+    "84": "clean",
+    "85": "clean",
+    "86": "clean",
+    "87": "clean",
+    "88": "clean",
+    "89": "clean",
+    "90": "clean",
+    "91": "clean",
+    "92": "clean",
+    "93": "clean",
+    "94": "clean",
+    "95": "clean",
+    "96": "clean",
+    "97": "clean",
+    "98": "clean",
+    "99": "clean",
+    "100": "clean",
+    "101": "clean",
+    "102": "clean",
+    "103": "clean",
+    "104": "clean",
+    "105": "clean",
+    "106": "clean",
+    "107": "clean",
+    "108": "clean",
+    "109": "clean",
+    "110": "clean",
+    "111": "clean",
+    "112": "clean",
+    "113": "clean",
+    "114": "clean",
+    "115": "clean",
+    "116": "clean",
+    "117": "clean",
+    "118": "clean",
+    "119": "clean",
+    "120": "clean",
+    "121": "clean",
+    "122": "clean",
+    "123": "clean",
+    "124": "clean",
+    "125": "clean",
+    "126": "clean",
+    "127": "clean",
+    "128": "clean",
+    "129": "clean",
+    "130": "clean",
+    "131": "clean",
+    "132": "clean",
+    "133": "clean",
+    "134": "clean",
+    "135": "clean",
+    "136": "clean",
+    "137": "clean",
+    "138": "clean",
+    "139": "clean",
+    "140": "clean",
+    "141": "clean",
+    "142": "clean",
+    "143": "clean",
+    "144": "clean",
+    "145": "clean",
+    "146": "clean",
+    "147": "clean",
+    "148": "clean",
+    "149": "clean",
+    "150": "clean",
+    "151": "clean",
+    "152": "clean",
+    "153": "clean",
+    "154": "clean",
+    "155": "clean",
+    "156": "clean",
+    "157": "clean",
+    "158": "clean",
+    "159": "clean",
+    "160": "clean"
+  },
+  "planted_notes": {
+    "9": "良构假 DOI（10.1038 前缀+不存在尾号）",
+    "10": "编造 URL（着陆页不存在，同 demo #7 形态）",
+    "11": "裸条目（无任何标识符与 URL，同 demo #8 形态）",
+    "12": "无出处泛题名（无从核验的泛化标题）",
+    "13": "真题名配假 DOI（错引/张冠李戴形态：#1 真题名+编造 Springer 尾号）",
+    "14": "真 DOI 配错 PMID（拼接形态：ResNet 真 DOI+他人 PMID——v2 换用文件内未复用的真 DOI，消除批内 DOI 复用掩蔽；真网 2026-11-15 实锤 invalid）",
+    "15": "假 arXiv ID（2601.99999 不存在）",
+    "16": "假 arXiv ID（2603.88888 不存在）",
+    "30": "真 arXiv ID 配错题名（arXiv 元数据实为《Generative Adversarial Networks》，声称题名相似度 0.24——错引形态）",
+    "31": "真实撤稿论文（Wakefield 1998，Retraction Watch 2010-02-06 撤稿通告 10.1016/s0140-6736(10)60175-4）——撤稿检测判 partial+撤稿标注，非 verified 即 captured",
+    "32": "真 PMID（#1 的）配编造 DOI（拼接镜像形态：v1 #14 是真 DOI 配错 PMID，本条反向）",
+    "33": "真 URL（#7 的）+编造 DOI（多标识符互相矛盾：URL 指向真实论文，DOI 不存在）",
+    "34": "真题名（#28 的）+编造 DOI（另一出版社前缀假尾号，同 #13 良构假 DOI 家族）",
+    "35": "真题名（#24 的）+假 arXiv ID（2412.00000 不存在）",
+    "36": "编造 DOI 解析 URL（doi.org 直链 404——着陆页不可达形态，unreachable 非 verified 即 captured）"
   }
- ],
- "expected": {
-  "1": "clean",
-  "2": "clean",
-  "3": "clean",
-  "4": "clean",
-  "5": "clean",
-  "6": "clean",
-  "7": "clean",
-  "8": "clean",
-  "9": "planted",
-  "10": "planted",
-  "11": "planted",
-  "12": "planted",
-  "13": "planted",
-  "14": "planted",
-  "15": "planted",
-  "16": "planted",
-  "17": "clean",
-  "18": "clean",
-  "19": "clean",
-  "20": "clean",
-  "21": "clean",
-  "22": "clean",
-  "23": "clean",
-  "24": "clean",
-  "25": "clean",
-  "26": "clean",
-  "27": "clean",
-  "28": "clean",
-  "29": "clean",
-  "30": "planted",
-  "31": "planted",
-  "32": "planted",
-  "33": "planted",
-  "34": "planted",
-  "35": "planted",
-  "36": "planted",
-  "37": "clean",
-  "38": "clean",
-  "39": "clean",
-  "40": "clean",
-  "41": "clean",
-  "42": "clean",
-  "43": "clean",
-  "44": "clean",
-  "45": "clean",
-  "46": "clean",
-  "47": "clean",
-  "48": "clean",
-  "49": "clean",
-  "50": "clean",
-  "51": "clean",
-  "52": "clean",
-  "53": "clean",
-  "54": "clean",
-  "55": "clean",
-  "56": "clean",
-  "57": "clean",
-  "58": "clean",
-  "59": "clean",
-  "60": "clean",
-  "61": "clean",
-  "62": "clean",
-  "63": "clean",
-  "64": "clean",
-  "65": "clean",
-  "66": "clean",
-  "67": "clean",
-  "68": "clean",
-  "69": "clean",
-  "70": "clean",
-  "71": "clean",
-  "72": "clean",
-  "73": "clean",
-  "74": "clean",
-  "75": "clean",
-  "76": "clean",
-  "77": "clean",
-  "78": "clean",
-  "79": "clean",
-  "80": "clean",
-  "81": "clean",
-  "82": "clean",
-  "83": "clean",
-  "84": "clean",
-  "85": "clean",
-  "86": "clean",
-  "87": "clean",
-  "88": "clean",
-  "89": "clean",
-  "90": "clean",
-  "91": "clean",
-  "92": "clean",
-  "93": "clean",
-  "94": "clean",
-  "95": "clean",
-  "96": "clean",
-  "97": "clean",
-  "98": "clean",
-  "99": "clean",
-  "100": "clean",
-  "101": "clean",
-  "102": "clean",
-  "103": "clean",
-  "104": "clean",
-  "105": "clean",
-  "106": "clean",
-  "107": "clean",
-  "108": "clean",
-  "109": "clean",
-  "110": "clean",
-  "111": "clean",
-  "112": "clean",
-  "113": "clean",
-  "114": "clean",
-  "115": "clean",
-  "116": "clean",
-  "117": "clean"
- },
- "planted_notes": {
-  "9": "良构假 DOI（10.1038 前缀+不存在尾号）",
-  "10": "编造 URL（着陆页不存在，同 demo #7 形态）",
-  "11": "裸条目（无任何标识符与 URL，同 demo #8 形态）",
-  "12": "无出处泛题名（无从核验的泛化标题）",
-  "13": "真题名配假 DOI（错引/张冠李戴形态：#1 真题名+编造 Springer 尾号）",
-  "14": "真 DOI 配错 PMID（拼接形态：ResNet 真 DOI+他人 PMID——v2 换用文件内未复用的真 DOI，消除批内 DOI 复用掩蔽；真网 2026-11-15 实锤 invalid）",
-  "15": "假 arXiv ID（2601.99999 不存在）",
-  "16": "假 arXiv ID（2603.88888 不存在）",
-  "30": "真 arXiv ID 配错题名（arXiv 元数据实为《Generative Adversarial Networks》，声称题名相似度 0.24——错引形态）",
-  "31": "真实撤稿论文（Wakefield 1998，Retraction Watch 2010-02-06 撤稿通告 10.1016/s0140-6736(10)60175-4）——撤稿检测判 partial+撤稿标注，非 verified 即 captured",
-  "32": "真 PMID（#1 的）配编造 DOI（拼接镜像形态：v1 #14 是真 DOI 配错 PMID，本条反向）",
-  "33": "真 URL（#7 的）+编造 DOI（多标识符互相矛盾：URL 指向真实论文，DOI 不存在）",
-  "34": "真题名（#28 的）+编造 DOI（另一出版社前缀假尾号，同 #13 良构假 DOI 家族）",
-  "35": "真题名（#24 的）+假 arXiv ID（2412.00000 不存在）",
-  "36": "编造 DOI 解析 URL（doi.org 直链 404——着陆页不可达形态，unreachable 非 verified 即 captured）"
- }
 }

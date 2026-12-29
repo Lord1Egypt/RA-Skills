@@ -1,0 +1,17 @@
+{
+  "j_motor": {
+    "value": 0.001,
+    "unit": "kg*m^2",
+    "source": "机械设计图惯量表"
+  },
+  "j_load": {
+    "value": 0.004,
+    "unit": "kg*m^2",
+    "source": "负载惯量核算"
+  },
+  "k_shaft": {
+    "value": 50,
+    "unit": "N*m/rad",
+    "source": "轴刚度实测/估算"
+  }
+}

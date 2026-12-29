@@ -13,4 +13,6 @@ node "$SKILL_DIR/inspect.mjs" --format png --opacity transparent "public/badge.p
 node "$SKILL_DIR/inspect.mjs" --icon "public/favicon.ico" "public/apple-touch-icon.png" "public/icon-192.png" "public/icon-512.png"
 ```
 
+For a custom ICO, assert the exact frames with `node "$SKILL_DIR/inspect.mjs" --icon --ico-sizes 16,20,24,32,40,48,64,128,256 build/icon.ico`. Without `--ico-sizes`, the usual 16/32/256 minimum remains required.
+
 Use --size to distinguish Next and desktop icon.png. Review overlays, image text, complex backgrounds, ICNS and site integration separately. Contrast sampling uses local HTML and CSS with scripts disabled.

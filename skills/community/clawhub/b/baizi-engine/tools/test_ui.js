@@ -40,10 +40,10 @@ assert('子月柱丙子', dn.mg==='丙子');
 assert('日柱丙寅', dn.dg==='丙寅');
 assert('时柱壬辰', dn.hg==='壬辰');
 
-console.log('== 真太阳时校正（广州）==');
+console.log('== 真太阳时校正（广州，含经度差 + 均时差）==');
 let gz = paipan('广州人','男',1990,1,1,10,0,'广州市','yes');
-assert('广州真太阳时晚于北京约26.8分', Math.abs(gz.solarInfo.diffMin-(-26.8))<1.5);
-assert('广州校正后约09:33', gz.solarInfo.time.getHours()===9 && gz.solarInfo.time.getMinutes()>=30 && gz.solarInfo.time.getMinutes()<=36);
+assert('广州经度差约-26.8分、含1月1日均时差约-30.5分', Math.abs(gz.solarInfo.lonDiffMin-(-26.8))<1.5 && Math.abs(gz.solarInfo.diffMin-(-30.5))<1.5);
+assert('广州校正后约09:29（经度差+均时差）', gz.solarInfo.time.getHours()===9 && gz.solarInfo.time.getMinutes()>=27 && gz.solarInfo.time.getMinutes()<=32);
 
 console.log('== 藏干五行 + 身强身弱 ==');
 assert('五行五维齐全', Object.keys(c1.five).length===5);

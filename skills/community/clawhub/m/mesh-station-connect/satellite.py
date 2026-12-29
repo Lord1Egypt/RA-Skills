@@ -1,9 +1,10 @@
 """Mesh monitor station: a satellite picture of the region, for the page MAP.
 
 mesh-station.py loads this file for "map satellite on" and for nothing else. It needs no library.
-The source is the yearly picture of ESA WorldCover, made from all Sentinel-2 images of 2021, so it has no clouds.
-Each file is a TIFF of one degree with smaller copies of itself inside, so only some blocks are loaded.
-The result is a near and a far picture, square, in km around a centre like the stations and the streets.
+Near the centre it comes from the yearly picture of ESA WorldCover, made from all Sentinel-2 images of 2021.
+The two larger ones come from the Sentinel-2 mosaic with 120 m per pixel. The clouds are taken out of both.
+Each file is a TIFF with smaller copies of itself inside, so only some blocks are loaded.
+The result is three square pictures, in km around a centre like the stations and the streets.
 """
 import array
 import functools
@@ -15,8 +16,15 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 
 SOURCE = "https://esa-worldcover-s2.s3.eu-central-1.amazonaws.com/rgbnir/2021/{band}/ESA_WorldCover_10m_2021_v200_{band}{column}_S2RGBNIR.tif"
-# km to each side, pixels of the picture, which copy inside the file: 1 has 20 m per pixel, 4 has 150 m.
-PICTURES = ((130, 1200, 4), (20, 1600, 1))
+MOSAIC = "https://sentinel-s2-l2a-mosaic-120.s3.eu-central-1.amazonaws.com/2020/{day}/{zone:02d}{band}/{colour}.tif"
+SUMMER = ("8/2", "2/11")  # the ten days from here on, north and south of the equator: little snow
+# km to each side, pixels of the picture, which copy inside the file: 3 has 960 m per pixel, 1 has 240 m. The first one reaches as far as the map.
+WIDE = ((1000, 1600, 3), (200, 1600, 1))
+PICTURES = ((20, 1600, 1),)  # copy 1 has 20 m per pixel
+BANDS = "CDEFGHJKLMNPQRSTUVWXX"  # of 8 degrees each, from 80 degrees south
+SEA = (200, 260, 420)  # far from land the mosaic is empty
+EMPTY = (165, 154, 134)  # looks like the page around the picture, --photo-bg in panel.css
+RIM = 0.08  # the widest picture ends softly, in this part of its half width
 MAX_BLOCK = 12 * 1024 * 1024
 KM_LAT = 110.574  # the same numbers as in mesh-station.py and street-map.py
 KM_LON = 111.32
@@ -24,25 +32,31 @@ BRIGHTEST = 170  # of 255. The stations and names must stay easier to see than s
 GAP = 40  # pixels. Glaciers are too bright for the satellite and have holes, which get the colour beside them
 
 
+def tags_inside(head, copy):
+    """What a TIFF says about its full picture and about one of the smaller copies."""
+    if head[:4] != b"II*\0":
+        raise ValueError("this is not a satellite picture of the right kind")
+    spot, found = struct.unpack_from("<I", head, 4)[0], []
+    for _ in range(copy + 1):
+        tags, count_of_tags = {}, struct.unpack_from("<H", head, spot)[0]
+        for i in range(count_of_tags):
+            tag, kind, count = struct.unpack_from("<HHI", head, spot + 2 + 12 * i)
+            form = {3: "H", 4: "I", 12: "d"}.get(kind)
+            if form and count <= 1000:
+                size = struct.calcsize(f"<{count}{form}")
+                at = spot + 10 + 12 * i
+                tags[tag] = struct.unpack_from(f"<{count}{form}", head, at if size <= 4 else struct.unpack_from("<I", head, at)[0])
+        found.append(tags)
+        spot = struct.unpack_from("<I", head, spot + 2 + 12 * count_of_tags)[0]
+    return found[0], found[-1]
+
+
 class Sheet:
     """One copy inside one file: square blocks with red, green, blue and infrared, 16 bits each."""
 
     def __init__(self, read, copy):
         self.read = read
-        head = read(0, 32768)
-        if head[:4] != b"II*\0":
-            raise ValueError("this is not a satellite picture of the right kind")
-        spot = struct.unpack_from("<I", head, 4)[0]
-        for _ in range(copy):
-            spot = struct.unpack_from("<I", head, spot + 2 + 12 * struct.unpack_from("<H", head, spot)[0])[0]
-        tags = {}
-        for i in range(struct.unpack_from("<H", head, spot)[0]):
-            tag, kind, count = struct.unpack_from("<HHI", head, spot + 2 + 12 * i)
-            form = {3: "H", 4: "I"}.get(kind)
-            if form and count <= 1000:
-                size = struct.calcsize(f"<{count}{form}")
-                at = spot + 10 + 12 * i
-                tags[tag] = struct.unpack_from(f"<{count}{form}", head, at if size <= 4 else struct.unpack_from("<I", head, at)[0])
+        _, tags = tags_inside(read(0, 32768), copy)
         # Deflate, differences along the line, four numbers of 16 bits beside each other.
         if [tags[t] for t in (259, 317, 258, 277, 284)] != [(8,), (2,), (16,) * 4, (4,), (1,)] or tags[322] != tags[323]:
             raise ValueError("the satellite picture has another form than expected")
@@ -119,6 +133,139 @@ def picture(reader, lat, lon, reach, pixels, copy):
                         row[channel][i] = values[x] & 0xFFFF
             rows.append(row)
     return rows
+
+
+# ---- the mosaic: one file for each colour, in the zones of the UTM grid ---------------------------
+
+
+class Cell:
+    """One copy inside the file of one colour for one zone and band of the grid, in metres."""
+
+    def __init__(self, read, copy):
+        self.read = read
+        full, tags = tags_inside(read(0, 10240), copy)  # a file with nothing but sea is hardly longer
+        if [tags[t] for t in (259, 317, 258, 277, 322, 323)] != [(8,), (1,), (16,), (1,), (256,), (256,)]:
+            raise ValueError("the satellite picture has another form than expected")
+        self.wide, self.high = tags[256][0], tags[257][0]
+        if not 0 < self.wide <= 20000 or not 0 < self.high <= 20000:
+            raise ValueError("the satellite picture has an odd size")
+        self.west, self.north = full[33922][3:5]
+        self.pixel = full[33550][0] * full[256][0] / self.wide, full[33550][1] * full[257][0] / self.high
+        self.places, self.sizes = tags[324], tags[325]
+
+    def spot(self, east, north):
+        """The number of the block and the place in it, or None outside."""
+        x, y = math.floor((east - self.west) / self.pixel[0]), math.floor((self.north - north) / self.pixel[1])
+        return ((y >> 8) * math.ceil(self.wide / 256) + (x >> 8), (y & 255) << 8 | x & 255) if 0 <= x < self.wide and 0 <= y < self.high else None
+
+    def load(self, number):
+        if not self.sizes[number]:
+            return array.array("H", bytes(131072))
+        block = array.array("H", zlib.decompressobj().decompress(self.read(self.places[number], self.sizes[number]), 131072))
+        if len(block) != 65536:
+            raise ValueError("a block of the satellite picture is damaged")
+        if sys.byteorder == "big":
+            block.byteswap()
+        return block
+
+
+def grid(lat, lon, zone):
+    """Metres east and north in a zone of the UTM grid, by the series of Krueger. Exact to less than a metre."""
+    n = 1 / 298.257223563 / (2 - 1 / 298.257223563)
+    size = 0.9996 * 6378137 / (1 + n) * (1 + n * n / 4)
+    e = 2 * math.sqrt(n) / (1 + n)
+    side = math.radians(lon - zone * 6 + 183)
+    slope = math.sinh(math.atanh(math.sin(math.radians(lat))) - e * math.atanh(e * math.sin(math.radians(lat))))
+    x, y = math.atan2(slope, math.cos(side)), math.atanh(math.sin(side) / math.sqrt(1 + slope * slope))
+    parts = (n / 2 - 2 * n * n / 3, 13 * n * n / 48)
+    north = x + sum(a * math.sin(2 * i * x) * math.cosh(2 * i * y) for i, a in enumerate(parts, 1))
+    east = y + sum(a * math.cos(2 * i * x) * math.sinh(2 * i * y) for i, a in enumerate(parts, 1))
+    return 500000 + size * east, size * north + (0 if lat >= 0 else 10000000)
+
+
+def wide_picture(reader, lat, lon, reach, pixels, copy):
+    """The same rows as picture(), from the mosaic. Files of zones overlap, and what one leaves empty at its edge is in the one beside it."""
+    km_lon = KM_LON * math.cos(math.radians(lat))
+    steps = [((i + 0.5) / pixels * 2 - 1) * reach for i in range(pixels)]
+    lats, lons = [lat - km / KM_LAT for km in steps], [(lon + km / km_lon + 180) % 360 - 180 for km in steps]
+    if max(map(abs, lats)) > 80 or reach > 60 * km_lon:
+        raise ValueError("there is no satellite picture so close to a pole")
+    own = [int((value + 180) // 6) + 1 for value in lons]
+    bands = sorted({min(20, max(0, int((value + 80) // 8) + more)) for value in lats for more in (-1, 0, 1)})
+    day = SUMMER[lat < 0]
+    cells = {}
+
+    def open_cell(key):
+        zone, band, colour = key
+        try:
+            return Cell(reader(MOSAIC.format(day=day, zone=zone, band=band, colour=colour), MAX_BLOCK), copy)
+        except FileNotFoundError:
+            return None  # only sea
+
+    def cells_of(zone, south):
+        """The files of a zone on one side of the equator, where the metres to the north start again."""
+        if zone not in cells:
+            keys = [(zone, band, colour) for band in dict.fromkeys(BANDS[b] for b in bands) for colour in ("B04", "B03", "B02")]
+            opened = list(many.map(open_cell, keys))
+            cells[zone] = [(band < "N", opened[i:i + 3]) for i, (_, band, _) in list(enumerate(keys))[::3] if all(opened[i:i + 3])]
+        return [three for side, three in cells[zone] if side == south]
+
+    rows, blocks = [], {}
+    with ThreadPoolExecutor(12) as many:
+        for top in range(0, pixels, 128):
+            part = [[array.array("H", bytes(2 * pixels)) for _ in range(3)] for _ in lats[top:top + 128]]
+            before, blocks = blocks, {}
+            for beside in (0, -1, 1):  # its own zone, then the ones to the west and to the east
+                wanted = {}
+                for y, line in enumerate(part):
+                    value = lats[top + y]
+                    for start in range(0, pixels, 16):
+                        end = min(start + 16, pixels) - 1
+                        if line[0][start:end + 1].count(0) == 0:
+                            continue
+                        for zone in sorted({own[start], own[end]}):
+                            there = (zone + beside - 1) % 60 + 1
+                            sheets = cells_of(there, value < 0)
+                            if not sheets:
+                                continue
+                            # Between two places this close, the grid is straight enough.
+                            (e1, n1), (e2, n2) = grid(value, lons[start], there), grid(value, lons[end], there)
+                            for x in range(start, end + 1):
+                                if line[0][x] or own[x] != zone:
+                                    continue
+                                share = (x - start) / max(1, end - start)
+                                for three in sheets:
+                                    spot = three[0].spot(e1 + (e2 - e1) * share, n1 + (n2 - n1) * share)
+                                    if spot:
+                                        wanted.setdefault((three[0], spot[0]), (three, []))[1].append((y, x, spot[1]))
+                                        break
+                jobs = {}
+                for key, (three, _) in wanted.items():
+                    jobs[key] = blocks.get(key) or before.get(key) or [many.submit(cell.load, key[1]) for cell in three]
+                for key, (_, spots) in wanted.items():
+                    blocks[key] = [job if isinstance(job, array.array) else job.result() for job in jobs[key]]
+                    for channel, block in enumerate(blocks[key]):
+                        for y, x, at in spots:
+                            part[y][channel][x] = block[at]
+            rows += part
+    return rows
+
+
+def soften(rows, rim):
+    """Gives the empty sea its colour. The widest picture goes over into the colour of the page at its end."""
+    size = len(rows)
+    share = [min(1, min(i + 0.5, size - i - 0.5) / (size / 2) / rim) if rim else 1 for i in range(size)]
+    empty = [bytes(not n for n in row[0]) for row in rows]
+    nothing = bytes(size)
+    for y, row in enumerate(rows):
+        above, here, below = empty[y - 1] if y else nothing, empty[y], empty[y + 1] if y + 1 < size else nothing
+        for x, colour in enumerate(zip(*row)):
+            part = share[y] * share[x]
+            # The last pixel before an empty place is often white, so it counts as empty, too.
+            sea = here[x] or above[x] or below[x] or here[x - 1 if x else 0] or here[min(x + 1, size - 1)]
+            if part < 1 or sea:
+                for line, value, page in zip(row, SEA if sea else colour, EMPTY):
+                    line[x] = round(page + (value - page) * part)
 
 
 def fill(rows):
@@ -282,15 +429,18 @@ def compress(rows):
 
 
 def pictures(lat, lon, reader):
-    """[(km to each side, JPEG)], far and near. "reader" comes from street-map.py and reads a part of a file."""
+    """[(km to each side, JPEG)], from far to near. "reader" comes from street-map.py and reads a part of a file."""
     found = []
-    for reach, pixels, copy in PICTURES:
+    for make, (reach, pixels, copy) in [(wide_picture, one) for one in WIDE] + [(picture, one) for one in PICTURES]:
         try:
-            rows = picture(reader, lat, lon, reach, pixels, copy)
+            rows = make(reader, lat, lon, reach, pixels, copy)
         except (IndexError, KeyError, struct.error, zlib.error) as error:
             raise ValueError(f"the satellite picture is damaged ({type(error).__name__})") from None
         if not any(any(line) for row in rows for line in row):
             raise ValueError("there is no satellite picture of this place")
-        fill(rows)
+        if make is picture:
+            fill(rows)
+        else:
+            soften(rows, RIM if not found else 0)
         found.append((reach, compress(rows)))
     return found

@@ -18,6 +18,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 import zipfile
 import xml.etree.ElementTree as ET
 
@@ -26,7 +27,9 @@ DEFAULT_LANG = "en"
 L = {
     "zh": {
         "title": "任务书硬性要求提取与开题对照报告",
-        "brief": "任务书文件", "plan": "开题计划文件",
+        "out_source": "已拒绝写入：输出路径与输入原文件或其他输出文件重叠（只读保护，--force 不豁免）：{p}",
+        "out_exists": "已拒绝覆盖已存在的文件：{p}（请换一个新输出路径，或确认可安全覆盖后加 --force）",
+                "brief": "任务书文件", "plan": "开题计划文件",
         "missing": "文件不存在：{p}", "ext": "不支持的文件格式：{p}（支持 .md / .txt / .docx）",
         "empty": "未从任务书中提取到含义务词的硬性要求条目（请确认文档包含「必须/应/不少于/提交」等表述）：{p}",
         "sec_req": "任务书提取到的硬性要求清单",
@@ -41,7 +44,9 @@ L = {
     },
     "en": {
         "title": "Assignment Brief Requirements & Proposal Coverage Check",
-        "brief": "Brief file", "plan": "Plan file",
+        "out_source": "Write refused: output path overlaps an input source or another output file (read-only guard; --force never overrides): {p}",
+        "out_exists": "Overwrite refused for existing file: {p} (choose a new output path or pass --force to explicitly authorize overwrite)",
+                "brief": "Brief file", "plan": "Plan file",
         "missing": "File not found: {p}", "ext": "Unsupported format: {p} (supports .md / .txt / .docx)",
         "empty": "No obligation statements found in the brief (look for 'must/shall/required/at least/submit'): {p}",
         "sec_req": "Hard requirements extracted from brief",
@@ -632,13 +637,51 @@ def format_ledger_text(rep, lang):
     return "\n".join(out) + "\n"
 
 
+def _canon_path(p):
+    return os.path.normcase(os.path.normpath(os.path.realpath(os.path.abspath(p))))
+
+
+def _same_path(a, b):
+    if not a or not b:
+        return False
+    if _canon_path(a) == _canon_path(b):
+        return True
+    try:
+        return os.path.exists(a) and os.path.exists(b) and os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
+def _guard_out(out_path, inputs=(), force=False, protected_dirs=(), err_cls=ValueError):
+    if not out_path:
+        return
+    for src in inputs:
+        if src and _same_path(out_path, src):
+            raise err_cls("out_source", out_path)
+    for d in protected_dirs:
+        if d:
+            cp, cd = _canon_path(out_path), _canon_path(d)
+            if cp == cd or cp.startswith(cd + os.sep):
+                raise err_cls("out_source", out_path)
+    if os.path.exists(out_path) and not force:
+        raise err_cls("out_exists", out_path)
+
+
 def atomic_write(path, content):
     ap = os.path.abspath(path)
-    os.makedirs(os.path.dirname(ap), exist_ok=True)
-    tmp = ap + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-        f.write(content)
-    os.replace(tmp, ap)
+    d = os.path.dirname(ap)
+    os.makedirs(d, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=d, prefix=".out-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            f.write(content)
+        os.replace(tmp, ap)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def main(argv=None):
@@ -656,6 +699,7 @@ def main(argv=None):
     ap.add_argument("--format", default="text", choices=["text", "json"], help="输出格式")
     ap.add_argument("--out", default="", help="将报告原子写入指定路径（UTF-8）")
     ap.add_argument("--strict", action="store_true", help="存在疑似未覆盖 WARN 时返回退出码 1")
+    ap.add_argument("--force", action="store_true", help="显式允许覆盖已存在的非输入输出文件（对输入原文件永远无效） / Allow overwriting existing non-input output files (never overrides input read-only protection)")
     ap.add_argument("--debug", action="store_true", help="异常时打印完整堆栈")
     args = ap.parse_args(argv)
     T = L[args.lang]
@@ -673,6 +717,7 @@ def main(argv=None):
                 lpath = args.ledger
             t_arg = args.today or ("2026-04-01" if args.ledger_demo else "")
             d_arg = args.defense or ("2026-04-20" if args.ledger_demo else "")
+            _guard_out(args.out, [lpath], args.force, err_cls=BriefError)
             rep = run_ledger_check(lpath, args.lang, today_str=t_arg, defense_str=d_arg,
                                    core_unfinished_flag=args.core_unfinished, fail_on=args.fail_on)
             rc = 1 if (rep["summary"]["fail"] > 0 or (args.strict and rep["summary"]["warn"] > 0)) else 0
@@ -693,6 +738,7 @@ def main(argv=None):
                 sys.stderr.write("[ERROR] " + T["missing"].format(p="-") + "\n")
                 return 2
             plan = args.plan or None
+        _guard_out(args.out, [brief, plan or ""], args.force, err_cls=BriefError)
         rep = run_check(brief, plan, args.lang)
         rc = 1 if (args.strict and rep["summary"]["warn"] > 0) else 0
         text = (json.dumps(rep, ensure_ascii=False, indent=2) + "\n") if args.format == "json" else format_text(rep, args.lang)
@@ -705,6 +751,9 @@ def main(argv=None):
     except BriefError as e:
         if args.debug:
             raise
+        if e.kind in ('out_source', 'out_exists'):
+            sys.stderr.write('[ERROR][' + e.kind + '] ' + T[e.kind].format(p=e.detail) + '\n')
+            return 2
         if e.kind == "ledger_empty":
             msg = LEDGER_TEXT[args.lang]["ledger_empty"].format(p=e.detail)
         elif e.kind == "bad_date_arg":

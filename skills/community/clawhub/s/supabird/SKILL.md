@@ -7,7 +7,7 @@ description: >-
   scheduled, published and draft posts, and generate post ideas. Use when the
   user wants to draft, schedule or review social posts with SupaBird. Requires a
   Paid SupaBird account (free trial) and an API key.
-version: 1.0.1
+version: 1.0.2
 metadata:
   openclaw:
     emoji: "\U0001F426"
@@ -30,7 +30,7 @@ SupaBird is a social media growth agent. Its REST API works on the user's own ac
 
 ## Rules that apply to every task
 
-1. **Never publish, schedule or unschedule without an explicit yes from the user.** Before any `POST /v1/posts`, `POST /v1/posts/{id}/schedule`, `DELETE /v1/posts/{id}` or slot change, show the exact text, the networks, the social set and the time, then wait for a yes. A yes covers only what you showed. Never send `post_now` unless the user asked to post right now.
+1. **Never publish, schedule or unschedule without an explicit yes from the user.** Before any `POST /v1/posts`, `POST /v1/posts/{id}/schedule`, `DELETE /v1/posts/{id}`, reply to a comment or post, or slot change, show the exact text, the networks, the social set and the time, then wait for a yes. A yes covers only what you showed. Never send `post_now` unless the user asked to post right now.
 2. **Prefer drafts.** When the user has not confirmed a time, save a draft with `POST /v1/drafts` and let them schedule it. Drafts are not published.
 3. **Never ask for, print, log or commit the API key.** Read it from the `SUPABIRD_API_KEY` environment variable. If it is not set, tell the user to create a key in the SupaBird app (https://x.supabird.io) under Profile → API & Apps; the key is shown once and starts with `sb_live_`. Never put a key in a file that is committed.
 4. **Retries can duplicate posts.** The API has no idempotency key. After a failed or timed-out `POST /v1/posts`, check `GET /v1/posts/scheduled` before sending it again.
@@ -74,7 +74,7 @@ curl -s https://api.supabird.io/v1/socials -H "Authorization: Bearer $SUPABIRD_A
 | `GET /v1/posting-slots` | The weekly slots and which are free (`date`, `days` 1-7) |
 | `GET /v1/analytics/overview`, `GET /v1/reports/daily` | Analytics overview and daily report (may answer 202, see Async jobs) |
 
-Lists are paginated: `?limit=20&cursor=<next_cursor>`. The response is `{"data": [...], "has_more": true, "next_cursor": "..."}`. Page size is 1-100 for scheduled and published, 1-50 for drafts and saved posts. Social sets, socials and posting slots are not paginated.
+Lists are paginated: `?limit=20&cursor=<next_cursor>`. The response is `{"data": [...], "has_more": true, "next_cursor": "..."}`. Page size is 1-100 for scheduled, 1-25 for published, and 1-50 for drafts and saved posts. Social sets, socials and posting slots are not paginated.
 
 ```bash
 curl -s "https://api.supabird.io/v1/posts/scheduled?limit=20" -H "Authorization: Bearer $SUPABIRD_API_KEY"
@@ -142,4 +142,4 @@ Calls that take longer than about 20 seconds answer `202 {"job_id": "..."}` inst
 
 ## Not available
 
-No webhooks (poll the list endpoints; items carry a stable `id` and `created_at`), no edit or delete of drafts and posts (only unschedule), no per-post metrics, and no search. Do not invent endpoints. For search, writing and analytics tools driven by an AI agent, use the SupaBird MCP server (`https://api.supabird.io/mcp`, OAuth, no key) from an MCP-capable client.
+No webhooks (poll the list endpoints; items carry a stable `id` and `created_at`), no edit or delete of drafts and posts (only unschedule) and no per-post metrics. Do not invent endpoints. The API also has Content Machine searches, Discover searches and comment endpoints that this skill does not describe: read https://api.supabird.io/v1/openapi.json before calling them, ask before anything that uses credits, and never send a reply without an explicit yes. For search, writing and analytics tools driven by an AI agent, use the SupaBird MCP server (`https://api.supabird.io/mcp`, OAuth, no key) from an MCP-capable client.

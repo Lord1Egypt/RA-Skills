@@ -1,0 +1,10 @@
+{
+  "name": "rd-comments",
+  "version": "1.1.1",
+  "private": true,
+  "description": "Reddit 评论分步会话采集 Skill CLI (能力 rd_comments, probe 免费, 每步 1 点)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

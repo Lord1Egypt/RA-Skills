@@ -6,7 +6,7 @@ slug: renovate-config-spec
 
 displayName: Renovate 配置规范
 
-version: '1.5.3'
+version: '1.6.6'
 
 summary: 面向 .github/renovate.json5 的 Renovate 配置规范，固定徽章策略、面板文案与标签。
 

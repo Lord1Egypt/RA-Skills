@@ -3,7 +3,7 @@ name: hekouwang-writer-lite-skill
 description: "免费版中文写作质控：把话说清楚。文档写作、修订、体检与去 AI 味；出处/不确定性措辞/修订三铁律；四个纯标准库检查器只报告不改写。何时用：要把素材写清楚、改稿，或说「去 AI 味」。写长文与进阶检查属付费版 hekouwang-writer-skill。不用于无素材的营销文案、诗歌、小说。"
 license: MIT-0
 metadata:
-  version: 2.2.6
+  version: 2.2.7
   slug: hekouwang-writer-lite-skill
   displayName: 会勇禾口王 · 写作技能（免费版）
   summary: 把话说清楚：结构、句子、去 AI 味；四检查器只报告不改写。写长文与进阶检查在付费版。
@@ -73,7 +73,7 @@ metadata:
 
 ## 三、句法纪律
 
-一句一事；≥45告警、≥60必拆；一词一义（[glossary.md](references/glossary.md)）。→ [style-rules.md](references/style-rules.md)。
+一句一事；≥45告警、≥60必拆；一词一义（[glossary.md](references/glossary.md)）；不写英文直译或自造复合词（[plain-talk.md](references/plain-talk.md)）。→ [style-rules.md](references/style-rules.md)。
 
 ## 四、质量与交付
 

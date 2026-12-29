@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0",
+  "owner": "clip2md",
+  "slug": "family-pet-focus-pomodoro",
+  "name": "family-pet-focus-pomodoro",
+  "displayName": "小学生专注力番茄钟教练 · 积分宠物记",
+  "displayNameEn": "Kids Pomodoro Focus & Anti-Distraction Coach · Family Pet",
+  "version": "1.3.0",
+  "description": "针对 6–12 岁小学生写作业 5 分钟就走神发呆、坐不住频繁喝水上厕所、书桌杂乱与粗心漏题不订正等专注力痛点，基于「2 分钟净桌收心 + 15–25 分钟阶梯番茄专注 + 20-20-20 护眼休息」匹配积分宠物记官方 focus_booster 方案与 21 天专注 A4 打卡板，支持 CLI / Streamable HTTP MCP 实时打卡、周末 7 日复盘与离线降级。",
+  "descriptionEn": "Kids Pomodoro focus and anti-distraction coach for ages 6–12. Combines a 2-minute desk clear, 15–25 minute stepped Pomodoro sprints, 20-20-20 eye-care breaks, and independent self-checking from the official focus_booster pack (rt_6, rt_44, rt_33, rt_2, rt_100) with CLI/MCP tracking and offline fallback.",
+  "summary": "6–12 岁小学生专注力阶梯番茄钟教练：2 分钟净桌 + 15–25 分钟微番茄 + 20-20-20 护眼 + 火眼金睛自检错题。",
+  "license": "MIT-0",
+  "category": "education-parenting",
+  "keywords": [
+    "family-pet-focus-pomodoro",
+    "kids-pomodoro",
+    "focus-booster",
+    "anti-distraction",
+    "desk-clearing-routine",
+    "eye-care-20-20-20",
+    "4-to-1-positive-parenting",
+    "mcp"
+  ],
+  "tags": [
+    "focus-pomodoro",
+    "kids-focus",
+    "pomodoro-coach",
+    "family-pet-habits",
+    "parenting"
+  ],
+  "entrySkill": "SKILL.md",
+  "readme": "README.md",
+  "homepage": "https://pet.clip2md.cn",
+  "guideUrl": "https://pet.clip2md.cn/guides/ai-parenting-mcp-skill",
+  "mcpEndpoint": "https://pet.clip2md.cn/mcp",
+  "mcpDependency": {
+    "optional": true,
+    "server": "family-pet-habits",
+    "endpoint": "https://pet.clip2md.cn/mcp"
+  },
+  "publishCommand": "clawhub publish . --owner clip2md --slug family-pet-focus-pomodoro --version 1.3.0"
+}

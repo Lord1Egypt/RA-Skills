@@ -41,8 +41,8 @@ Never report dose compliance without also reporting intensity compliance. A week
 Check every reported "overshoot" against the user's *measured* recent pace at the prescribed HR:
 
 - If they repeatedly hit HR well below the band's target at a much faster pace, the band is wrong — the band, not the athlete, is out of date.
-- Re-derive the easy band from observed pace-at-HR over several runs, then write it back to the profile. Do this whenever ≥3 easy runs in a fortnight show the same mismatch.
-- Only after the band is corrected can you judge whether a session was genuinely too hard.
+- Re-derive a candidate easy band from observed pace-at-HR over several runs, and show the old and proposed band without writing it back. Do this whenever ≥3 easy runs in a fortnight show the same mismatch.
+- Use the proposed band for the analysis, label it provisional, and leave the stored band unchanged without specific approval.
 
 This is a Hard Rule 11 case (`Paces from calibration`): the calibration source includes the athlete's own recent easy running, not only races and time trials.
 
@@ -54,7 +54,7 @@ When a session was rewritten on the fly (easy long run → marathon-pace long ru
 2. **What did it consume?** A rewritten session that delivered a real stimulus still spends the recovery that was budgeted for the following week.
 3. **Do not do both.** If the executed session already delivered the next week's key stimulus, the next week's version of that session is now redundant — remove or downgrade it rather than stacking.
 
-Rule: **when a week front-loads a stimulus, the following week's plan must be edited, not just observed.** A plan left un-revised while the body has already absorbed its main session is worse than no plan.
+Rule: **when a week front-loads a stimulus, show a concrete proposed adjustment to the following week's plan; do not edit the saved plan without approval.** A plan left un-revised while the body has already absorbed its main session is worse than no plan.
 
 ## Step 5 — Re-baseline the increment
 
@@ -68,12 +68,12 @@ Corollary: an accidental over-volume week is not a disaster — it raises the fl
 
 ## Step 6 — Close the week and open the next one in one pass
 
-A settlement that stops at "here is what happened" leaves the plan system inconsistent. Always complete all four:
+Produce four separate proposals. By default this step is read-only. Sharing a screenshot, asking for an analysis, or opting in to routine single-session logging does not authorize any weekly-review write. For any write, present the exact destination, old and new values and individual scope; get explicit approval, then reconcile only that action.
 
-1. **Session-level:** log only sessions that carry an independent reviewable signal (key workouts, long runs, quality, races) — easy runs and cross-training belong in the weekly summary, not as standalone entries.
-2. **Week-level:** actual volume, run count, status → completed; the week's biggest gain, biggest problem, one adjustment for next week, health note.
-3. **Next-week-level:** if the settlement changed anything about next week (volume, the long run's structure, number of quality sessions), edit next week's plan *now*. Leaving a contradiction between two weeks' pages is a data-integrity failure.
-4. **Profile-level:** write back anything that changed a *parameter* rather than a *plan* — re-derived pace bands, confirmed capability ceilings, revised phase roadmap.
+1. **Session-level:** propose logging only sessions that carry an independent reviewable signal (key workouts, long runs, quality, races) — easy runs and cross-training belong in the weekly summary, not as standalone entries.
+2. **Week-level:** propose a summary with actual volume, run count and status; the week's biggest gain, biggest problem, one adjustment for next week, health note.
+3. **Next-week-level:** if the settlement changed anything about next week (volume, the long run's structure, number of quality sessions), show the proposed next-week plan diff and leave the original untouched until independently approved.
+4. **Profile-level:** list proposed parameter changes separately, including their evidence. Approval to update the log or plan is not approval to edit the profile.
 
 ## Step 7 — Verdict template
 

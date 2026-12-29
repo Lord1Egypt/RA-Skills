@@ -6,7 +6,7 @@ logger = logging.getLogger(__name__)
 
 Gan = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"]
 Zhi = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"]
-jqmc = ["冬至", "小寒", "大寒", "立春", "雨水", "驚蟄", "春分", "清明", "谷雨", "立夏", "小满", "芒種", "夏至", "小暑", "大暑", "立秋", "处暑", "白露", "秋分", "寒露", "霜降", "立冬", "小雪", "大雪"]
+jqmc = ["冬至", "小寒", "大寒", "立春", "雨水", "驚蟄", "春分", "清明", "穀雨", "立夏", "小滿", "芒種", "夏至", "小暑", "大暑", "立秋", "處暑", "白露", "秋分", "寒露", "霜降", "立冬", "小雪", "大雪"]
 jq12 = ["小寒", "立春", "驚蟄", "清明", "立夏", "芒種", "小暑", "立秋", "白露", "寒露", "立冬", "大雪"]
 
 async def get_lunar_date_detail(date: datetime.datetime):
@@ -42,6 +42,15 @@ async def get_lunar_date_detail(date: datetime.datetime):
     # print(f"dTG: {dTG}")
     # print(f"dStr: {dStr}")
     # print(f"bazi: {bazi}")
+
+    # Current Jieqi: the latest one on or before this day
+    current_jq = None
+    for i in range(0, 20):
+        target = date - datetime.timedelta(days=i)
+        past_day = sxtwl.fromSolar(target.year, target.month, target.day)
+        if past_day.hasJieQi():
+            current_jq = jqmc[past_day.getJieQi()]
+            break
 
     # Next Jieqi
     next_jq = None
@@ -82,6 +91,7 @@ async def get_lunar_date_detail(date: datetime.datetime):
             "闰" if isLeap else "",
         ),
         "八字": bazi,
+        "本節氣": current_jq,
         "下一節氣": (next_jq, next_jq_date, next_jq_date.year if next_jq_date else None),
         "下一12節氣": (next_jq12, next_jq12_date, next_jq12_date.year if next_jq12_date else None),
     }

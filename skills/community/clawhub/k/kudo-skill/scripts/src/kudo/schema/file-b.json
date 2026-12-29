@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "One line of File B",
+  "description": "Logs of one kudo run.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_id", "run_id", "time", "level", "event_type", "message"],
+  "properties": {
+    "event_id": {"type": "string", "pattern": "^EV-[0-9]{6,}$"},
+    "run_id": {"type": "string", "minLength": 1},
+    "attempt_id": {"type": "string", "description": "A1, A2 ... of one tool in this run"},
+    "tool": {"type": "string"},
+    "time": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"},
+    "target_id": {"type": "string"},
+    "check_id": {"type": "string"},
+    "level": {"enum": ["debug", "info", "warning", "error"]},
+    "event_type": {"enum": ["command-start", "command-end", "output", "skipped", "retry", "time-limit", "stopped", "note"]},
+    "message": {"type": "string", "description": "Without secrets. Hidden characters are written as visible codes"},
+    "command": {"type": "array", "items": {"type": "string"}},
+    "exit_code": {"type": ["integer", "null"]},
+    "duration": {"type": "number", "minimum": 0, "description": "Seconds"},
+    "raw": {"type": "string", "description": "File and line of the original, inside the folder of the engagement"}
+  }
+}

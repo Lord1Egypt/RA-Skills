@@ -1,11 +1,22 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { AbsoluteFill, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Img, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { FONT, theme, useScale } from "../theme";
-import { useFonts, useJson } from "../lib/assets";
+import { useFonts } from "../lib/assets";
 import { ramp, SourceNote } from "../lib/ui";
 import { T } from "../lib/i18n";
 
-export type CardProps = { title: string; subtitle?: string; note?: string; center?: [number, number] };
+export type CardVisual = "clean" | "image" | "globe";
+export type CardProps = {
+  title: string;
+  subtitle?: string;
+  note?: string;
+  /** Backdrop: clean type (default), a local public/ image, or a turning Earth. */
+  visual?: CardVisual;
+  /** Path under public/ when visual is "image". */
+  image?: string;
+  /** Longitude/latitude the globe faces at mid-card when visual is "globe". */
+  center?: [number, number];
+};
 type Credits = { lines: string[]; files: string[] };
 
 const TEXTURE = "geo/earth/bluemarble.jpg";
@@ -54,17 +65,19 @@ const loadTexture = () =>
     img.src = staticFile(TEXTURE);
   }));
 
-const useTexture = () => {
+/** Loads Blue Marble only when a globe card needs it; otherwise skips delayRender. */
+const useTexture = (enabled: boolean) => {
   const [tex, setTex] = useState<Texture | null>(null);
-  const [handle] = useState(() => delayRender("Loading the Earth texture"));
+  const [handle] = useState(() => (enabled ? delayRender("Loading the Earth texture") : null));
   useEffect(() => {
+    if (!enabled || handle === null) return;
     loadTexture()
       .then((t) => {
         setTex(t);
         continueRender(handle);
       })
       .catch((e) => cancelRender(e));
-  }, [handle]);
+  }, [enabled, handle]);
   return tex;
 };
 
@@ -118,58 +131,152 @@ const stars = (n: number, w: number, h: number) => {
   return Array.from({ length: n }, () => ({ x: rnd() * w, y: rnd() * h, r: 0.5 + rnd() * 1.2, o: 0.15 + rnd() * 0.5 }));
 };
 
-const FileCredit: React.FC<{ path: string }> = ({ path }) => {
-  const text = useJson<{ text: string }>(path)?.text ?? "";
-  useFonts([text]);
-  return text ? <span>{` · ${text}`}</span> : null;
+const useCreditTexts = (paths: string[]) => {
+  const key = paths.join("\u0000");
+  const [texts, setTexts] = useState<string[] | null>(null);
+  const [handle] = useState(() => (paths.length ? delayRender("Loading fetch credits") : null));
+  useEffect(() => {
+    if (handle === null) return;
+    let cancelled = false;
+    Promise.all(
+      paths.map(async (path) => {
+        const r = await fetch(staticFile(path));
+        if (!r.ok) throw new Error(`${path}: HTTP ${r.status}. Run "npm run data" first.`);
+        const j = await r.json();
+        return typeof j?.text === "string" ? j.text.trim() : "";
+      }),
+    )
+      .then((items) => {
+        if (cancelled) return;
+        setTexts([...new Set(items.filter(Boolean))]);
+        continueRender(handle);
+      })
+      .catch((e) => cancelRender(e));
+    return () => {
+      cancelled = true;
+    };
+  }, [handle, key]);
+  return texts;
 };
 
-/** The film's sources, small, along the bottom of the closing card. */
-const CreditsBlock: React.FC<{ credits: Credits; s: ReturnType<typeof useScale>; left: number; right: number; opacity: number }> = ({ credits, s, left, right, opacity }) => {
+const FileCredits: React.FC<{ paths: string[] }> = ({ paths }) => {
+  const texts = useCreditTexts(paths);
+  useFonts(texts ?? []);
+  return <>{texts?.map((text) => <div key={text}>{text}</div>)}</>;
+};
+
+/**
+ * Film sources in a fixed bottom band. Anchored from the top of the band (not from the bottom),
+ * so extra lines are clipped instead of climbing into the title / subtitle.
+ */
+const CreditsBlock: React.FC<{
+  credits: Credits;
+  s: ReturnType<typeof useScale>;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  opacity: number;
+}> = ({ credits, s, left, right, top, bottom, opacity }) => {
   useFonts([T.credits, ...credits.lines]);
   return (
-    <div style={{ position: "absolute", left, right, bottom: s.margin * 0.6, fontFamily: FONT, fontSize: s.note, lineHeight: 1.5, color: theme.inkSoft, textShadow: `0 0 ${s.note * 0.5}px ${theme.halo}`, opacity }}>
-      <div style={{ color: theme.ink, marginBottom: s.note * 0.3 }}>{T.credits}</div>
-      {credits.lines.join(" · ")}
-      {credits.files.map((f) => <FileCredit key={f} path={f} />)}
+    <div
+      style={{
+        position: "absolute",
+        left,
+        right,
+        top,
+        bottom,
+        fontFamily: FONT,
+        fontSize: s.note * 0.92,
+        lineHeight: 1.4,
+        color: theme.inkSoft,
+        textShadow: `0 0 ${s.note * 0.5}px ${theme.halo}`,
+        opacity,
+        overflow: "hidden",
+      }}
+    >
+      <div style={{ color: theme.ink, marginBottom: s.note * 0.2 }}>{T.credits}</div>
+      {credits.lines.map((line, i) => (
+        <div key={i}>{line}</div>
+      ))}
+      <FileCredits paths={credits.files} />
     </div>
   );
 };
 
-/** Opening, chapter and closing card: the whole Earth turning slowly in space beside staggered type. */
-export const TitleCard: React.FC<CardProps & { credits?: Credits | null }> = ({ title, subtitle, note, center = [110, 22], credits }) => {
-  const frame = useCurrentFrame();
-  const { width, height, fps, durationInFrames } = useVideoConfig();
-  const s = useScale(width, height);
-  const portrait = height > width;
-  useFonts([title, subtitle ?? "", note ?? "", T.earthImagery]);
-  const tex = useTexture();
-  const canvas = useRef<HTMLCanvasElement>(null);
+/** Soft editorial backdrop with a light latitude/longitude grid. */
+const CleanBackdrop: React.FC<{ width: number; height: number; opacity: number }> = ({ width, height, opacity }) => {
+  const cols = 12;
+  const rows = 8;
+  return (
+    <AbsoluteFill style={{ background: `radial-gradient(ellipse at 28% 40%, ${theme.ocean0} 0%, ${theme.bg} 42%, ${theme.bgDeep} 100%)` }}>
+      <svg width={width} height={height} style={{ position: "absolute", inset: 0, opacity: opacity * 0.22 }}>
+        {Array.from({ length: cols + 1 }, (_, i) => (
+          <line key={`v${i}`} x1={(i / cols) * width} y1={0} x2={(i / cols) * width} y2={height} stroke={theme.ink} strokeWidth={1} />
+        ))}
+        {Array.from({ length: rows + 1 }, (_, i) => (
+          <line key={`h${i}`} x1={0} y1={(i / rows) * height} x2={width} y2={(i / rows) * height} stroke={theme.ink} strokeWidth={1} />
+        ))}
+      </svg>
+    </AbsoluteFill>
+  );
+};
 
-  const R = Math.round(portrait ? width * 0.38 : height * 0.4);
-  const cx = portrait ? width / 2 : width - R - s.margin * 1.4;
-  const cy = portrait ? height * 0.68 : height / 2;
+/** Full-bleed local image with a dark vignette so type stays readable. */
+const ImageBackdrop: React.FC<{ src: string; opacity: number }> = ({ src, opacity }) => (
+  <AbsoluteFill style={{ background: theme.bgDeep }}>
+    <Img src={staticFile(src)} style={{ width: "100%", height: "100%", objectFit: "cover", opacity }} />
+    <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 42%, transparent 0%, ${theme.bgDeep}99 48%, ${theme.bgDeep}f2 100%)` }} />
+  </AbsoluteFill>
+);
+
+/** Turning NASA Blue Marble beside the type column (visual "globe"). */
+const GlobeBackdrop: React.FC<{
+  width: number;
+  height: number;
+  fps: number;
+  durationInFrames: number;
+  frame: number;
+  center: [number, number];
+  s: ReturnType<typeof useScale>;
+  cx: number;
+  cy: number;
+  R: number;
+  globeIn: number;
+}> = ({ width, height, fps, durationInFrames, frame, center, s, cx, cy, R, globeIn }) => {
+  const tex = useTexture(true);
+  const canvas = useRef<HTMLCanvasElement>(null);
   const map = useMemo(() => (tex ? sphereMap(R, center[1], tex) : null), [tex, R, center[1]]);
   const sky = useMemo(() => stars(Math.round((width * height) / 14000), width, height).filter((p) => Math.hypot(p.x - cx, p.y - cy) > R * 1.2), [width, height, cx, cy, R]);
-
-  // The requested longitude faces the viewer at the middle of the card.
-  const lon0 = center[0] + SPIN * (durationInFrames / 2 - frame) / fps;
-  const globeIn = ramp(frame, 0, 40);
+  const lon0 = center[0] + (SPIN * (durationInFrames / 2 - frame)) / fps;
+  const scale = 0.94 + 0.06 * globeIn;
 
   useLayoutEffect(() => {
     const cv = canvas.current;
     if (!cv || !map || !tex) return;
     const ctx = cv.getContext("2d")!;
     const img = ctx.createImageData(map.size, map.size);
-    const out = img.data, src = tex.data, W = tex.width;
+    const out = img.data,
+      src = tex.data,
+      W = tex.width;
     const shift = ((((lon0 + 180) / 360) * W) % W + W) % W;
     for (let i = 0; i < map.pix.length; i++) {
       let uu = map.u[i] + shift;
       uu -= Math.floor(uu / W) * W;
-      const x0 = Math.floor(uu), fx = uu - x0, x1 = x0 + 1 === W ? 0 : x0 + 1;
-      const vv = map.v[i], y0 = Math.floor(vv), fy = vv - y0;
-      const a = (y0 * W + x0) * 4, b = (y0 * W + x1) * 4, c = a + W * 4, d = b + W * 4;
-      const l = map.light[i], h = map.haze[i], o = map.pix[i] * 4;
+      const x0 = Math.floor(uu),
+        fx = uu - x0,
+        x1 = x0 + 1 === W ? 0 : x0 + 1;
+      const vv = map.v[i],
+        y0 = Math.floor(vv),
+        fy = vv - y0;
+      const a = (y0 * W + x0) * 4,
+        b = (y0 * W + x1) * 4,
+        c = a + W * 4,
+        d = b + W * 4;
+      const l = map.light[i],
+        h = map.haze[i],
+        o = map.pix[i] * 4;
       for (let k = 0; k < 3; k++) {
         const top = src[a + k] + (src[b + k] - src[a + k]) * fx;
         const bottom = src[c + k] + (src[d + k] - src[c + k]) * fx;
@@ -179,15 +286,6 @@ export const TitleCard: React.FC<CardProps & { credits?: Credits | null }> = ({ 
     }
     ctx.putImageData(img, 0, 0);
   });
-
-  const chars = [...title];
-  const left = portrait ? s.margin : s.margin * 1.6;
-  const textRight = portrait ? width - s.margin : cx - R * 1.15 - s.margin * 0.4;
-  // A CJK character is about one em wide: the title fills the text column at most.
-  const titleSize = Math.min(132 * s.u, (textRight - left) / Math.max(4, chars.length));
-  const bar = ramp(frame, 14 + chars.length * 2, 40 + chars.length * 2);
-  const top = portrait ? height * 0.2 : height * 0.36;
-  const scale = 0.94 + 0.06 * globeIn;
 
   return (
     <AbsoluteFill style={{ background: `radial-gradient(ellipse at ${(cx / width) * 100}% ${(cy / height) * 100}%, ${theme.ocean0} 0%, ${theme.bg} 45%, ${theme.bgDeep} 100%)` }}>
@@ -216,7 +314,75 @@ export const TitleCard: React.FC<CardProps & { credits?: Credits | null }> = ({ 
           transform: `scale(${scale})`,
         }}
       />
-      <div style={{ position: "absolute", left, width: textRight - left, top, fontFamily: FONT, color: theme.ink, textAlign: portrait ? "center" : "left" }}>
+    </AbsoluteFill>
+  );
+};
+
+/** Opening, chapter and closing card: clean editorial type by default; optional image or turning Earth. */
+export const TitleCard: React.FC<CardProps & { credits?: Credits | null }> = ({
+  title,
+  subtitle,
+  note,
+  visual = "clean",
+  image,
+  center = [110, 22],
+  credits,
+}) => {
+  const frame = useCurrentFrame();
+  const { width, height, fps, durationInFrames } = useVideoConfig();
+  const s = useScale(width, height);
+  const portrait = height > width;
+  const showGlobe = visual === "globe";
+  const showImage = visual === "image" && !!image;
+  useFonts([title, subtitle ?? "", note ?? "", ...(!credits && showGlobe ? [T.earthImagery] : [])]);
+
+  const globeR = showGlobe ? Math.round(portrait ? width * 0.38 : height * 0.4) : 0;
+  const globeCx = showGlobe ? (portrait ? width / 2 : width - globeR - s.margin * 1.4) : 0;
+  const globeCy = showGlobe ? (portrait ? height * 0.68 : height / 2) : 0;
+  const globeIn = showGlobe ? ramp(frame, 0, 40) : 0;
+
+  const chars = [...title];
+  const left = portrait ? s.margin : s.margin * 1.6;
+  const textRight = showGlobe && !portrait ? globeCx - globeR * 1.15 - s.margin * 0.4 : width - s.margin;
+  const titleSize = Math.min(132 * s.u, (textRight - left) / Math.max(4, chars.length));
+  const bar = ramp(frame, 14 + chars.length * 2, 40 + chars.length * 2);
+  const top = portrait ? height * 0.2 : showGlobe ? height * 0.36 : height * 0.32;
+  const fadeIn = ramp(frame, 0, 28);
+  const align = portrait || !showGlobe ? "center" : "left";
+  const textWidth = align === "center" ? width - left * 2 : textRight - left;
+
+  return (
+    <AbsoluteFill>
+      {showGlobe ? (
+        <GlobeBackdrop
+          width={width}
+          height={height}
+          fps={fps}
+          durationInFrames={durationInFrames}
+          frame={frame}
+          center={center}
+          s={s}
+          cx={globeCx}
+          cy={globeCy}
+          R={globeR}
+          globeIn={globeIn}
+        />
+      ) : showImage ? (
+        <ImageBackdrop src={image!} opacity={fadeIn} />
+      ) : (
+        <CleanBackdrop width={width} height={height} opacity={fadeIn} />
+      )}
+      <div
+        style={{
+          position: "absolute",
+          left,
+          width: textWidth,
+          top,
+          fontFamily: FONT,
+          color: theme.ink,
+          textAlign: align,
+        }}
+      >
         {note ? (
           <div style={{ fontSize: s.subtitle * 0.8, letterSpacing: "0.3em", color: theme.accent, opacity: ramp(frame, 4, 22), marginBottom: s.subtitle * 0.6 }}>{note}</div>
         ) : null}
@@ -235,18 +401,26 @@ export const TitleCard: React.FC<CardProps & { credits?: Credits | null }> = ({ 
             height: 6 * s.u,
             width: 160 * s.u * bar,
             background: theme.accent,
-            margin: portrait ? `${s.subtitle * 0.7}px auto` : `${s.subtitle * 0.7}px 0`,
+            margin: align === "center" ? `${s.subtitle * 0.7}px auto` : `${s.subtitle * 0.7}px 0`,
           }}
         />
         {subtitle ? (
           <div style={{ fontSize: s.subtitle * 1.15, color: theme.inkSoft, opacity: ramp(frame, 26 + chars.length * 2, 46 + chars.length * 2) }}>{subtitle}</div>
         ) : null}
       </div>
-      <SourceNote s={s} opacity={globeIn * 0.8} text={T.earthImagery} />
+      {credits || !showGlobe ? null : <SourceNote s={s} opacity={globeIn * 0.8} text={T.earthImagery} />}
       {credits ? (
         <>
-          {portrait ? <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: height * 0.3, background: `linear-gradient(to bottom, transparent, ${theme.bgDeep} 55%)` }} /> : null}
-          <CreditsBlock credits={credits} s={s} left={left} right={width - textRight} opacity={ramp(frame, 30, 50)} />
+          {portrait ? <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: height * 0.32, background: `linear-gradient(to bottom, transparent, ${theme.bgDeep} 50%)` }} /> : null}
+          <CreditsBlock
+            credits={credits}
+            s={s}
+            left={left}
+            right={width - s.margin}
+            top={portrait ? height * 0.78 : height * 0.76}
+            bottom={s.margin * 0.5}
+            opacity={ramp(frame, 30, 50)}
+          />
         </>
       ) : null}
     </AbsoluteFill>

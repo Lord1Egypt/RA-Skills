@@ -31,6 +31,7 @@ import math
 import os
 import re
 import sys
+import tempfile
 
 DEFAULT_LANG = "en"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -39,7 +40,9 @@ DEMO_FILE = os.path.join(SCRIPT_DIR, "..", "examples", "demo_bom.md")
 MSG = {
     "zh": {
         "title": "BOM 预算区间离线核算报告",
-        "err_missing": "找不到文件：{p}",
+        "out_source": "已拒绝写入：输出路径与输入原文件或其他输出文件重叠（只读保护，--force 不豁免）：{p}",
+        "out_exists": "已拒绝覆盖已存在的文件：{p}（请换一个新输出路径，或确认可安全覆盖后加 --force）",
+                "err_missing": "找不到文件：{p}",
         "err_ext": "不支持的文件格式：{p}（支持 .csv / .md / .txt）",
         "err_encoding": "文件编码无法识别（请另存为 UTF-8）：{p}",
         "err_header": "缺少必需列（需有名称列与单价列，支持列名：名称/模块、单价/单价低/单价高）：{p}",
@@ -50,7 +53,9 @@ MSG = {
     },
     "en": {
         "title": "BOM Budget Range Offline Check Report",
-        "err_missing": "File not found: {p}",
+        "out_source": "Write refused: output path overlaps an input source or another output file (read-only guard; --force never overrides): {p}",
+        "out_exists": "Overwrite refused for existing file: {p} (choose a new output path or pass --force to explicitly authorize overwrite)",
+                "err_missing": "File not found: {p}",
         "err_ext": "Unsupported file format: {p} (supports .csv / .md / .txt)",
         "err_encoding": "Unrecognized file encoding (please save as UTF-8): {p}",
         "err_header": "Missing required columns (need an item/name column and unit price column): {p}",
@@ -401,6 +406,54 @@ def evaluate(path, budget, lang, cur=None, reuse=None, supply_ma=None, received=
     return out
 
 
+
+def _canon_path(p):
+    return os.path.normcase(os.path.normpath(os.path.realpath(os.path.abspath(p))))
+
+
+def _same_path(a, b):
+    if not a or not b:
+        return False
+    if _canon_path(a) == _canon_path(b):
+        return True
+    try:
+        return os.path.exists(a) and os.path.exists(b) and os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
+def _guard_out(out_path, inputs=(), force=False, protected_dirs=(), err_cls=ValueError):
+    if not out_path:
+        return
+    for src in inputs:
+        if src and _same_path(out_path, src):
+            raise err_cls("out_source", out_path)
+    for d in protected_dirs:
+        if d:
+            cp, cd = _canon_path(out_path), _canon_path(d)
+            if cp == cd or cp.startswith(cd + os.sep):
+                raise err_cls("out_source", out_path)
+    if os.path.exists(out_path) and not force:
+        raise err_cls("out_exists", out_path)
+
+
+def atomic_write(path, content):
+    ap = os.path.abspath(path)
+    d = os.path.dirname(ap)
+    os.makedirs(d, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=d, prefix=".out-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            f.write(content)
+        os.replace(tmp, ap)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="BOM 预算区间核算与约束核查 / BOM budget range checker (stdlib only)")
     ap.add_argument("files", nargs="*", help="BOM 清单文件（.csv/.md/.txt）")
@@ -414,6 +467,7 @@ def main(argv=None):
     ap.add_argument("--format", default="text", choices=["text", "json"], help="输出格式")
     ap.add_argument("--out", default="", help="将报告原子写入指定路径（UTF-8）")
     ap.add_argument("--strict", action="store_true", help="开启后 WARN 也计入退出码 1")
+    ap.add_argument("--force", action="store_true", help="显式允许覆盖已存在的非输入输出文件（对输入原文件永远无效） / Allow overwriting existing non-input output files (never overrides input read-only protection)")
     ap.add_argument("--debug", action="store_true", help="异常时输出完整堆栈（调试用）")
     args = ap.parse_args(argv)
     L = MSG[args.lang]
@@ -431,6 +485,7 @@ def main(argv=None):
                 if os.path.isfile(alt):
                     demo = alt
             paths = [os.path.normpath(demo)]
+        _guard_out(args.out, list(paths) + [args.reuse, args.received], args.force, err_cls=BomError)
         results = [evaluate(p, args.budget, args.lang, cur=cur, reuse=args.reuse or None, supply_ma=args.supply_ma, received=args.received or None) for p in paths]
         fails = sum(1 for r in results for i in r["issues"] if i["level"] == "FAIL")
         warns = sum(1 for r in results for i in r["issues"] if i["level"] == "WARN")
@@ -458,15 +513,13 @@ def main(argv=None):
             lines.append(f"Summary: FAIL {fails} / WARN {warns} / INFO {infos}")
             text = "\n".join(lines) + "\n"
         if args.out:
-            ap_out = os.path.abspath(args.out)
-            os.makedirs(os.path.dirname(ap_out), exist_ok=True)
-            tmp = ap_out + ".tmp"
-            with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-                f.write(text)
-            os.replace(tmp, ap_out)
+            atomic_write(args.out, text)
         sys.stdout.write(text)
         return rc
     except BomError as e:
+        if getattr(e, 'kind', '') in ('out_source', 'out_exists') and not getattr(args, 'debug', False):
+            sys.stderr.write('[ERROR][' + e.kind + '] ' + L[e.kind].format(p=e.detail) + '\n')
+            return 2
         if args.debug:
             raise
         k = e.kind

@@ -1,0 +1,161 @@
+{
+  "schema": 1,
+  "note": "Editorial profiles, not API contracts. Platform limits change; verify the current platform help before a campaign ships. The linter enforces format baselines in config/formats.json.",
+  "channels": {
+    "linkedin": {
+      "name": "LinkedIn",
+      "default_format": "caption",
+      "supports": ["caption", "thread", "carousel", "article", "report", "pitch-deck", "script", "landing-page", "product-page"],
+      "limits": { "caption_max_chars": 3000, "first_lines_visible": "about 140 to 210 characters before see more" },
+      "notes": [
+        "The first two lines must stand alone and name a concrete event, number, or admission.",
+        "One idea per post. A short caption beside a carousel or video leaves one reason to open the asset.",
+        "Use 0 or 1 specific hashtag. Tag people or pages only when they are quoted, involved, or asked.",
+        "Links can sit in the caption or the first comment. Do not promise engagement-bait rewards.",
+        "Draft or schedule only after the exact text, asset, and time are approved. Never scrape or automate the feed."
+      ],
+      "checklist": ["First two lines work before see more", "One concrete proof or detail", "No engagement bait", "Native asset is attached, not a link card when avoidable"],
+      "avoid": ["Setuju?", "Agree?", "Comment WORD for the file", "Follow for more"]
+    },
+    "x": {
+      "name": "X",
+      "default_format": "thread",
+      "supports": ["caption", "thread"],
+      "limits": { "post_max_chars": 280, "thread_max_parts": 15, "hashtags_recommended": "0 to 2" },
+      "notes": [
+        "Each thread part must make sense when shared alone. The first part carries the concrete point, not a table of contents.",
+        "Cut throat-clearing such as 'a thread' or 'let that sink in'.",
+        "Add alt text to images and captions to video.",
+        "Write the post text and thread parts as plain text. Do not add Markdown headings."
+      ],
+      "checklist": ["Every part is under 280 characters", "Each part stands alone", "Alt text or captions noted", "No thread boilerplate"],
+      "avoid": ["A thread:", "Let that sink in", "Engagement bait"]
+    },
+    "threads": {
+      "name": "Threads",
+      "default_format": "caption",
+      "supports": ["caption", "thread"],
+      "limits": { "post_max_chars": 500, "thread_max_parts": 10, "hashtags_recommended": "0 or 1 topic tag" },
+      "notes": [
+        "Conversational and direct. Reply invitations must name something a specific reader could answer.",
+        "Do not cross-post X formatting with '---' separators; write separate posts for Threads.",
+        "No automated follows, replies, or scraping."
+      ],
+      "checklist": ["Sounds like a person talking to one reader", "One clear point", "No boilerplate reply bait"],
+      "avoid": ["Share dong", "Drop your story below", "Follow for more"]
+    },
+    "instagram": {
+      "name": "Instagram",
+      "default_format": "caption",
+      "supports": ["caption", "carousel", "script"],
+      "limits": { "caption_max_chars": 2200, "first_line_visible": "about 125 characters before more", "hashtags_recommended": "0 to 3", "carousel_slides_recommended": "3 to 10" },
+      "notes": [
+        "A caption adds what the image or video cannot show. Do not describe the picture.",
+        "Carousel slide 1 states the finding in plain words. One idea per slide. Put sources on the slide that uses them.",
+        "Reels scripts need a visual hook in the first second, burned captions, and a reason to watch to the end.",
+        "Write alt text for every image. Add no emoji, hashtag, or slang the author does not use."
+      ],
+      "checklist": ["First line works before more", "Caption adds information", "Alt text noted", "Carousel or reel is coherent without audio"],
+      "avoid": ["Describe-the-photo captions", "Hashtag walls", "Engagement bait"]
+    },
+    "tiktok": {
+      "name": "TikTok",
+      "default_format": "script",
+      "supports": ["script", "caption"],
+      "limits": { "hook_seconds_recommended": "1 to 3", "duration_seconds_recommended": "21 to 90", "caption_recommended_chars": "under 150" },
+      "notes": [
+        "Spoken hook and visual hook must work together. The first second shows something happening.",
+        "Subtitles are burned in and checked for reading speed. The video must still make sense muted.",
+        "Keep the caption short. Put one reason to watch or reply, not a wall of hashtags.",
+        "No fake urgency, fake miracles, or claims the source material cannot support."
+      ],
+      "checklist": ["First second shows the subject", "Spoken and on-screen text complement each other", "Burned captions checked", "Short caption with one concrete reason"],
+      "avoid": ["Logo intros", "Generic motivational voiceover", "Comment-to-get-file bait"]
+    },
+    "youtube-shorts": {
+      "name": "YouTube Shorts",
+      "default_format": "script",
+      "supports": ["script", "caption"],
+      "limits": { "title_max_chars": 100, "hook_seconds_recommended": "1 to 2", "duration_seconds_recommended": "15 to 60" },
+      "notes": [
+        "Title states the payoff in plain words. Keep it under 100 characters.",
+        "The first two seconds show the outcome or the tension. No channel intro.",
+        "Use chapters only when they help; Shorts usually do not need them.",
+        "Description carries sources and credits that do not fit on screen."
+      ],
+      "checklist": ["Title states the payoff", "Payoff appears in the first two seconds", "Sources in description or on screen", "No intro animation"],
+      "avoid": ["Smash that like button", "AI-generated facts without sources", "Misleading thumbnails"]
+    },
+    "facebook": {
+      "name": "Facebook",
+      "default_format": "caption",
+      "supports": ["caption", "carousel", "script"],
+      "limits": { "first_lines_visible": "about two lines before more", "hashtags_recommended": "0 to 2" },
+      "notes": [
+        "Put the news or useful detail in the first two lines.",
+        "Community updates use plain 'we' and 'you'. Name who did what.",
+        "Add alt text and keep captions readable without opening the image."
+      ],
+      "checklist": ["News first", "Plain 'we' and 'you'", "Alt text noted"],
+      "avoid": ["Clickbait withholding", "Hashtag walls", "Cross-posted X shorthand"]
+    },
+    "blog": {
+      "name": "Blog / SEO",
+      "default_format": "article",
+      "supports": ["article", "report", "one-pager", "policy-brief", "landing-page", "product-page", "docs", "support-reply"],
+      "limits": { "title_recommended_chars": 60, "meta_description_max_chars": 155, "h1_count": 1, "min_h2": 2 },
+      "notes": [
+        "Answer the search question in the first screen, then earn the rest with evidence.",
+        "One H1. Every H2 names the question it answers or the claim it supports. No keyword stuffing.",
+        "Link sources next to the claims they support. Use descriptive anchor text.",
+        "Add a meta description of 155 characters or fewer when publishing. Write it as a plain summary, not a teaser.",
+        "Facts and quotes still need sources. Do not invent search volume or ranking claims."
+      ],
+      "checklist": ["Direct answer near the top", "One H1 and descriptive H2s", "Sources linked to claims", "Meta description prepared", "No keyword stuffing"],
+      "avoid": ["In today's digital landscape", "Key takeaways boilerplate", "Unsupported statistics"]
+    },
+    "newsletter": {
+      "name": "Newsletter",
+      "default_format": "newsletter",
+      "supports": ["newsletter", "article"],
+      "limits": { "subject_max_chars": 70, "preview_max_chars": 140, "body_words_recommended": "400 to 800" },
+      "notes": [
+        "Subject states the content, not a tease. Preview adds one useful detail.",
+        "One main idea, one primary link, and a clear reason it matters now.",
+        "Write to members as 'we' and 'you'. Rewrite press-release passives as who did what.",
+        "Plain text or simple formatting travels better than decorated templates."
+      ],
+      "checklist": ["Subject and preview fit limits", "One main idea and primary link", "Human 'we' and 'you'", "Plain-text version reads well"],
+      "avoid": ["A generic roundup subject", "Fake urgency", "Decoration on every heading"]
+    },
+    "email": {
+      "name": "Email",
+      "default_format": "email",
+      "supports": ["email", "one-pager", "support-reply"],
+      "limits": { "subject_max_chars": 80, "body_words_recommended": "50 to 200" },
+      "notes": [
+        "Put the request or news in the first sentence. Subject says what the email is about.",
+        "One request per email. Say who does what, by when, and where to ask questions.",
+        "Difficult emails say what happened, what happens now, and what the reader can expect. Apologize once.",
+        "Do not promise dates, refunds, or causes the notes do not give."
+      ],
+      "checklist": ["Request or news first", "One request and a date when needed", "No invented cause or promise", "Sign-off matches the relationship"],
+      "avoid": ["I hope this email finds you well", "We value your feedback", "Do not hesitate to reach out"]
+    },
+    "documents": {
+      "name": "Business documents",
+      "default_format": "report",
+      "supports": ["report", "pitch-deck", "one-pager", "proposal", "policy-brief", "article", "landing-page", "product-page", "docs", "support-reply"],
+      "limits": { "one_slide_or_page_rule": "one dominant idea per page or slide" },
+      "notes": [
+        "Lead with the decision, finding, or request. Put the answer on page one.",
+        "Every title and slide heading states a finding or claim that the body supports.",
+        "Separate fact, calculation, assumption, and opinion. Show ranges and assumptions for estimates.",
+        "Put risks and limitations next to the claim they qualify, not buried at the end.",
+        "Include sources with dates and links. Put a visual on a page only when it explains more than prose."
+      ],
+      "checklist": ["Answer or ask on page one", "Headings match tables and evidence", "Risks and limits visible", "Sources complete", "One dominant idea per page or slide"],
+      "avoid": ["Empty executive summary", "Decorative icons", "Unsupported 'market leader' claims"]
+    }
+  }
+}

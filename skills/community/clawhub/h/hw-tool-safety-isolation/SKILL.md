@@ -2,8 +2,9 @@
 displayName: 硬件工具安全隔离
 license: MIT-0
 name: hw-tool-safety-isolation
-version: 1.1.2
+version: 1.1.3
 description: "Add default safety isolation and mandatory checks to tools that touch real hardware: five-layer structure, anti-pattern rules, copy-ready checklists and verification commands."
+allowed-tools: Read, Bash, Glob, Grep
 examples_en:
   - Add a default dry-run switch to my flashing script
   - Make sure my test script never grabs a serial port someone else is using
@@ -37,6 +38,8 @@ examples_en:
 | 隔离做得「太狠」，用户绕开它 | 五层之后的两条方向性要求 | 只读路径必须放行；授权后必须真能执行 |
 | 审查别人写的隔离 | 必须排除的反模式 | 七类反模式，逐条对照 |
 | 不接真机，怎么让测试默认能跑 | `references/假设备与破坏性操作分级.md` §一 | 假设备谱系：`loop://` 可豁免、`socket://` 不可、虚拟串口对要登记；假设备能证明什么、不能证明什么 |
+| 在无 undo 的工具里批量删改对象 | `references/假设备与破坏性操作分级.md` §五 | 无 undo 四步：改前快照、写前重拉最新 ID、delete 返回值后 list 核实、批量拆小批；超时 unknown 禁盲目重试，回滚只删本次新建对象 |
+| 审查或封装外部调试器 / 烧录工具 | `references/debug-tool-safety-patterns.md` | 借鉴 `launch.json` 零新增配置复用（防 shell 拼接与静默换固件）、`--allow-flash-erase` 默认关闭 + 扇区白名单、`doctor --json` 未就绪清单；黑名单拦任意 GDB 透传/默认整片擦除/同名 fork 混淆 |
 | 端口"打不开"/"数据丢一半"排障 | 同上 §二 | 三平台独占语义不同：Windows 报错、Linux 静默分食、macOS `cu` vs `tty` |
 | 判断某个操作要几道闸门 | 同上 §三 | L0-L3 四级分级（只读/可逆/需备份/不可逆）与各自闸门；L2 无备份按 L3 处理 |
 
@@ -268,16 +271,27 @@ examples_en:
 - [ ] 能力说明类文案（`instructions` / `--help` / docstring）与当前功能集一致
 - [ ] 夹具上过真机第一遍，且它自身的守卫有测试钉住
 
-## 验证命令（照抄改名即可）
+## 验证命令
+
+分两类目录，别混着跑：
+
+**1. 本技能文档自检**（在技能根目录执行；`tests/test_safety.py` 随包分发，纯标准库零依赖，检查五层结构、反模式、拒绝文案与边界声明齐全）：
 
 ```bash
-# 以下 tests/ 为仓库内开发期自测，不随包分发；用户装包后无此目录
+python tests/test_safety.py          # 无需安装任何第三方库，全过 exit 0，有失败 exit 1
+python -m pytest tests/test_safety.py -q   # 装了 pytest 的环境也可走 pytest
+```
 
-python -m pytest -q                        # 全绿，且 skip 数必须能逐条解释
-python tests/audit_capability.py --quiet   # 0 脱节 / 0 隔离失效（tests/ 不随包，仅仓内开发期）
-python tests/validate_knowledge.py         # 知识库核验（如项目有）（tests/ 不随包，仅仓内开发期）
-# 装到临时目录再验一次隔离是否随包生效（原地跑源码验证不了这个）
-python -m pip install . --no-deps --no-build-isolation --target <tmp>
+**2. 被测工具项目验收模板**（以下在**你自己的工具仓库根目录**执行，`tests/` 指目标项目的测试目录，脚本名与构建配置按项目实际增删）：
+
+```bash
+export PROJECT_DIR=/path/to/your/tool-repo   # 被测工具仓库根目录（PowerShell 用 $env:PROJECT_DIR="..."）
+python -m pytest -q                          # 目标项目测试全绿，skip 数逐条解释
+python "$PROJECT_DIR/tests/audit_capability.py" --quiet   # 静态对账：0 脱节 / 0 隔离失效（项目有才跑）
+python "$PROJECT_DIR/tests/validate_knowledge.py"         # 知识库核验（项目有才跑）
+# 装到独立临时目录再验一次隔离随包生效（原地跑源码验证不了这个；验完删除该目录）
+
+python -m pip install "$PROJECT_DIR" --no-deps --no-build-isolation --target ./.pkg_check_tmp
 ```
 
 ## 两个常见的构建坑（会污染"检查"结论）
@@ -302,3 +316,20 @@ python -m pip install . --no-deps --no-build-isolation --target <tmp>
 | 代码本身有死机风险 | `embedded-code-reviewer` |
 | 外设配置/时序坑 | `embedded-peripheral-pitfalls` |
 | 端口识别不到、接线问题 | `embedded-wiring-diagnosis` |
+
+## Gotchas（踩坑实录）
+
+> 以下条目均来自本技能真实测试断言与既有规则行为，非推测；复现依据见对应测试文件。
+
+- **失效**：把「工具返回 0 / 打印了成功」当成写入已生效，尤其是无 undo 平台的批量修改  
+  **绕法**：必须执行写后回读（list 按对象 ID 核对属性与总数），`delete` 返回布尔成功也不等于对象已消失（见「按场景读哪节」§五与 tests/test_safety.py 对操作判据的约束）。
+- **失效**：用隐式「当前选中对象」跑修改/删除，结果改到了别的对象上  
+  **绕法**：强制显式传入对象 ID 或显式确认目标清单，批前重新拉取最新对象列表再定位 ID。
+- **失效**：拒绝危险请求时只回一句空泛的「这很危险不能做」，用户转头换个说法就执行  
+  **绕法**：拒绝文案必须给出可复制的安全替代命令或具体参数（tests/test_safety.py 要求拒绝节含具体命令/参数片段）。
+
+## 能力边界
+
+- **明确不做**：不直接替代真实硬件的安全联锁或急停电路，不为未授权的真机写入提供豁免；假设备（loop:// 等）下的通过结论不当作真实硬件验收通过。
+- **已知限制**：隔离效果依赖测试环境正确加载夹具与补丁，操作系统端口占用行为存在平台差异；无 undo 平台只能约束流程与回滚协议，不能物理撤销已发生的硬件动作。
+- **证据强度**：分级与隔离规则经本地单元测试验证 [实测]；未经第三方安全认证或第三方审核，不宣称已审核。

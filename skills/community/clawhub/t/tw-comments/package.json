@@ -1,0 +1,10 @@
+{
+  "name": "tw-comments",
+  "version": "1.0.0",
+  "private": true,
+  "description": "X/Twitter 推文回复分步采集 Skill CLI (会话制, 每步 1 点数, 支持主回复/展开子回复/逐楼推进)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

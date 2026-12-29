@@ -18,7 +18,8 @@ If a browser won't open (an old computer, a broken profile), the files are still
   `~/Library/Application Support/Google/Chrome/Default/Bookmarks` (Mac). Other profiles are in `Profile 1`, `Profile 2`.
 - Edge: `%LOCALAPPDATA%\Microsoft\Edge\User Data\Default\Bookmarks`.
 - Firefox: `bookmarkbackups` folder inside the profile holds `.jsonlz4` backups (compressed; need Firefox to restore).
-- Safari: `~/Library/Safari/Bookmarks.plist` (copy it out; macOS may ask for Full Disk Access).
+- Safari: `~/Library/Safari/Bookmarks.plist` (copy it out; macOS may ask for Full Disk Access). Its Reading List
+  comes out as a folder called "Reading List", with the dates the items were added.
 
 ## Import
 

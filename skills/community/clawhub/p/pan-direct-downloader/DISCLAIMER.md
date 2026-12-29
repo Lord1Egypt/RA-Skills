@@ -11,7 +11,7 @@
 - 任何在淘宝、闲鱼、QQ 群、网盘、公众号、第三方下载站等处收费售卖、要求付费解锁、带广告弹窗或捆绑推广的版本，均非本项目官方发布，属于二次打包或倒卖，与本项目无关。
 - 如果你在任何地方花钱买到了本项目，说明你被骗了，请立即退款并向对应平台举报。
 - 本项目不接受任何形式的付费授权、付费下载与商业分发；自愿的代码贡献、Issue 反馈、测试与文档翻译是受欢迎的支持方式。
-- 唯一官方渠道为 GitHub 仓库 `oracis/pan-direct-downloader` 及其 Release 附件 `pan-direct-downloader.exe`。
+- 唯一官方渠道为 GitHub 仓库 `https://github.com/oracis/pan-direct-downloader` 及其 Release 页面提供的可执行附件。
 
 ## 3. 合规使用与内容版权
 
@@ -26,7 +26,7 @@
 
 ## 5. 隐私与凭据
 
-- 登录态与任务快照仅保存在使用者本机（`.baidu_profile` 与 `~/.pan_direct_downloader/`），不上传、不共享、不用于其他用途。
+- 登录态与任务快照仅保存在使用者本机（百度登录配置目录与本地应用状态目录），不上传、不共享、不用于其他用途。
 - 导出的 aria2c / cURL 命令可能包含百度 Cookie / Referer 等凭据，请勿外传；使用后及时清理剪贴板与导出文件。
 
 ## 6. 无担保声明
@@ -41,6 +41,6 @@
 
 This project is **free and open source under the MIT license**, for personal study and lawful use only. It does not bypass paid tiers or speed caps, does not host or relay any files, and has no affiliation with Quark or Baidu.
 
-- **Anti-scam notice**: There is no paid version, membership, ad-supported build, or commercial distribution. Any copy sold online or bundled with ads/promotions is an unauthorized repack. Please request a refund and report it. The only official source is `github.com/oracis/pan-direct-downloader` and its `pan-direct-downloader.exe` release asset.
+- **Anti-scam notice**: There is no paid version, membership, ad-supported build, or commercial distribution. Any copy sold online or bundled with ads/promotions is an unauthorized repack. Please request a refund and report it. The only official source is `https://github.com/oracis/pan-direct-downloader` and the executable release assets attached to its GitHub Releases.
 - **User responsibility**: Only download content you have the right to access; respect copyright and platform terms. Third-party access may trigger rate limits or account restrictions.
 - **No warranty**: Provided "as is", without warranty of any kind.

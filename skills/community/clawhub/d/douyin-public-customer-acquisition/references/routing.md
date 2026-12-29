@@ -16,8 +16,10 @@
 | "他多少粉丝" | `post-cli.js --url <主页链接> --limit 0` | 只要互动数据 → limit=0 |
 | "这条视频评论区在骂什么" | `comment-cli.js --url <视频链接> --limit 40` | 舆情场景 → 适当加大 limit |
 | "评论里有什么痛点 / 做需求挖掘" | `comment-cli.js --url <视频链接>` | 先确认至少 50 条；结束后读 `demand-mining.md` |
-| "按关键词找高意向客户 / 截流" | `search-cli`→`comment-cli --url <aweme_id>` | 结束后读 `customer-acquisition.md` |
+| "按关键词找高意向客户 / 截流" | `search-cli`→`comment-cli --url <aweme_id>` | 先确认评论是否至少取 50 条；结束后读 `customer-acquisition.md` |
+| "找低粉爆款 / 素人爆款 / 低粉高互动" | 先读 `low-follower-viral.md`；收齐阈值后 `search-cli`→互动初筛→`post-cli --limit 0` | 阈值由用户给；要文案时把 `play_addr` 交给 `video2text-ai` |
 | "又要找客户又要挖痛点" | 先追问 | 线索名单 vs 痛点报告，二选一后再执行 |
+| "低粉爆款和获客/痛点一起要" | 先追问 | 低粉爆款名单 vs 线索 vs 痛点报告，先选一个 |
 | "这条视频多少播放 / 看下详情" | `detail-cli.js --url <视频链接>` | 只要这一条，不加 limit。图文通常没有播放数 |
 | "搜索结果里第 3 条不错，展开看看" | `detail-cli.js --url <上一条结果里的 url>` | 用上一条结果里的 url 字段 |
 | "用户搜索里这个账号不错，看作品" | `post-cli.js --url <author_url 或 sec_uid>` | 用用户搜索结果衔接 post |

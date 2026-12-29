@@ -1,16 +1,16 @@
 ---
 name: link-swaps
-description: Offer, agree and complete link swaps (reciprocal links) safely, with both legs verified live. Use when a publisher asks for a link in return, proposes an exchange, when the user wants to offer a swap in a pitch, when an ask-first competitor answers, or when an agreed swap is still open. Picks what the user's own pages can offer (list_link_swaps), weighs both sides page by page, records the swap with create_link_swap so BacklinkGPT checks both links daily, and keeps swaps rare and topical.
+description: Use when the user asks BacklinkGPT to offer, agree or check a link swap (reciprocal links), or when a publisher in a BacklinkGPT conversation asks for a link in return, an ask-first competitor answers there, or an agreed swap is still open. General questions about reciprocal links do not qualify. Picks what the user's own pages can offer (list_link_swaps), weighs both sides page by page, records the swap with create_link_swap so BacklinkGPT checks both links daily, and keeps swaps rare and topical.
 metadata:
-  version: "1.1.0"
-  updated: "2026-12-18"
+  version: "1.2.1"
+  updated: "2026-12-28"
 ---
 
 # Link swaps
 
 A swap trades one of the user's own followed links for one of theirs. It is not free: it costs a followed link from the user's site, and in our campaigns about half of the swaps agreed were never reciprocated until both sides were tracked. So: only for pages worth it, both legs verified, and rare.
 
-Swaps need the user's yes, unless a standing approval in the workspace profile covers them (`get_workspace_profile`, scope `swaps`). Never offer one unprompted when the profile says nothing.
+Swaps need the user's yes, unless a standing approval in the workspace profile covers them (`get_workspace_profile`, scope `swaps`). Never offer one unprompted when the profile says nothing. Offering and agreeing are two permissions: a yes to swaps in first pitches (`write-link-pitch`, the deal) covers the offer only. When a publisher accepts, agreeing the exact pages still needs the user's yes or its own standing approval.
 
 ## When a swap is worth it
 
@@ -35,7 +35,7 @@ Host rules for a new link: a section of a regular blog guide where it fits; neve
 
 1. Get their side in writing: the exact page, the anchor or entry, followed, permanent.
 2. Record it: `create_link_swap` with the engagement (or the conversation it was agreed in), `ourPageUrl` (the user's page that will link to them), `theirPageUrl` (their page that links to the user), `theirSite` if it differs, `partnerName`, and `replyOnComplete` (one short thank-you line, sent once in the thread when both links are live; run it through `check_draft` first). Calling it again with the same pages returns the same swap.
-3. Tag the engagement (`set_engagement_tags` with `swap`) and set a reminder a week out.
+3. Tag the engagement (`set_engagement_tags` with its existing tags plus `swap`: the call replaces the list) and set a reminder a week out.
 4. The user's change goes into their own site. Put the exact task in the report as a numbered item: the page, the section, the link and that it must be a normal followed link. Their link goes live first, or both on the same day.
 
 From then on BacklinkGPT's daily swap check reads both pages: the user's page must link to them followed, and their link to the user must be live and followed. When both are, the swap completes, `replyOnComplete` goes out and the link is recorded as an exchange.

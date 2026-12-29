@@ -109,28 +109,29 @@ Die HTML-Templates `references/quiz-template.html` und `references/flashcard-tem
 
 ### 5. Sicherheit & Netzwerk
 
-- **HOST-Default:** `127.0.0.1` (loopback only). Für LAN-Zugriff: `REPORT_VIEWER_HOST=0.0.0.0`.
-- **CORS:** Nur `http://127.0.0.1:8765` und `http://localhost:8765` erlaubt.
-- **source_path:** Beschränkt auf `REPORT_VIEWER_ROOT` (Default: Skill-Verzeichnis). Willkürliche Datei-Lesezugriffe (z.B. `/etc/passwd`) werden mit 400 abgelehnt.
-- **Path Traversal:** `serve_lib` nutzt `send_from_directory()` statt `send_file()`.
-- **XSS-Schutz:** `title` in Publish-Templates HTML-escaped; `quiz_mode`/`quiz_id` Query-Parameter in `<script>`-Tags HTML-escaped; `avg_rating` in Flashcard-Ausgabe HTML-escaped.
-- **Keine Hardcoded Secrets:** Konfiguration über Env-Vars.
-- **`debug=False`** in `app.run()`.
+- **HOST-Default:** `127.0.0.1` (loopback only).
+- **LAN-Zugriff:** Einstellungen in `~/.report_viewer/env` (liest `start.sh`): `REPORT_VIEWER_HOST=0.0.0.0`, `REPORT_VIEWER_BASE_URL=http://<ip>:8765`, weitere Namen/IPs in `REPORT_VIEWER_ALLOWED_HOSTS`. Geräte im Netz brauchen ein Token: `REPORT_VIEWER_TOKEN` oder automatisch `~/.report_viewer/token`. Browser: einmal `/?token=<token>` öffnen. Aufrufe von localhost (Agent) brauchen keines. HTTP ist unverschlüsselt.
+- **Token abschalten:** `REPORT_VIEWER_AUTH=off` in `~/.report_viewer/env`, danach Server neu starten. Standard ist mit Token. Ohne Token kann jedes Gerät im Netz (Gäste, IoT, VPN) Reports lesen, ändern, löschen und Kommentare anlegen, die ein Agent als Änderungswünsche liest. Nur in Netzen nutzen, denen du vertraust. Host-/Origin-Check und Sandbox bleiben aktiv.
+- **Host- und Origin-Check:** unbekannter `Host` und fremde `Origin` bei Schreibzugriffen werden abgelehnt.
+- **Markdown:** rohes HTML wird escaped, Mermaid läuft mit `securityLevel: strict`, Seiten haben eine CSP mit Nonce.
+- **HTML-Reports mit Skripten** laufen in einem sandboxed iframe ohne Zugriff auf API und Kommentare. Kommentiert wird über das 💬-Panel (kein Text-Markieren). Ausnahme: `POST /api/quiz/result` ist aus der Sandbox erlaubt.
+- **Ältere Reports** (vor 1.5.3) mit Skripten laufen ebenfalls in der Sandbox; neu publizieren stellt Text-Markieren für md/excalidraw/revealjs wieder her.
+- **source_path:** beschränkt auf `REPORT_VIEWER_ROOT` (Default: Skill-Verzeichnis). Für Dateien außerhalb (z.B. Brain-Vault) `REPORT_VIEWER_ROOT` setzen oder `content` senden.
 
 ### 6. Vendored Libraries (offline, kein externer Zugriff)
 
-- `static/lib/excalidraw-viewer.js` — Excalidraw Viewer (vendored, offline nutzbar). Enthält optionalen Library-Publish-Dialog (Excalidraw Cloud), der **nicht** in den Skill-Workflow eingebunden ist und nie automatisch aufgerufen wird.
+- `static/lib/excalidraw-viewer.js` — Excalidraw Viewer (vendored, lädt Chunks nach, siehe unten). Enthält optionalen Library-Publish-Dialog (Excalidraw Cloud), der **nicht** in den Skill-Workflow eingebunden ist und nie automatisch aufgerufen wird.
 - `static/lib/mermaid/mermaid.min.js` — Mermaid Diagramm-Rendering (vendored).
 - `static/lib/katex/katex.min.js` — KaTeX Mathe-Rendering (vendored).
 - `static/lib/revealjs/` — Reveal.js Präsentations-Framework (vendored, für `format=revealjs`).
 
-Keine dieser Bibliotheken lädt Code von externen Servern nach.
+Ausnahme offline: Das Excalidraw-Bundle lädt Teile von `unpkg.com/@excalidraw/excalidraw@0.17.6/dist/` nach (nur auf Excalidraw-Seiten per CSP erlaubt).
 
 ### 7. Deactivation / Fallback
 
 Wenn der Backend nicht erreichbar und nicht startbar ist:
 - Skill **nicht** ausführen.
-- Nutzer: "Report-Viewer backend nicht erreichbar unter localhost:8765 — Skill deaktiviert. `/tmp/rv.log` prüfen oder `cd /media/HA_EXTERN/freigabe/projekte/report-viewer && ./start.sh` manuell ausführen."
+- Nutzer: "Report-Viewer backend nicht erreichbar unter localhost:8765 — Skill deaktiviert. `/tmp/rv.log` prüfen oder `cd <skill-verzeichnis> && ./start.sh` manuell ausführen."
 - Keine fake URLs produzieren.
 
 ### 8. Smoke Tests (Definition of Done)

@@ -1,0 +1,11 @@
+name = "Interim SSH baseline"
+version = 1
+allow_algorithm_subset_and_reordering = true
+allow_larger_keys = true
+key exchanges = mlkem768x25519-sha256, mlkem768nistp256-sha256, sntrup761x25519-sha512, sntrup761x25519-sha512@openssh.com, curve25519-sha256, curve25519-sha256@libssh.org, ecdh-sha2-nistp256, ecdh-sha2-nistp384, ecdh-sha2-nistp521, diffie-hellman-group16-sha512, diffie-hellman-group18-sha512, diffie-hellman-group-exchange-sha256, ext-info-s, kex-strict-s-v00@openssh.com, kexguess2@matt.ucc.asn.au
+host keys = ssh-ed25519, ssh-mldsa44-ed25519, rsa-sha2-512, rsa-sha2-256, ecdsa-sha2-nistp256, ecdsa-sha2-nistp384, ecdsa-sha2-nistp521
+optional host keys = ssh-ed25519-cert-v01@openssh.com, rsa-sha2-512-cert-v01@openssh.com, rsa-sha2-256-cert-v01@openssh.com, ecdsa-sha2-nistp256-cert-v01@openssh.com, ecdsa-sha2-nistp384-cert-v01@openssh.com, ecdsa-sha2-nistp521-cert-v01@openssh.com
+ciphers = chacha20-poly1305@openssh.com, aes256-gcm@openssh.com, aes128-gcm@openssh.com, aes256-ctr, aes192-ctr, aes128-ctr
+macs = hmac-sha2-512-etm@openssh.com, hmac-sha2-256-etm@openssh.com, umac-128-etm@openssh.com, hmac-sha2-512, hmac-sha2-256, umac-128@openssh.com
+host_key_sizes = {"rsa-sha2-512": {"hostkey_size": 3072}, "rsa-sha2-256": {"hostkey_size": 3072}}
+dh_modulus_sizes = {"diffie-hellman-group-exchange-sha256": 3072}

@@ -28,6 +28,7 @@ def verify_package(path: str) -> None:
             "package/package.json", "package/LICENSE",
             "package/plugins/deepseek-harness/index.js",
             "package/plugins/deepseek-harness/adapter.js",
+            "package/plugins/deepseek-harness/client.js",
             "package/plugins/deepseek-harness/cordis.patch.yml",
             "package/humanwriting/mcp_server.py", "package/humanwriting/compiler.py",
             "package/humanwriting/audit_storage.py",
@@ -48,7 +49,10 @@ def verify_package(path: str) -> None:
         assert manifest["version"] == expected["version"]
         assert manifest["icon"] == "assets/icon.webp"
         assert 0 < archive.getmember("package/assets/icon.webp").size <= 256 * 1024
+        assert manifest["exports"]["./client"] == "./plugins/deepseek-harness/client.js"
+        assert manifest["engines"]["dsh"] == ">=0.3.0-rc.1 <0.5.0"
         assert manifest["dsh"]["bundle"]["patch"] == "./plugins/deepseek-harness/cordis.patch.yml"
+        assert manifest["dsh"]["client"]["platform"] == "web"
         assert not any(key in manifest.get("scripts", {}) for key in ("preinstall", "install", "postinstall", "prepare"))
         with TemporaryDirectory(prefix="dsh-package-check-") as directory:
             # Paths and member types have been validated above; no symlinks are extracted.

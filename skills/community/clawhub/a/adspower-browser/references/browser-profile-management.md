@@ -23,9 +23,8 @@
 **create-browser** — Create a browser.
 
 - **group_id** (required): Numeric string; use `"0"` for Ungrouped. Get list via get-group-list.
-- At least one of **username**, **password**, **cookie**, **fakey** (required): Account information.
-- **user_proxy_config** (optional, default `{"proxy_soft":"no_proxy"}`): Inline proxy config (see [user-proxy-config.md](user-proxy-config.md)). Ignored when **proxyid** is also provided.
-- **proxyid** (optional): Saved proxy ID or `"random"`. Takes priority over **user_proxy_config** when both are given.
+- **user_proxy_config** (required when **proxyid** is not provided): Inline proxy config (see [user-proxy-config.md](user-proxy-config.md)). For **create-browser**, if the user does not specify a proxy, set this field to `{"proxy_soft":"no_proxy"}`. When **proxyid** is present, this field is ignored.
+- **proxyid** (optional): Saved proxy ID or `"random"`. Takes priority over **user_proxy_config**; when provided, **user_proxy_config** may be omitted.
 - **name** (optional, max 100): Account name.
 - **platform** (optional): Platform domain, e.g. facebook.com.
 - **remark** (optional, max 1500): Remarks.
@@ -43,20 +42,38 @@
   - **fakey** (optional): 2FA key for online 2FA code generators.
 - **fingerprint_config** (optional): Browser fingerprint config; see [fingerprint-config.md](fingerprint-config.md).
 
+- **random_fingerprint** (optional): String `"0"` (disabled, API default) or `"1"` (enabled). Pass at the top level, alongside **fingerprint_config**; omitted values are not sent.
+
 **update-browser** — Update the browser.
 
 - **profile_id** (required): The profile id of the browser to update.
 - **platform**, **tabs**, **cookie**, **username**, **password**, **fakey**, **ignore_cookie_error** (`'0'`|`'1'`), **group_id**, **name** (max 100), **remark** (max 1500), **country** (lowercase two-letter code such as `us`, `gb`, or `jp`), **region**, **city**, **ip**, **ipchecker** (`'ip2location'` | `'ipapi'` | `'ipfoxy'`), **category_id**, **user_proxy_config** (see [user-proxy-config.md](user-proxy-config.md)), **proxyid**, **fingerprint_config** (see [fingerprint-config.md](fingerprint-config.md)), **launch_args**, **profile_tag_ids** (array, max 30), **platform_account** (`domain_name` 和 `login_user` 必填，`password` / `fakey` 可选), **tags_update_type** (`'1'` replace all tags, `'2'` append and truncate to 30) (all optional).
 
+- **random_fingerprint** (optional): String `"0"` (disabled, API default) or `"1"` (enabled). Pass at the top level, alongside **fingerprint_config**; omitted values are not sent.
+
 **delete-browser** — Delete the browser(s).
 
 - **profile_id** (required): Array of profile ids to delete.
 
+**get-recycle-bin-list** — List profiles deleted in the last 30 days that the caller can see.
+
+- **page** (optional): Page number. Omit it to use the Local API backend default.
+- **limit** (optional): 1–100. Profiles per page. Omit it to use the Local API backend default.
+- Response items include `profile_id`, `profile_no`, `name`, `group_name`, `remark`, and `delete_time` (unix seconds).
+
+**restore-recycle-bin** — Restore one or more deleted profiles into a group.
+
+- **profile_id** (optional): Non-empty array of profile IDs, e.g. `["id1","id2"]`.
+- **profile_no** (optional): Non-empty array of numeric strings, e.g. `["338","339"]`.
+- Provide at least one of these arrays. If both are provided, **profile_id** takes priority.
+- **group_id** (required): Numeric string. Target group after restore. Use get-group-list to choose a group the caller can use. `"0"` is ungrouped.
+- Package quota, daily restore limit, and group permission failures are returned by the Local API.
+
 **get-browser-list** — Get the list of browsers.
 
 - **group_id** (optional): Numeric string; query by group ID; empty searches all groups.
-- **limit** (optional): 1–200, default 50. Profiles per page.
-- **page** (optional): Default 1.
+- **limit** (optional): 1–200. Profiles per page. The Local API defaults to only **1** when omitted, so the CLI injects `limit=200` for you; pass an explicit value to override.
+- **page** (optional): Page number. The CLI injects `page=1` when omitted.
 - **profile_id** (optional): Array, e.g. `["h1yynkm","h1yynks"]`.
 - **profile_no** (optional): Array, e.g. `["123","124"]`.
 - **sort_type** (optional): `'profile_no'` | `'last_open_time'` | `'created_time'`.
@@ -66,6 +83,13 @@
 - **tags_filter** (optional): `'include'` (default) | `'exclude'` for tag match mode.
 - **name** (optional): Environment name keyword.
 - **name_filter** (optional): `'include'` (default) | `'exclude'` for name match mode.
+
+Pagination & bulk operations:
+
+- The response includes `page`, `page_size`, `total_count`, and `total_pages`. Use them to tell whether you have the full set.
+- The CLI already defaults to `page=1, limit=200`, so a single call returns up to 200 profiles. Do not assume the first profile is the whole result unless the user asked for one.
+- If `total_pages > 1` (more than 200 matches), request the next page with the same filters and `page + 1`, repeating until you have collected every page.
+- For "operate on all environments in a group / matching a filter" tasks, collect all pages first, then iterate over every returned `profile_id`.
 
 **get-opened-browser** — Get the list of opened browsers.
 

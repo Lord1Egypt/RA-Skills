@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0",
+  "owner": "clip2md",
+  "slug": "family-pet-a4-habit-board",
+  "name": "family-pet-a4-habit-board",
+  "displayName": "21天A4可打印习惯打卡板 · 积分宠物记",
+  "displayNameEn": "21-Day Printable A4 Fridge Habit Board · Family Pet",
+  "version": "1.3.0",
+  "description": "为 3–12 岁儿童家庭生成可贴在冰箱或书桌前的 21 天 A4 无屏纸质习惯打卡板、周一至周日涂星网格与三周里程碑，覆盖全部 6 套官方零隐私习惯方案（作业自律、幼小早睡、二胎共养、寒暑假控屏、番茄钟专注、运动护眼），支持 minimal 极简黑白与 1240×1754 纯白底省墨彩绘版，并支持纸面涂星确认式同步与离线即用。",
+  "descriptionEn": "Generates screen-free 21-day printable A4 fridge habit boards for kids aged 3–12 across all 6 official zero-PII habit packs. Supports minimal ink-saving black-and-white and colorful white-background (1240x1754) layouts, 3-week milestones, non-material wish bars, CLI/MCP live sync, and offline Markdown print fallback.",
+  "summary": "21 天无屏纸质 A4 冰箱打卡板生成器：全覆盖 6 套官方习惯方案、纯白底省墨排版与纸面涂星同步 SOP。",
+  "license": "MIT-0",
+  "category": "education-parenting",
+  "keywords": [
+    "family-pet-a4-habit-board",
+    "printable-a4-board",
+    "21-day-habit-tracker",
+    "fridge-habit-chart",
+    "screen-free-kids",
+    "ink-saving-printable",
+    "4-to-1-positive-parenting",
+    "mcp"
+  ],
+  "tags": [
+    "a4-habit-board",
+    "printable-checklist",
+    "21-day-tracker",
+    "family-pet-habits",
+    "parenting"
+  ],
+  "entrySkill": "SKILL.md",
+  "readme": "README.md",
+  "homepage": "https://pet.clip2md.cn",
+  "guideUrl": "https://pet.clip2md.cn/guides/ai-parenting-mcp-skill",
+  "mcpEndpoint": "https://pet.clip2md.cn/mcp",
+  "mcpDependency": {
+    "optional": true,
+    "server": "family-pet-habits",
+    "endpoint": "https://pet.clip2md.cn/mcp"
+  },
+  "publishCommand": "clawhub publish . --owner clip2md --slug family-pet-a4-habit-board --version 1.3.0"
+}

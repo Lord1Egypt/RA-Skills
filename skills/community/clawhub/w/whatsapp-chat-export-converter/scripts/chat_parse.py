@@ -86,8 +86,9 @@ def _chat_name(txt_name, fallback):
     return "" if fallback.lower() in ("_chat", "chat") else fallback
 
 
-def date_order(dates):
-    """'dmy', 'mdy' or 'ymd' from all the date strings, and whether it was a guess."""
+def date_order(dates, times=None):
+    """'dmy', 'mdy' or 'ymd' from all the date strings, and whether it was a guess. When every day is 12 or less,
+    the order that keeps the messages in time order wins; if both do, a 12-hour (AM/PM) clock means MDY."""
     parts = [re.split(r"[./-]", d) for d in dates]
     if any(len(p[0]) == 4 for p in parts):
         return "ymd", False
@@ -95,7 +96,19 @@ def date_order(dates):
         return "dmy", False
     if any(int(p[1]) > 12 for p in parts):
         return "mdy", False
-    return "dmy", True
+    if not times:
+        return "dmy", True
+    back = {}
+    for o in ("dmy", "mdy"):
+        try:
+            ts = [_ts(d, t, o) for d, t in zip(dates, times)]
+            back[o] = sum(1 for a, b in zip(ts, ts[1:]) if b < a)
+        except (ValueError, AttributeError):
+            back[o] = len(dates)
+    if back["dmy"] != back["mdy"]:
+        return min(back, key=back.get), True
+    twelve = any(re.search(r"[AaPp]\.?\s?[Mm]|午前|午後", t) for t in times)
+    return ("mdy" if twelve else "dmy"), True
 
 
 def _ts(d, t, order):
@@ -128,7 +141,7 @@ def parse(text, order=None):
                     "problems": ["no WhatsApp message lines found (is this a WhatsApp 'Export chat' file?)"]}
     guessed = False
     if not order:
-        order, guessed = date_order([m.group("d") for _, m, _ in heads])
+        order, guessed = date_order([m.group("d") for _, m, _ in heads], [m.group("t") for _, m, _ in heads])
     msgs, problems = [], []
     if heads[0][0] > 0 and any(l.strip() for l in lines[:heads[0][0]]):
         problems.append(f"{heads[0][0]} line(s) before the first message were skipped")
@@ -165,7 +178,9 @@ def parse(text, order=None):
                     files = [am.group("f").strip("\u200e ")]
                     t = t[am.end():].strip()
             msg["files"] = files
-            if OMITTED.match(t):
+            if t == "null" and fmt == "Android":
+                msg["view_once"], t = True, "[view-once media]"  # Android writes view-once photos and videos as "null"
+            elif OMITTED.match(t):
                 msg["omitted"], t = True, ""
             elif DELETED.match(t):
                 msg["deleted"], t = True, ""

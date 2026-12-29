@@ -6,11 +6,14 @@ Runs on localhost:8765 by default.
 
 import os
 import re
+import hmac
+import secrets
 import json
 import time
 import uuid
 import logging
 from pathlib import Path
+from urllib.parse import urlsplit
 from flask import Flask, request, jsonify, send_from_directory, abort, redirect, url_for, Response
 from flask_cors import CORS
 from markdown_it import MarkdownIt
@@ -18,8 +21,13 @@ import html as _html
 
 
 def _script_safe(value):
-    """Wert sicher in <script>-Tag einbetten: erst JS-escapen, dann HTML-escapen."""
-    return _html.escape(json.dumps(value, ensure_ascii=False))
+    """Wert als JS-Literal in ein <script>-Tag einbetten.
+
+    Kein HTML-Escaping: Entities werden in <script> nicht dekodiert. Stattdessen
+    <, > und & als JS-Unicode-Escapes, damit </script> nicht ausbrechen kann.
+    """
+    return (json.dumps(value).replace("<", "\\u003c")
+            .replace(">", "\\u003e").replace("&", "\\u0026"))
 
 # ---------------------------------------------------------------------------
 # Config
@@ -165,7 +173,7 @@ log = logging.getLogger("report-viewer")
 # Markdown parser (markdown-it-py + Mermaid + KaTeX)
 # ---------------------------------------------------------------------------
 
-md = MarkdownIt("commonmark", {"html": True, "linkify": True, "typographer": True})
+md = MarkdownIt("commonmark", {"html": False, "linkify": True, "typographer": True})
 md.enable("table")
 md.enable("strikethrough")
 
@@ -185,23 +193,96 @@ def render_markdown(text: str) -> str:
         flags=re.DOTALL,
     )
 
-    html = re.sub(
-        r'\$\$(.*?)\$\$',
-        lambda m: f'<span class="katex-block" data-tex="{m.group(1).strip()}">\\[{m.group(1).strip()}\\]</span>',
-        html,
-        flags=re.DOTALL,
-    )
-    html = re.sub(
-        r'(?<!\$)\$([^\$\n]+?)\$(?!\$)',
-        lambda m: f'<span class="katex-inline" data-tex="{m.group(1).strip()}">\\({m.group(1).strip()}\\)</span>',
-        html,
-    )
+    # KaTeX nur in Textknoten ersetzen, nie innerhalb von Tags/Attributen.
+    def katex_span(cls, left, right):
+        def repl(m):
+            tex = m.group(1).strip()
+            attr = tex.replace('"', "&quot;")
+            return f'<span class="{cls}" data-tex="{attr}">{left}{tex}{right}</span>'
+        return repl
+
+    parts = re.split(r'(<[^>]*>)', html)
+    for n in range(0, len(parts), 2):
+        t = re.sub(r'\$\$(.*?)\$\$', katex_span("katex-block", "\\[", "\\]"), parts[n], flags=re.DOTALL)
+        parts[n] = re.sub(r'(?<!\$)\$([^\$\n]+?)\$(?!\$)', katex_span("katex-inline", "\\(", "\\)"), t)
+    html = "".join(parts)
 
     return html
 
 
+_NONCE_MARK = "__CSP_NONCE__"
+
 app = Flask(__name__, static_folder=str(STATIC_DIR), template_folder=str(TEMPLATES_DIR))
-CORS(app, origins=["http://127.0.0.1:8765", "http://localhost:8765"])
+app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
+
+_LOCAL_ORIGINS = [f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"]
+# "null" = sandboxed Reports; nur zum Speichern von Quiz-Ergebnissen.
+CORS(app, resources={
+    r"/api/quiz/result": {"origins": _LOCAL_ORIGINS + ["null"], "methods": ["POST"]},
+    r"/api/(?!quiz/result$).*": {"origins": _LOCAL_ORIGINS},
+})
+
+TOKEN = os.environ.get("REPORT_VIEWER_TOKEN", "")
+LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+
+
+def _file_token() -> str:
+    """Token aus ~/.report_viewer/token lesen, beim ersten Mal erzeugen (0600)."""
+    path = DATA_DIR / "token"
+    if not path.exists():
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(secrets.token_urlsafe(24))
+    return path.read_text().strip()
+
+
+# Token ist Standard außerhalb von loopback; REPORT_VIEWER_AUTH=off schaltet ihn ab.
+AUTH_OFF = os.environ.get("REPORT_VIEWER_AUTH", "").strip().lower() == "off"
+if AUTH_OFF:
+    TOKEN = ""
+elif HOST not in LOOPBACK and not TOKEN:
+    TOKEN = _file_token()
+ALLOWED_HOSTS = LOOPBACK | {urlsplit(BASE_URL).hostname} | {
+    h.strip().lower() for h in os.environ.get("REPORT_VIEWER_ALLOWED_HOSTS", "").split(",") if h.strip()
+}
+
+
+@app.before_request
+def _guard():
+    # Host-Check gegen DNS-Rebinding
+    if urlsplit("//" + request.host).hostname not in ALLOWED_HOSTS:
+        return jsonify({"error": "host not allowed (REPORT_VIEWER_ALLOWED_HOSTS)"}), 403
+    # Schreibzugriffe nur same-origin (Browser) oder ohne Origin (curl/Agent)
+    if request.method not in ("GET", "HEAD", "OPTIONS"):
+        origin = request.headers.get("Origin")
+        if origin and urlsplit(origin).netloc != request.host:
+            if not (origin == "null" and request.path == "/api/quiz/result"):
+                return jsonify({"error": "cross-origin request rejected"}), 403
+    # Ohne Token: lokale Aufrufe (Agent), Health, Static und Quiz-Ergebnisse aus
+    # der Sandbox (kann keinen Cookie senden; nur Schreiben validierter Werte).
+    sandbox_quiz = (request.method == "POST" and request.path == "/api/quiz/result"
+                    and request.headers.get("Origin") == "null")
+    if not TOKEN or request.method == "OPTIONS" or request.path == "/api/health" \
+            or request.path.startswith("/static/") or sandbox_quiz \
+            or request.remote_addr in ("127.0.0.1", "::1"):
+        return None
+    auth = request.headers.get("Authorization", "")
+    supplied = auth[7:] if auth.startswith("Bearer ") else request.cookies.get("rv_token", "")
+    if hmac.compare_digest(supplied.encode(), TOKEN.encode()):
+        return None
+    query = request.args.get("token", "")
+    if request.method == "GET" and hmac.compare_digest(query.encode(), TOKEN.encode()):
+        resp = redirect(request.path)
+        resp.set_cookie("rv_token", TOKEN, httponly=True, samesite="Strict")
+        return resp
+    return jsonify({"error": "token required"}), 401
+
+
+@app.after_request
+def _headers(resp):
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("Referrer-Policy", "no-referrer")
+    return resp
 
 # ---------------------------------------------------------------------------
 # Comment widget HTML (injected into /view/ pages)
@@ -274,6 +355,13 @@ def _save_result(filename: str, entry: dict, quiz_id: str = "") -> dict:
     _result_path(key).write_text(
         json.dumps(entries, ensure_ascii=False, indent=2), encoding="utf-8")
     return entry
+
+
+def _number(value):
+    """Endliche, nicht-negative Zahl oder None."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return value if 0 <= value < 1e9 else None
 
 
 # ---------------------------------------------------------------------------
@@ -496,6 +584,11 @@ def _fmt_badge(fmt: str) -> str:
 
 def _render_index(reports):
     """Render index page inline."""
+    def esc(value):
+        return _html.escape(_html.unescape(str(value)))
+
+    reports = [{**r, "title": esc(r["title"]), "filename": esc(r["filename"]),
+                "format": esc(r["format"])} for r in reports]
     cards = "".join(
         f'<div class="card" data-filename="{r["filename"]}" data-format="{r["format"]}" data-mtime="{r["modified"]}" data-title="{r["title"]}" data-comments="{"off" if not r.get("comments_enabled", True) else "on"}" tabindex="0">'
         f'<button class="card-actions" data-filename="{r["filename"]}" aria-label="Aktionen">⋮</button>'
@@ -566,34 +659,90 @@ def _render_index(reports):
     return html
 
 
+_ACTIVE_CONTENT = re.compile(r"<script|\son\w+\s*=|javascript:", re.IGNORECASE)
+
+
+def _report_vars(safe_name: str, nonce: str = "") -> str:
+    """Inline-Skripte mit Dateiname und Quiz-Parametern."""
+    values = [("__REPORT_FILENAME__", safe_name),
+              ("__QUIZ_MODE__", request.args.get("quiz_mode")),
+              ("__QUIZ_ID__", request.args.get("quiz_id"))]
+    attr = f' nonce="{nonce}"' if nonce else ""
+    return "".join(f"<script{attr}>window.{k}={_script_safe(v)};</script>\n"
+                   for k, v in values if v)
+
+
+def _before_body_end(html: str, inject: str) -> str:
+    head, sep, tail = html.rpartition("</body>")
+    return head + inject + sep + tail if sep else html + inject
+
+
+# Das Excalidraw-Bundle lädt Chunks von genau diesem Pfad nach.
+_EXCALIDRAW_CDN = "https://unpkg.com/@excalidraw/excalidraw@0.17.6/dist/"
+
+
+def _strict(resp: Response, nonce: str, extra: str = "") -> Response:
+    resp.headers["Content-Security-Policy"] = (
+        f"script-src 'self' 'nonce-{nonce}'{extra}; object-src 'none'; base-uri 'none'; "
+        "form-action 'self'")
+    return resp
+
+
 @app.route("/view/<filename>")
 def view_report(filename):
-    """Serve a rendered report HTML file with comment widget injected."""
+    """Serve a report with comment widget.
+
+    Vom Server erzeugte (md/excalidraw/revealjs) und skriptfreie Reports laufen
+    direkt, mit CSP-Nonce. Alles mit eigenen Skripten läuft in einem sandboxed
+    iframe ohne Zugriff auf API und Kommentare.
+    """
     safe_name = os.path.basename(filename)
     filepath = REPORTS_DIR / safe_name
     if not filepath.exists():
         abort(404)
     html = filepath.read_text(encoding="utf-8")
-    # Inject comment widget + filename JS before </body>
-    meta = _load_meta()
-    comments_enabled = meta.get(safe_name, {}).get("comments_enabled", True)
-    inject = (
-        (COMMENT_WIDGET_HTML if comments_enabled else "")
-        + '<script>window.__REPORT_FILENAME__=' + _script_safe(safe_name) + ';</script>\n'
-    )
-    qmode = request.args.get("quiz_mode")
-    qid = request.args.get("quiz_id")
-    if qmode:
-        inject += '<script>window.__QUIZ_MODE__=' + _script_safe(qmode) + ';</script>\n'
-    if qid:
-        inject += '<script>window.__QUIZ_ID__=' + _script_safe(qid) + ';</script>\n'
-    if "</body>" in html:
-        html = html.replace("</body>", inject + "</body>", 1)
-    else:
-        html += inject
-    return Response(html, mimetype="text/html")
+    info = _load_meta().get(safe_name, {})
+    widget = COMMENT_WIDGET_HTML if info.get("comments_enabled", True) else ""
+    nonce = secrets.token_urlsafe(16)
+    trusted = info.get("trusted_template", False)
+
+    if trusted:
+        # Nur die Skripte der Server-Templates tragen den Platzhalter.
+        html = html.replace(f'<script nonce="{_NONCE_MARK}">', f'<script nonce="{nonce}">')
+    if trusted or not _ACTIVE_CONTENT.search(html):
+        page = _before_body_end(html, widget + _report_vars(safe_name, nonce))
+        cdn = f" {_EXCALIDRAW_CDN}" if trusted and info.get("format") == "excalidraw" else ""
+        return _strict(Response(page, mimetype="text/html"), nonce, cdn)
+
+    query = request.query_string.decode()
+    src = url_for("raw_report", filename=safe_name) + ("?" + query if query else "")
+    title = info.get("title") or safe_name
+    page = f"""<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{_html.escape(_html.unescape(title))}</title>
+<style>html,body{{margin:0;padding:0;height:100%}} iframe.report-frame{{border:0;width:100%;height:100%;display:block}}</style>
+</head>
+<body>
+<iframe class="report-frame" sandbox="allow-scripts allow-modals" src="{_html.escape(src)}"></iframe>
+<script nonce="{nonce}">window.__FRAME_MODE__=true;</script>
+{widget}{_report_vars(safe_name, nonce)}</body>
+</html>"""
+    return _strict(Response(page, mimetype="text/html"), nonce)
 
 
+@app.route("/raw/<filename>")
+def raw_report(filename):
+    """Report-HTML in einer Sandbox (eigene, leere Origin), auch bei Direktaufruf."""
+    safe_name = os.path.basename(filename)
+    filepath = REPORTS_DIR / safe_name
+    if not filepath.exists():
+        abort(404)
+    html = _before_body_end(filepath.read_text(encoding="utf-8"), _report_vars(safe_name))
+    resp = Response(html, mimetype="text/html")
+    resp.headers["Content-Security-Policy"] = "sandbox allow-scripts allow-modals"
+    return resp
 
 
 # ---------------------------------------------------------------------------
@@ -611,7 +760,9 @@ def api_publish():
     existing_filename = data.get("filename")
 
     if existing_filename:
-        filename = os.path.basename(existing_filename)
+        filename = os.path.basename(str(existing_filename))
+        if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9._-]{0,120}\.html", filename):
+            return jsonify({"error": "invalid filename (allowed: A-Z a-z 0-9 . _ - and .html)"}), 400
         created = False
     else:
         slug = re.sub(r'[^a-z0-9]+', '-', title.lower()).strip('-')[:40] or "report"
@@ -659,7 +810,7 @@ def api_publish():
 <footer>
   <small>Report-Viewer MCP · {time.strftime("%Y-%m-%d %H:%M")}</small>
 </footer>
-<script>
+<script nonce="{_NONCE_MARK}">
   if (typeof renderMathInElement === 'function') {{
     renderMathInElement(document.body, {{
       delimiters: [
@@ -669,7 +820,7 @@ def api_publish():
     }});
   }}
   if (typeof mermaid !== 'undefined') {{
-    mermaid.initialize({{ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' }});
+    mermaid.initialize({{ startOnLoad: true, theme: 'neutral', securityLevel: 'strict' }});
   }}
 </script>
 </body>
@@ -681,7 +832,10 @@ def api_publish():
         # aber Format "flashcard" für das Badge speichern.
         html = raw
     elif fmt == "excalidraw":
-        html = _wrap_excalidraw(title, raw)
+        try:
+            html = _wrap_excalidraw(title, raw)
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
     elif fmt == "revealjs":
         html = _wrap_revealjs(title, raw)
     else:
@@ -690,6 +844,7 @@ def api_publish():
     filepath.write_text(html, encoding="utf-8")
     meta = _load_meta()
     meta[filename] = {"title": title, "format": fmt,
+                      "trusted_template": fmt in ("md", "excalidraw", "revealjs"),
                       "created": time.strftime("%Y-%m-%dT%H:%M:%S")}
     _save_meta(meta)
     url = f"{BASE_URL}/view/{filename}"
@@ -785,7 +940,7 @@ def _wrap_excalidraw(title: str, raw_json: str) -> str:
 <div id="excalidraw-app">
   <div id="loading">⏳ Lade Excalidraw ...</div>
 </div>
-<script>
+<script nonce="{_NONCE_MARK}">
   (function () {{
     var loading = document.getElementById("loading");
     function fail(msg) {{
@@ -870,7 +1025,7 @@ def _wrap_excalidraw(title: str, raw_json: str) -> str:
     fetch("/api/reports/" + encodeURIComponent(window.__REPORT_FILENAME__ || "") + "/excalidraw")
       .then(function (r) {{ return r.json(); }})
       .then(function (res) {{
-        var orig = JSON.parse({json.dumps(raw_json)});
+        var orig = JSON.parse({_script_safe(raw_json)});
         var initialData = orig;
         if (res && res.saved && res.data) {{
           /* onChange liefert in diesem Bundle das Element-Array – zu initialData
@@ -984,7 +1139,7 @@ def _wrap_revealjs(title: str, markdown: str) -> str:
 <script src="/static/lib/revealjs/highlight.js?v=2"></script>
 <script src="/static/lib/revealjs/plugin/zoom.js?v=2"></script>
 <script src="/static/lib/revealjs/plugin/search.js?v=2"></script>
-<script>
+<script nonce="{_NONCE_MARK}">
   document.addEventListener('DOMContentLoaded', function() {{
     Reveal.initialize({{
       hash: true,
@@ -1012,7 +1167,13 @@ def api_quiz_result():
     filename = (data.get("filename") or "").strip()
     if not filename:
         return jsonify({"error": "filename required"}), 400
-    quiz_id = (data.get("quiz_id") or "").strip()
+    for key in ("score", "total", "avg_rating"):
+        if data.get(key) is not None and _number(data[key]) is None:
+            return jsonify({"error": f"{key} must be a number"}), 400
+    for key in ("answers", "cards"):
+        if data.get(key) is not None and not isinstance(data[key], list):
+            return jsonify({"error": f"{key} must be a list"}), 400
+    quiz_id = str(data.get("quiz_id") or "").strip()
     qtype = (data.get("type") or "quiz").strip()
     entry = {
         "type": qtype,
@@ -1087,8 +1248,8 @@ def quiz_results_page():
             qtype = e.get("type") or "quiz"
             qid = (e.get("quiz_id") or "").strip() or fp.name[:-5]
             base = re.sub(r'-v\d+$', '', qid)
-            score = e.get("score") or 0
-            total = e.get("total") or 1
+            score = _number(e.get("score")) or 0
+            total = _number(e.get("total")) or 1
             pct = round(100 * score / total) if total else 0
             entry = {
                 "version": qid,
@@ -1517,4 +1678,6 @@ if __name__ == "__main__":
     log.info(f"Report-Viewer MCP starting on {HOST}:{PORT}")
     log.info(f"Reports dir: {REPORTS_DIR}")
     log.info(f"Base URL: {BASE_URL}")
+    if AUTH_OFF and HOST not in LOOPBACK:
+        log.warning("REPORT_VIEWER_AUTH=off: jedes Gerät im Netz kann Reports lesen, ändern und löschen.")
     app.run(host=HOST, port=PORT, debug=False)

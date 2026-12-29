@@ -1,0 +1,32 @@
+{
+  "v_min": {
+    "value": 11.4,
+    "unit": "V",
+    "source": "电源规格下限 12V-5%"
+  },
+  "v_max": {
+    "value": 12.6,
+    "unit": "V",
+    "source": "电源规格上限 12V+5%"
+  },
+  "burn_hours": {
+    "value": 48,
+    "unit": "h",
+    "source": "验证计划老化时长"
+  },
+  "burn_temp": {
+    "value": 45,
+    "unit": "degC",
+    "source": "老化箱设定温度"
+  },
+  "t_min": {
+    "value": -20,
+    "unit": "degC",
+    "source": "环境低温规格"
+  },
+  "t_max": {
+    "value": 70,
+    "unit": "degC",
+    "source": "环境高温规格"
+  }
+}

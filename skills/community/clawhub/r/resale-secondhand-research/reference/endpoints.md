@@ -277,8 +277,8 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `whatnot_browse`
 
 - **HTTP:** `GET /whatnot/browse`
-- **What:** Browse Whatnot live shows by category. Returns the live and upcoming shows currently listed under a Whatnot category: seller, title, status, start time, thumbnail, and tags.
-- **Params:** `category` (string, **required**) — Whatnot category slug. See GET /whatnot/categories for the full list.
+- **What:** Browse Whatnot live shows by category. Returns the live and upcoming shows listed under a Whatnot category, live shows first: seller, title, status, start time, viewers, country, currency, thumbnail and tags. Set `country` to list only shows shipped from one country, for example `GB`; without it most non-US shows are left out. Page on with `next_cursor`, passed back as `cursor`.
+- **Params:** `category` (string, **required**) — Whatnot category slug. See GET /whatnot/categories for the full list.; `country` (string, optional) — Only shows shipped from this country; `cursor` (string, optional) — next_cursor from the previous page, with the same category and country; `limit` (integer, optional) — Shows per page, 1 to 50
 
 ### `whatnot_categories`
 
@@ -289,8 +289,8 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `whatnot_live`
 
 - **HTTP:** `GET /whatnot/live/{id}`
-- **What:** Get a Whatnot live show's current shop feed. Returns a Whatnot live show's current shop feed: every product, auction, and giveaway listing currently visible in the show, each with its seller's rating.
-- **Params:** `id` (string, **required**) — Whatnot live show id, e.g. from a browse result's id field
+- **What:** Get a Whatnot live show's current shop feed. Returns a Whatnot live show's current shop feed: the show itself, its product, auction and giveaway listings, and its breaks with each spot's team or player name and whether it is sold. Prices are asking or starting prices: Whatnot does not show bids or final prices without an account.
+- **Params:** `cursor` (string, optional) — next_cursor from the previous page of this show's products; `id` (string, **required**) — Whatnot live show id, e.g. from a browse result's id field
 
 ### `whatnot_seller`
 

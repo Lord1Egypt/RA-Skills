@@ -82,7 +82,7 @@ const all = walkFiles(cwd, {
 const sel = applyChangedFilter(all, cwd, hasFlag('changed'));
 if (sel.notRepo) r.info('--changed：当前目录不是 Git 仓库，改为全量扫描');
 const files = sel.files;
-r.info(`扫描 ${files.length} 个文本文件`);
+r.info(("" + "扫描 " + (files.length) + " 个文本文件"));
 
 /** 显示宽度：CJK 与全角标点按 2 计，用于行长判断（中文一行 80 字看起来就很长） */
 const CJK = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]/;
@@ -97,7 +97,7 @@ const widthOf = (s) => {
  *  只用于"== 是否真的在比较"这类判断，不追求完备解析。 */
 function stripLiterals(line) {
   let out = line.replace(/(^|[=(,:!&|?{}[\];\s])\/(?![*/])[^\n/]*?\/[gimsuy]*/g, '$1 ');
-  out = out.replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g, ' ');
+  out = out.replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|\x60(?:\\.|[^\x60\\])*\x60/g, ' ');
   out = out.replace(/\/\/.*$/, '');
   return out;
 }
@@ -188,7 +188,7 @@ for (const file of files) {
       let ticks = 0;
       const line = lines[i];
       for (let j = 0; j < line.length; j++) {
-        if (line[j] === '`' && line[j - 1] !== '\\') ticks++;
+        if (line[j] === '\x60' && line[j - 1] !== '\\') ticks++;
       }
       // 本行起始处于模板内，或本行开启了模板（含行尾空白的那行）都受保护
       inTemplate[i] = open || ticks % 2 === 1;
@@ -214,10 +214,10 @@ for (const file of files) {
 
   // 6) 文件末尾：必须正好一个换行（POSIX，否则 diff 会提示 \ No newline）
   if (text !== '') {
-    const fixed = `${text.replace(/\n+$/, '')}\n`;
+    const fixed = ("" + (text.replace(/\n+$/, '')) + "\n");
     if (text !== fixed) {
       const n = text.length - text.replace(/\n+$/, '').length;
-      hit.eof.push({ file: rel, actual: n === 0 ? '无换行' : `${n} 个` });
+      hit.eof.push({ file: rel, actual: n === 0 ? '无换行' : ("" + (n) + " 个") });
       text = fixed;
       changed = true;
     }
@@ -256,7 +256,7 @@ for (const file of files) {
   }
 
   // 9) 严格比较：== / != 除 null 判断外都应该用 ===。
-  // 必须先剥掉字符串、注释、正则字面量，否则 `/[^=]!=(?!=)/` 与文案里的 "==" 全是误报。
+  // 必须先剥掉字符串、注释、正则字面量，否则 /[^=]!=(?!=)/ 与文案里的 "==" 全是误报。
   if (STRICT_EXTS.has(ext)) {
     const eq = [];
     lines.forEach((line, i) => {
@@ -311,77 +311,77 @@ if (written.size > 0) {
 }
 
 const show = (list, fmt, limit = 4) => {
-  list.slice(0, limit).forEach((item) => r.note(`  ${fmt(item)}`));
-  if (list.length > limit) r.note(`  ... 另有 ${list.length - limit} 处`);
+  list.slice(0, limit).forEach((item) => r.note(("" + "  " + (fmt(item)))));
+  if (list.length > limit) r.note(("" + "  ... 另有 " + (list.length - limit) + " 处"));
 };
 
 if (want('encoding')) {
   r.section('编码');
-  r.check(hit.bom.length === 0, `UTF-8 BOM ${hit.bom.length} 个`);
+  r.check(hit.bom.length === 0, ("" + "UTF-8 BOM " + (hit.bom.length) + " 个"));
   if (hit.bom.length) show(hit.bom, (x) => x);
-  r.check(hit.broken.length === 0, `非法 UTF-8（出现替换字符）${hit.broken.length} 个`);
+  r.check(hit.broken.length === 0, ("" + "非法 UTF-8（出现替换字符）" + (hit.broken.length) + " 个"));
   if (hit.broken.length) show(hit.broken, (x) => x);
 }
 
 if (want('eol')) {
   r.section('行尾');
-  r.check(hit.crlf.length === 0, `CRLF 行尾 ${hit.crlf.length} 个文件`);
-  if (hit.crlf.length) show(hit.crlf, (x) => `${x.file}  ${x.count} 行`);
-  r.check(hit.loneCr.length === 0, `裸 CR 行尾 ${hit.loneCr.length} 个文件`);
-  if (hit.loneCr.length) show(hit.loneCr, (x) => `${x.file}  ${x.count} 处`);
+  r.check(hit.crlf.length === 0, ("" + "CRLF 行尾 " + (hit.crlf.length) + " 个文件"));
+  if (hit.crlf.length) show(hit.crlf, (x) => ("" + (x.file) + "  " + (x.count) + " 行"));
+  r.check(hit.loneCr.length === 0, ("" + "裸 CR 行尾 " + (hit.loneCr.length) + " 个文件"));
+  if (hit.loneCr.length) show(hit.loneCr, (x) => ("" + (x.file) + "  " + (x.count) + " 处"));
   if (hit.crlfGit.length) {
-    r.info(`${hit.crlfGit.length} 个文件在 git 行尾转换下为 CRLF（不算问题；仓库内仍是 LF）`);
+    r.info(("" + (hit.crlfGit.length) + " 个文件在 git 行尾转换下为 CRLF（不算问题；仓库内仍是 LF）"));
   }
 }
 
 if (want('indent')) {
   r.section('缩进与空白');
-  r.check(hit.tab.length === 0, `含 TAB 的文件 ${hit.tab.length} 个`);
-  if (hit.tab.length) show(hit.tab, (x) => `${x.file}  ${x.total} 行 (L${x.lines.join(',')})`);
-  r.check(hit.tailWs.length === 0, `行尾空白 ${hit.tailWs.length} 个文件`, 'warn');
-  if (hit.tailWs.length) show(hit.tailWs, (x) => `${x.file}  ${x.total} 行 (L${x.lines.join(',')})`);
-  r.check(hit.eof.length === 0, `文件末尾换行不规范 ${hit.eof.length} 个`, 'warn');
-  if (hit.eof.length) show(hit.eof, (x) => `${x.file}  实际${x.actual}`);
-  r.check(hit.blank3.length === 0, `连续 3 个以上空行 ${hit.blank3.length} 个文件`, 'warn');
-  if (hit.blank3.length) show(hit.blank3, (x) => `${x.file}  L${x.lines.join(',')}`);
+  r.check(hit.tab.length === 0, ("" + "含 TAB 的文件 " + (hit.tab.length) + " 个"));
+  if (hit.tab.length) show(hit.tab, (x) => ("" + (x.file) + "  " + (x.total) + " 行 (L" + (x.lines.join(',')) + ")"));
+  r.check(hit.tailWs.length === 0, ("" + "行尾空白 " + (hit.tailWs.length) + " 个文件"), 'warn');
+  if (hit.tailWs.length) show(hit.tailWs, (x) => ("" + (x.file) + "  " + (x.total) + " 行 (L" + (x.lines.join(',')) + ")"));
+  r.check(hit.eof.length === 0, ("" + "文件末尾换行不规范 " + (hit.eof.length) + " 个"), 'warn');
+  if (hit.eof.length) show(hit.eof, (x) => ("" + (x.file) + "  实际" + (x.actual)));
+  r.check(hit.blank3.length === 0, ("" + "连续 3 个以上空行 " + (hit.blank3.length) + " 个文件"), 'warn');
+  if (hit.blank3.length) show(hit.blank3, (x) => ("" + (x.file) + "  L" + (x.lines.join(','))));
 }
 
 if (want('width')) {
   r.section('行长');
   const hardLimit = Math.round(maxWidth * 1.33);
-  r.check(hit.widthHard.length === 0, `超过 ${hardLimit} 显示宽度的行 ${hit.widthHard.length} 个文件`);
+  r.check(hit.widthHard.length === 0, ("" + "超过 " + (hardLimit) + " 显示宽度的行 " + (hit.widthHard.length) + " 个文件"));
   hit.widthHard.forEach((x) => {
-    r.note(`  ${x.file}  ${x.total} 行: ${x.sample.map((s) => `L${s.line}(${s.width})`).join(' ')}`);
+    r.note(("" + "  " + (x.file) + "  " + (x.total) + " 行: " + (x.sample.map((s) => ("" + "L" + (s.line) + "(" + (s.width) + ")")).join(' '))));
   });
-  r.check(hit.width.length === 0, `超过 ${maxWidth} 显示宽度的行 ${hit.width.length} 个文件（中文算 2）`,
+  r.check(hit.width.length === 0, ("" + "超过 " + (maxWidth) + " 显示宽度的行 " + (hit.width.length) + " 个文件（中文算 2）"),
     'warn');
   if (hit.width.length) {
-    show(hit.width, 6, (x) => `${x.file}  ${x.total} 行: ${x.sample.map((s) => `L${s.line}`).join(' ')}`);
+    show(hit.width, 6, (x) => ("" + (x.file) + "  " + (x.total) + " 行: " + (x.sample.map((s) => ("" + "L" + (s.line))).join(' '))));
   }
 }
 
 if (want('strict')) {
   r.section('语法习惯');
-  r.check(hit.strictEq.length === 0, `松散相等 == / != ${hit.strictEq.length} 个文件`, 'warn');
-  if (hit.strictEq.length) show(hit.strictEq, (x) => `${x.file}  ${x.total} 处 (L${x.lines.join(',')})`);
+  r.check(hit.strictEq.length === 0, ("" + "松散相等 == / != " + (hit.strictEq.length) + " 个文件"), 'warn');
+  if (hit.strictEq.length) show(hit.strictEq, (x) => ("" + (x.file) + "  " + (x.total) + " 处 (L" + (x.lines.join(',')) + ")"));
 }
 
 if (want('json')) {
   r.section('JSON');
-  r.check(hit.json.length === 0, `JSON 解析失败 ${hit.json.length} 个`);
-  if (hit.json.length) show(hit.json, (x) => `${x.file}  ${x.error}`);
+  r.check(hit.json.length === 0, ("" + "JSON 解析失败 " + (hit.json.length) + " 个"));
+  if (hit.json.length) show(hit.json, (x) => ("" + (x.file) + "  " + (x.error)));
   const indentIssue = hit.jsonIndent.filter((x) => !x.lock);
-  r.check(indentIssue.length === 0, `JSON 缩进不是 2 空格 ${indentIssue.length} 个`, 'warn');
+  r.check(indentIssue.length === 0, ("" + "JSON 缩进不是 2 空格 " + (indentIssue.length) + " 个"), 'warn');
   if (indentIssue.length) show(indentIssue, (x) => x.file);
 }
 
 const fixableCount = [...fixable.values()].filter((x) => x.changed).length - written.size;
 if (written.size > 0 || fixableCount > 0) {
   if (fixMode) {
-    r.info(`已修正 ${written.size} 个文件（BOM/CRLF/尾随空白/末尾换行）`);
-    if (fixableCount > 0) r.warn(`还有 ${fixableCount} 个文件无法写入（只读或权限不足）`, 'warn');
+    r.info(("" + "已修正 " + (written.size) + " 个文件（BOM/CRLF/尾随空白/末尾换行）"));
+    if (fixableCount > 0) r.warn(("" + "还有 " + (fixableCount) + " 个文件无法写入（只读或权限不足）"), 'warn');
   } else {
-    r.info(`有 ${fixableCount} 个文件可用 --fix 无损修正（BOM/CRLF/尾随空白/末尾换行）`);
+    r.info(("" + "有 " + (fixableCount) + " 个文件可用 --fix 无损修正（BOM/CRLF/尾随空白/末尾换行）"));
   }
 }
 
@@ -405,7 +405,7 @@ const summary = {
 jsonOut(summary);
 if (cliRawFlag('report')) {
   const file = writeReport(cliRawFlag('report'), summary);
-  r.info(`报告已写入 ${file}`);
+  r.info(("" + "报告已写入 " + (file)));
 }
 
 r.done({
@@ -413,7 +413,7 @@ r.done({
   extra: [
     '',
     '判据说明:',
-    `  - 行长按显示宽度算（中文 2 宽），源码上限 ${maxWidth}；URL、data URI、表格行豁免`,
+    ("" + "  - 行长按显示宽度算（中文 2 宽），源码上限 " + (maxWidth) + "；URL、data URI、表格行豁免"),
     '  - 松散相等只查 != === 的差异，== null 惯用写法豁免',
     '  - package-lock 等工具生成的单行 JSON 只提示、不判失败',
     '',

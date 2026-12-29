@@ -2,7 +2,7 @@
 name: md-out-of-chat
 description: 和 AI 聊完，先把它写成的那堆东西拿出来——一句话就能把 .md 变成手机上能读、能转发的样子。默认出单页网页；要发群或发朋友圈就出**一张手机长图 PNG**（750px 宽 @2x）。典型用法：聊完看到满意的方案想躺床上再读一遍；今天写了一天的笔记想一次全转出来在手机上看；把一段结论转成图发到群里。**全程在本机跑，不上传、不需要账号和 API Key**；支持单个文件，也支持把一个目录里「今天 / 本周」改过的 .md 批量转出（无状态文件、不依赖定时任务）。长图出图前自动做隐私自检（手机号 / 身份证 / 邮箱 / 疑似密钥 / 长卡号），只报类别与数量、不打印原文。
 Convert a Markdown file into a mobile-friendly local HTML page, or a share-ready long-image PNG (chat export to long image). WeChat/Feishu/Slack/Discord-friendly view. Use when a .md report, note, or chat export needs to be read or forwarded from a phone, or when you're away from your computer and want everything you made today readable on mobile. Runs 100% locally with no API key, no account, no upload. A public web URL is produced only when the user explicitly asks for it AND confirms, using a trusted deploy tool. A Mermaid block in the page is a structural summary card (text source that some renderers can draw), not a truly rendered diagram. Respond in the user's current language.
-version: 1.9.2
+version: 1.9.3
 homepage: https://github.com/bonniegeng-max/md-out-of-chat
 license: MIT
 metadata: {"clawdbot":{"emoji":"📄","requires":{"bins":["python3"],"packages":[],"env":[]}}}
@@ -226,7 +226,7 @@ Rules for batch mode:
 - Runs **locally** by default. The core `md2share.py` only reads the input `.md` and writes a local `.html` file.
 - **Batch mode is read-only on your source files.** It lists `*.md` in the folder you named, compares against each file's own modification time, and writes only `.html` output. It creates **no** state file, index, or tracking directory, and it never moves, renames, or deletes anything.
 - `build_and_deploy.sh` only prepares a local `dist/` folder; it does not upload anything and is **off by default**.
-- **Long-image mode reads no more than HTML mode does** — same input file, same local-image sandbox. Headless browser runs are pointed at a throwaway `user-data-dir` (never your logged-in Chrome profile), load only the local generated file via `file://`, and the profile directory is deleted afterwards.
+- **Long-image mode reads no more than HTML mode does** — same input file, same local-image sandbox. Headless browser runs are pointed at a throwaway `user-data-dir` (never your logged-in Chrome profile), load only the local generated file via `file://`, and the profile directory is deleted afterwards. The browser process sandbox is never disabled: no `--no-sandbox` fallback is used, and failures degrade to HTML.
 - The privacy self-check reports **category + count only** and never prints the matched text, so scan logs cannot become a leak themselves.
 - This skill never sends user content to external APIs without explicit consent, and long-image mode adds no network calls of its own (base64-embedded images stay inline; remote images are still never fetched).
 - A public URL is produced **only** when the user explicitly requests it, explicitly confirms, and the assistant has a trusted deploy tool.

@@ -39,14 +39,16 @@ SEV_ORDER = {"必改": 0, "待确认": 1, "提示": 2}
 
 # 板型裁剪档：决定哪些类别必查，档外类别自动判「不适用」。
 # 依据：D（高速/阻抗）与 J（射频）随板型差异最大；纯电源板连 C（晶振）都不适用。
+# K（布线质量）/L（制板文件）/M（拼板可装配性）三类与板型无关——DRC 查不出，任何板都要过，
+# 因此不进裁剪逻辑，所有档都必查。
 # 裁剪是显式写进存档的（备注带 "profile 裁剪"），report 会回显，不是悄悄少问几项。
 PROFILES = {
-    "all":       ("全部类别（未知板型时用这个）", "ABCDEFGHIJ"),
-    "mcu-low":   ("2 层 MCU 低速板：无差分、无天线", "ABCEFGHI"),
-    "mcu-mixed": ("4 层混合信号：USB/ADC/多电源，无天线", "ABCDEFGHI"),
-    "highspeed": ("高速数字：DDR/以太网/高速差分，无天线", "ABCDEFGHI"),
-    "rf":        ("带无线：BLE/WiFi/LoRa/2.4G 天线", "ABCDEFGHIJ"),
-    "power":     ("电源/BMS/大电流多轨：无晶振无差分无天线", "ABEFGHI"),
+    "all":       ("全部类别（未知板型时用这个）", "ABCDEFGHIJKLM"),
+    "mcu-low":   ("2 层 MCU 低速板：无差分、无天线", "ABCEFGHIKLM"),
+    "mcu-mixed": ("4 层混合信号：USB/ADC/多电源，无天线", "ABCDEFGHIKLM"),
+    "highspeed": ("高速数字：DDR/以太网/高速差分，无天线", "ABCDEFGHIKLM"),
+    "rf":        ("带无线：BLE/WiFi/LoRa/2.4G 天线", "ABCDEFGHIJKLM"),
+    "power":     ("电源/BMS/大电流多轨：无晶振无差分无天线", "ABEFGHIKLM"),
 }
 
 

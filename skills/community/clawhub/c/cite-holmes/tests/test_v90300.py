@@ -306,7 +306,7 @@ class F103_Integration(unittest.TestCase):
         zh = open(os.path.join(SK, "SKILL_ZH.md"), encoding="utf-8").read()
         self.assertIn("--locator-audit", en)
         self.assertIn("--locator-audit", zh)
-        self.assertEqual(vr.VERSION, "9.8.0")
+        self.assertEqual(vr.VERSION, "10.2.0")
         sys.path.insert(0, HERE)
         import skill_budget
         self.assertLessEqual(len(en.splitlines()), skill_budget.BUD["en"])

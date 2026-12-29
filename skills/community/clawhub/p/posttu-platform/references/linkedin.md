@@ -69,7 +69,7 @@ Reshare a LinkedIn post
 Get LinkedIn post overview metrics
 
 - Scope: `linkedin:read`
-- REST: `GET /api/v1/linkedin/posts/overview`
+- REST: `POST /api/v1/linkedin/posts/overview`
 - Params: `channelId` (Required), `postUrn` (Required), `urn` (Optional), `preferLifetime` (Optional)
 
 ## Comments

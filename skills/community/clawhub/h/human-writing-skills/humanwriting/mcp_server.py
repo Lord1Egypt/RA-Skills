@@ -38,6 +38,7 @@ from .protection import compare_protected_content
 from .skills import list_style_skills
 from .statistics import analyze_style_statistics
 from .studio import (
+    analyze_dialogue_voice,
     analyze_narrative_anchors,
     collect_studio_state,
     inspect_studio_package,
@@ -66,6 +67,7 @@ PROMPT_COMPILER_TOOLS = frozenset({
 CORE_MODEL_TOOLS = frozenset({
     "lint_text",
     "check_narrative_anchors",
+    "check_dialogue_voice",
     "get_style_statistics",
     "verify_protected_content",
     "verify_fidelity",
@@ -369,6 +371,18 @@ TOOLS.append(
         ["text"],
     )
 )
+TOOLS.append(
+    _tool(
+        "check_dialogue_voice",
+        "Inspect dialogue turns across languages for spoken cadence, emotion markers, repetitive speech tags, bookish diction, and AI narrative shells.",
+        {
+            "text": {"type": "string", "description": f"Draft prose to analyze (at most {MAX_TEXT_CHARACTERS} characters)."},
+            "style": {"type": "string", "enum": ["general", *list_style_skills()], "default": "fiction"},
+            "allow": {"type": "array", "items": {"type": "string"}},
+        },
+        ["text"],
+    )
+)
 
 STUDIO_TOOLS = [
     _tool(
@@ -640,6 +654,15 @@ def call_tool(name: str, arguments: dict[str, Any], root: Path) -> dict[str, Any
             raise ValueError(f"Unknown style '{style}'.")
         allow = set(_string_list(arguments, "allow"))
         return _text_result(analyze_narrative_anchors(text, style=style, allow=allow))
+    if name == "check_dialogue_voice":
+        text = _bounded_string(arguments, "text", MAX_TEXT_CHARACTERS)
+        style = arguments.get("style", "fiction")
+        if not isinstance(style, str) or not style:
+            raise ValueError("style must be a non-empty string.")
+        if style != "general" and style not in list_style_skills():
+            raise ValueError(f"Unknown style '{style}'.")
+        allow = set(_string_list(arguments, "allow"))
+        return _text_result(analyze_dialogue_voice(text, style=style, allow=allow))
     if name == "open_writing_studio":
         resolved_root = root.resolve()
         state = collect_studio_state(resolved_root)

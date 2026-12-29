@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "name": "Campaign frames example",
+  "frames": [
+    {
+      "name": "Social cover",
+      "width": 1080,
+      "height": 1350,
+      "background": "#f1eadc",
+      "layers": [
+        {
+          "type": "text",
+          "name": "Kicker",
+          "x": 88,
+          "y": 96,
+          "width": 904,
+          "text": "Campaign name",
+          "fontFamily": "Georgia",
+          "fontStyle": "Bold",
+          "fontSize": 26,
+          "letterSpacing": 2,
+          "color": "#4c463f"
+        },
+        {
+          "type": "rect",
+          "name": "Accent rule",
+          "x": 88,
+          "y": 160,
+          "width": 160,
+          "height": 12,
+          "fill": "#b45309"
+        },
+        {
+          "type": "text",
+          "name": "Headline",
+          "x": 88,
+          "y": 360,
+          "width": 850,
+          "text": "One clear promise, written short",
+          "fontFamily": "Georgia",
+          "fontStyle": "Bold",
+          "fontSize": 104,
+          "lineHeight": 1,
+          "color": "#1b1815"
+        },
+        {
+          "type": "text",
+          "name": "Deck",
+          "x": 88,
+          "y": 660,
+          "width": 760,
+          "text": "Replace this line with the single idea the reader should remember after the image scrolls past.",
+          "fontFamily": "Georgia",
+          "fontStyle": "Regular",
+          "fontSize": 34,
+          "lineHeight": 1.35,
+          "color": "#3a342d"
+        },
+        {
+          "type": "text",
+          "name": "Source",
+          "x": 88,
+          "y": 1240,
+          "width": 904,
+          "text": "Source: [fill in: source and date]",
+          "fontFamily": "Inter",
+          "fontStyle": "Regular",
+          "fontSize": 22,
+          "color": "#4c463f"
+        }
+      ]
+    },
+    {
+      "name": "Pitch slide",
+      "width": 1280,
+      "height": 720,
+      "background": "#102a2a",
+      "layers": [
+        {
+          "type": "text",
+          "name": "Claim",
+          "x": 64,
+          "y": 120,
+          "width": 1080,
+          "text": "Make the slide heading a claim, not a topic",
+          "fontFamily": "Georgia",
+          "fontStyle": "Bold",
+          "fontSize": 56,
+          "lineHeight": 1.05,
+          "color": "#f8f5ef"
+        },
+        {
+          "type": "text",
+          "name": "Evidence",
+          "x": 64,
+          "y": 280,
+          "width": 1040,
+          "text": "Evidence one, evidence two, and the limit the data cannot show yet.",
+          "fontFamily": "Inter",
+          "fontStyle": "Regular",
+          "fontSize": 24,
+          "lineHeight": 1.35,
+          "color": "#e4efe9"
+        },
+        {
+          "type": "text",
+          "name": "Source",
+          "x": 64,
+          "y": 640,
+          "width": 1152,
+          "text": "Source: [fill in: source and date]",
+          "fontFamily": "Inter",
+          "fontStyle": "Regular",
+          "fontSize": 15,
+          "color": "#b9d3cd"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "schema": "aesthete.doc/1",
+  "world": "event",
+  "title": "NIGHT — 夜与花论坛",
+  "kicker": "Event / 2026.12.31",
+  "h1": "夜与花",
+  "lead": "跨年夜，五件北斋原作、三场短讲、一次现场声音。限 60 人。",
+  "hero": {
+    "image": "assets/hokusai/album.jpg",
+    "alt": "北斋与门人画帖",
+    "meta": [["日期", "2026.12.31"], ["时间", "19:00—00:30"], ["地点", "纸间美术馆"], ["人数", "60"]]
+  },
+  "sections": [
+    {
+      "id": "countdown",
+      "title": "倒计时",
+      "lead": "距离开场。",
+      "type": "countdown",
+      "items": [
+        {"value": "03", "label": "天"},
+        {"value": "12", "label": "时"},
+        {"value": "45", "label": "分"},
+        {"value": "08", "label": "秒"}
+      ]
+    },
+    {
+      "id": "schedule",
+      "title": "日程",
+      "lead": "三场短讲，每场 18 分钟。",
+      "type": "table",
+      "head": ["时间", "环节", "讲者", "地点"],
+      "rows": [
+        ["19:00", "入场 / 夜场开放", "—", "一层"],
+        ["20:00", "鸟的动势", "林岚", "报告厅"],
+        ["21:30", "花的秩序", "周野", "展厅"],
+        ["23:30", "海的静默 + 声音", "现场", "中庭"]
+      ]
+    },
+    {
+      "id": "speakers",
+      "title": "讲者",
+      "type": "logos",
+      "items": [
+        {"name": "林岚", "note": "策展人 / 北斋研究"},
+        {"name": "周野", "note": "植物画研究者"},
+        {"name": "沈一", "note": "声音艺术家"},
+        {"name": "顾白", "note": "装帧师"},
+        {"name": "陆离", "note": "翻译"},
+        {"name": "现场", "note": "开放麦"}
+      ]
+    },
+    {
+      "id": "scenes",
+      "title": "现场",
+      "lead": "三件原作在夜场展出。",
+      "type": "plates",
+      "items": [
+        {"no": "01", "title": "迦陵频伽", "meta": "1820–33 · 绢本设色", "src": "assets/hokusai/bird.jpg", "alt": "迦陵频伽", "caption": "迦陵频伽 · 1820–33"},
+        {"no": "02", "title": "冬之海滨村", "meta": "1814 · 纸本墨绘", "src": "assets/hokusai/seaside.jpg", "alt": "冬之海滨村", "caption": "冬之海滨村 · 1814"},
+        {"no": "03", "title": "静物：樱花与香鱼", "meta": "ca. 1804–13 · 纸本设色", "src": "assets/hokusai/stilllife.jpg", "alt": "静物", "caption": "静物 · ca. 1804–13"}
+      ]
+    },
+    {
+      "id": "tickets",
+      "title": "预约",
+      "lead": "填完收到确认；现场凭姓名入场。",
+      "type": "form",
+      "submit": "预约夜场",
+      "fields": [
+        {"name": "name", "label": "姓名", "type": "text", "placeholder": "怎么称呼", "autocomplete": "name"},
+        {"name": "email", "label": "邮箱", "type": "email", "placeholder": "接收确认", "autocomplete": "email"},
+        {"name": "slot", "label": "时段", "type": "select", "options": ["19:00", "20:00", "21:30"]}
+      ]
+    }
+  ],
+  "footer": "NIGHT / 夜与花论坛 · 2026.12.31 · 图像：The Metropolitan Museum of Art, Open Access（公有领域）"
+}

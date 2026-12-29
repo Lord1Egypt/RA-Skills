@@ -1,0 +1,33 @@
+{
+  "impedances": [
+    {
+      "kind": "single-ended",
+      "ohms": 50,
+      "tolPct": 10,
+      "layer": "L1",
+      "widthMm": "板厂按叠层反算"
+    },
+    {
+      "kind": "differential",
+      "ohms": 100,
+      "tolPct": 10,
+      "layer": "L1",
+      "widthMm": "板厂反算",
+      "spacingMm": "板厂反算"
+    }
+  ],
+  "material": {
+    "dkMeasured": 4.18,
+    "tdsNumber": "EXAMPLE-TDS-001（演示编号）"
+  },
+  "prepreg": {
+    "nominalMm": 0.21,
+    "toleranceMm": 0.02
+  },
+  "copper": {
+    "etchedTargetMm": 0.028
+  },
+  "couponDistanceMm": 15.5,
+  "couponReportRequired": true,
+  "exampleNote": "结构演示数据（非具体真实板材测量值）；代码判据仅核字段齐整与阈值，不作实验室阻抗认证。"
+}

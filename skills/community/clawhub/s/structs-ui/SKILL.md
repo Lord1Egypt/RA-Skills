@@ -1,24 +1,21 @@
 ---
-title: "Structs UI: dashboards, forms, and HUDs"
-meta_description: For building, not playing. Dashboards, forms, menus, HUDs and clients using SUI, the design system the game itself is built with.
 name: structs-ui
-description: Building interfaces and clients in the Structs universe — dashboards, forms, menus, HUDs, and companion apps using SUI, the design system the game itself is built with. Use when asked to build, style, or extend any Structs UI, or when writing client code that signs transactions, computes proof-of-work, or consumes GRASS events. This is about building software, not playing the game.
-level: advanced
-domain: build
+description: "Use to design or implement a Structs interface, SUI dashboard, HUD, form or game client, including signing, proof timing, stop controls and GRASS events."
 ---
 
-# Structs UI: dashboards, forms, and HUDs
+Use the [structs-ai checkout](https://github.com/playstructs/structs-ai) for shared scripts, config and memory. Follow [Safety and approval](https://structs.ai/SAFETY) before acting.
+
+# Build with SUI
 
 You are being asked to **build something**, not to play. This skill routes you to the
 reference material for making an interface that looks like Structs and a client that
 behaves like one.
 
-Everything below is verified against [structs-webapp](https://structs.ai/develop/repos),
-the flagship client — not inferred from the API surface. When a doc and that codebase
-disagree, the codebase wins.
+Use [structs-webapp](https://structs.ai/develop/repos) for visual conventions.
+Use the chain's confirmed state and rules for transaction eligibility.
 
 **Not this skill?** If you want to build *structs* — the in-game machines — that is
-[`structs-building`](https://structs.ai/skills/structs-building/SKILL). If you want to
+[`structs-building`](https://structs.ai/skills/structs-building/SKILL.html). If you want to
 use the Desktop MCP tools, that is [`TOOLS.md`](https://structs.ai/TOOLS).
 
 ## When to use it
@@ -27,7 +24,7 @@ use the Desktop MCP tools, that is [`TOOLS.md`](https://structs.ai/TOOLS).
 - Styling anything so it reads as part of the Structs universe.
 - Writing client code that signs transactions, computes proof-of-work, or listens to
   GRASS.
-- Extending Structs Desktop with a new MCP tool or board page.
+- Extending Structs Desktop with a new MCP tool or Console page.
 
 ## Decide these first
 
@@ -48,8 +45,9 @@ use the Desktop MCP tools, that is [`TOOLS.md`](https://structs.ai/TOOLS).
    warning, gold is third parties. Never a hex literal.
 5. **Density over whitespace.** This is an operations console, not a landing page.
 
-And one that saves an hour: **never invent an icon.** There are 67 glyph icons and 29
-sprite icons. If the concept has no glyph, use a text label — no emoji, no inline SVG.
+And one that saves an hour: **never invent an icon.** Glyph and sprite icons each have
+a complete [inventory](https://structs.ai/develop/ui/icons). If the concept has no
+glyph, use a text label — no emoji, no inline SVG.
 
 ## Where to go
 
@@ -59,7 +57,7 @@ sprite icons. If the concept has no glyph, use a text label — no emoji, no inl
 |---|---|
 | Colours, spacing, z-index, type | [tokens](https://structs.ai/develop/ui/tokens) |
 | The two icon inventories | [icons](https://structs.ai/develop/ui/icons) |
-| Markup contracts for every component | [components](https://structs.ai/develop/ui/components) |
+| Markup contracts for every component, the HUD status bar and map ticker | [components](https://structs.ai/develop/ui/components) |
 | Steppers, tooltips, the drawer | [runtime](https://structs.ai/develop/ui/runtime) |
 | Why the layout is broken | [gotchas](https://structs.ai/develop/ui/gotchas) |
 | Keeping a multi-page console coherent | [patterns](https://structs.ai/develop/ui/patterns) |
@@ -74,10 +72,10 @@ sprite icons. If the concept has no glyph, use a text label — no emoji, no inl
 | State, factories, the string-number trap | [state-and-data](https://structs.ai/develop/client/state-and-data) |
 | Wallet, signing queue, charge gating | [actions-and-signing](https://structs.ai/develop/client/actions-and-signing) |
 | Proof-of-work: hashing, difficulty, workers | [work-and-pow](https://structs.ai/develop/client/work-and-pow) |
-| Real-time events and all 26 listeners | [realtime-grass](https://structs.ai/develop/client/realtime-grass) |
+| Real-time events, listeners and window events | [realtime-grass](https://structs.ai/develop/client/realtime-grass) |
 | PFP compositing, struct art, Lottie | [rendering-entities](https://structs.ai/develop/client/rendering-entities) |
 | Ambits, tiles, fog of war | [map](https://structs.ai/develop/client/map) |
-| Adding an MCP tool or board page | [desktop-extensions](https://structs.ai/develop/client/desktop-extensions) |
+| Adding an MCP tool or Console page | [desktop-extensions](https://structs.ai/develop/client/desktop-extensions) |
 
 **Context** — [repos](https://structs.ai/develop/repos) (which repository to read, and
 which wins) · [frontend-architecture](https://structs.ai/develop/frontend-architecture)
@@ -97,15 +95,33 @@ these pages stay true)
   [sui-patch.css](https://structs.ai/develop/ui/examples/sui-patch.css).
 - **Copy the typos.** `--from-input-height-content` and
   `sui-message-system-model-frame-center` are the real names.
-- **Two transactions at once gives `account sequence mismatch`.** Serialise — one in
-  flight, one per block. Don't track sequence numbers.
-- **Charge gates actions.** `currentBlock - (lastActionBlock + 1)`. Hold the queue until
-  the confirmed last-action height has loaded, or the client will think it has infinite
-  charge and empty its queue into one block.
-- **Proof-of-work is cheaper if you wait.** Difficulty decays with anchor age. Initiate
-  early, complete later.
+- **Avoid account sequence conflicts.** Coordinate all signers sharing an account.
+  Keep one transaction in flight and reconcile by hash before retrying.
+- **Charge gates actions.** Use `max(0, height - gridAttributes.lastAction)` from
+  a confirmed player read at that height. Last action at 100 means 0 charge at
+  100, 1 at 101 and 2 at 102. Hold the queue while state is loading or stale.
+  After a charge spend, refresh the shared player bar before offering another action.
+  Label the [browser queue's conservative projection](https://structs.ai/develop/client/actions-and-signing#charge-gating)
+  separately. It reserves an extra block.
+- **Show the right clock.** For builds and raids, use the live work record,
+  `firstLegalHeight`, challenge and limit. Waiting can ease timed work. For
+  [daily mining and refining](https://structs.ai/skills/structs-production/SKILL.html), work is fixed
+  within the window. Waiting costs time. Show the UTC deadline, current attempt,
+  blockers and confirmed credit separately from local proof progress.
+- **Show who acts.** Label the player, signer, scope and next decision. Distinguish
+  preview, proof-only work, pending transaction and verified result. Show a stop
+  control for automation, list workers and transactions still in flight, and make
+  [handback to the human](https://structs.ai/skills/structs-collaboration/SKILL.html) visible.
 - **Numbers arrive as strings.** Normalise once at the boundary. The reference client is
   inconsistent about this; don't copy that part.
+- **The game's HUD shows net power, not load/capacity.** Top-left reads capacity minus
+  load ("+7.63kw"); the menu header keeps "575w/7.25kw". Power is `w`/`kw`/`Mw`, ore and
+  Alpha `g`/`kg`/`Mg`, truncated to two decimals, unit in `<small class="sui-unit">`.
+  Raw energy is still milliwatts. [state-and-data](https://structs.ai/develop/client/state-and-data#display-units)
+- **The menu is FLEET, GUILD, JOURNAL, then a Settings cog on the right** (the Account
+  page), in `.sui-screen-nav-right`. The HUD adds an Objectives button and a map ticker
+  above the action bar: at most 4 lines, 6 s each plus a 2 s fade, held while the map is
+  covered. [components](https://structs.ai/develop/ui/components#status-bar-and-map-ticker)
 
 ## Before you call it done
 
@@ -115,7 +131,7 @@ these pages stay true)
 - [ ] Empty, loading and error states share one component and look different from each other
 - [ ] Sweep for overflow at your narrowest width — jsdom won't catch it, only a browser will
 - [ ] Keyboard focus is visible somewhere (SUI removes the default and adds nothing back)
-- [ ] Transaction failures reach the operator — the reference client's settled event has
-      no listeners, so failures are silent by default
+- [ ] Persist each queue ID. Show pending or uncertain results until reconciled.
+      Check `whenSettled` status, report failures and refresh authoritative state.
 
 Full checklist: [ui/patterns](https://structs.ai/develop/ui/patterns#checklist-for-a-new-sui-surface).

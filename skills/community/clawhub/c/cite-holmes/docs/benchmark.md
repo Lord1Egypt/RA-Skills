@@ -121,3 +121,12 @@ M5 忠实度分级的留出评测面：真实 DOI 的受控腐蚀（exact 原样
   ADR-0010 修订+ADR-0012）
 - MCP 工具：6 → **7**（+evidence_graph）；CLI 旗标 +5（--graph/--graph-out/--compliance/--corpus/--progress）
 - 零新增依赖维持（mermaid 渲染/设计系统/JSON Schema 工件全自包含）
+
+## v9 线基准快照（2026-12-23，v9.9.0 收官）
+
+- 留出集：117 → **160 条**（第五轮动态取样：PubMed 实时登记条目 48 候选真网逐条核验，43 条拍板 clean 入集；全部 clean 带可核验标识符、DOI 批内唯一）
+- 真网闸门：**GATE PASS**（capture=100% / false_kill=0 / strict_capture 67%；判定分布 partial 146 / invalid 10 / unreachable 2 / unverified 2；证据随版本发布目录固化 gate_v99_evidence.md）
+- 测试规模：v8 收官 988 → **1194**（v9 线十版能力锁 F100-F109：文档直读/字段核验/可恢复候选/定位点一致性/格式合规/基线对比/扩展标识符/预印本跨源/流式 JSONL/收官综合）
+- 引擎分层：维持 8 个 ch_ 模块（含壳 9，ADR-0010）；MCP 工具维持 7
+- CLI 旗标 +7（--field-audit/--locator-audit/--format-audit/--baseline/--recover/--stream/--stream-out；--check-document 扩展 .docx/.html/.txt 直读）
+- 零新增依赖维持（文档直读/ISBN 校验/DataCite/OpenAlex/Europe PMC 全用标准库）

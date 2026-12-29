@@ -1,21 +1,21 @@
 ---
 name: "quyuan-geo-website-diagnosis"
 slug: "quyuan-geo-website-diagnosis"
-version: "1.0.2"
-displayName: "趣猿 GEO 网站检测"
-summary: "检测公开网站，查询进度与账号历史，按权限读取报告、申请完整访问或下载 PDF。"
-description: "当用户要用趣猿 GEO 检测公开网站、查检测进度或历史、看评分和改进建议、申请开通完整报告或下载 PDF 时使用。"
+version: "1.0.3"
+displayName: "网站 AI 友好度检测"
+summary: "检测公开网站的 AI 友好度，查询进度与账号历史，按权限读取报告、申请完整访问或下载 PDF。"
+description: "当用户要用趣猿 GEO 检测公开网站的 AI 友好度、查询网站检测进度或历史、查看评分和改进建议、申请开通完整报告或下载 PDF 时使用。"
 compatibility: "在线能力需 OpenClaw 支持远程 Streamable HTTP MCP 和趣猿 GEO OAuth。单份报告操作还需使用对应的报告访问凭证。"
 metadata:
   author: "杭州趣猿人工智能有限公司"
   tags: "geo, website-audit, ai-visibility, website-optimization"
 ---
 
-# 趣猿 GEO 网站检测
+# 网站 AI 友好度检测
 
 ## 适用场景
 
-检测公开网站，查看评分、证据和优先改进项。可从账号历史找回以前的检测，按权限查看报告、申请完整访问或下载完整报告 PDF。
+用趣猿 GEO 检测公开网站的 AI 友好度，查看评分、证据和优先改进项。可从账号历史找回以前的检测，按权限查看报告、申请完整访问或下载完整报告 PDF。
 
 用户询问网站检测能做什么时，可以这样说明。
 
@@ -110,4 +110,3 @@ openclaw mcp status --verbose
 评分与建议引用实际报告中的依据，标明已处理页面和仍待核实的部分。
 
 如果用户要把检测结果接到后续 GEO 工作，可将报告里的具体证据和页面改进项交给 GEO 全链路优化的内容改进或复测阶段。需要验证品牌在 AI 问答中的实际提及与引用时，可按用户意图进入趣猿 GEO 实时搜索或品牌诊断，分别标明证据出处。
-

@@ -22,15 +22,17 @@ Should I send the link and a screenshot?
 Jane
 ```
 
-About 55 words. With a paid line (budget above $0, a normal site):
+About 55 words. With the full deal (the profile allows swaps and a budget above $0, a normal site), which is the usual first pitch:
 
 ```text
 ...made for freelancers who work alone.
 
-If additions to the page are paid, we're open to that.
+In return I can add your list to the "Getting paid" section of our invoicing guide. {{stats_line}} If a swap doesn't suit you, we're also open to a paid inclusion.
 
 Should I send the link and a screenshot?
 ```
+
+Budget above $0 but no swap to offer: "If additions to the page are paid, we're open to that." instead of that paragraph.
 
 ## resource_link
 
@@ -199,6 +201,49 @@ Jane
 ```
 
 No link request, no money. Every figure comes from the published data with its date; a question the data can't answer gets "we don't have that cut", never an estimate.
+
+## guest_contribution: podcast or interview
+
+Notes said: "The Solo Studio", a weekly podcast for freelance designers, host Priya Nair, latest episode "Raising rates without losing clients" with Dana Cole. Jane agreed to appear; her saved topics are rate increases and unbilled hours.
+
+```text
+Subject: Guest idea for The Solo Studio
+
+Hi Priya,
+
+Your episode "Raising rates without losing clients" ends with Dana Cole sending her first invoice at the new rate.
+
+I founded Trackly and could bring the numbers for what comes next, from the anonymized billing data of about 4,000 freelancers:
+
+- what happens to clients in the three months after a rate increase
+- the hours freelancers forget to bill, and how they find them
+
+Would one of these work for an episode?
+
+Jane
+```
+
+No link request, swap or money. The episode detail must be on the page or in the transcript you read, never guessed from the title. When someone else speaks, name them and their role: "Our head of product, Sam Lee, could bring...".
+
+## Fresh figure for an article
+
+Notes said: guide "How much do freelancers charge?" by Tom Reyes, updated March 2026, quotes a median hourly rate of $47 for US freelancers from a 2023 survey. The user's report has the median rate US freelancers billed through Trackly, from the 1,800 of its 4,000 users who are in the US. The profile allows a swap.
+
+```text
+Subject: A 2026 data point for your freelancer rates guide
+
+Hi Tom,
+
+Your guide on what freelancers charge quotes a median hourly rate of $47 from 2023.
+
+Our 2026 report has a second data point: the 1,800 or so US freelancers who bill through Trackly charged a median of $54 in October 2026 (method on the page).
+
+Would you add it next to the 2023 figure, with the report as the source? We can link back to your guide from our "Getting paid" page.
+
+Jane
+```
+
+The figure is named for what it is: Trackly's own US users, not all freelancers, and with the size of that group, not of the whole dataset. Without a swap in the profile, the last sentence goes.
 
 ## With a stats line snippet
 

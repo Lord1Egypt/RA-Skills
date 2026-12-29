@@ -1,0 +1,10 @@
+{
+  "name": "tt-search",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TikTok 关键词搜索 Skill CLI（video/top/user/photo，不支持直播）",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

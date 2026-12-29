@@ -20,6 +20,12 @@ TITLES = {"not_following_back": "Not following you back", "fans": "Follow you, y
           "recently_unfollowed": "Accounts you recently unfollowed", "restricted": "Restricted", "hide_story_from": "Story hidden from",
           "friends": "Friends", "removed_friends": "Friends you removed", "friend_requests_sent": "Friend requests sent",
           "friend_requests_received": "Friend requests received", "fb_following": "Following", "fb_followers": "Followers"}
+DATE_COL = {  # what the date beside each person means, by list (CSV column name)
+    "followers": "followed_you_on", "fans": "followed_you_on", "fb_followers": "followed_you_on",
+    "following": "you_followed_on", "not_following_back": "you_followed_on", "mutuals": "you_followed_on",
+    "fb_following": "you_followed_on", "friends": "friends_since", "requests_sent": "requested_on",
+    "requests_received": "requested_on", "recently_unfollowed": "unfollowed_on", "removed_friends": "removed_on",
+    "blocked": "blocked_on", "close_friends": "added_on"}
 IMG = (".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic")
 VID = (".mp4", ".mov", ".webm")
 
@@ -37,18 +43,19 @@ def _page(title, body, depth=0):
             f"<title>{E(title)}</title><style>{CSS}</style></head><body><main>{body}</main></body></html>")
 
 
-def _people_table(d, site):
+def _people_table(d, site, tz=None, lst=""):
     rows = []
     for k in sorted(d):
         p = d[k]
         url = p["url"] or (f"https://www.instagram.com/{p['username']}/" if site == "instagram" and p["username"] else "")
         who = E(p["username"] or p["name"])
         cell = f"<a href='{E(url)}'>{who}</a>" if url else who
-        since = p["when"].strftime("%d %b %Y") if p["when"] else ""
+        since = _d(p["when"], tz, False)
         rows.append(f"<tr><td>{cell}</td><td>{E(p['name']) if p['username'] else ''}</td><td>{since}</td></tr>")
     if not rows:
         return "<p class='muted'>None.</p>"
-    return "<table><tr><th>Account</th><th>Name</th><th>Date</th></tr>" + "".join(rows) + "</table>"
+    col = DATE_COL.get(lst, "date").replace("_", " ").capitalize()
+    return f"<table><tr><th>Account</th><th>Name</th><th>{col}</th></tr>" + "".join(rows) + "</table>"
 
 
 def _media_tag(uri, media, prefix=""):
@@ -81,17 +88,17 @@ def write_all(out, page, media, me):
         cards.append(f"<div class='card'><b>{len(page['threads'])}</b>Conversations</div>")
     b.append("<div class='cards'>" + "".join(cards) + "</div>")
     for k, d in page["derived"].items():
-        b.append(f"<h2>{E(TITLES[k])} ({len(d)})</h2>" + _people_table(d, site))
+        b.append(f"<h2>{E(TITLES[k])} ({len(d)})</h2>" + _people_table(d, site, tz, k))
     if page["changes"]:
         b.append("<h2>Changes since the earlier export</h2>")
         for k, c in page["changes"].items():
             t = TITLES.get(k, k)
             b.append(f"<details open><summary>{E(t)}: {len(c['added'])} new, {len(c['gone'])} gone</summary>"
-                     f"<h3>New</h3>{_people_table(c['added'], site)}<h3>Gone</h3>{_people_table(c['gone'], site)}</details>")
+                     f"<h3>New</h3>{_people_table(c['added'], site, tz, k)}<h3>Gone</h3>{_people_table(c['gone'], site, tz, k)}</details>")
     if page["lists"]:
         b.append("<h2>All lists</h2>")
         for k, d in sorted(page["lists"].items()):
-            b.append(f"<details><summary>{E(TITLES.get(k, k))} ({len(d)})</summary>{_people_table(d, site)}</details>")
+            b.append(f"<details><summary>{E(TITLES.get(k, k))} ({len(d)})</summary>{_people_table(d, site, tz, k)}</details>")
     if page["posts"]:
         b.append(f"<h2>Posts ({len(page['posts'])})</h2><div class='grid'>")
         for p in reversed(page["posts"]):
@@ -140,7 +147,9 @@ def _thread(out, t, media, me, tz):
 
 
 def write_report(out, rep):
-    L = [f"# {rep['site'].title()} export report", "", f"Read {rep['files']} files from: {', '.join(rep['sources'])}.", ""]
+    cmp = rep.get("compare_sources")
+    L = [f"# {rep['site'].title()} export report", "", f"Read {rep['files']} files from: {', '.join(rep['sources'])}"
+         + (f"; compared with the earlier export ({rep['compare_files']} files): {', '.join(cmp)}." if cmp else "."), ""]
     if rep["derived"]:
         L += ["## Follow check", ""]
         for k, n in rep["derived"].items():

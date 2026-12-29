@@ -93,3 +93,13 @@ Tables print a yellow line when more rows exist than `--limit` showed; diagnoses
 `PARTIAL` when their host, VM, storage-domain or event scan was cut short. In `--json`, read
 `truncated`, `scanTruncated`, `hostsTruncated`, `vmsTruncated`, `domainsTruncated` and
 `eventsTruncated` (true only when the event window itself was cut).
+
+
+## Sensitive credential input
+
+Use `olvm-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `olvm-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

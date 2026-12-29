@@ -1,0 +1,4 @@
+Synthetic text fixture for offline candidate extraction demo (not an official datasheet).
+Workaround
+Do not write DMA_CCR1 EN bit while transfer is active on silicon rev Z (sample text only).
+SPI1 I2S timing check note.

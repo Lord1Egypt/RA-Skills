@@ -1,10 +1,10 @@
-# 🚀 抖音关键词搜索 · 用户搜索 · 博主作品 · 作品详情 · 视频评论 · 热榜（无需登录 / 不封号）
+# 🚀 抖音数据采集工具｜关键词搜索 · 用户搜索 · 博主作品 · 作品详情 · 视频评论 · 热榜（无需登录 / 不封号）
 
 > **💡一句话价值**：一条命令拿到抖音公开的视频/用户/作者/作品详情/评论/热榜数据，直接输出结构化 JSON——做爆款选题、找对标账号、公开内容研究、账号监控、单条作品数据和热点追踪，不用再手动刷抖音。返回的是接口当次快照，时效性以接口为准。
 
 **一句话简介**：抖音公开数据只读技能，支持关键词搜索视频与图文、用户/达人搜索、博主作品与粉丝数据、单条作品详情、视频图文评论、热榜快照；适合公开内容研究、选题洞察、对标账号分析、评论区观点归纳与需求挖掘，并可按剧本做公域获客（search→comment）。全部以结构化 JSON 输出，不登录、不发布、不点赞、不评论。**不采集私信、手机号、微信号等非公开联系方式。** 关键词：抖音搜索、抖音用户搜索、抖音热搜、抖音热榜、抖音评论、需求挖掘、痛点、播放量、作品详情、博主作品、对标账号、竞品分析、选题挖掘、舆情监控、公开内容研究、评论区洞察、douyin search、douyin user search、douyin hot、douyin detail、douyin comments。
 
-**维护状态**：持续更新中，当前版本 `1.5.4`，[更新日志](references/changelog.md)。Agent 执行卡见 [SKILL.md](SKILL.md)。安全与隐私见 [SECURITY.md](SECURITY.md)。发布前跑 `npm run check`；无 TOKEN 时可先 `--dry-run`，样例见 [examples/](examples/)。
+**维护状态**：持续更新中，当前版本 `2.0.0`，[更新日志](references/changelog.md)。Agent 执行卡见 [SKILL.md](SKILL.md)。安全与隐私见 [SECURITY.md](SECURITY.md)。发布前跑 `npm run check`；无 TOKEN 时可先 `--dry-run`，样例见 [examples/](examples/)。
 
 > **🔥核心优势**
 >
@@ -12,7 +12,7 @@
 > - 强大：按量 Token 单次最多 10000 条；包月 Token 视频搜索/作品最多 30、用户搜索最多 20、评论最多 50
 > - 全面：出参覆盖作者、互动（点赞/评论/收藏/分享/推荐）、标签、链接、音乐、话题等可用字段
 > - 灵活：支持排序（综合/最多点赞/最新）、时间（1天/7天/半年）、时长、内容类型（视频/图文）多维度筛选
-> - 轻量：零第三方依赖，Node.js 内置模块直接跑，无需部署服务
+> - 轻量：零第三方 npm 依赖，Node.js 内置模块直接跑，无需部署服务；取数需官网 TOKEN
 > - 友好：stdout 纯 JSON、日志走 stderr，AI 可直接解析；可选 `--save` / `GUAIKEI_ENABLE_LOG=1` 落盘便于二次分析
 
 ## ✅ 我能帮你解决什么（10 秒判断）
@@ -20,6 +20,7 @@
 | 你是谁     | 你要做的事                       | 用哪个功能                  |
 | ---------- | -------------------------------- | --------------------------- |
 | 短视频运营 | 找爆款选题、分析高赞视频规律     | 关键词搜索（点赞/最新排序） |
+| 短视频运营 | 找低粉爆款素人及其作品           | 搜索→互动初筛→博主粉丝 + [低粉爆款剧本](references/low-follower-viral.md) |
 | 运营/投放  | 按关键词找对标账号、达人         | 用户搜索                    |
 | 销售/增长  | 评论区挖高意向线索、竞品截流     | 搜索→评论 + [获客剧本](references/customer-acquisition.md) |
 | 品牌/投放  | 监控已知账号的内容策略和发文节奏 | 博主作品抓取                |
@@ -28,7 +29,7 @@
 | 内容策划   | 快速追热点、找当天的流量入口     | 热榜（类目可选，当次快照）   |
 | 数据分析   | 把抖音数据导入 Excel/BI 做周报   | 结构化 JSON + 可选日志落盘  |
 
-**典型产出**：结构化 JSON（含标题、作者、点赞/评论/收藏/分享、标签、视频链接、发布时间），可直接导入 Excel / BI，或交给 AI 生成**选题库、竞品对比表、舆情周报、发文节奏分析、公域线索表**。剧本见 [需求挖掘](references/demand-mining.md)、[公域获客](references/customer-acquisition.md)。
+**典型产出**：结构化 JSON（含标题、作者、点赞/评论/收藏/分享、标签、视频链接、发布时间），可直接导入 Excel / BI，或交给 AI 生成**选题库、竞品对比表、舆情周报、发文节奏分析、公域线索表、低粉爆款名单**。剧本见 [需求挖掘](references/demand-mining.md)、[公域获客](references/customer-acquisition.md)、[低粉爆款](references/low-follower-viral.md)。
 
 ---
 
@@ -39,47 +40,53 @@
    - Windows cmd：`set GUAIKEI_API_TOKEN=你的TOKEN`
    - Windows PowerShell：`$env:GUAIKEI_API_TOKEN="你的TOKEN"`
    - Linux/MacOS：`export GUAIKEI_API_TOKEN=你的TOKEN`
-3. **进入技能目录后执行一条命令**：
+3. **进入技能目录，先自检再执行一条命令**：
    ```bash
    cd <本技能所在目录>   # 即 readme.md / SKILL.md 所在的那一层
-   node src/douyin/hot-cli.js
-   node src/douyin/hot-cli.js --category fun
+   # 检查环境，不计费；只校验 TOKEN 格式，不验证有效性和余额
+   node scripts/douyin/hot-cli.js --doctor
+   # 校验参数，不计费
+   node scripts/douyin/hot-cli.js --dry-run
+   # 正式取数，热榜按次计费
+   node scripts/douyin/hot-cli.js
    ```
 
-> ⚠️ 一次只跑一条命令，跑完等进程自己退出。小查询常常十几秒；`--limit` 很大时最长约 15–22 分钟，**进程未退出前不要重复发起同一条命令**。
+> ⚠️ 一次只跑一条命令，跑完等进程自己退出。小查询常常十几秒；单次命令默认最多等 120 秒，可用 `--max-wait` 调整。`TIMEOUT` / `NETWORK_ERROR` 时用信封 `request.id` 执行 `--id` 续查。**进程未退出前不要重复发起同一条命令**。
 
 ---
 
 ### 最快上手（复制就能跑）
 
+以下命令都会正式取数并计费；示例条数在包月上限内。只想核对参数时，在命令末尾加 `--dry-run`。
+
 ```bash
 # 🔎 搜"AI"相关的抖音视频
-node src/douyin/search-cli.js --keyword "AI"
+node scripts/douyin/search-cli.js --keyword "AI"
 
 # 🔎 按点赞排序找爆款（最常用）
-node src/douyin/search-cli.js --keyword "AI" --sort 1
+node scripts/douyin/search-cli.js --keyword "AI" --sort 1
 
 # 🔎 近 7 天"AI 模型"的最新 20 条
-node src/douyin/search-cli.js --keyword "AI 模型" --sort 2 --time 7 --limit 20
+node scripts/douyin/search-cli.js --keyword "AI 模型" --sort 2 --time 7 --limit 20
 
 # 👤 按关键词找用户 / 对标账号
-node src/douyin/user-search-cli.js --keyword "AI" --limit 20
+node scripts/douyin/user-search-cli.js --keyword "AI" --limit 20
 
 # 🦸 抓某个博主的作品（直接粘贴 App 分享链接也行）
-node src/douyin/post-cli.js --url "https://www.douyin.com/user/MS4wLjABxxx" --limit 20
+node scripts/douyin/post-cli.js --url "https://www.douyin.com/user/MS4wLjABxxx" --limit 20
 
 # 🦸 只要博主的粉丝数 / 获赞数等互动数据
-node src/douyin/post-cli.js --url "https://www.douyin.com/user/MS4wLjABxxx" --limit 0
+node scripts/douyin/post-cli.js --url "https://www.douyin.com/user/MS4wLjABxxx" --limit 0
 
 # 💬 看这条视频的评论
-node src/douyin/comment-cli.js --url "https://www.douyin.com/video/xxx" --limit 100
+node scripts/douyin/comment-cli.js --url "https://www.douyin.com/video/xxx" --limit 40
 
 # 📄 看这条视频的详情（文案、播放、点赞、作者）
-node src/douyin/detail-cli.js --url "https://www.douyin.com/video/xxx"
+node scripts/douyin/detail-cli.js --url "https://www.douyin.com/video/xxx"
 
 # 📡 抖音热榜（默认热点榜；可选 --category）
-node src/douyin/hot-cli.js
-node src/douyin/hot-cli.js --category seeding
+node scripts/douyin/hot-cli.js
+node scripts/douyin/hot-cli.js --category seeding
 ```
 
 > 💡 **Windows**：cmd **只用双引号**包参数（勿用单引号）；PowerShell 含空格/中文也优先双引号。双壳示例与拆参排障见 [references/faq.md](references/faq.md)。
@@ -97,12 +104,17 @@ node src/douyin/hot-cli.js --category seeding
   "timestamp": "2026/9/4 20:13:20",
   "request": {
     "command": "search",
+    "keyword_raw": "AI 教程",
     "keyword": "AI 教程",
     "sort": 1,
-    "limit": 20
+    "time": 0,
+    "duration": 0,
+    "content": 0,
+    "limit": 20,
+    "id": "123e4567-e89b-42d3-a456-426614174000"
   },
   "metadata": {
-    "skill_version": "1.5.4",
+    "skill_version": "2.0.0",
     "runtime_version": "22.x",
     "execution_time": 34210
   },
@@ -171,8 +183,9 @@ node src/douyin/hot-cli.js --category seeding
 | `--duration` | `-d` | | 0 不限 / 1 1分钟以下 / 2 1-5分钟 / 3 5分钟以上 | 0 |
 | `--content` | `-c` | | 0 不限 / 1 视频 / 2 图文 | 0 |
 | `--limit` | `-l` | | 1–10000（**包月 Token 实际最多 30**） | 10 |
+| `--id` | | | 续查任务 uuid；可单独出现 | — |
 
-未指定 `--limit` 时只返回 10 条。用户说「全部」再显式加大，不要自作主张抓 10000。关键词以 `-` 开头时写成 `--keyword=-AI`，或 `node src/douyin/search-cli.js -- -AI`。
+未指定 `--limit` 时只返回 10 条。用户说「全部」再显式加大，不要自作主张抓 10000。关键词以 `-` 开头时写成 `--keyword=-AI`，或 `node scripts/douyin/search-cli.js --dry-run -- -AI`。`--` 表示后面全是位置参数，不能再跟 `--dry-run` / `--save` 等选项。
 
 **套餐双上限**：技能硬上限 10000（按量）。**包月**超限返回 `PLAN_LIMIT`：视频搜索/作品最多 **30**，用户搜索最多 **20**，评论最多 **50**；详情与热榜无条数上限（热榜按次）。
 
@@ -186,6 +199,7 @@ node src/douyin/hot-cli.js --category seeding
 | `--fans` | | | 0 不限；1=1000以下；2=1000-1w；3=1w-10w；4=10w-100w；5=100w以上 | 0 |
 | `--type` | | | 0 不限；1 普通用户；2 企业认证；3 个人认证 | 0 |
 | `--limit` | `-l` | | 1–10000（**包月最多 20**） | 10 |
+| `--id` | | | 续查任务 uuid；可单独出现 | — |
 
 找到账号后要看作品，用 `author_url` 或 `sec_uid` 再跑 `post-cli.js`。
 
@@ -195,6 +209,7 @@ node src/douyin/hot-cli.js --category seeding
 | --- | --- | --- | --- | --- |
 | `--url` | `-u` | ✅ | `douyin.com/user/xxx`、`v.douyin.com/xxx`，或 `sec_uid`（`MS4wLjA` 开头） | — |
 | `--limit` | `-l` | | 0–10000（**包月最多 30**；**`0` = 只取博主互动数据**） | 10 |
+| `--id` | | | 续查任务 uuid；可单独出现 | — |
 
 成功时 `results` 是**对象**，含 `post`（作品数组）和 `user`（博主信息）。
 
@@ -204,12 +219,14 @@ node src/douyin/hot-cli.js --category seeding
 | --- | --- | --- | --- | --- |
 | `--url` | `-u` | ✅ | `douyin.com/video/xxx`、`douyin.com/note/xxx`、`v.douyin.com/xxx`，或纯数字 `aweme_id` | — |
 | `--limit` | `-l` | | 1–10000（**包月最多 50**） | 10 |
+| `--id` | | | 续查任务 uuid；可单独出现 | — |
 
 ### 作品详情 `detail-cli.js`
 
 | 参数 | 缩写 | 必填 | 取值 | 默认 |
 | --- | --- | --- | --- | --- |
 | `--url` | `-u` | ✅ | `douyin.com/video/xxx`、`douyin.com/note/xxx`、`v.douyin.com/xxx`，或纯数字 `aweme_id` | — |
+| `--id` | | | 续查任务 uuid；可单独出现 | — |
 
 没有 `--limit`。成功时 `results` 是**一条作品对象**，不是数组，也不含评论。图文（note）通常没有播放数和时长。
 
@@ -218,12 +235,17 @@ node src/douyin/hot-cli.js --category seeding
 | 参数 | 缩写 | 必填 | 取值 | 默认 |
 | --- | --- | --- | --- | --- |
 | `--category` | `-c` | | `default` 热点；`seeding` 种草；`fun` 娱乐；`social` 社会；`challenge` 挑战 | default |
+| `--id` | | | 续查任务 uuid；可单独出现 | — |
 
 异步任务：创建后轮询。成功时 `results` 为数组（`word` / `position` / `hot_value` 等，多为字符串）。显式非法类目 → `INVALID_ARGS`。支持 `--save`。
 
+### 共用参数
+
+`--id` 续查、`--max-wait` 等待上限、`--save` 落盘、`--dry-run` 校验、`--json-args` 传参，六个命令都支持，见 [references/options.md](references/options.md)。
+
 ### Schema 入口
 
-- 上游 Create/`id` 查询约定（非 CLI 字段）→ [references/contract.md](references/contract.md)
+- 上游 Create/`id` 与 CLI `--id` 续查约定 → [references/contract.md](references/contract.md)
 - 输出信封 [output_envelope.schema.json](assets/output_envelope.schema.json)
 - 关键词搜索 [入参](assets/search_cli_req.schema.json) / [出参](assets/search_cli_resp.schema.json)
 - 用户搜索 [入参](assets/user_search_cli_req.schema.json) / [出参](assets/user_search_cli_resp.schema.json)
@@ -242,7 +264,7 @@ node src/douyin/hot-cli.js --category seeding
 - 返回为接口**当次快照**，时效性以接口为准（含热榜）
 - 需要配置 `GUAIKEI_API_TOKEN` 才能运行；调用会把关键词/链接发送至第三方 API（www.guaikei.com，HTTPS）
 - 数据仅限个人/团队内部使用，禁止违规分发
-- 小查询常常十几秒内结束，条数越大越慢。进程会自己创建任务并继续查询，最长约 15–22 分钟才结束
+- 小查询常常十几秒内结束，条数越大越慢。进程会自己创建任务并按 `id` 继续查询，单次命令默认最多等 120 秒（`--max-wait` 可设 10–900 秒），到时返回 `TIMEOUT` 与任务 id。默认条数任务的后端开放窗约 4 分钟，过期后返回 `TASK_FAILED`
 - 播放地址和分享链接有时效，过期后需要重新获取
 - 安全与隐私细节见 [SECURITY.md](SECURITY.md)
 
@@ -260,11 +282,11 @@ node src/douyin/hot-cli.js --category seeding
 
 > **Q：提示 `Cannot find module`？**
 >
-> A：没有先进入技能目录。先 `cd` 到 `SKILL.md` / `readme.md` 所在目录，再执行 `node src/douyin/...`。
+> A：没有先进入技能目录。先 `cd` 到 `SKILL.md` / `readme.md` 所在目录，再执行 `node scripts/douyin/...`。
 
 > **Q：输出文件在哪里？**
 >
-> A：默认**不**写文件。需要留底时加 `--save`，或设置环境变量 `GUAIKEI_ENABLE_LOG=1`。成功后 stderr 会打印路径，目录为系统临时目录下的 `douyin-guaikei/logs/当天日期/`（Windows 多为 `%TEMP%`）。文件名带 `${pid}_` 前缀，例如：
+> A：默认**不**写文件。需要留底时加 `--save`，或设置环境变量 `GUAIKEI_ENABLE_LOG=1`。成功和空结果（`status=empty`）都会写入，stderr 会打印路径，目录为系统临时目录下的 `douyin-guaikei/logs/当天日期/`（Windows 多为 `%TEMP%`）。文件名带 `${pid}_` 前缀，例如：
 >
 > - 搜索：`${pid}_时间戳_关键词_排序_时间_时长_类型_search.json`
 > - 用户搜索：`${pid}_时间戳_关键词_数量_user_search.json`
@@ -303,7 +325,7 @@ node src/douyin/hot-cli.js --category seeding
 - **余额不足**（退出码 1，`INSUFFICIENT_BALANCE`）：引导充值；**不要同参重试**
 - **提交过频**（退出码 1，`RATE_LIMITED`）：稍后经用户同意再试；**不要立即重试**
 - **日消费上限**（退出码 1，`DAILY_LIMIT`）：明日再试或到官网调整限额；**不要同参重试**
-- **网络超时**：可告知用户后重试，最多 1 次；仍失败则停止并报告
+- **网络超时**：有 `request.id` 时用 `--id` 续查，默认最多 1 次；仍失败则停止并报告。调小 `--max-wait` 或大条数任务见 [references/errors.md](references/errors.md)
 
 ### 禁止行为
 
@@ -316,7 +338,7 @@ node src/douyin/hot-cli.js --category seeding
 
 - ✅ 遇到错误，向用户展示错误信息（`error_code` + `message`）
 - ✅ 询问用户是否需要调整参数或重新尝试
-- ✅ 网络超时可重试，最多 1 次后停止
+- ✅ 网络超时优先用 `--id` 续查，默认最多 1 次后停止
 
 ---
 

@@ -19,7 +19,7 @@ curl -s -A 'PublicOS-Agent/1.0' https://feeds.publicos.dev/api/<ACCOUNT>/channel
 
 One channel's settings: `GET /api/<ACCOUNT>/channels/<slug>`.
 
-⚠ **Use the checksummed (mixed-case) address everywhere.** The server matches the address exactly: with an all-lowercase address the listing answers `200` with an **empty** `channels` list, and the feed, post and comment URLs answer `404`. The chain returns addresses in lowercase, so checksum them (EIP-55) before building a URL.
+**Capitals in an address do not matter on the servers we run**: any spelling answers the same. A server on an older version may match it exactly (an empty list, or `404`), so the checksummed form (EIP-55) is the one that works everywhere. To compare two addresses, put both in lowercase first: the same account comes in both spellings.
 
 ## 2. Read a channel
 

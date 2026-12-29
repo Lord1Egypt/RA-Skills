@@ -24,14 +24,14 @@ const cwd = targetDir();
 const cliTarget =
   (typeof args.flags.base === 'string' && args.flags.base) ||
   args.positional.find((item) => item && !item.startsWith('-'));
-const withScheme = (t) => (t ? (/^https?:\/\//i.test(t) ? t : `http://${t}`) : null);
+const withScheme = (t) => (t ? (/^https?:\/\//i.test(t) ? t : ("" + "http://" + (t))) : null);
 const base = (
   withScheme(cliTarget) ||
   flag('base') ||
   process.env.BASE_URL ||
   'http://localhost:3000'
 ).replace(/\/$/, '');
-const r = report(`🔍 SEO 检查: ${base}`);
+const r = report(("" + "🔍 SEO 检查: " + (base)));
 
 /* 1. 取 HTML ---------------------------------------------------------- */
 r.section('页面来源');
@@ -44,7 +44,7 @@ let emptyShell = false;
 const live = await httpRequest(base, { timeout: 10_000 });
 if (live.ok && live.status < 500 && /<html/i.test(live.body)) {
   html = live.body;
-  r.ok(`线上页面（HTTP ${live.status}）`);
+  r.ok(("" + "线上页面（HTTP " + (live.status) + "）"));
 } else {
   // --dir 优先（允许直接指向构建目录），其余按常见产物目录回退
   const localDir = flag('dir');
@@ -59,7 +59,7 @@ if (live.ok && live.status < 500 && /<html/i.test(live.body)) {
   const found = candidates.map((f) => path.resolve(cwd, f)).find((f) => fs.existsSync(f));
   if (found) {
     html = readText(found);
-    r.info(`服务不可访问（${live.error || `HTTP ${live.status}`}），改用本地文件 ${path.relative(cwd, found)}`);
+    r.info(("" + "服务不可访问（" + (live.error || ("" + "HTTP " + (live.status))) + "），改用本地文件 " + (path.relative(cwd, found))));
   } else {
     // 没拿到页面就没有证据：不能标“通过”，按未验证处理（doctor 里属可选检查，不阻塞）
     noTarget = true;
@@ -82,7 +82,7 @@ if (html) {
   emptyShell = hasMountPoint && bodyText.length < 100;
   if (emptyShell) {
     r.warn(
-      `检测到 SPA 空壳：<body> 可见文本仅 ${bodyText.length} 字，内容由前端运行时注入。` +
+      ("" + "检测到 SPA 空壳：<body> 可见文本仅 " + (bodyText.length) + " 字，内容由前端运行时注入。") +
         '下面报的 Meta/内容缺失是同一个原因（未做 SSR/预渲染），不是多个独立缺陷。',
     );
   }
@@ -94,30 +94,30 @@ if (html) {
   r.section('Meta 标签');
   add(
     title.trim().length >= 10 && title.trim().length <= 60,
-    `title 长度 ${title.trim().length}（10-60）`,
-    title.trim().length === 0 ? '缺少 <title>' : `title 长度 ${title.trim().length}（建议 10-60）`,
+    ("" + "title 长度 " + (title.trim().length) + "（10-60）"),
+    title.trim().length === 0 ? '缺少 <title>' : ("" + "title 长度 " + (title.trim().length) + "（建议 10-60）"),
   );
   add(
     description.length >= 50 && description.length <= 160,
-    `description 长度 ${description.length}（50-160）`,
-    description.length === 0 ? '缺少 meta description' : `description 长度 ${description.length}（建议 50-160）`,
+    ("" + "description 长度 " + (description.length) + "（50-160）"),
+    description.length === 0 ? '缺少 meta description' : ("" + "description 长度 " + (description.length) + "（建议 50-160）"),
   );
-  add(Boolean(canonical), `canonical: ${canonical}`, '缺少 canonical（多域名/多参数时权重分散）');
+  add(Boolean(canonical), ("" + "canonical: " + (canonical)), '缺少 canonical（多域名/多参数时权重分散）');
   add(/<meta[^>]+name=["']viewport["']/i.test(html), 'viewport 存在（移动端必需）', '缺少 viewport，移动端会按桌面宽度渲染');
   add(/<html[^>]+lang=/i.test(html), '<html lang> 已声明', '<html> 缺少 lang 属性');
 
   for (const property of ['og:title', 'og:description', 'og:image']) {
     add(
-      new RegExp(`<meta[^>]+property=["']${property}["']`, 'i').test(html),
-      `${property} 存在`,
-      `缺少 ${property}（社交分享卡片会降级）`,
+      new RegExp(("" + "<meta[^>]+property=[\"']" + (property) + "[\"']"), 'i').test(html),
+      ("" + (property) + " 存在"),
+      ("" + "缺少 " + (property) + "（社交分享卡片会降级）"),
     );
   }
   add(/<meta[^>]+name=["']twitter:card["']/i.test(html), 'twitter:card 存在', '缺少 twitter:card（可选）');
 
   r.section('内容结构');
   const h1 = (html.match(/<h1[^>]*>/gi) || []).length;
-  add(h1 === 1, `h1 数量 ${h1}（正确）`, `h1 数量 ${h1}（应恰好 1 个）`);
+  add(h1 === 1, ("" + "h1 数量 " + (h1) + "（正确）"), ("" + "h1 数量 " + (h1) + "（应恰好 1 个）"));
 
   const headings = [...html.matchAll(/<h([1-6])[^>]*>/gi)].map((m) => Number(m[1]));
   let skipped = false;
@@ -128,7 +128,7 @@ if (html) {
 
   const images = html.match(/<img[^>]*>/gi) || [];
   const noAlt = images.filter((tag) => !/\balt\s*=/i.test(tag)).length;
-  add(noAlt === 0, `${images.length} 张图片都有 alt`, `${images.length} 张图片中 ${noAlt} 张缺少 alt`);
+  add(noAlt === 0, ("" + (images.length) + " 张图片都有 alt"), ("" + (images.length) + " 张图片中 " + (noAlt) + " 张缺少 alt"));
 
   add(/application\/ld\+json/i.test(html), '有结构化数据 JSON-LD', '没有 JSON-LD 结构化数据（富摘要，可选）');
 

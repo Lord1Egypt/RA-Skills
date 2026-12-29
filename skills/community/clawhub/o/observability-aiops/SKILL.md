@@ -21,7 +21,7 @@ metadata: {"openclaw":{"requires":{"anyBins":["observability-aiops","uvx"]},"opt
 compatibility: >
   Standalone, self-governed observability operations across Prometheus (HTTP API + PromQL, default port 9090, optional bearer token), a companion Alertmanager (/api/v2, default port 9093), Grafana (HTTP API, default port 3000, required bearer token), and Grafana Loki (HTTP API, default port 3100, optional bearer or basic auth, optional multi-tenant X-Scope-OrgID). Loki is READ-ONLY: bounded LogQL reads only (labels, label values, query_range with a hard lookback + line cap and a stream-selector gate, a canned error-tail), with no write surface. Each target in the config names its own platform, so one config can span the whole stack. The governance harness (audit, policy, token/runaway budget, undo, risk-tiers) is bundled in the package — no external skill-family dependency.
   All write operations are audited to a local SQLite DB under ~/.observability-aiops/ (relocatable via OBSERVABILITY_AIOPS_HOME).
-  Credentials: the Grafana service-account/API token (required) or the Prometheus bearer token (optional; self-hosted Prometheus is often unauthenticated) is stored ENCRYPTED in ~/.observability-aiops/secrets.enc (Fernet/AES-128 + scrypt-derived key) — never plaintext on disk. Run 'observability-aiops init' to onboard (it asks for the platform), or 'observability-aiops secret set <target>' to add one. The store is unlocked by a master password from OBSERVABILITY_AIOPS_MASTER_PASSWORD (non-interactive/MCP/CI) or an interactive prompt (CLI on a TTY). A legacy plaintext env var OBSERVABILITY_<TARGET_NAME_UPPER>_TOKEN is still honoured as a fallback with a deprecation warning (migrate with 'observability-aiops secret migrate'). The token is sent as an Authorization: Bearer header and held only in memory; secrets are never logged or echoed.
+  Credentials: the Grafana service-account/API token (required) or the Prometheus bearer token (optional; self-hosted Prometheus is often unauthenticated) is stored ENCRYPTED in ~/.observability-aiops/secrets.enc (Fernet/AES-128 + scrypt-derived key). Run 'observability-aiops init' to onboard (it asks for the platform), or 'observability-aiops secret set <target>' to add one. The store is unlocked by a master password from OBSERVABILITY_AIOPS_MASTER_PASSWORD (non-interactive/MCP/CI) or an interactive prompt (CLI on a TTY). A legacy plaintext env var OBSERVABILITY_<TARGET_NAME_UPPER>_TOKEN is still honoured as a fallback with a deprecation warning (migrate with 'observability-aiops secret migrate'). The token is sent as an Authorization: Bearer header and held only in memory; secrets are never logged or echoed.
   PromQL is used only through read endpoints (/api/v1/query, /query_range) — there is no write query path. State-changing operations pass through the @governed_tool decorator (budget guard + audit + risk-tier tagging). The destructive write (delete_dashboard) is high-risk with dry_run and captures the full prior dashboard model BEFORE deleting; reversible writes (update_dashboard, create_silence) capture the real fetched before-state and record an inverse undo descriptor. Silences are TIME-BOXED (create_silence requires a positive duration).
   Webhooks: none — no outbound network calls beyond the configured Prometheus / Alertmanager / Grafana endpoints.
   SSL: verify_ssl defaults to true; disable for self-signed lab certs.
@@ -43,7 +43,7 @@ LogQL log reads + log RCA, read-only), every one wrapped with the bundled
 `~/.observability-aiops/`, token/runaway budget guard, undo-token
 recording, and descriptive risk-tier labels. One config can span the whole
 stack. Bearer tokens are stored **encrypted** (`~/.observability-aiops/secrets.enc`,
-Fernet + scrypt) — never plaintext on disk.
+Fernet + scrypt).
 
 This is the **self-hosted-observability** complement to enterprise monitoring
 suites: it speaks the open Prometheus/Grafana APIs an SRE actually runs.
@@ -264,3 +264,14 @@ approval gate.
 - `references/setup-guide.md` — onboarding, credentials, and connectivity
 - `references/agent-guardrails.md` — running this with a smaller / local model:
   what the harness enforces for you, and a ready-made system prompt for the rest
+
+
+### Sensitive credential input
+
+Prefer `observability-aiops secret set <target>` on a terminal or
+`observability-aiops secret set <target> --stdin` with an approved redirected source.
+Inject the existing master-password environment variable at runtime; do not
+embed credential values in shell commands or client configuration. Legacy
+`--value` remains documented for compatibility and warns on stderr. Encryption
+protects `secrets.enc`; legacy files, client configuration and backups need
+separate access control and retention handling.

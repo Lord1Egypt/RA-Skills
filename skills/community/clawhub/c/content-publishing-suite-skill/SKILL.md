@@ -2,7 +2,7 @@
 name: content-publishing-suite
 slug: content-publishing-suite-skill
 displayName: Content Publishing Suite
-version: "1.1.22"
+version: "1.1.23"
 description: "This skill should be used when a fact-checked and compliance-approved final Markdown draft needs to be turned into multi-channel publishing assets — WeChat article (135-editor-compatible inline HTML), WeChat image-summary card (公众号发图/摘要图/图文卡/810×1080), LinkedIn post, standalone responsive HTML page, and an archive ledger (local record plus optional Notion entry). It only orchestrates publishing and format conversion; it does not repeat fact-checking and does not auto-publish. Can optionally pair with a dedicated WeChat-layout skill if one is installed. Trigger keywords: 发布物料, 排版并入库, 多平台发布, 定稿发到微信, 公众号发图, 摘要图, 图文卡, 810×1080, publishing suite, multi-channel publish, final draft to WeChat/LinkedIn, package for publishing."
 description_zh: 内容发布套件
 description_en: Content publishing suite
@@ -31,6 +31,8 @@ Require either (1) an upstream `final-check.json` bound to the same source, with
 3. Run `scripts/validate_wechat_layout.py` with the bundled baseline and title. Run `scripts/validate_publish_output.py --enforce`; a P0 blocks readiness. For a summary-card package add `--require-visual-chain`, `--require-root-layout`, and the output folder, root-layout flags, cover brief/prompt/image, card image/HTML, card contract/copy, and approved summary baseline/checker arguments. Missing inputs or a failed independent baseline comparison block readiness. Preserve the factual and English review decisions when a generated validation report is refreshed.
 4. Deliver a local handoff listing each asset, actual usable copy, verification state and blocking dependencies. Do not overwrite an existing ledger entry or claim a blocked asset exists. Rebuild only affected outputs after a source change and request fresh approval for the reviewed bytes.
 5. Stop before external writes. Approval must identify the exact content, account and destination. Read back each separately approved write. For a denial stop; for an uncertain or partial result reconcile the affected channel first and never replay all channels or create a replacement merely to force success.
+
+Before handoff, bind each channel's validation to the reviewed source revision, generated file list and hashes, and the applicable layout or card baseline version. After a manual export, image substitution, or regeneration, compare the actual delivery files with that record. Revalidate the affected channel before reuse; an older report for the same filename or output folder is not evidence that the current asset passed. For example, replacing a cover image invalidates the cover check and any summary-card check that depended on it, not the standalone article check.
 
 ## Local assets
 

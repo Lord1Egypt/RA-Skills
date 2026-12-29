@@ -53,19 +53,19 @@ const candidatePorts = [
   4321,
 ].filter(Boolean);
 
-r.info(`项目: ${project.name}（${project.pm}）`);
-r.info(`脚本: ${Object.keys(project.scripts).join(', ') || '（无）'}`);
+r.info(("" + "项目: " + (project.name) + "（" + (project.pm) + "）"));
+r.info(("" + "脚本: " + (Object.keys(project.scripts).join(', ') || '（无）')));
 
 /* 1. 依赖 ------------------------------------------------------------ */
 r.section('依赖安装');
 if (fs.existsSync(path.join(cwd, 'node_modules'))) {
   r.ok('node_modules 已存在');
 } else if (hasFlag('install')) {
-  r.info(`执行 ${project.pm} install ...`);
-  const install = runShell(`${project.pm} install`, { cwd, timeout: 600_000 });
+  r.info(("" + "执行 " + (project.pm) + " install ..."));
+  const install = runShell(("" + (project.pm) + " install"), { cwd, timeout: 600_000 });
   if (install.ok) r.ok('依赖安装完成');
   else {
-    r.fail(`依赖安装失败: ${(install.stderr || install.stdout || '').slice(0, 300)}`);
+    r.fail(("" + "依赖安装失败: " + ((install.stderr || install.stdout || '').slice(0, 300))));
   }
 } else {
   r.fail('node_modules 不存在，先安装依赖（或加 --install）');
@@ -83,9 +83,9 @@ if (!project.scripts.build) {
   const started = Date.now();
   const result = runScript(project, 'build', { cwd, timeout: BUILD_TIMEOUT });
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
-  if (result.ok) r.ok(`构建成功（${seconds}s）`);
+  if (result.ok) r.ok(("" + "构建成功（" + (seconds) + "s）"));
   else {
-    r.fail(`构建失败（${seconds}s）`);
+    r.fail(("" + "构建失败（" + (seconds) + "s）"));
     r.note((result.stderr || result.stdout || '').split('\n').slice(-20).join('\n   '));
   }
 }
@@ -100,9 +100,9 @@ if (!hasFlag('run-scripts')) {
   const typeScript = ['tsc', 'typecheck', 'type-check', 'check'].find((s) => project.scripts[s] && s !== 'check');
   if (typeScript) {
     const result = runScript(project, typeScript, { cwd, timeout: 180_000 });
-    if (result.ok) r.ok(`类型检查通过（${typeScript}）`);
+    if (result.ok) r.ok(("" + "类型检查通过（" + (typeScript) + "）"));
     else {
-      r.fail(`类型检查失败（${typeScript}）`);
+      r.fail(("" + "类型检查失败（" + (typeScript) + "）"));
       r.note((result.stdout || result.stderr).split('\n').slice(-15).join('\n   '));
     }
   } else if (fs.existsSync(path.join(cwd, 'tsconfig.json')) && fs.existsSync(path.join(cwd, 'node_modules', 'typescript'))) {
@@ -132,7 +132,7 @@ if (!hasFlag('run-scripts')) {
 r.section('服务启动与探测');
 const devScriptRaw = flag('script', project.scripts.dev ? 'dev' : project.scripts.start ? 'start' : null);
 if (devScriptRaw !== null && devScriptRaw !== undefined && !/^[\w:.-]+$/.test(String(devScriptRaw))) {
-  console.error(`❌ --script 需要合法的 package.json 脚本名（字母/数字/:/./-），收到: ${devScriptRaw}`);
+  console.error(("" + "❌ --script 需要合法的 package.json 脚本名（字母/数字/:/./-），收到: " + (devScriptRaw)));
   process.exit(2);
 }
 const devScript = devScriptRaw == null ? null : String(devScriptRaw);
@@ -154,12 +154,12 @@ if (!serve) {
   let servePort = 0;
   if (explicitPort) {
     if (await isPortFree(explicitPort)) servePort = explicitPort;
-    else r.fail(`--serve 需要空闲端口，${explicitPort} 已被其它进程占用；请换 --port 或先释放该端口`);
+    else r.fail(("" + "--serve 需要空闲端口，" + (explicitPort) + " 已被其它进程占用；请换 --port 或先释放该端口"));
   } else {
     for (const port of candidatePorts) {
       if (await isPortFree(port)) { servePort = port; break; }
     }
-    if (!servePort) r.fail(`--serve 找不到空闲端口（${candidatePorts.join('/')} 都被占用）`);
+    if (!servePort) r.fail(("" + "--serve 找不到空闲端口（" + (candidatePorts.join('/')) + " 都被占用）"));
   }
   if (!servePort) {
     // 端口不可用：不启动、不探测任何本地服务
@@ -168,7 +168,7 @@ if (!serve) {
   let child;
   let output = '';
   try {
-    child = spawn(`${project.pm} run ${devScript}`, {
+    child = spawn(("" + (project.pm) + " run " + (devScript)), {
       cwd,
       shell: true,
       windowsHide: true,
@@ -192,21 +192,21 @@ if (!serve) {
     }
 
     if (!port) {
-      r.fail(`服务在 ${SERVE_TIMEOUT / 1000}s 内未监听任何端口`);
+      r.fail(("" + "服务在 " + (SERVE_TIMEOUT / 1000) + "s 内未监听任何端口"));
       r.note((output || '').split('\n').slice(-25).join('\n   '));
     } else {
-      const probe = await httpRequest(`http://127.0.0.1:${port}/`, { timeout: 10_000 });
+      const probe = await httpRequest(("" + "http://127.0.0.1:" + (port) + "/"), { timeout: 10_000 });
       if (probe.ok && probe.status < 500) {
-        r.ok(`服务已启动：http://localhost:${port}（HTTP ${probe.status}，${probe.time}ms）`);
+        r.ok(("" + "服务已启动：http://localhost:" + (port) + "（HTTP " + (probe.status) + "，" + (probe.time) + "ms）"));
       } else if (probe.ok) {
-        r.fail(`端口 ${port} 已监听，但首页返回 HTTP ${probe.status}`);
+        r.fail(("" + "端口 " + (port) + " 已监听，但首页返回 HTTP " + (probe.status)));
       } else {
-        r.warn(`端口 ${port} 已监听，但 HTTP 探测失败：${probe.error}`);
+        r.warn(("" + "端口 " + (port) + " 已监听，但 HTTP 探测失败：" + (probe.error)));
       }
-      r.note(`进程 PID: ${child.pid}`);
+      r.note(("" + "进程 PID: " + (child.pid)));
     }
   } catch (error) {
-    r.fail(`启动服务失败：${error.message}`);
+    r.fail(("" + "启动服务失败：" + (error.message)));
   } finally {
     if (child && child.pid) {
       killPid(child.pid);

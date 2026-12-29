@@ -1,7 +1,7 @@
 ---
 name: local-deep-research
 description: Multi-cycle deep research through the user's own self-hosted LDR (Local Deep Research) web service. Use only when the user explicitly wants research run through their local LDR instance, e.g. "deep research [topic] via LDR", "run an LDR job on [topic]", "literature review using my local LDR", or "detailed cited report via local deep research". Requires a user-controlled LDR service at LDR_BASE_URL. Do NOT use for simple web lookups, quick factual questions, brief summaries, or research that does not need the local LDR service.
-version: 1.0.5
+version: 1.1.1
 homepage: https://github.com/eplt/local-deep-research-skill
 allowed-tools:
   - Bash
@@ -55,6 +55,7 @@ LDR uses form-based login with a CSRF token (not HTTP Basic Auth). The script GE
 - `LDR_DEFAULT_MODE` — Default research mode: `quick` (Quick Summary) or `detailed` (Detailed Report) (default: `detailed`)
 - `LDR_DEFAULT_LANGUAGE` — Default output language code for report/summary (e.g. `en`, `es`, `fr`, `de`, `zh`, `ja`); empty = LDR default
 - `LDR_DEFAULT_SEARCH_TOOL` — Default search tool: `searxng`, `auto`, `local_all` (default: `auto`)
+- `LDR_API_STYLE` — Web API layout: `auto` (default), `classic` (LDR ≤ v1.10.x Flask, paths under `/research/api/`), or `v2` (LDR ≥ 2.0 FastAPI, paths under `/api/`). With `auto` the script probes once per run.
 
 ## Research modes (Quick Summary vs Detailed Report)
 
@@ -157,7 +158,72 @@ Fetch the complete research report once finished.
 scripts/ldr-research.sh get_result --research_id <uuid>
 ```
 
+### cancel_research
+
+Request cancellation of an in-progress (or queued) research job. LDR marks the
+job terminated; a worker that has not started yet still aborts at its first
+checkpoint.
+
+**Inputs:**
+- `research_id` (required) — The research job ID
+
+**Returns:**
+```json
+{
+  "status": "success",
+  "research_id": "uuid-string",
+  "message": "..."
+}
+```
+
+**Usage:**
+```bash
+scripts/ldr-research.sh cancel_research --research_id <uuid>
+```
+
+### list_research
+
+List recent research jobs from LDR history (newest first).
+
+**Inputs:**
+- `limit` (optional) — Max jobs to return (server caps apply; default server-side 200)
+
+**Returns:** JSON array of job summaries (`id`, `title`, `query`, `mode`, `status`, `created_at`, …).
+
+**Usage:**
+```bash
+scripts/ldr-research.sh list_research --limit 10
+```
+
+## API generation compatibility
+
+LDR moved its web API when the web layer migrated from Flask to FastAPI:
+
+| Action | LDR ≤ v1.10.x (`classic`) | LDR ≥ v2.0 (`v2`) |
+|---|---|---|
+| start | `POST /research/api/start` | `POST /api/start_research` |
+| status | `GET /research/api/status/{id}` | `GET /api/research/{id}/status` |
+| report | `GET /research/api/report/{id}` | `GET /api/report/{id}` |
+| terminate | `POST /research/api/terminate/{id}` | `POST /api/terminate/{id}` |
+| history | `GET /research/api/history` | `GET /api/history` |
+
+With `LDR_API_STYLE=auto` (default) the script probes `GET /api/queue/status`
+(v2-only route) after login and selects the layout; on 404 it uses `classic`.
+Response field names can also vary between generations; `poll_until_complete`
+reads `.state` and tolerates unknown values by continuing to poll. The
+`language` payload key is honored on classic-era servers; current v2 ignores
+unknown body keys (language then falls back to LDR settings).
+
 ## Orchestration Pattern
+
+### Before starting a job (authorization)
+
+Only call `start_research` when the user has **explicitly** asked for
+LDR/deep research (see the trigger scope above). Jobs run for minutes and can
+consume LLM + search provider capacity on the user's LDR instance. If the
+request is ambiguous ("look into X", "what's new in Y"), ask first whether
+they want a full LDR deep-research run or a quick lookup, and wait for a
+clear yes before submitting. Listing this skill as available is not consent.
 
 ### One-shot (wait for completion)
 
@@ -207,14 +273,14 @@ After research completes:
 ## Example Session
 
 ```
-User: "Research the latest developments in quantum computing"
+User: "Run a deep research job on quantum computing via my local LDR"
 
-Assistant: Starting deep research with LDR...
+Assistant: That will use your LDR instance for ~5-10 minutes and may consume
+LLM/search capacity. Proceeding with a Detailed Report — say stop anytime.
 → start_research(query="latest developments in quantum computing", mode="detailed")
 → Returns: research_id="abc-123", status="queued"
 
-Assistant: Research started (ID: abc-123). This will take ~5-10 minutes.
-I'll check the progress and let you know when it's complete.
+Assistant: Research started (ID: abc-123). Polling progress now.
 
 [After polling...]
 

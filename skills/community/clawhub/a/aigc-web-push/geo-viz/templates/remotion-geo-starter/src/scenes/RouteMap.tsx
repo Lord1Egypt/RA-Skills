@@ -34,10 +34,12 @@ export const RouteMap: React.FC = () => {
   const route = useJson<Route>("geo/routes/route.geojson");
   /** from, to, then labels; converted to WGS-84 by fetch-data. */
   const places = useJson<{ name: string; coord: [number, number] }[]>("geo/routes/places.json");
+  /** 取数写入：有高德算路时含「路径 © 高德」 */
+  const credit = useJson<{ attribution?: string }>("geo/routes/credit.json", { optional: true });
   const container = useRef<HTMLDivElement>(null);
   const [handle] = useState(() => delayRender("Rendering map plate"));
   const [proj, setProj] = useState<{ route: Pt[]; cum: number[]; labels: Pt[]; away: number[] } | null>(null);
-  useFonts([r.title, r.subtitle, ...[r.from, r.to, ...r.labels].map((p) => p.name), T.km("·0123456789,")]);
+  useFonts([r.title, r.subtitle, ...[r.from, r.to, ...(r.labels || [])].map((p) => p.name), T.km("·0123456789,")]);
 
   useEffect(() => {
     if (!plan || !baseStyle || !route || !places || !container.current) return;
@@ -155,7 +157,7 @@ export const RouteMap: React.FC = () => {
         : null}
 
       <Title title={r.title} subtitle={`${r.subtitle} · ${T.km(fmt.format(km * grow))}`} frame={frame} s={s} />
-      <SourceNote s={s} opacity={fadeIn} text={r.attribution} />
+      <SourceNote s={s} opacity={fadeIn} text={credit?.attribution || r.attribution} />
     </AbsoluteFill>
   );
 };

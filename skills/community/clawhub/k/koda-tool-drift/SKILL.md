@@ -6,7 +6,7 @@ homepage: https://github.com/koda-ai-studio/cloud-ai-security-skills
 metadata: {"openclaw":{"requires":{"bins":["python3"],"env":["KODA_SKILLS_ROOT"]},"os":["darwin","linux"]}}
 ---
 
-Use the operator's trusted local checkout of Cloud AI Security Skills v0.18.1
+Use the operator's trusted local checkout of Cloud AI Security Skills v0.19.1
 (Apache-2.0) and Python 3.11+. KODA_SKILLS_ROOT must point at that checkout.
 Never install code or change the environment automatically. If unavailable,
 refer the operator to the project README.

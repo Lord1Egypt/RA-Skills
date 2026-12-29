@@ -2,13 +2,45 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
     "title": "抖音作品详情 - 命令行入参",
-    "description": "获取一条抖音视频或图文的详情。不取评论，也不取博主作品列表。",
-    "required": ["url"],
+    "description": "获取一条抖音视频或图文的详情。不取评论，也不取博主作品列表。 业务参数与 id 二选一。",
     "properties": {
         "url": {
             "type": "string",
             "description": "抖音作品 URL、v.douyin.com 短链、iesdouyin 分享链，或纯数字 aweme_id"
+        },
+        "id": {
+            "type": "string",
+            "description": "续查任务 uuid。与业务参数二选一；可单独出现"
+        },
+        "max_wait": {
+            "type": "integer",
+            "description": "本次命令最长等待秒数。到时仍未完成则返回 TIMEOUT 与任务 id",
+            "minimum": 10,
+            "maximum": 900,
+            "default": 120
+        },
+        "save": {
+            "type": "boolean",
+            "description": "将完整结果写入本地日志",
+            "default": false
+        },
+        "dry_run": {
+            "type": "boolean",
+            "description": "只校验参数格式，不创建任务",
+            "default": false
         }
     },
-    "additionalProperties": false
+    "additionalProperties": false,
+    "oneOf": [
+        {
+            "required": [
+                "url"
+            ]
+        },
+        {
+            "required": [
+                "id"
+            ]
+        }
+    ]
 }

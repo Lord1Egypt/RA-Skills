@@ -33,32 +33,32 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `amazon_charts`
 
 - **HTTP:** `GET /amazon/charts`
-- **What:** Amazon product charts. Returns one page of a ranked Amazon chart (Best Sellers, New Releases, or Most Wished For) for a department or department subcategory on `amazon.com`. Discover valid department/node values with amazon-charts-categories.
-- **Params:** `chart` (string, **required**) — Chart type; `department` (string, **required**) — Amazon department slug; `node` (string, optional) — Numeric browse node id; `page` (integer, optional) — 1-based page number
+- **What:** Amazon product charts. Returns one page of a ranked Amazon chart (Best Sellers, New Releases, or Most Wished For) for a department or department subcategory. Discover valid department/node values with amazon-charts-categories. Reads amazon.com by default; `marketplace` selects another of Amazon's 23 country sites.
+- **Params:** `chart` (string, **required**) — Chart type; `department` (string, **required**) — Amazon department slug; `marketplace` (string, optional) — Amazon country site; `node` (string, optional) — Numeric browse node id; `page` (integer, optional) — 1-based page number
 
 ### `amazon_charts_categories`
 
 - **HTTP:** `GET /amazon/charts/categories`
-- **What:** Amazon chart categories. Returns the department and subcategory values amazon-charts accepts for a given chart. Omit department to list a chart's top-level departments; pass a department (and optionally a node) to get that category's own name plus its immediate child categories.
-- **Params:** `chart` (string, **required**) — Chart type; `department` (string, optional) — Amazon department slug; `node` (string, optional) — Numeric browse node id (requires department)
+- **What:** Amazon chart categories. Returns the department and subcategory values amazon-charts accepts for a given chart. Omit department to list a chart's top-level departments; pass a department (and optionally a node) to get that category's own name plus its immediate child categories. Reads amazon.com by default; `marketplace` selects another of Amazon's 23 country sites, each with its own departments.
+- **Params:** `chart` (string, **required**) — Chart type; `department` (string, optional) — Amazon department slug; `marketplace` (string, optional) — Amazon country site; `node` (string, optional) — Numeric browse node id (requires department)
 
 ### `amazon_product`
 
 - **HTTP:** `GET /amazon/product/{asin}`
-- **What:** Retrieve Amazon product details. Returns product details for an Amazon ASIN on `amazon.com`, including pricing, availability, overview data, inline review samples, and descriptive content.
-- **Params:** `asin` (string, **required**) — Amazon ASIN; `currency` (string, optional) — Amazon currency; `language` (string, optional) — Amazon language
+- **What:** Retrieve Amazon product details. Returns product details for an Amazon ASIN, including price and list price, stock message, seller, delivery, category path, variants, labels, best seller ranks, competing offers, overview data, inline review samples, and descriptive content. Reads amazon.com by default; `marketplace` selects another of Amazon's 23 country sites, in English where Amazon offers it.
+- **Params:** `asin` (string, **required**) — Amazon ASIN; `currency` (string, optional) — Currency of the prices. Each marketplace has one, so it can be left out; `language` (string, optional) — Page language. Each marketplace has one, so it can be left out; `marketplace` (string, optional) — Amazon country site
 
 ### `amazon_search`
 
 - **HTTP:** `GET /amazon/search`
-- **What:** Search Amazon products. Searches `amazon.com` by keyword, with optional sort order and page. Each result card has the ASIN, title, link, image, price and list price, rating and review count, the bought-in-last-month figure, and flags for sponsored placement and free delivery.
-- **Params:** `k` (string, **required**) — Search keyword; `page` (integer, optional) — 1-based page number; `s` (string, optional) — Sort order
+- **What:** Search Amazon products. Searches Amazon by keyword, department, category, seller, price range and any filter Amazon shows beside its results, with optional sort order and page. Each result card has the ASIN, title, link, image, price, list price and unit price, rating and review count, labels, coupon, delivery promise, the bought-in-last-month figure, and flags for sponsored placement and free delivery. Reads amazon.com by default; `marketplace` selects another of Amazon's 23 country sites, with prices in that site's currency.
+- **Params:** `department` (string, optional) — Department id from amazon-search-departments; `k` (string, optional) — Search keyword. Required unless department, node, refinements or seller_id is given; `marketplace` (string, optional) — Amazon country site; `max_price` (number, optional) — Highest price in the marketplace's currency; `min_price` (number, optional) — Lowest price in the marketplace's currency; `node` (string, optional) — Numeric browse node (category) id from amazon-search-filters; `page` (integer, optional) — 1-based page number; `refinements` (string, optional) — Comma-separated group:value filters from amazon-search-filters. Join values of one group with a pipe; `s` (string, optional) — Sort order; `seller_id` (string, optional) — Merchant id: only this seller's products
 
 ### `amazon_suggest`
 
 - **HTTP:** `GET /amazon/suggest/{keyword}`
-- **What:** Retrieve Amazon search suggestions. Returns Amazon's search-box autocomplete suggestions for a keyword prefix on `amazon.com`, as a plain list of suggested search phrases such as `apple watch bands`.
-- **Params:** `keyword` (string, **required**) — Suggestion prefix
+- **What:** Retrieve Amazon search suggestions. Returns Amazon's search-box autocomplete suggestions for a keyword prefix, for the whole store or one department, as a plain list of suggested search phrases such as `apple watch bands`. Reads amazon.com by default; `marketplace` selects another of Amazon's 23 country sites.
+- **Params:** `department` (string, optional) — Department id from amazon-search-departments: suggest within it; `keyword` (string, **required**) — Suggestion prefix; `marketplace` (string, optional) — Amazon country site
 
 ## Google (2)
 

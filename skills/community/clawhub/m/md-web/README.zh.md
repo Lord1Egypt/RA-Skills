@@ -8,7 +8,7 @@
 
 使用支持 ETag 和条件写入的独立 S3 兼容桶。R2 建桶后启用公开域名，创建仅限该桶的对象读写令牌。endpoint 填 S3 API 主机名，public_url 填读者访问地址。
 
-在本机创建 `~/.md-web/config.json`。AWS 使用实际区域。
+在本机创建 `~/.md-web/config.json`。配置和部署标记会在升级后保留。若文件不存在，首次使用时工具会从技能目录复制旧的 config.json。请先核对来源，迁移后清理旧凭据副本。AWS 使用实际区域。
 
 ```json
 {"endpoint":"ACCOUNT_ID.r2.cloudflarestorage.com","bucket":"md-web","public_url":"https://pub-XXXX.r2.dev","region":"auto"}
@@ -22,6 +22,6 @@
 
 ## 保留与恢复
 
-上传文档不改变保留期。共享部署时省略 expire_days 保持策略，正数设置 md-web/ 下的过期天数，零移除本技能规则。R2 生命周期变更需要管理员读写权限，整份策略会被替换，先协调其他管理员。其他规则仍可能使文档过期。
+上传文档不改变保留期。部署查看器（`--setup --confirm-shared-writes`）默认保留策略，即便已配置 expire_days。仅在另获授权后追加 `--confirm-expire-days N`，天数必须与配置一致。正数设置 md-web/ 下现有及新文档的过期天数，零移除本技能规则。R2 生命周期变更需要管理员读写权限，整份策略会被替换，先协调其他管理员。其他规则仍可能使文档过期。
 
 SETUP_REQUIRED 表示尚未上传文档。获准部署后先写版本化资源和共享 README，最后切换 index.html。为缓存链接保留旧资源。遇到 SETUP_CONFLICT 先核对当前入口和条件写入支持。查看器生效后仍可能出现生命周期警告，回读策略并复验新旧链接。

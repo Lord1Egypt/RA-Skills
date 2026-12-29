@@ -1,0 +1,46 @@
+{
+  "title": "国贸·三里屯区位推镜",
+  "durationSec": 72,
+  "theme": "darkblue",
+  "headingMode": "north",
+  "traffic": false,
+  "timeline": [
+    {
+      "t": 0,
+      "cam": { "center": [116.4618, 39.9087], "zoom": 13.2, "pitch": 0, "rotation": 0 },
+      "skin": "plane",
+      "holdSec": 4
+    },
+    {
+      "t": 12,
+      "cam": { "center": [116.455, 39.92], "zoom": 14.8, "pitch": 28, "rotation": 0 },
+      "skin": "satellite"
+    },
+    {
+      "t": 28,
+      "cam": { "center": [116.447, 39.933], "zoom": 16.4, "pitch": 52, "rotation": -18 },
+      "skin": "building3d",
+      "holdSec": 6
+    },
+    {
+      "t": 48,
+      "cam": { "center": [116.447, 39.933], "zoom": 17.2, "pitch": 58, "rotation": -12 },
+      "skin": "street",
+      "holdSec": 8
+    },
+    {
+      "t": 64,
+      "cam": { "center": [116.45, 39.925], "zoom": 14.5, "pitch": 18, "rotation": 0 },
+      "skin": "satellite3d"
+    },
+    {
+      "t": 72,
+      "cam": { "center": [116.455, 39.918], "zoom": 13.6, "pitch": 0, "rotation": 0 },
+      "skin": "plane"
+    }
+  ],
+  "stops": [
+    { "name": "国贸", "lngLat": [116.4618, 39.9087] },
+    { "name": "三里屯", "lngLat": [116.447, 39.933] }
+  ]
+}

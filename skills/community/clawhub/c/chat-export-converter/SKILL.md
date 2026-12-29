@@ -2,7 +2,7 @@
 name: chat-export-converter
 description: Convert Telegram, Slack, Discord, Facebook Messenger and Instagram DM chat exports into readable HTML with photos, PDF, CSV for Excel, Markdown and JSON, offline.
 summary: "Chat export converter: turn Telegram, Slack, Discord, Facebook Messenger and Instagram DM exports into readable HTML with photos, PDF, CSV for Excel and Markdown, offline."
-version: "1.0.0"
+version: "1.0.1"
 license: MIT
 tags: ["file-conversion", "productivity", "data", "personal", "social-media", "privacy"]
 keywords: ["telegram chat export", "slack export viewer", "discord chat export", "telegram json to pdf", "slack export to csv", "discord messages export", "messenger chat export", "instagram dm export", "chat history to pdf", "chat to csv"]
@@ -22,7 +22,8 @@ a CSV with one row per message, Markdown and JSON, plus an index page and a repo
 is uploaded.
 
 - **Telegram**: Telegram Desktop's "Export chat history" or "Export Telegram data" in **JSON** (`result.json`), one
-  chat or the whole account; formatted text, photos and files, service lines, edits, forwards, stickers.
+  chat or the whole account; formatted text, photos and files, service lines, edits, forwards, stickers, polls,
+  locations, contacts and calls.
 - **Slack**: a workspace export zip (`users.json`, `channels.json`, a folder per channel with a JSON file per day):
   public and private channels, DMs and group DMs, names instead of user IDs, links, threads, reactions, joins.
 - **Discord**: JSON from DiscordChatExporter (servers and DMs, attachments, replies, reactions, edits), or Discord's
@@ -39,13 +40,16 @@ is uploaded.
    `python scripts/chat_convert.py export.zip --list`
 3. **Convert.**
    `python scripts/chat_convert.py export.zip --out chats --me "Their name" --tz Europe/London`
-   - `--chat TEXT` (repeatable) keeps chats whose name contains it; `--from`/`--to YYYY-MM-DD`; `--sender NAME`.
+   - `--chat TEXT` (repeatable) keeps chats whose name contains it; `--from`/`--to YYYY-MM-DD`; `--sender NAME`
+     (the whole name, any case). Chats with the same name get folders ending " (2)", " (3)".
    - `--formats html,pdf,csv,md,json` (default all). `--embed` puts photos inside the HTML. `--font PATH` for the
      PDF when the chat is in Chinese, Japanese, Arabic, Hindi and similar (point it at a font that covers them).
    - `--tz`: Slack, Discord and Meta store UTC; give their time zone. Telegram already uses the exporting
      computer's clock.
-4. **Read `report.md`** before handing anything over: attachments not downloaded (Telegram size limits), Slack files
-   that are only links, Discord packages that hold only the person's own messages, PDF characters replaced.
+4. **Read `report.md`** before handing anything over: attachments not downloaded (Telegram size limits), local
+   files named but missing, attachments that are only links online (Slack files, Discord CDN), Discord packages
+   that hold only the person's own messages, PDF characters replaced. Folder inputs get fingerprints of their main
+   export files (e.g. `result.json`). The PDF prints JPEG photos only; other images appear as labels.
 5. Hand over `index.html` (opens every chat) or the files they asked for.
 
 ## Rules

@@ -1,3 +1,11 @@
+# 2.1.0 (2026-12-29)
+
+Document whole-second billing for new H3 and H3 Turbo videos. Successful usage now matches the saved input and output video quantities. Older requests keep their original charges and usage.
+
+# 2.0.1 (2026-12-27)
+
+Document the separate Qwen4 cache-hit rate and the usage field for streaming and non-streaming responses.
+
 # 2.0.0 (2026-12-21)
 
 Document video and image billing, including individual batch charges and refunds. Keep native asynchronous v1 submit/status/result. Replace the H3 Image v2 extension with synchronous `h3-image` submission. Keep `h3-v2` for video only.

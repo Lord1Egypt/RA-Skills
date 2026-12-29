@@ -1,5 +1,12 @@
 # 更新日志
 
+### 0.1.1 — 2026-12-26
+
+- 判据修复：`check_report.py` 第④道 sources.jsonl 的 id 归一化（`S<n>` → int），此前 refs 集合（int）与 id 集合（str）永不相交，任何合法稿都报 E-SOURCE「无对应行」；修法照母本 `check_note.py` 同形。selftest 与 fixtures 修后复跑全绿。
+- 首跑已在账（2026-12-26 实跑）：主体=贵州茅台（600519.SH）、报告期=2024 年度；管线四步全走统一入口 `cue_search`（消歧/财务概览/科目异动/风险披露），实稿过四道门禁（散文数字行 15/15 挂锚），产出收进 `references/first-run-600519-2024.md`（含 sources.jsonl 五行，来源账逐行可回查）。实测覆盖：审计意见与机构变更、两年财务对照、±30% 阈值科目异动 2 项（合同负债 −32.09%、使用权资产 +30.68%）、风险披露四项模板式表述。
+- 本版不预置通道图：`references/` 首跑样即通道实跑记录，后续按需补。
+
+
 ### 0.1.0 — 2026-12-26（首版：A 股年报分析初稿件，七节契约＋四道门禁＋两档数据通道）
 
 - 建件定位：给一个 A 股主体＋报告期（年报），产出七节分析初稿——年报卡、经营讨论、财务概览、科目异动、风险与关注、同业对照槽、未取到与口径。交付的是可核对的证据骨架，不是结论：评级、目标价、买卖动作、涨跌承诺、估值评价一律 `[待人工]`。
@@ -12,8 +19,6 @@
 - frontmatter：`consumes: []`（本包自足运行，不依赖仓内其他 skill 在场）；`inputs` 为 `company-identity` 与 `user-material`；`produces` 为 `coverage-ledger`／`run-log`／`source-index`／`structured-note` 四枚，全部是词表内的 canonical 名。`optionalSkills` 三枚（`cue-cli`／`cue-research`／`cue-omni-reader`）——**新件不绑死数据腿**，缺位时不报错，代价是渠道侧取数整块缺位、第 7 节变长。
 - 首版无 `references/`：通道图与判定表等实跑之后再补，本版不预置。
 
-## 0.1.1 — 2026-12-26
+### 0.1.2 — 2026-12-28
 
-- 判据修复：`check_report.py` 第④道 sources.jsonl 的 id 归一化（`S<n>` → int），此前 refs 集合（int）与 id 集合（str）永不相交，任何合法稿都报 E-SOURCE「无对应行」；修法照母本 `check_note.py` 同形。selftest 与 fixtures 修后复跑全绿。
-- 首跑已在账（2026-12-26 实跑）：主体=贵州茅台（600519.SH）、报告期=2024 年度；管线四步全走统一入口 `cue_search`（消歧/财务概览/科目异动/风险披露），实稿过四道门禁（散文数字行 15/15 挂锚），产出收进 `references/first-run-600519-2024.md`（含 sources.jsonl 五行，来源账逐行可回查）。实测覆盖：审计意见与机构变更、两年财务对照、±30% 阈值科目异动 2 项（合同负债 −32.09%、使用权资产 +30.68%）、风险披露四项模板式表述。
-- 本版不预置通道图：`references/` 首跑样即通道实跑记录，后续按需补。
+- topics 扩 10 词(财报分析/年报解读/annual report analysis 等词位补齐)；能力与判据零改动。词位实测：「公司研究」「尽调」已居 ClawHub 检索 #1，「财报分析」10 条未上榜、「annual report analysis」「年报解读」为空白词位——本次 topics 覆盖。

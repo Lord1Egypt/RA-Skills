@@ -3,15 +3,16 @@
 /**
  * cli.js — 视频号作品列表 CLI (能力: wx_video_list, 自包含)。
  *
- * 提交视频号 ID 或昵称 → 服务端经上游代理分页取作品列表（每页 15 个）。
+ * 提交视频号昵称（精确匹配）或 ID（v2_...@finder）→ 服务端通过浏览器插件节点在已登录的
+ * 视频号推广页分页取作品列表（每页最多 20 个）。
  *
- * 计费 (契约 §4): 1 页 = 3 点数（≈0.30 元/页，按 1 元 = 10 点）。含首次昵称解析成本：用户只给昵称时，服务端先花一次上游调用换视频号 ID（同昵称之后走缓存、零成本）；按实采页数退差；零作品不返还（上游已按次收费）。
+ * 计费 (契约 §4): 1 页 = 3 点数（≈0.30 元/页，按 1 元 = 10 点）。按实采成功页数退差；账号未精确匹配 / 零作品不返还。
  *
  * 输出规约 (对齐其它平台 skill): stdout 只输出 JSON, 提示走 stderr。
  * 退出码: 0 成功 / 1 参数错误 / 2 认证失败 / 3 点数不足 / 4 网络错误 / 5 其它。
  *
- * 注: 数据由服务端代理到付费上游取回（不是本机抓取），所以不需要浏览器/插件，
- *     也不需要用户登录微信；失败口径见 SKILL.md「计费规则提示」。
+ * 注: 数据由在线插件节点采集（需节点安装 v1.29.10+ 扩展、启用「视频号」平台开关并已登录
+ *     channels.weixin.qq.com 视频号推广页），无需本机开浏览器。
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -25,7 +26,7 @@ const { handleFatal } = require('./src/pay');
 
 const NAME = 'wx-video-list';
 const CAPABILITY = 'wx_video_list';
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const DEFAULT_PRICE = 3;     // capability_prices 兜底价 (读不到时)
 const DOWNLOAD_TIMEOUT_MS = 60000;
 
@@ -108,11 +109,11 @@ const USAGE = `视频号作品列表 CLI
   version                           显示版本
 
 支持的输入:
-  v2_0600002310...@finder     （视频号 ID，最准、最省钱）
-  美孚机油                      （昵称；重名会给默认匹配，且首次多花一次解析额度）
-  ✗ 视频号主页链接：上游不认分享链接，请换成 ID 或昵称。
+  v2_0600002310...@finder     （视频号 ID，直接作为 encryptedUsername 拉取）
+  美孚机油                      （昵称；服务端搜索后精确/忽略大小写匹配 nickName，重名不匹配不会乱抓）
+  ✗ 视频号主页链接：请换成精确昵称或 ID。
 
-计费: 1 页 = 3 点数（≈0.30 元/页，按 1 元 = 10 点）。含首次昵称解析成本：用户只给昵称时，服务端先花一次上游调用换视频号 ID（同昵称之后走缓存、零成本）；按实采页数退差；零作品不返还（上游已按次收费）。
+计费: 1 页 = 3 点数（≈0.30 元/页，按 1 元 = 10 点）。插件端采集，按实采页数退差；账号未匹配或零作品不返还。
 
 全局参数: --token <token>（临时覆盖）  --base-url <url>（默认 ${DEFAULT_BASE_URL}）
 
@@ -287,7 +288,7 @@ async function cmdSubmit(opts) {
     return;
   }
   process.stderr.write(`任务已创建 task_id=${data.task_id}，等待服务端执行`
-    + `（上游代理，通常几条到几十秒）...\n`);
+    + `（插件端采集，通常几十秒到数分钟）...\n`);
   const task = await pollTask(client, data.task_id, {
     intervalSec: parsePositiveNumber(opts.interval, 'interval', 3),
     timeoutSec: parsePositiveNumber(opts.timeout, 'timeout', 300),

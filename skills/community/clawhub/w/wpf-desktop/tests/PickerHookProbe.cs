@@ -107,7 +107,7 @@ internal static class PickerHookProbe
         ui.Close();
 
         var native = new Fake { Initial = [Key.Tab] };
-        using (var session = new HotkeySession([], true, true, false, false, null))
+        using (var session = new HotkeySession([], true, [Key.F2, Key.CapsLock], false, false, null))
         using (var hook = new PickerHook(42, session, native, _ => {}))
         {
             hook.Start();
@@ -117,14 +117,14 @@ internal static class PickerHookProbe
         }
         native = new Fake();
         native.DuringSeed = () => native.Owner = 43;
-        using (var session = new HotkeySession([], true, true, false, false, null))
+        using (var session = new HotkeySession([], true, [Key.F2, Key.CapsLock], false, false, null))
         using (var hook = new PickerHook(42, session, native, _ => {}))
         {
             try { hook.Start(); issues.Add("foreground lost during seed"); }
             catch (InvalidOperationException) { Check(native.Removes == 1); }
         }
         native = new Fake();
-        using (var session = new HotkeySession([], true, true, false, false, null))
+        using (var session = new HotkeySession([], true, [Key.F2, Key.CapsLock], false, false, null))
         using (var hook = new PickerHook(42, session, native, _ => {}))
         {
             hook.Start();
@@ -168,7 +168,7 @@ internal static class PickerHookProbe
             completed.Reset();
             return final;
         }
-        HotkeySession Session() => new([], true, true, true, false, null);
+        HotkeySession Session() => new([], true, [Key.F2, Key.CapsLock], true, false, null);
         var native = new Fake { Owner = 43 };
         using (var session = Session())
         using (var hook = new PickerHook(42, session, native, Notify))

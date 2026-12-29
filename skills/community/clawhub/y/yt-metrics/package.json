@@ -1,0 +1,10 @@
+{
+  "name": "yt-metrics",
+  "version": "1.0.0",
+  "private": true,
+  "description": "YouTube 关键词视频指标抓取 Skill CLI (搜索+逐条详情聚合播放/点赞/评论/时长, 本地适配层免费)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

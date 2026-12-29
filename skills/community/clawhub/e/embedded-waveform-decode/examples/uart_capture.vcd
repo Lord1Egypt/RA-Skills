@@ -1,0 +1,31 @@
+$timescale 1ns $end
+$scope module tb $end
+$var wire 1 D0 D0 $end
+$upscope $end
+$enddefinitions $end
+#0
+1D0
+#8681
+0D0
+#17361
+1D0
+#26042
+0D0
+#34722
+0D0
+#43403
+0D0
+#52083
+0D0
+#60764
+0D0
+#69444
+1D0
+#78125
+0D0
+#86806
+1D0
+#95486
+1D0
+#112847
+1D0

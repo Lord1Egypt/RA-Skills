@@ -56,8 +56,8 @@ def calc_uart(pclk, baud, osr=16):
     正确值 BRR=625（USARTDIV=39.0625），误差 0。
     现在两种口径都给：定点寄存器值（误差按它算）与整数分频（AVR UBRR 类设备用）。
     """
-    if pclk <= 0 or baud <= 0:
-        raise CalcError("E_ARG", "pclk/baud 必须为正数")
+    if not math.isfinite(pclk) or not math.isfinite(baud) or pclk <= 0 or baud <= 0:
+        raise CalcError("E_ARG", "pclk/baud 必须为有限正数")
     if osr not in (8, 16):
         raise CalcError("E_ARG", "--os 过采样只支持 8 或 16")
 
@@ -1304,10 +1304,86 @@ def _run_clock(args, parser):
         payload = {"tool": "embedded-timing-calc", "version": __version__,
                    "calc": "clock", "pass": False, "error": str(exc), "code": exc.code}
         if getattr(args, "json", False) or getattr(args, "format", "") == "json":
-            print(json.dumps(payload, ensure_ascii=False, indent=2))
+            print(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False))
         else:
             print("%s：%s" % (exc.code, exc))
         return code
+
+
+def _input_spec_bad_const(tok):
+    raise ValueError("input-spec 禁止非有限常量 %s（NaN/Infinity）" % tok)
+
+
+def _obj_has_nonfinite(obj):
+    if isinstance(obj, float):
+        return not math.isfinite(obj)
+    if isinstance(obj, dict):
+        return any(_obj_has_nonfinite(v) for v in obj.values())
+    if isinstance(obj, (list, tuple)):
+        return any(_obj_has_nonfinite(v) for v in obj)
+    return False
+
+
+def _ns_nonfinite_key(ns):
+    for _k, _v in vars(ns).items():
+        if _k == "top":
+            continue
+        if isinstance(_v, float) and not math.isfinite(_v):
+            return _k
+        if isinstance(_v, (list, tuple)) and any(
+                isinstance(x, float) and not math.isfinite(x) for x in _v):
+            return _k
+    return None
+
+
+def _apply_source_inputs(args, spec_path=None, strict=False, ignore=(), _parser_ref=None, argv_list=None):
+    """A7 {value, unit, source} 输入契约（向后兼容：仅显式开启时生效）。"""
+    spec = {}
+    if spec_path:
+        try:
+            with open(spec_path, encoding="utf-8") as fh:
+                spec = json.load(fh, parse_constant=_input_spec_bad_const)
+        except Exception as exc:
+            return None, "--input-spec 读取失败：%s" % exc
+        if not isinstance(spec, dict):
+            return None, "--input-spec 顶层必须是对象（参数名 → value/unit/source）"
+    used = {}
+    for raw_key, entry in spec.items():
+        key = str(raw_key).lstrip("-").replace("-", "_")
+        if not isinstance(entry, dict):
+            return None, "参数 %s 必须是 {value, unit, source} 对象，收到裸值 %r" % (raw_key, entry)
+        val = entry.get("value")
+        unit = entry.get("unit")
+        src = entry.get("source")
+        if isinstance(val, bool) or not isinstance(val, (int, float)):
+            return None, "参数 %s 的 value 必须是数值" % raw_key
+        if not math.isfinite(val):
+            return None, "参数 %s 的 value 不能是 NaN/Infinity" % raw_key
+        if not isinstance(unit, str) or not unit.strip():
+            return None, "参数 %s 缺少非空 unit" % raw_key
+        if not isinstance(src, str) or not src.strip():
+            return None, "参数 %s 缺少非空 source" % raw_key
+        if not hasattr(args, key):
+            return None, "未知参数名 %s（对应命令行参数属性 %s 不存在）" % (raw_key, key)
+        setattr(args, key, val)
+        used[key] = {"value": val, "unit": unit.strip(), "source": src.strip()}
+    if strict:
+        numeric_flags = {}
+        _stack = [_parser_ref] if _parser_ref is not None else []
+        while _stack:
+            pr = _stack.pop()
+            for act in pr._actions:
+                if act.type in (int, float):
+                    for opt in act.option_strings:
+                        numeric_flags[opt] = act.dest
+            for act in pr._actions:
+                if hasattr(act, "choices") and isinstance(getattr(act, "choices", None), dict):
+                    _stack.extend(act.choices.values())
+        for tok in (argv_list or []):
+            opt = tok.split("=", 1)[0]
+            if opt in numeric_flags and numeric_flags[opt] not in ignore:
+                return None, "严格模式拒绝裸数字参数 %s：请放进 --input-spec 并给 {value, unit, source}" % opt
+    return used, None
 
 
 def main(argv=None):
@@ -1328,6 +1404,12 @@ def main(argv=None):
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("--format", choices=("text", "json"), default="text",
                         help="输出格式（放在子命令前，如 timing.py --format json uart ...）")
+    parser.add_argument("--input-spec", default=None, metavar="FILE",
+                        help="带来源参数 JSON（{\"参数名\": {\"value\": 数, \"unit\": \"单位\", \"source\": \"来源\"}}），放在子命令前")
+    parser.add_argument("--strict-input", action="store_true",
+                        help="严格 A7 模式：所有数值参数必须经 --input-spec 以 value/unit/source 三元组给出，拒绝裸数字（放在子命令前）")
+    parser.add_argument("--risk-label", action="store_true",
+                        help="在 JSON 输出中附加风险标签 riskLabel（opt-in，默认输出不变）")
     sub = parser.add_subparsers(dest="cmd")
 
     p = sub.add_parser("uart", help="UART 波特率/BRR")
@@ -1564,14 +1646,61 @@ def main(argv=None):
     p.add_argument("--vdd", type=float, help="内核供电 VDD，单位 V（用于选 Flash 等待电压档；省略则默认 2.7-3.6 V 并告警）")
     p.add_argument("--json", action="store_true", help="输出 JSON（等价于顶层 --format json）")
 
+    # 若 --input-spec 已提供某必填数值参数，预先放宽 argparse 的 required 检查，
+    # 真正的 value/unit/source 校验与裸数字拒绝统一在 parse_args 后由 _apply_source_inputs 处理。
+    _raw_argv = list(argv) if argv is not None else sys.argv[1:]
+    if "--input-spec" in _raw_argv or "--strict-input" in _raw_argv:
+        _pre_spec = {}
+        if "--input-spec" in _raw_argv:
+            _i = _raw_argv.index("--input-spec")
+            if _i + 1 < len(_raw_argv):
+                try:
+                    with open(_raw_argv[_i + 1], encoding="utf-8") as _fh:
+                        _loaded = json.load(_fh)
+                    if isinstance(_loaded, dict):
+                        _pre_spec = {str(k).lstrip("-").replace("-", "_"): v for k, v in _loaded.items()}
+                except Exception:
+                    pass  # 读取异常留给下方统一报错
+        for _sub_name, _sp in sub.choices.items():
+            if _sub_name in _raw_argv:
+                for _act in _sp._actions:
+                    if _act.required and _act.type in (int, float) and _act.dest in _pre_spec:
+                        _act.required = False
+
     args = parser.parse_args(argv)
     if args.cmd is None:
         parser.print_help()
         return 0
 
+    inputs_echo = {}
+    if args.strict_input or args.input_spec:
+        inputs_echo, _spec_err = _apply_source_inputs(
+            args, spec_path=args.input_spec, strict=args.strict_input, ignore=("top",),
+            _parser_ref=parser, argv_list=(list(argv) if argv is not None else sys.argv[1:]))
+        if _spec_err:
+            payload = {"error": "E_INPUT_SOURCE：%s" % _spec_err, "code": "E_INPUT_SOURCE"}
+            if args.format == "json":
+                print(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False))
+            else:
+                print(payload["error"])
+            return 2
+
     # 单位护栏（2026-12-01 加）：频率类参数一律按 Hz 解释。按 kHz/MHz 习惯传
     # （如 pclk=72 表示 72MHz）会让分频/波特率差 1e3~1e6 倍，且原实现不报错。
+    _nf_key = _ns_nonfinite_key(args)
+    if _nf_key is not None:
+        _msg = "--%s 含非有限数值（NaN/Infinity），请输入有限实数" % _nf_key.replace("_", "-")
+        if getattr(args, "format", "") == "json" or getattr(args, "json", False):
+            print(json.dumps({"tool": "embedded-timing-calc", "version": __version__,
+                              "calc": args.cmd, "pass": False, "error": _msg, "code": "E_ARG"},
+                             ensure_ascii=False, indent=2, allow_nan=False))
+        else:
+            print(_msg)
+        return 2
+
     for _name in ("pclk", "fclk", "freq", "fsw", "clk", "hse", "xtal", "target"):
+        if _name == "clk" and args.cmd == "fpga-i2c":
+            continue  # fpga-i2c 的 --clk 单位为 MHz（其余子命令 --clk 均为 Hz）
         _v = getattr(args, _name, None)
         if isinstance(_v, (int, float)) and 0 < _v < 1000:
             print(json.dumps({
@@ -1579,6 +1708,11 @@ def main(argv=None):
                 "hint": "72MHz 写 --%s 72000000，不要写 72 或 72000" % _name,
             }, ensure_ascii=False))
             return 2
+    if args.cmd == "fpga-i2c" and isinstance(getattr(args, "clk", None), (int, float)) and args.clk > 100000:
+        print(json.dumps({
+            "error": "fpga-i2c 的 --clk 单位是 MHz，收到 %g 过大（50 MHz 写 --clk 50）" % args.clk,
+        }, ensure_ascii=False, allow_nan=False))
+        return 2
     _b = getattr(args, "baud", None)
     if isinstance(_b, (int, float)) and _b and not (50 <= _b <= 20000000):
         print(json.dumps({
@@ -1748,10 +1882,21 @@ def main(argv=None):
             parser.print_help()
             return 2
         ok, lines = funcs[args.cmd]()
+        if inputs_echo:
+            lines = lines + ["输入三元组（value/unit/source）：" + json.dumps(inputs_echo, ensure_ascii=False)]
         if args.format == "json":
-            print(json.dumps({"tool": "embedded-timing-calc", "version": __version__,
-                              "calc": args.cmd, "pass": ok, "lines": lines},
-                             ensure_ascii=False, indent=2))
+            payload = {"tool": "embedded-timing-calc", "version": __version__,
+                       "calc": args.cmd, "pass": ok, "lines": lines}
+            if inputs_echo:
+                payload["inputsWithSource"] = inputs_echo
+            if getattr(args, "risk_label", False):
+                payload["riskLabel"] = "Read-Only / Headless"
+            if _obj_has_nonfinite(payload):
+                print(json.dumps({"tool": "embedded-timing-calc", "version": __version__,
+                                  "pass": False, "error": "计算结果含非有限数值", "code": "E_RANGE"},
+                                 ensure_ascii=False, indent=2, allow_nan=False))
+                return 2
+            print(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False))
         else:
             print("\n".join(lines))
         return 0 if ok else 1

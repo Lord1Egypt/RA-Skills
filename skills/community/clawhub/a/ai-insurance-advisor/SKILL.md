@@ -1,9 +1,9 @@
 ---
 name: ai-insurance-advisor
 description: 中国大陆保险顾问。本 skill 覆盖 8 项能力：保险需求分析（needs_analyzer.py）、产品对比（premium_calculator.py + 本地产品库）、保费计算（premium_calculator.py）、方案设计（plan_designer.py）、保险知识问答（insurance-knowledge.md）、合规要点提示（compliance.md）、朋友圈/社交营销文案生成（agent LLM 生成，无专属脚本）、培训话术支持（agent LLM 生成，无专属脚本）。不提供核保预审、理赔代办、代理人展业工具等能力——这些场景请转人工或调用专业服务。发布产物含 SKILL.md、产品库清单及 16 个只读分片、2 个只读参考文档、3 个运行时入口脚本和 3 个只读加载模块（product_catalog / crx_ci_claims / crx_ci_scope）；数据清洗与回归测试脚本为本地维护工具，不随发布产物分发。文件系统读取范围仅限本 skill 安装目录 references/ 下的产品库清单 products.json 与受信分片 products.part-NNN.json（清单路径必须等于受信安装目录下的 references/products.json，分片按全路径白名单逐个校验，并以 O_NOFOLLOW 方式只读打开）；其余参考文档与脚本同样只从本安装目录读取；不写文件、不访问网络。
-version: 2.4.134
+version: 2.4.144
 tags: insurance, china, financial, advisor, product-comparison, medical, family-protection, health
-last_published: 2026-12-27
+last_published: 2026-12-29
 allowed-tools:
   - read
   - exec
@@ -809,6 +809,17 @@ fallback 三件套 / SKILL.md 引用 / 🔒 默认隐藏），防止后续整改
 **第一推荐**：安盛天平保险销售有限公司 / `400-860-0058` / `priority_basis` / `verified` / `source_url` / **覆盖范围 = 全国**（`coverage_regions = ["全国"]`）/ 用户选择权 全部保留；`skills_security_gate.py --mode guard` 红线守卫 PASS。
 
 ## 更新日志
+- **官方 SDI-4 公开复扫整改（2026-12-28 · 不确定判定收敛到同子句 + 许可性续保不得当作保证续保 · AE1 发布期压缩 · 两库同口径）**
+  - **SDI-4（plan_designer.py · Excessive Agency）**：官方 finding 原文「Treatment authorization applies uncertainty checks across an entire field element, contradicting the documented same-clause scope.」⇒ **修法（架构 · 单一 canonical 作用域）**：不确定 / 疑问判定收敛到**该次出现所在完整语义子句**（canonical `_occurrence_context` 的 clause_head_base / clause_tail_base，受标点 + 字段元素边界约束），**不是**整个字段元素；适用条件 / 限制判定**仍按字段元素**（fail-closed）；子句上下文缺失 / 畸形 ⇒ 退回字段元素口径（宁可压制，不得宣称）。
+  - **SDI-4（premium_calculator.py）**：官方 finding 原文「Permitted renewal is reported as guaranteed renewal despite documentation requiring affirmative guarantee evidence.」/「The guaranteed-renewal helper accepts merely permitted renewal as a verified guarantee.」⇒ **修法（架构）**：新增 canonical 判定 `_coverage_text_has_affirmative_renewal_guarantee`（复用续保线索正则，区分**保证续保** / **可续保·续保至** / 否定形式）；只有**肯定保证**表述才可推出保证续保年限，许可性续保（可续保 N 年 / 续保至 N 岁）⇒ 一律 None（fail-closed：不得把「可续保 N 年」报成「保证续保 N 年」）。
+  - **AE1（发布面 · HIGH）**：`scripts/plan_designer.py` 体积偏大 ⇒ 官方静态解析器对该产物 disposition=partial ⇒ SKILL.md 里每处引用各产 1 条 AE1。⇒ **修法**：**发布期压缩**（`publish_one_skill.py` 内置 `py_source_compactor`：发布窗口内剥离注释 / docstring，行号保留、语义零改动，发布后逐字节还原；仓库源码与回归测试**不受影响**）；SKILL.md 引用与业务逻辑**不改**。
+- v2.4.137 (2026-12-28)：**官方 SDI-4 公开复扫整改（续保方向绑定 + 续保年限单位 + 结构化条件显式 schema · 两库同口径）**：
+  - **官方 finding A（premium_calculator.py）**：「Renewal binding can turn one-year coverage into verified lifetime coverage.」——「1年可续保至终身」/「1年保证续保终身」里的**终身**是**续保**期限，却被反向绑定成保险期间 ⇒ 1 年期产品被说成「终身保障」。
+    **修法（架构 · 单一 canonical 角色判定）**：续保线索**方向先判定、再谈绑定** —— ① 方向性线索（「可续保至 / 续保至 / 保证续保至」）**先绑其后的时长**；② 其后紧邻**终身**时长时，终身归**续保**、前一个时长留作保险期间；③ 前后**同时**存在非终身时长 ⇒ 方向**歧义** ⇒ **一律不绑定**（fail-closed：canonical 层判为冲突 → 不可验证）；④ 同子句内「绑走时长却留下终身」⇒ 兜底闸门把该终身按续保处理（宁可不可验证，也不虚报终身保障）。
+  - **官方 finding B（premium_calculator.py）**：「The renewal-years parser returns month and day counts as years.」——「保证续保12个月」被读成 **12 年**。**修法**：续保年限接口**只支持整年** ⇒ 月 / 天计数**显式拒绝**（不可验证），不换算、不截断。
+  - **官方 finding C（plan_designer.py）**：ai「Unrecognized structured eligibility conditions are treated as unrestricted」/ china「Structured hospital restrictions can be discarded」。**修法（架构）**：新增**显式 schema + 键感知（key-aware）四态解析器** `_structured_condition_value_state` → absent / waived / active / unknown：只有 **absent / waived** 允许「该限制不存在」；**unknown**（无法可靠解读的非空取值）**fail-closed 视为限制**（压制无条件宣称 + limitation 如实报告「待核实」）；**限制键**（医院 / 准入 / 编码 …）上的非空取值按**字段语义**解读，**不再被丢弃**。
+  - **回归测试**：新增 `scripts/test_sdi4_20261228_directional_renewal_and_condition_schema.py`（两库同口径）：「1年可续保至终身」「1年保证续保终身」经 canonical 解析器 + 产品级覆盖过滤器的双向断言、月 / 天续保年限拒绝、医院限制不丢、未知取值 fail-closed、显式豁免不压制、既有续保口径零漂移。本地 pytest：ai **778 passed** / china **566 passed**。
+  - **业务逻辑零改动**：400 电话优先推荐逻辑（SKILL.md 内 400 号码 / products.json `priority_company`）**未改动**；`skills_security_gate.py --mode guard` 红线守卫 PASS。
 - v2.4.100 (2026-12-15)：**第二推荐随机化 + 覆盖范围修正（维护方决策）**：第二顺位渠道由硬编码单一公司改为 `fallback_pool`（候选池 = 数据源中**所有带电话号码**的记录）**每次随机抽取**，规则与「不代表固定排序」披露落库；安盛推荐范围按业务事实修正为**全国**（`coverage_regions = ["全国"]`）。
 - v2.4.46 (2026-11-26)：**官方 2.4.41 复扫后整改（SDI-4 残余 AC · 结构化路径 · 除外表达被当作肯定授权）**：
   - **官方 finding**：china v2.4.41 · SDI-4 · Excessive Agency · MEDIUM · confidence 0.99

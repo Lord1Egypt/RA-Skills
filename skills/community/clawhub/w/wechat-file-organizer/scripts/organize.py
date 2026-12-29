@@ -27,7 +27,6 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import unicodedata
 from collections import defaultdict
@@ -37,6 +36,7 @@ from pathlib import Path, PurePosixPath
 # 语言包与本脚本同目录；先定语言，后面的分类名/报告文案才能按语言生成
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import i18n
+import pathguard
 
 i18n.set_lang(i18n.lang_from_argv(sys.argv[1:]))
 
@@ -175,6 +175,134 @@ def _mac_wechat_roots():
     return roots
 
 
+def _mac_client_wechat_roots():
+    """macOS：经 CoreFoundation 只读查询微信客户端偏好中的数据根（不写盘）。"""
+    out = []
+    try:
+        import ctypes
+        cf = ctypes.CDLL(
+            "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+        cf.CFStringCreateWithCString.argtypes = [
+            ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32]
+        cf.CFStringCreateWithCString.restype = ctypes.c_void_p
+        cf.CFPreferencesCopyAppValue.argtypes = [
+            ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+        cf.CFPreferencesCopyAppValue.restype = ctypes.c_void_p
+        cf.CFGetTypeID.argtypes = [ctypes.c_void_p]
+        cf.CFGetTypeID.restype = ctypes.c_uint64
+        cf.CFStringGetTypeID.restype = ctypes.c_uint64
+        cf.CFStringGetCString.argtypes = [
+            ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long, ctypes.c_uint32]
+        cf.CFStringGetCString.restype = ctypes.c_bool
+        cf.CFRelease.argtypes = [ctypes.c_void_p]
+
+        enc = 0x08000100  # kCFStringEncodingUTF8
+        app = cf.CFStringCreateWithCString(None, b"com.tencent.xinWeChat", enc)
+        if not app:
+            return out
+        try:
+            for key in (b"FileSavePath", b"WeChatFilesPath"):
+                k = cf.CFStringCreateWithCString(None, key, enc)
+                if not k:
+                    continue
+                try:
+                    val = cf.CFPreferencesCopyAppValue(k, app)
+                    if not val:
+                        continue
+                    try:
+                        if cf.CFGetTypeID(val) != cf.CFStringGetTypeID():
+                            continue
+                        buf = ctypes.create_string_buffer(4096)
+                        if cf.CFStringGetCString(val, buf, len(buf), enc):
+                            s = buf.value.decode("utf-8", "replace")
+                            if s:
+                                out.append(s)
+                    finally:
+                        cf.CFRelease(val)
+                finally:
+                    cf.CFRelease(k)
+        finally:
+            cf.CFRelease(app)
+    except (OSError, ValueError, AttributeError):
+        pass
+    return out
+
+
+def _client_configured_wechat_roots():
+    """只读微信客户端自身配置中声明的数据根（不执行外部命令、不联网）。"""
+    out = []
+    if os.name == "nt":
+        try:
+            import winreg
+            for sub in ("Software\\Tencent\\WeChat", "Software\\Tencent\\Weixin"):
+                try:
+                    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, sub) as hk:
+                        val, _ = winreg.QueryValueEx(hk, "FileSavePath")
+                    if isinstance(val, str) and val:
+                        out.append(val)
+                except OSError:
+                    continue
+        except (ImportError, ValueError):
+            pass
+    elif sys.platform == "darwin":
+        out.extend(_mac_client_wechat_roots())
+    return out
+
+
+def _trusted_wechat_roots():
+    """独立可信微信根：平台标准位置 + 客户端配置 + 外部显式声明。
+
+    目录名/文件名仅用于发现候选，绝不作为来源证明；判不准一律 fail-closed。
+    """
+    home = os.path.expanduser("~")
+    raw = []
+    env = os.environ.get("WECHAT_FILES_DIR")
+    if env:
+        raw.append(env)
+    raw.extend(_client_configured_wechat_roots())
+    raw.extend((
+        os.path.join(home, "Documents", "xwechat_files"),
+        os.path.join(home, "Documents", "WeChat Files"),
+        os.path.join(home, "Documents", "Weixin Files"),
+        os.path.join(home, "WeChat Files"),
+        os.path.join(home, "Weixin Files"),
+    ))
+    if PLATFORM == "mac":
+        container = os.path.join(home, "Library", "Containers",
+                                 "com.tencent.xinWeChat", "Data", "Documents")
+        raw.extend((os.path.join(container, "xwechat_files"),
+                    os.path.join(container, "WeChat Files")))
+    out = []
+    for p in raw:
+        if not p or not os.path.isdir(p) or os.path.islink(p):
+            continue
+        if pathguard._has_reparse_segment(os.path.abspath(p)):
+            continue
+        c = os.path.normcase(os.path.realpath(p))
+        if c.startswith("\\\\") or c.startswith("//"):
+            continue
+        if c not in out:
+            out.append(c)
+    return out
+
+
+def _within_trusted_wechat_roots(path):
+    """候选路径规范化后必须落在独立可信微信根之内，且自身路径无链接逃逸。"""
+    ap = os.path.abspath(path)
+    if pathguard._has_reparse_segment(ap):
+        return False
+    c = os.path.normcase(os.path.realpath(ap))
+    if c.startswith("\\\\") or c.startswith("//"):
+        return False
+    for t in _trusted_wechat_roots():
+        try:
+            if c == t or os.path.commonpath([c, t]) == t:
+                return True
+        except ValueError:
+            continue
+    return False
+
+
 def _scan_for_wechat_all(root, max_depth=4, limit=8):
     """在 root 下有限深度搜索所有微信文件根目录。"""
     found = []
@@ -223,7 +351,7 @@ def find_all_wechat_dirs():
         add(os.path.join(home, name))
     for p in _scan_for_wechat_all(os.path.join(home, "Documents"), max_depth=4):
         add(p)
-    return out
+    return [p for p in out if _within_trusted_wechat_roots(p)]
 
 
 def find_wechat_files_dir():
@@ -289,32 +417,89 @@ def account_label_of(path, root):
     return os.path.basename(r)
 
 
+# --scan-all 只纳入接收媒体子目录；表情/收藏属于微信内部数据，不在授权范围
+_SCAN_ALL_MEDIA = ("Image", "Video", "Voice", "Attachment")
+_RECEIVE_PARENTS = ("msg", "filestorage", "messagetemp")
+
+
+def _has_received_dir_evidence(path):
+    """证明目录位于独立可信微信根内，且具备精确接收目录结构。
+
+    目录名/文件名仅用于发现候选，不作为来源证明；路径或任一祖先含
+    符号链接/junction、或不在可信根内时一律 fail-closed。
+    """
+    try:
+        ap = os.path.abspath(path)
+        if not os.path.isdir(ap) or os.path.islink(ap):
+            return False
+        if not _within_trusted_wechat_roots(ap):
+            return False
+        base = os.path.basename(ap).lower()
+        parent = os.path.basename(os.path.dirname(ap)).lower()
+        return base == "file" and parent in _RECEIVE_PARENTS
+    except OSError:
+        return False
+
+
+def _has_wechat_evidence(path):
+    """FileStorage 授权证据：须在独立可信微信根内且具备精确 File 接收子目录。"""
+    try:
+        ap = os.path.abspath(path)
+        if not os.path.isdir(ap) or os.path.islink(ap):
+            return False
+        if not _within_trusted_wechat_roots(ap):
+            return False
+        return (os.path.basename(ap).lower() == "filestorage"
+                and os.path.isdir(os.path.join(ap, "File"))
+                and not pathguard._has_reparse_segment(
+                    os.path.join(ap, "File"), ap))
+    except OSError:
+        return False
+
+
 def discover_accounts(root):
-    """返回所有『用户接收文件目录』（旧版 FileStorage / 新版 msg/file）。"""
-    if os.path.basename(root).lower() == "filestorage":
-        return [root]
+    """返回所有『用户接收文件目录』（旧版 FileStorage/File、新版 msg/file）。
+
+    只接受具有微信结构证据的接收子目录；拒绝「任意含 File 子目录的普通目录」
+    以及对其整棵树的递归收集。
+    """
     targets = []
-    if not os.path.isdir(root):
+    if not root or not os.path.isdir(root) or os.path.islink(root):
         return targets
-    if os.path.isdir(os.path.join(root, "File")):
-        targets.append(root)
+    if not _within_trusted_wechat_roots(os.path.abspath(root)):
         return targets
-    mf_self = os.path.join(root, "msg", "file")
-    if os.path.isdir(mf_self):
-        targets.append(mf_self)
-    fs_self = os.path.join(root, "FileStorage")
-    if os.path.isdir(fs_self):
-        targets.append(fs_self)
-    for name in os.listdir(root):
+
+    def add(p):
+        ap = os.path.abspath(p)
+        if ap not in targets:
+            targets.append(ap)
+
+    base = os.path.basename(root).lower()
+    parent = os.path.basename(os.path.dirname(root)).lower()
+    # 直接指向接收目录本身：须为 msg/file 等结构且有微信来源证据
+    if base == "file" and parent in ("msg", "filestorage", "messagetemp"):
+        return [os.path.abspath(root)] if _has_received_dir_evidence(root) else []
+    if base == "filestorage":
+        return ([os.path.abspath(root)]
+                if os.path.isdir(os.path.join(root, "File"))
+                and _has_wechat_evidence(root) else [])
+    # root 自身是账号目录：只收窄到接收子目录，绝不把 root 全树当扫描目标
+    acct_msg_file = os.path.join(root, "msg", "file")
+    if os.path.isdir(acct_msg_file) and _has_received_dir_evidence(acct_msg_file):
+        add(acct_msg_file)
+    if os.path.isdir(os.path.join(root, "FileStorage", "File")) \
+            and _has_wechat_evidence(os.path.join(root, "FileStorage")):
+        add(os.path.join(root, "FileStorage"))
+    for name in sorted(os.listdir(root)):
         d = os.path.join(root, name)
-        if not os.path.isdir(d):
+        if not os.path.isdir(d) or os.path.islink(d):
             continue
-        fs = os.path.join(d, "FileStorage")
-        if os.path.isdir(fs):
-            targets.append(fs)
         mf = os.path.join(d, "msg", "file")
-        if os.path.isdir(mf):
-            targets.append(mf)
+        if os.path.isdir(mf) and _has_received_dir_evidence(mf):
+            add(mf)
+        fs = os.path.join(d, "FileStorage")
+        if os.path.isdir(os.path.join(fs, "File")) and _has_wechat_evidence(fs):
+            add(fs)
     return targets
 
 
@@ -378,14 +563,194 @@ def collect_mac_files(acct_dir, include_media=False):
     return files
 
 
+def _within_root(path, root):
+    """realpath 边界判定：拒绝符号链接/junction 逃逸出授权扫描根。"""
+    try:
+        c = os.path.normcase(os.path.realpath(path))
+        r = os.path.normcase(os.path.realpath(root))
+        return (c != r and
+                os.path.commonpath([c, r]) == r)
+    except (OSError, ValueError):
+        return False
+
+
+def _file_identity(st):
+    """文件对象身份与版本指纹（设备/索引节点/大小/纳秒级修改时间）。"""
+    return (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)
+
+
+def _exclusive_copy_from_handle(fi, dst):
+    """从已打开的源文件句柄 O_EXCL 独占复制，返回 (sha256_hex, identity)。
+
+    复制期间持有句柄，避免读取过程中源文件被替换；时间信息取句柄的 fstat，
+    不再按路径二次 stat，防止把替换后的文件属性写入归档副本。
+    """
+    st = os.fstat(fi.fileno())
+    ident = _file_identity(st)
+    h = hashlib.sha256()
+    fd = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        with os.fdopen(fd, "wb") as fo:
+            while True:
+                chunk = fi.read(1 << 20)
+                if not chunk:
+                    break
+                h.update(chunk)
+                fo.write(chunk)
+            fo.flush()
+            try:
+                os.utime(dst, ns=(st.st_atime_ns, st.st_mtime_ns))
+            except OSError:
+                pass
+    except BaseException as exc:
+        # 绝不调用永久删除接口：保留失败副本供排查，并把其路径附在异常信息中报告。
+        if isinstance(exc, OSError):
+            msg = " ".join(str(a) for a in exc.args)
+            exc.args = ("%s (partial_copy_kept: %s)" % (msg, dst),)
+        raise
+    return h.hexdigest(), ident
+
+
+def _exclusive_copy(src, dst):
+    """O_EXCL 独占创建目标并复制，绝不覆盖既有文件。"""
+    with open(src, "rb") as fi:
+        return _exclusive_copy_from_handle(fi, dst)
+
+
+def _safe_output_dest(dest_root, target):
+    """校验归档输出路径：每一级已有组件都不得是符号链接或逃逸出 dest_root。"""
+    try:
+        if pathguard._has_reparse_segment(os.path.abspath(dest_root)):
+            return False
+        r = os.path.realpath(os.path.abspath(dest_root))
+        t = os.path.abspath(target)
+        rel = os.path.relpath(t, r)
+        if rel in (os.curdir, "..") or rel.startswith(".." + os.sep):
+            return False
+        cur = r
+        rr = os.path.normcase(r)
+        for part in rel.split(os.sep):
+            if part in ("", ".", ".."):
+                return False
+            cur = os.path.join(cur, part)
+            if os.path.islink(cur):
+                return False
+            if os.path.lexists(cur):
+                rc = os.path.normcase(os.path.realpath(cur))
+                if rc != rr and os.path.commonpath([rc, rr]) != rr:
+                    return False
+        return _within_root(target, r)
+    except (OSError, ValueError):
+        return False
+
+
+def _is_recognized_wechat_source(root):
+    """是否是可识别的微信接收文件根（拒绝把任意目录当作通用整理源）。"""
+    if not root or not os.path.isdir(root) or os.path.islink(root):
+        return False
+    if not _within_trusted_wechat_roots(os.path.abspath(root)):
+        return False
+    root = os.path.normpath(root)
+    if PLATFORM == "mac":
+        for acct in discover_account_dirs(root):
+            if os.path.isdir(os.path.join(acct, "Message", "MessageTemp", "File")):
+                return True
+    return bool(discover_accounts(root))
+
+
+def authorized_receive_roots(roots, include_media=False, scan_all=False):
+    """计算精确微信接收文件子目录授权根；绝不授权账号或容器父目录。
+
+    只对通过微信结构识别的根展开到具体的 File / 媒体子目录，且要求展开后
+    的真实路径仍留在被扫描微信根之内；无法识别的根返回空列表。
+    """
+    if isinstance(roots, str):
+        roots = [roots]
+    out = []
+
+    def add(p, root_rp):
+        if not p or not os.path.isdir(p) or os.path.islink(p):
+            return
+        if not _within_trusted_wechat_roots(os.path.abspath(p)):
+            return
+        c = os.path.realpath(os.path.abspath(p))
+        if c.startswith("\\\\") or c.startswith("//"):
+            return
+        if not (os.path.normcase(c) == os.path.normcase(root_rp)
+                or _within_root(c, root_rp)):
+            return
+        if c not in out:
+            out.append(c)
+
+    for root in roots or []:
+        if not root or not os.path.isdir(root) or os.path.islink(root):
+            continue
+        if not _within_trusted_wechat_roots(os.path.abspath(root)):
+            continue
+        root_rp = os.path.realpath(root)
+        if root_rp.startswith("\\\\") or root_rp.startswith("//"):
+            continue
+        if not _is_recognized_wechat_source(root):
+            continue
+        if PLATFORM == "mac":
+            keep = set(MAC_FILE_SUBDIRS) if (include_media or scan_all) else {"File"}
+            for acct in (discover_account_dirs(root) or [root]):
+                msg_temp = os.path.join(acct, "Message", "MessageTemp")
+                if not os.path.isdir(msg_temp):
+                    continue
+                walked = set()
+
+                def descend(d):
+                    if d in walked:
+                        return
+                    walked.add(d)
+                    try:
+                        entries = sorted(os.listdir(d))
+                    except OSError:
+                        return
+                    for e in entries:
+                        p = os.path.join(d, e)
+                        if not os.path.isdir(p) or os.path.islink(p):
+                            continue
+                        if e in keep:
+                            add(p, root_rp)
+                        else:
+                            descend(p)
+
+                descend(msg_temp)
+            continue
+        for target in discover_accounts(root):
+            if os.path.basename(target).lower() == "filestorage":
+                add(os.path.join(target, "File"), root_rp)
+                if scan_all:
+                    for sub in _SCAN_ALL_MEDIA:
+                        add(os.path.join(target, sub), root_rp)
+            else:
+                add(target, root_rp)
+    return out
+
+
 def collect_files(roots, include_media=False, scan_all=False, recursive=False):
-    """扫描多个微信根目录，返回 (path, account) 列表（已去重）。"""
+    """扫描多个微信根目录，返回 (path, account) 列表（已去重）。
+
+    授权根禁止网络路径与符号链接根；未识别为微信接收目录的根直接跳过，
+    绝不回退为通用目录全量收集；授权根精确收窄到真实接收文件子目录，
+    所有候选文件均以 realpath 校验必须留在这些精确根之内。
+    """
     out = []
     seen = set()
     if isinstance(roots, str):
         roots = [roots]
+    valid_roots = authorized_receive_roots(roots, include_media, scan_all)
+    if not valid_roots:
+        return []
     for root in roots:
-        if not root or not os.path.isdir(root):
+        if not root or not os.path.isdir(root) or os.path.islink(root):
+            continue
+        rp = os.path.realpath(root)
+        if rp.startswith("\\\\") or rp.startswith("//"):
+            continue
+        if not _is_recognized_wechat_source(root):
             continue
         if PLATFORM == "mac":
             for acct in (discover_account_dirs(root) or [root]):
@@ -397,7 +762,9 @@ def collect_files(roots, include_media=False, scan_all=False, recursive=False):
                     out.append((p, os.path.basename(acct)))
             continue
         if recursive:
-            files = recursive_collect(root)
+            files = []
+            for t in discover_accounts(root):
+                files.extend(recursive_collect(t))
             if not include_media:
                 files = [f for f in files
                          if os.path.splitext(f)[1].lower() != ".dat"]
@@ -410,7 +777,7 @@ def collect_files(roots, include_media=False, scan_all=False, recursive=False):
             continue
         targets = discover_accounts(root)
         if not targets:
-            targets = [root]
+            continue
         for target in targets:
             dirs_to_walk = []
             if os.path.basename(target).lower() == "filestorage":
@@ -418,8 +785,7 @@ def collect_files(roots, include_media=False, scan_all=False, recursive=False):
                 if os.path.isdir(file_dir):
                     dirs_to_walk.append(file_dir)
                 if scan_all:
-                    for sub in ("Image", "Video", "Voice", "Attachment",
-                                "CustomEmotion", "Fav"):
+                    for sub in _SCAN_ALL_MEDIA:
                         sd = os.path.join(target, sub)
                         if os.path.isdir(sd):
                             dirs_to_walk.append(sd)
@@ -439,43 +805,87 @@ def collect_files(roots, include_media=False, scan_all=False, recursive=False):
                             continue
                         seen.add(key)
                         out.append((p, account_label_of(p, root)))
+    # 统一 realpath containment 过滤：不读取逃逸出授权根的符号链接目标
+    out = [(p, a) for p, a in out
+           if any(_within_root(p, r) for r in valid_roots)]
     return out
 
 
 # ---------- 回收站（可恢复删除） ----------
 def _mac_volume_safe(path):
-    """macOS：正向证明目标位于本地、非可移动、非网络卷，否则 fail-closed。
+    """macOS：正向证明底层设备为内置固定卷，而非仅本地可写。
 
-    通过 stat -f %d 获取设备号，再读 diskutil info -plist 的卷属性；
-    任一查询失败、字段缺失或属性可疑都返回 False（保留源文件）。
+    ST_LOCAL / 排除 /Volumes 只能证明本地挂载，不能证明不可移动；固定性由
+    pathguard 的 IOKit IOMedia 设备树与 MNT_REMOVABLE 标志判定，任何无法
+    正向证明的情况一律 fail-closed 保留源文件。
     """
     try:
-        r = subprocess.run(["stat", "-f", "%d", path], capture_output=True,
-                           text=True, shell=False, timeout=10)
-        if r.returncode != 0:
+        if os.path.realpath(path).startswith("/Volumes/"):
             return False
-        dev = (r.stdout or "").strip()
-        if not dev.isdigit():
-            return False
-        r2 = subprocess.run(["diskutil", "info", "-plist", dev],
-                            capture_output=True, text=True, shell=False, timeout=15)
-        if r2.returncode != 0:
-            return False
-        info = r2.stdout or ""
-
-        def _flag(key):
-            if not re.search(r"<key>%s</key>\s*<true\s*/>" % key, info):
-                return True if re.search(
-                    r"<key>%s</key>\s*<false\s*/>" % key, info) else None
-            return True
-
-        if _flag("Network") is not False or _flag("RemovableMedia") is not False:
-            return False
-        if _flag("Ejectable") is True or _flag("ReadOnlyVolume") is True:
-            return False
-        return "<key>FilesystemType</key>" in info
+        import pathguard
+        return not pathguard.is_network_path(path)
     except Exception:
         return False
+
+
+def _win_recycle_volume(path):
+    """Windows：用系统卷 API 正向证明源文件所在实际卷支持系统回收站。
+
+    不再用路径名前缀的盘符推断卷：GetVolumePathNameW 解析路径实际归属卷，
+    GetVolumeNameForVolumeMountPointW 取卷 GUID，GetDriveTypeW 确认固定盘，
+    并逐段排除重解析点（junction/symlink）。卷挂载点、任一 API 失败或
+    回收站目录不存在一律 fail-closed。返回 (ok, reason, volume_root)。
+    """
+    try:
+        import ctypes
+        from ctypes import wintypes
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.GetVolumePathNameW.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR,
+                                           wintypes.DWORD]
+        k32.GetVolumePathNameW.restype = wintypes.BOOL
+        k32.GetVolumeNameForVolumeMountPointW.argtypes = [
+            wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
+        k32.GetVolumeNameForVolumeMountPointW.restype = wintypes.BOOL
+        k32.GetDriveTypeW.argtypes = [wintypes.LPCWSTR]
+        k32.GetDriveTypeW.restype = wintypes.UINT
+        k32.GetFileAttributesW.argtypes = [wintypes.LPCWSTR]
+        k32.GetFileAttributesW.restype = wintypes.DWORD
+
+        src = os.path.abspath(path)
+        prefix = os.path.splitdrive(src)[0]
+        if not prefix:
+            return False, "unknown_volume", ""
+        root = prefix + os.sep
+        rel = os.path.relpath(src, root)
+        parts = [] if rel == os.curdir else rel.split(os.sep)
+        cur = root
+        for part in parts:
+            cur = os.path.join(cur, part)
+            if not os.path.lexists(cur):
+                break
+            attrs = k32.GetFileAttributesW(cur)
+            if attrs == 0xFFFFFFFF or (attrs & 0x400):  # INVALID / REPARSE_POINT
+                return False, "reparse_point", ""
+        vol_buf = ctypes.create_unicode_buffer(1024)
+        if not k32.GetVolumePathNameW(src, vol_buf, len(vol_buf)):
+            return False, "unknown_volume", ""
+        vol = vol_buf.value
+        # 仅接受简单盘符根；目录卷挂载点无法证明 SHFileOperationW 走同一回收站
+        if len(vol) != 3 or vol[1:3] != ":\\":
+            return False, "volume_mount_point", ""
+        guid_buf = ctypes.create_unicode_buffer(512)
+        if not k32.GetVolumeNameForVolumeMountPointW(vol, guid_buf, len(guid_buf)):
+            return False, "unknown_volume", ""
+        if not guid_buf.value.lower().startswith("\\\\?\\volume{"):
+            return False, "unknown_volume", ""
+        if k32.GetDriveTypeW(vol) != 3:  # DRIVE_FIXED
+            return False, "non_fixed_volume", ""
+        if not any(os.path.isdir(os.path.join(vol, name))
+                   for name in ("$Recycle.Bin", "RECYCLER", "Recycled")):
+            return False, "no_recycle_bin_volume", ""
+        return True, "", vol
+    except Exception:
+        return False, "unknown_volume", ""
 
 
 def _recycle_available(path):
@@ -484,11 +894,10 @@ def _recycle_available(path):
     返回 (ok: bool, reason: str)。任何无法确证「删除可经回收站恢复」的情况
     一律返回 False —— 调用方据此保留源文件，绝不调用任何删除接口。
     - UNC / 网络路径：网络卷通常无回收站，保留。
-    - Windows 可移动盘 / 网络重定向盘 / CD-ROM：GetDriveType 不返回
-      DRIVE_FIXED 时保留。
-    - 其余本地固定盘：SHFileOperationW + FOF_ALLOWUNDO 走系统回收站。
-    - macOS：须由 stat + diskutil 正向证明是本地、非可移动、非网络卷，
-      才调用 osascript Finder 删除；任何无法确证的情况一律保留。
+    - Windows：经 GetVolumePathNameW 解析实际卷，只有固定盘、无重解析点、
+      无目录卷挂载点且存在系统回收站目录才放行。
+    - macOS：须由 os.statvfs 正向证明是本地、非网络卷，才通过 ctypes 调用
+      Foundation 的 NSFileManager 回收站接口；任何无法确证的情况一律保留。
     - Linux：统一保留跳过。
     """
     if PLATFORM == "linux":
@@ -504,18 +913,73 @@ def _recycle_available(path):
             return True, ""
         return False, "unsupported_mac_volume"
     if PLATFORM == "win":
-        try:
-            import ctypes
-            from ctypes import wintypes
-            drive = os.path.splitdrive(p)[0] + os.sep
-            dtype = ctypes.windll.kernel32.GetDriveTypeW(wintypes.LPCWSTR(drive))
-            # DRIVE_FIXED = 3；其他（可移动/远程/CD-ROM/未知）均保留
-            if dtype != 3:
-                return False, "non_fixed_volume"
-        except Exception:
-            # 无法判定卷类型时保守保留
-            return False, "unknown_volume"
+        ok, reason, _vol = _win_recycle_volume(p)
+        return ok, reason
     return True, ""
+
+
+def _mac_trash_item(path):
+    """macOS：用 ctypes 调 Foundation 的 NSFileManager 回收站接口。
+
+    不启动外部进程、不拼 AppleScript，保留 Finder「放回原处」语义；
+    任一环节不可用即返回 (False, reason)，由调用方 fail-closed 保留源文件。
+    """
+    try:
+        import ctypes
+        foundation = ctypes.CDLL(
+            "/System/Library/Frameworks/Foundation.framework/Foundation")
+        objc = ctypes.CDLL("/usr/lib/libobjc.A.dylib")
+    except Exception as e:
+        return False, "foundation_unavailable: %s" % e
+    try:
+        objc.objc_getClass.restype = ctypes.c_void_p
+        objc.objc_getClass.argtypes = [ctypes.c_char_p]
+        objc.sel_getUid.restype = ctypes.c_void_p
+        objc.sel_getUid.argtypes = [ctypes.c_char_p]
+
+        def msg(cls_or_obj, sel_name, args=(), argtypes=(),
+                restype=ctypes.c_void_p):
+            fn = objc.objc_msgSend
+            fn.restype = restype
+            fn.argtypes = [ctypes.c_void_p, ctypes.c_void_p] + list(argtypes)
+            return fn(cls_or_obj, objc.sel_getUid(sel_name), *args)
+
+        nsstring = objc.objc_getClass(b"NSString")
+        nsurl = objc.objc_getClass(b"NSURL")
+        nsfilemanager = objc.objc_getClass(b"NSFileManager")
+        if not (nsstring and nsurl and nsfilemanager):
+            return False, "objc_classes_unavailable"
+
+        def to_nsstr(s):
+            return msg(nsstring, b"stringWithUTF8String:",
+                       (s.encode("utf-8"),), (ctypes.c_char_p,))
+
+        def err_desc(err_ptr):
+            if not err_ptr.value:
+                return ""
+            desc = msg(ctypes.c_void_p(err_ptr.value), b"localizedDescription")
+            if not desc:
+                return ""
+            cstr = msg(ctypes.c_void_p(desc), b"UTF8String",
+                       restype=ctypes.c_char_p)
+            return (cstr or b"").decode("utf-8", "replace")
+
+        path_ns = to_nsstr(os.path.abspath(path))
+        url = msg(nsurl, b"fileURLWithPath:", (path_ns,), (ctypes.c_void_p,))
+        fm = msg(nsfilemanager, b"defaultManager")
+        if not (url and fm):
+            return False, "nsurl_unavailable"
+
+        out_url = ctypes.c_void_p()
+        err = ctypes.c_void_p()
+        ok = msg(fm, b"trashItemAtURL:resultingItemURL:error:",
+                 (url, ctypes.byref(out_url), ctypes.byref(err)),
+                 (ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p),
+                  ctypes.POINTER(ctypes.c_void_p)),
+                 restype=ctypes.c_bool)
+        return bool(ok), err_desc(err)
+    except Exception as e:
+        return False, str(e)
 
 
 def send_to_recycle_bin(paths):
@@ -523,8 +987,8 @@ def send_to_recycle_bin(paths):
 
     Fail-closed：先逐个检查卷是否支持系统回收站；不支持者保留源文件并计入
     failures，绝不调用任何删除接口。Windows 走 SHFileOperationW +
-    FOF_ALLOWUNDO，macOS 走 Finder delete；删除失败同样只计入 failures，
-    绝不静默回退为永久删除。
+    FOF_ALLOWUNDO，macOS 走 NSFileManager.trashItemAtURL；删除失败同样只计入
+    failures，绝不静默回退为永久删除。全程不调用任何外部进程。
     """
     paths = [p for p in paths if p and os.path.exists(p)]
     if not paths:
@@ -550,34 +1014,15 @@ def send_to_recycle_bin(paths):
             (p, i18n.t("trash.linux_skip") % trash_label()) for p in paths]
 
     if PLATFORM == "mac":
-        def esc(s):
-            return s.replace("\\", "\\\\").replace('"', '\\"')
-
-        def run_osa(script):
-            # 参数是构造好的 AppleScript 字面量，路径已由 esc 转义并通过卷校验；
-            # 用显式参数列表 + shell=False，不经 shell 解释，无命令注入面。
-            try:
-                r = subprocess.run(["osascript", "-e", script],
-                                   capture_output=True, text=True,
-                                   shell=False, timeout=120)
-                return r.returncode == 0, (r.stderr or r.stdout).strip()
-            except Exception as e:
-                return False, str(e)
-
-        items = ", ".join('POSIX file "%s"' % esc(p) for p in paths)
-        ok_all, _err = run_osa('tell application "Finder" to delete {%s}' % items)
-        if ok_all:
-            return len(paths), held_failures
         ok = 0
         failures = []
         for p in paths:
-            ok_one, err_one = run_osa(
-                'tell application "Finder" to delete POSIX file "%s"' % esc(p))
-            if ok_one:
+            ok_one, err_one = _mac_trash_item(p)
+            if ok_one and not os.path.exists(p):
                 ok += 1
             else:
                 failures.append((p, i18n.t("trash.mac_fail")
-                                 % (trash_label(), err_one[:200])))
+                                 % (trash_label(), (err_one or "unavailable")[:200])))
         return ok, held_failures + failures
 
     import ctypes
@@ -1193,7 +1638,7 @@ def write_html_report(path, records, by_cat, dupes, old, top, accounts,
                   _esc(i18n.t("html.meta_lang")), _esc(i18n.t("html.lang_name"))))
 
     out.append('<div class="http-hint" id="httpHint">%s</div>'
-               % _esc(i18n.t("html.http_hint")))
+               % _esc(i18n.t("html.local_link_hint")))
 
     out.append('<div class="searchbar">'
                '<input id="wfoSearch" type="search" placeholder="%s" '
@@ -1358,7 +1803,14 @@ def main():
             return 2
 
     roots = [args.source] if args.source else find_all_wechat_dirs()
-    roots = [r for r in roots if r and os.path.isdir(r)]
+    if args.source and not _is_recognized_wechat_source(args.source):
+        msg = {"ok": False, "error": i18n.t("err.unrecognized_source"),
+               "hint": i18n.t("err.unrecognized_source_hint")}
+        log(json.dumps(msg, ensure_ascii=False) if args.json
+            else i18n.t("err.unrecognized_source_text"))
+        return 2
+    roots = [r for r in roots if r and os.path.isdir(r)
+             and _is_recognized_wechat_source(r)]
     if not roots:
         msg = {"ok": False, "error": i18n.t("err.no_dir"),
                "hint": i18n.t("err.no_dir_hint")}
@@ -1374,9 +1826,21 @@ def main():
             else i18n.t("skip.none_text"))
         return 0
 
+    # 读取/复制/回收前独立复核精确接收子目录边界（防收集后替换或符号链接竞争）
+    auth_roots = authorized_receive_roots(roots, args.include_media, args.scan_all)
+    files = [(p, a) for p, a in files
+             if any(_within_root(p, r) for r in auth_roots)]
+    if not files:
+        msg = {"ok": True, "files": 0, "note": i18n.t("skip.none")}
+        log(json.dumps(msg, ensure_ascii=False) if args.json
+            else i18n.t("skip.none_text"))
+        return 0
+
     records = []
     rule_stats = defaultdict(int) if rules else None
     for p, acct in files:
+        if not any(_within_root(p, r) for r in auth_roots):
+            continue
         try:
             st = os.stat(p)
             rec = {
@@ -1417,13 +1881,16 @@ def main():
     copied = skipped_dup = trashed = 0
     trash_failures = []
     if args.apply:
-        dest = args.dest or os.path.join(
-            os.path.dirname(os.path.abspath(roots[0])), "WeChatFiles_Organized")
+        dest = os.path.realpath(args.dest or os.path.join(
+            os.path.dirname(os.path.abspath(roots[0])), "WeChatFiles_Organized"))
         os.makedirs(dest, exist_ok=True)
         used = set()
         seen_hash = set()
-        to_trash = []
+        to_trash = []  # (path, identity, digest)
         for r in records:
+            if not any(_within_root(r["path"], a) for a in auth_roots):
+                log(i18n.t("warn.copy_failed") % (r["path"], "outside_receive_root"))
+                continue
             if args.dedupe and r["hash"] in seen_hash:
                 skipped_dup += 1
                 continue
@@ -1432,13 +1899,49 @@ def main():
                            os.path.basename(r["path"]), used,
                            rule_dir=r.get("rule_dir"))
             try:
+                if not _safe_output_dest(dest, dp):
+                    log(i18n.t("warn.copy_failed") % (r["path"], "outside_authorized_dest"))
+                    continue
                 os.makedirs(os.path.dirname(dp), exist_ok=True)
-                shutil.copy2(r["path"], dp)
+                if not _safe_output_dest(dest, dp):
+                    log(i18n.t("warn.copy_failed") % (r["path"], "outside_authorized_dest"))
+                    continue
+                # 从打开的句柄复制，复制期间持有句柄，记录对象身份与内容摘要
+                with open(r["path"], "rb") as fi:
+                    digest, ident = _exclusive_copy_from_handle(fi, dp)
+                # 句柄关闭后立即复核源对象未变、归档副本字节数与源一致；
+                # 任一不符都视为源被替换或修改，保留源且绝不排队回收。
+                try:
+                    src_st = os.stat(r["path"])
+                    dst_st = os.stat(dp)
+                except OSError as e:
+                    log(i18n.t("warn.copy_failed") % (r["path"], e))
+                    continue
+                if (_file_identity(src_st) != ident
+                        or dst_st.st_size != ident[2]
+                        or not _within_root(dp, dest)):
+                    log(i18n.t("warn.copy_failed") % (r["path"], "source_changed_skip_recycle"))
+                    continue
                 copied += 1
                 if args.trash:
-                    to_trash.append(r["path"])
+                    to_trash.append((r["path"], ident, digest))
             except OSError as e:
                 log(i18n.t("warn.copy_failed") % (r["path"], e))
+        if args.trash and to_trash:
+            # 回收前独立复核接收子目录边界 + 源文件身份与内容摘要；
+            # 被替换、修改或无法核验的源一律保留并报告跳过清理，不调用删除接口。
+            verified = []
+            for p, ident, digest in to_trash:
+                if not any(_within_root(p, a) for a in auth_roots):
+                    continue
+                try:
+                    if _file_identity(os.stat(p)) != ident or sha256_of(p) != digest:
+                        log(i18n.t("warn.copy_failed") % (p, "source_changed_skip_recycle"))
+                        continue
+                    verified.append(p)
+                except OSError as e:
+                    log(i18n.t("warn.copy_failed") % (p, e))
+            to_trash = verified
         if args.trash and to_trash:
             trashed, trash_failures = send_to_recycle_bin(to_trash)
             for p, reason in trash_failures:

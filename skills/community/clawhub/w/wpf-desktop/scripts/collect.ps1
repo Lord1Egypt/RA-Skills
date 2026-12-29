@@ -2,6 +2,7 @@
 param(
     [Parameter(Mandatory,Position=0)][ValidateSet('archive','runtime','packages','pill','comparison')][string]$Mode,
     [Parameter(Mandatory,Position=1)][string]$Path,
+    [string]$Plan, [string]$Variant = '',
     [string]$Release, [string]$Asset, [string]$Name, [string]$After
 )
 $ErrorActionPreference = 'Stop'
@@ -76,17 +77,22 @@ try {
         }
         archive {
             $deps = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json -AsHashtable
+            $spec = if ($Plan) { Get-Content -LiteralPath $Plan -Raw | ConvertFrom-Json }
             $feed = Get-Content -LiteralPath $Release -Raw | ConvertFrom-Json
             if ($file.Name -notmatch '^(.+)\.deps\.json$') { throw 'Expected published .deps.json' }
             $app = $Matches[1]
+            if ($Plan -and $spec.executable -ine "$app.exe") { throw 'Release plan targets another application' }
             $keys = @($deps.libraries.Keys | Where-Object { $_.Split('/')[0] -ceq $app -and $deps.libraries[$_].type -eq 'project' })
-            if ($keys.Count -ne 1 -or $deps.runtimeTarget.name -notmatch '/win-(x64|arm64)$') { throw 'Ambiguous project or RID' }
+            if ($keys.Count -ne 1 -or $deps.runtimeTarget.name -notmatch '/win-(x86|x64|arm64)$') { throw 'Ambiguous project or RID' }
             $arch = $Matches[1]
             $zip = Get-Item -LiteralPath $Asset
             $assets = @($feed.assets | Where-Object name -CEQ $zip.Name)
             if ($assets.Count -ne 1 -or $assets[0].digest -notmatch '^sha256:([\da-f]{64})$') { throw 'Missing or ambiguous release digest' }
-            Test-Record @{kind='archive'; local=$keys[0].Split('/')[1]; remote=$feed.tag_name -creplace '^v',''
-                arch=$arch; asset=$zip.FullName; app=$app; sha256=$Matches[1]}
+            $remote = if ($Plan) { $spec.version } else { $feed.tag_name -creplace '^v(?=[0-9])','' }
+            $record = @{kind='archive'; local=$keys[0].Split('/')[1]; remote=$remote; tag=$feed.tag_name; app=$app
+                arch=$arch; variant=$Variant; asset=$zip.FullName; plan=$spec; sha256=$Matches[1]}
+            if ($spec.versionOrder) { $record.versionOrder = $spec.versionOrder }
+            Test-Record $record
         }
         pill {
             if (!$Name) { throw 'Supply -Name for the pill Border' }

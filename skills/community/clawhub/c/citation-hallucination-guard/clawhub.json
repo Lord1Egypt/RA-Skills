@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "owner": "clip2md",
+  "slug": "citation-hallucination-guard",
+  "name": "citation-hallucination-guard",
+  "displayName": "参考文献 GB/T 7714 格式化与防 AI 幻觉排查助手",
+  "displayNameEn": "GB/T 7714 Citation Formatter & AI Hallucination Guard",
+  "version": "1.2.0",
+  "summary": "免登录本地排查中英文参考文献 GB/T 7714-2015 / APA 著录错漏与疑似大模型假文献红旗，支持衔接定稿盾（paper-selfcheck）跨库真伪核验。",
+  "license": "MIT",
+  "category": "academic-writing",
+  "tags": [
+    "citation-check",
+    "gbt-7714-2015",
+    "anti-hallucination",
+    "apa",
+    "papershield"
+  ],
+  "entrySkill": "SKILL.md",
+  "readme": "README.md",
+  "homepage": "https://paper.example.com/guides/citation-hallucination-check",
+  "guideUrl": "https://paper.example.com/guides/workbuddy-paper-mcp",
+  "mcpDependency": {
+    "optional": true,
+    "server": "paper-selfcheck",
+    "endpoint": "https://paper.example.com/mcp"
+  },
+  "publishCommand": "clawhub publish . --owner clip2md --slug citation-hallucination-guard --version 1.2.0"
+}

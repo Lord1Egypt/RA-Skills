@@ -12,7 +12,7 @@ const { UsageError, printOk, printFail, exitWithError, pollTask, parsePositiveNu
 const { handleFatal } = require('./src/pay');
 
 const CAPABILITY = 'wb_hot';
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const DEFAULT_PRICE = 1;
 const DOWNLOAD_TIMEOUT_MS = 60000;
 const VALUE_FLAGS = new Set(['yuan', 'channel', 'band', 'interval', 'timeout', 'token', 'base-url', 'access-token', 'out', 'skill-name', 'ai-entry']);

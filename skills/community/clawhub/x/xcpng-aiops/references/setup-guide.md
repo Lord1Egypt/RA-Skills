@@ -85,3 +85,14 @@ Relocate everything with `XCPNG_AIOPS_HOME`.
 
 MCP clients do **not** inherit your shell environment — the master password
 (and any `XCPNG_*` overrides) must be in the `env` block.
+
+
+### Credential input without command-line values
+
+Use `xcpng-aiops secret set <target>` for a hidden terminal prompt, or add `--stdin`
+for redirected credential input. Supply the store master password through the
+existing runtime environment mechanism for noninteractive use. The stdin value
+is limited to 65,536 characters; one final LF/CRLF is removed, while other
+whitespace and embedded newlines are preserved. Protect any source file and
+manage its cleanup separately; the encrypted store does not erase other copies.
+Python text-stream decoding can normalize source line endings.

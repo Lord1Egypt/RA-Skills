@@ -56,3 +56,7 @@ scan_rules:
 ## 与三要素验证的关系
 
 媒体池只解决**发现**；池内发现的每个候选 URL 仍必须过 `fingerprint_check.py` 三要素验证才能入库。外部清单（PR 媒介回传）同样仅作待验证队列。
+
+## Public lookup boundary
+
+Use only independently public query terms and public destinations. If there is any uncertainty, use local evidence or record unknown coverage. Never work around login walls, CAPTCHA, rate limits or blocked access. Search and index results are candidates only, not verification.

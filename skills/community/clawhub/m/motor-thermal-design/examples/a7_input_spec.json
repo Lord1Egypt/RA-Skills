@@ -1,0 +1,22 @@
+{
+  "il": {
+    "value": 3,
+    "unit": "A",
+    "source": "负载额定电流"
+  },
+  "rds": {
+    "value": 0.05,
+    "unit": "ohm",
+    "source": "MOS 手册 Rds(on)"
+  },
+  "vm": {
+    "value": 24,
+    "unit": "V",
+    "source": "母线电压"
+  },
+  "fpwm": {
+    "value": 20,
+    "unit": "kHz",
+    "source": "PWM 频率规格"
+  }
+}

@@ -29,7 +29,7 @@ const {
 const { handleFatal } = require('./src/pay');
 
 const CAPABILITY = 'ks_search';
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const MAX_COUNT = 500;        // 单任务采集条数上限 (服务端 ks_search.max_count)
 const DEFAULT_COUNT = 50;
 const BILL_UNIT = 20;         // 计费粒度: 一次接口返回的视频数

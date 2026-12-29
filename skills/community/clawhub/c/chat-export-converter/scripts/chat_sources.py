@@ -13,7 +13,8 @@ from datetime import datetime, timezone
 
 from meta_read import Export, threads
 
-FILE_NOT_INCLUDED = "(File not included"
+FILE_NOT_INCLUDED = "(File "  # "(File not included. ...)", "(File exceeds maximum size. ...)"
+GONE = "Deleted account"
 
 
 def _local(dt, tz):
@@ -60,11 +61,34 @@ def _json(ex, name):
 def _tg_text(m):
     ents = m.get("text_entities")
     if isinstance(ents, list) and ents:
-        return "".join(e.get("text", "") for e in ents if isinstance(e, dict))
+        return "".join(e.get("text") or "" for e in ents if isinstance(e, dict))
     t = m.get("text", "")
     if isinstance(t, list):
-        return "".join(x if isinstance(x, str) else x.get("text", "") for x in t)
+        return "".join(x if isinstance(x, str) else (x or {}).get("text") or "" for x in t)
     return t or ""
+
+
+def _tg_extra(m, call=False):
+    """Polls, locations, contacts and call details, which Telegram keeps outside 'text'."""
+    out = []
+    p = m.get("poll")
+    if isinstance(p, dict):
+        out.append(f"[poll{' (closed)' if p.get('closed') else ''}] {p.get('question') or ''}")
+        out += [f"- {a.get('text') or ''}: {a.get('voters') or 0} vote{'' if a.get('voters') == 1 else 's'}"
+                for a in p.get("answers") or [] if isinstance(a, dict)]
+    loc = m.get("location_information")
+    if isinstance(loc, dict) or m.get("place_name"):
+        where = ", ".join(x for x in (m.get("place_name"), m.get("address")) if x)
+        ll = f"({loc.get('latitude')}, {loc.get('longitude')})" if isinstance(loc, dict) else ""
+        out.append(" ".join(x for x in ("[location]", where, ll) if x))
+    c = m.get("contact_information")
+    if isinstance(c, dict):
+        name = " ".join(x for x in (c.get("first_name"), c.get("last_name")) if x)
+        out.append(" ".join(x for x in ("[contact]", name, c.get("phone_number")) if x))
+    if call:  # elsewhere duration_seconds is a voice note's or video's length
+        d = int(m.get("duration_seconds") or 0)
+        out.append(", ".join(x for x in (f"{d // 60} min {d % 60} s" if d else "", m.get("discard_reason") or "") if x))
+    return "\n".join(out)
 
 
 ACTIONS = {"create_group": "created the group", "create_channel": "created the channel", "invite_members": "added",
@@ -78,30 +102,33 @@ def _tg_chat(c, ex, folder):
     for m in c.get("messages") or []:
         try:
             ts = datetime.fromisoformat(m["date"])
-        except (KeyError, ValueError):
+        except (KeyError, ValueError, TypeError):
             continue
         if m.get("type") == "service":
             act = m.get("action") or ""
             what = ACTIONS.get(act, act.replace("_", " "))
-            extra = ", ".join(m.get("members") or []) if act in ("invite_members", "remove_members") else \
+            extra = ", ".join(x or GONE for x in m.get("members") or []) if act in ("invite_members", "remove_members") else \
                 f"'{m['title']}'" if m.get("title") else ""
-            msgs.append(_msg(ts, None, " ".join(x for x in (m.get("actor") or "", what, extra, _tg_text(m)) if x)))
+            call = _tg_extra(m, True) if act == "phone_call" else ""
+            actor = m.get("actor") or (GONE if "actor" in m else "")
+            msgs.append(_msg(ts, None, " ".join(x for x in (actor, what, extra, f"({call})" if call else "", _tg_text(m)) if x)))
             continue
         files, omitted = [], False
         for k in ("photo", "file", "thumbnail"):
             v = m.get(k)
-            if not v or (k == "thumbnail" and files):
+            if not isinstance(v, str) or not v or (k == "thumbnail" and files):
                 continue
             if v.startswith(FILE_NOT_INCLUDED):
                 omitted, missing = True, missing + 1
             else:
                 files.append(v)
-        text = _tg_text(m)
+        text = "\n".join(x for x in (_tg_extra(m), _tg_text(m)) if x)
         if m.get("forwarded_from"):
             text = f"[forwarded from {m['forwarded_from']}] " + text
         if m.get("sticker_emoji") and not text:
             text = m["sticker_emoji"]
-        msgs.append(_msg(ts, m.get("from") or m.get("actor") or "Unknown", text, files, omitted, edited=bool(m.get("edited"))))
+        sender = m.get("from") or (GONE if "from" in m else m.get("actor") or "Unknown")
+        msgs.append(_msg(ts, sender, text, files, omitted, edited=bool(m.get("edited"))))
     if missing:
         notes.append(f"{missing} attachment{'s' if missing != 1 else ''} not downloaded (Telegram's export size settings).")
     title = c.get("name") or ("Saved messages" if c.get("type") == "saved_messages" else "Telegram chat")
@@ -118,11 +145,11 @@ def telegram(ex, tz=None):
             continue
         folder = n.rsplit("/", 1)[0] if "/" in n else ""
         if isinstance(d.get("messages"), list):
-            out.append(_tg_chat(d, ex, folder))
+            out.append(dict(_tg_chat(d, ex, folder), file=n))
         for key in ("chats", "left_chats"):
             for c in (d.get(key) or {}).get("list") or []:
-                if c.get("messages"):
-                    out.append(_tg_chat(c, ex, folder))
+                if isinstance(c, dict) and c.get("messages"):
+                    out.append(dict(_tg_chat(c, ex, folder), file=n))
     return out
 
 
@@ -132,6 +159,9 @@ def _slack_text(t, users, chans):
     t = re.sub(r"<@([UW][A-Z0-9]+)(?:\|[^>]*)?>", lambda m: "@" + users.get(m.group(1), m.group(1)), t or "")
     t = re.sub(r"<#([CG][A-Z0-9]+)\|?([^>]*)>", lambda m: "#" + (m.group(2) or chans.get(m.group(1), m.group(1))), t)
     t = re.sub(r"<!(here|channel|everyone)[^>]*>", r"@\1", t)
+    t = re.sub(r"<![^>|]*\|([^>]+)>", r"\1", t)  # <!subteam^ID|@team>, <!date^...|fallback>
+    t = re.sub(r"<(?:mailto|tel):([^>|]+)\|([^>]+)>", lambda m: m.group(2) if m.group(2) == m.group(1) else f"{m.group(2)} ({m.group(1)})", t)
+    t = re.sub(r"<(?:mailto|tel):([^>|]+)>", r"\1", t)
     t = re.sub(r"<(https?://[^|>]+)\|([^>]+)>", r"\2 (\1)", t)
     t = re.sub(r"<(https?://[^>]+)>", r"\1", t)
     return t.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
@@ -180,9 +210,13 @@ def slack(ex, tz=None):
                 if st in ("channel_join", "channel_leave", "channel_topic", "channel_purpose", "channel_name", "group_join", "channel_archive"):
                     msgs.append(_msg(ts, None, text))
                     continue
+                if st in ("tombstone", "message_deleted"):
+                    msgs.append(_msg(ts, None, "(deleted message)"))
+                    continue
                 if m.get("thread_ts") and m.get("thread_ts") != m.get("ts"):
                     text = "\u21b3 (thread reply) " + text
-                fl = [f.get("name") or f.get("title") or "file" for f in m.get("files") or [] if isinstance(f, dict)]
+                fl = [f.get("url_private") or f.get("permalink") or f.get("name") or f.get("title") or "file"
+                      for f in m.get("files") or [] if isinstance(f, dict)]
                 linked += len(fl)
                 rx = [f":{r.get('name')}: {r.get('count', len(r.get('users') or []))}" for r in m.get("reactions") or []]
                 if rx:
@@ -224,7 +258,7 @@ def _dce(d, ex, n, tz):
         msgs.append(_msg(ts, sender, text, [f for f in files if f], edited=bool(m.get("timestampEdited"))))
     g, c = (d.get("guild") or {}).get("name", ""), (d.get("channel") or {}).get("name", "")
     title = f"Discord: {g} #{c}" if g and g != "Direct Messages" else f"Discord: {c or 'chat'}"
-    return {"source": "Discord", "title": title, "msgs": msgs, "media": _media(ex, folder), "notes": []}
+    return {"source": "Discord", "title": title, "msgs": msgs, "media": _media(ex, folder), "notes": [], "file": n}
 
 
 def discord(ex, tz=None, me="Me"):
@@ -260,7 +294,7 @@ def discord(ex, tz=None, me="Me"):
             msgs.append(_msg(ts, me, r.get("Contents") or r.get("contents") or "", att))
         msgs.sort(key=lambda x: x["ts"])
         name = (index or {}).get(cid) or f"channel {cid}"
-        out.append({"source": "Discord", "title": f"Discord: {name}", "msgs": msgs, "media": lambda f: None,
+        out.append({"source": "Discord", "title": f"Discord: {name}", "msgs": msgs, "media": lambda f: None, "file": n,
                     "notes": ["Discord's own data package holds only your messages, not the other people's."]})
     return out
 
@@ -282,7 +316,8 @@ def messenger(ex, tz=None):
                 text += "\n[" + "  ".join(m["reactions"]) + "]"
             msgs.append(_msg(ts, m["sender"], text, m["files"], deleted=m["unsent"]))
         src = "Instagram" if "instagram" in t["folder"].lower() or "your_instagram_activity" in t["folder"] else "Messenger"
-        out.append({"source": src, "title": f"{src}: {t['title']}", "msgs": msgs, "media": _media(ex), "notes": []})
+        f = t["folder"] if t["folder"].lower().endswith(".json") else t["folder"] + "/message_1.json"
+        out.append({"source": src, "title": f"{src}: {t['title']}", "msgs": msgs, "media": _media(ex), "notes": [], "file": f})
     return out
 
 

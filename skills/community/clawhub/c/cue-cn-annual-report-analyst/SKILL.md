@@ -2,7 +2,7 @@
 name: cue-cn-annual-report-analyst
 slug: cue-cn-annual-report-analyst
 displayName: 年报分析
-version: "0.1.1"
+version: "0.1.2"
 summary: "A股年报分析初稿：章节骨架、关键科目勾稽、风险清单；逐行挂源，判据脚本机检"
 description: "给你一家公司 + 报告期（年报），产出七节分析初稿：经营讨论、财务概览、科目异动、风险与关注点、同业对照槽、未取到与口径；每条数字行挂源可回查，机检不过不交稿。数据腿走统一入口 cue_search，分域 MCP 原样保留为兼容回退。四道门禁：声明与 [待人工] 就位；数字行要锚（阿拉伯与汉字数字单位行同判，覆盖率 <95% 即拦，判据以包内 check_report.py 现值为准）；禁语表最小集；来源行数覆盖引用数。同业对照槽按设计留空，不抓同业数。"
 tags: [投研, 年报分析, A股, 深度研究]

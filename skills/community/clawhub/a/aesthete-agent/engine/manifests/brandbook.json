@@ -1,0 +1,81 @@
+{
+  "schema": "aesthete.manifest/1",
+  "world": "brandbook",
+  "name": "品牌手册",
+  "status": "built",
+  "source": "docs/demo/w-brandbook.html",
+  "sha256": "f949ed13dc91b02f4cf4b64cabed1e95da5d2ee0427d7a18b63489f5066f6c21",
+  "palette": {
+    "bg": "#F2F0EA",
+    "ink": "#141414",
+    "accent": "#1F3FBF",
+    "roles": [
+      "#F2F0EA",
+      "#141414",
+      "#1F3FBF"
+    ]
+  },
+  "arch": "swiss",
+  "type_voice": "sans-grotesk",
+  "type": {
+    "serif": false,
+    "sans": true,
+    "mono": true,
+    "swiss": true,
+    "dark": false
+  },
+  "layout": [
+    "cover",
+    "logo-grid",
+    "color-system",
+    "type-specimen",
+    "do-dont",
+    "usage"
+  ],
+  "components": [
+    "specimen",
+    "swatch",
+    "grid",
+    "figure",
+    "table"
+  ],
+  "motion": "reveal",
+  "density": "high",
+  "hero": "type",
+  "content": {
+    "title": "BRANDBOOK — AESTHETE 2026",
+    "h1": "AESTHETE",
+    "sections": [
+      {
+        "id": "logos",
+        "h2": "标志",
+        "kind": "section"
+      },
+      {
+        "id": "color",
+        "h2": "色板",
+        "kind": "section"
+      },
+      {
+        "id": "type",
+        "h2": "字阶",
+        "kind": "section"
+      },
+      {
+        "id": "rules",
+        "h2": "用法",
+        "kind": "section"
+      }
+    ],
+    "chars": 855,
+    "figures": 0,
+    "tables": 1,
+    "images": 0,
+    "svgs": 0,
+    "forms": 0,
+    "inputs": 0,
+    "lightbox": false
+  },
+  "assets": [],
+  "credit": "BRANDBOOK / AESTHETE 2026 · 演示规范"
+}

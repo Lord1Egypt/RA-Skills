@@ -66,6 +66,7 @@ esac
 # segment; unlike a case '*', [^/]+ cannot consume another slash.
 route_allowed=false
 case "$path" in
+  /google/map/autocomplete) route_allowed=true ;;
   /google/map/search) route_allowed=true ;;
 esac
 if [ "$route_allowed" = false ]; then
@@ -89,6 +90,7 @@ fi
 # Enforce the documented HTTP method for each route, not just the global method set.
 route_method_allowed=false
 route_method_regexes=(
+  '^GET:/google/map/autocomplete$'
   '^GET:/google/map/place/[^/]+$'
   '^GET:/google/map/place/[^/]+/photos$'
   '^GET:/google/map/place/[^/]+/reviews$'

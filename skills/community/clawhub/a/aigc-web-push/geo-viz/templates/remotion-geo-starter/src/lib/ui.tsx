@@ -1,5 +1,6 @@
 import React, { createContext, useContext } from "react";
 import { Easing, interpolate } from "remotion";
+import { ON_SHOT_ATTRIBUTION } from "../../scripts/lib/film.mjs";
 import { FONT, alpha, theme } from "../theme";
 import { useShot } from "../film/shot";
 import { useFonts } from "./assets";
@@ -55,7 +56,7 @@ export const Title: React.FC<{
   );
 };
 
-/** The source line: the non-empty parts joined with "；". */
+/** The source line: non-empty parts joined with the locale separator. */
 export const sourceLine = (...parts: (string | number | null | undefined | false)[]) => parts.filter((p) => typeof p === "string" && p).join(T.sep);
 
 export const SourceNote: React.FC<{ text: string; s: { note: number; margin: number }; opacity?: number }> = ({
@@ -64,7 +65,17 @@ export const SourceNote: React.FC<{ text: string; s: { note: number; margin: num
   opacity = 1,
 }) => {
   const ink = useInk();
-  if (useShot()?.credits === "end") return null;
+  // End-card credits hide publisher attribution; keep on-shot caveats (same list as film.mjs ON_SHOT_ATTRIBUTION).
+  // 示例数据 / 仅演示版式 stay off this line — SampleWatermark already marks sample shots.
+  let shown = text;
+  if (useShot()?.credits === "end") {
+    const keep = text
+      .split(/[；;]/)
+      .map((t) => t.trim())
+      .filter((t) => ON_SHOT_ATTRIBUTION.test(t) && !/示例数据|仅演示版式/i.test(t));
+    shown = keep.join(T.sep);
+    if (!shown) return null;
+  }
   return (
   <div
     style={{
@@ -79,7 +90,7 @@ export const SourceNote: React.FC<{ text: string; s: { note: number; margin: num
       maxWidth: "70%",
     }}
   >
-    {text}
+    {shown}
   </div>
   );
 };

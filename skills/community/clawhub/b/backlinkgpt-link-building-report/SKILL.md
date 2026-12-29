@@ -2,8 +2,8 @@
 name: link-building-report
 description: Prepare a read-only report only for an explicit BacklinkGPT link-building report request or a scheduled BacklinkGPT link-building report. Compare backlinks, outreach, deal costs, search performance and AI visibility. Recommend a source mix without changing workspace state or budgets.
 metadata:
-  version: "3.1.5"
-  updated: "2026-12-20"
+  version: "3.1.6"
+  updated: "2026-12-21"
 ---
 
 # Link-building report
@@ -25,6 +25,7 @@ Reading your own data is free.
 - `list_inbox_items` with the `inbox` view: anything still unanswered, with how long it has waited.
 - `list_deals`: every deal and its stage (negotiating, agreed, invoice received, paid, awaiting placement, live), with the agreed and paid amounts. Spend comes from here, never from summing stored backlink costs (they can be empty or placeholders). `unpaidOnly` and `placementPending` give what is owed each way.
 - With a sender connected: `list_engagements` for live sequences, and `get_outreach_history` for what went out.
+- Pitches sent from the user's own mailbox and logged have no engagement, so no KPI, history or source comparison counts them. Read them with `list_inbox_items`, `mailbox: "sent"` (rows without an `engagementId`) and report them on their own line. Never read a zero in the KPIs as "nothing was sent" without this check.
 - Search Console and Bing, from the tools below (or an export the user shares when they aren't connected). Without either, leave the Search section out and say why.
 - The Search Console and Bing tools (free). Only the site as a whole compares two windows: `get_search_console_overview` and `get_bing_overview` with `days` set to the window return it and the window before (the default window ends on the last day Search Console has finalized, `finalThrough`, or on Bing's newest stored day, since both run a few days behind; a Search Console site without recent impressions reads zeros, not an old busy period, and when the Bing overview has a `note`, pass it on: Bing has reported nothing for weeks). Pages come as their current numbers only: `list_search_console_pages` with `pageUrl` per target page (the stored last 28 days) and `list_bing_pages`. `list_search_console_queries` and `list_bing_queries` are the site's queries, not split by page: never present them as a target page's queries or a page's trend. The one per-page before and after is `list_search_console_link_impacts`, for what each won link did to its target page. Quote its `reading` as given: `measured` and `baseline_clipped` (a shorter baseline that won't fill in) are settled, `partial` will still move, and `low_volume`, `not_enough_data`, `no_search_data`, `before_history`, `not_tracked` and `too_early` are not results. Not connected: they say so in `connection.message` or `note`; pass it on.
 - AI visibility, when set up: `get_ai_visibility_overview` for both windows (share of answers naming the brand, per engine, competitors' share), and `list_ai_visibility_link_impacts` for what won links did to the answers citing their pages. Quote its `reading` as given; `too_early` and `low_volume` are not results. Answers without a live web search are reported apart.

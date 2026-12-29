@@ -162,6 +162,8 @@ ihateposting integrations:trigger <integration-id> <method-name>
 ihateposting integrations:trigger <integration-id> <method-name> -d '{"param":"value"}'
 ```
 
+Each channel in `integrations:list` has a `refreshNeeded` boolean. When it is `true`, the channel is disconnected: posts to it are accepted, but those that come due before the user reconnects it in iHatePosting fail and are not retried. Check it before scheduling, and tell the user which channels to reconnect. The same goes for `disabled`, until the user enables the channel.
+
 A channel in the `integrations:list` answer can carry `reconnectSuggested: true`. That means the channel is healthy and still publishes, and a fresh sign-in would unlock features that were added after it was first connected. Treat it as a tip, not a failure: carry on posting, mention it to the person, and tell them the iHatePosting calendar shows an amber ↻ on that channel's picture with the list of what a reconnect adds.
 
 ### Creating Posts

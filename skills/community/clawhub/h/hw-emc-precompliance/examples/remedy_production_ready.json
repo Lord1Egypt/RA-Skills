@@ -1,0 +1,23 @@
+{
+  "board": "demo_re_fix_smt",
+  "items": [
+    {
+      "issue": "200 MHz 附近 RE 超标 6 dB",
+      "fix": "样机接缝贴铜箔胶带定位到接缝泄漏路径",
+      "method_type": "copper_tape",
+      "prototype_only": true,
+      "smt_alternative": "模切导电泡棉衬垫嵌入壳体卡槽，配合螺钉压紧保证装配接触压力",
+      "smt_alternative_verified": true,
+      "verified_a_b": true
+    },
+    {
+      "issue": "电源线共模电流偏高",
+      "fix": "外挂磁环绕匝验证共模抑制有效",
+      "method_type": "ferrite_filter",
+      "prototype_only": true,
+      "smt_alternative": "电源入口改为贴片共模扼流圈（按额定电流不饱和选型）回流焊贴装",
+      "smt_alternative_verified": true,
+      "verified_a_b": true
+    }
+  ]
+}

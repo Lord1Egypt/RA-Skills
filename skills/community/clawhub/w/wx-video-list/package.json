@@ -1,6 +1,6 @@
 {
   "name": "wx-video-list",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "视频号作品列表采集 Skill CLI (能力 wx_video_list, 3 点/页)",
   "main": "cli.js",

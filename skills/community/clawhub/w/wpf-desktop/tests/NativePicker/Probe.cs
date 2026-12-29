@@ -195,7 +195,7 @@ internal static class Probe
             Native = new Adapter(args.Single(),GetCurrentThreadId());
             var app = new Application {ShutdownMode=ShutdownMode.OnExplicitShutdown};
             int pauses=0;
-            var ui = new HotkeyPickerWindow(allowPrefix:true, suspend:()=>{pauses++; return new Lease(()=>pauses--);})
+            var ui = new HotkeyPickerWindow(prefixKeys:[Key.F2, Key.CapsLock], suspend:()=>{pauses++; return new Lease(()=>pauses--);})
                 {UseSystemHook=true};
             async void Ready(object? sender,EventArgs args)
             {

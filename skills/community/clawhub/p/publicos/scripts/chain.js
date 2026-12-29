@@ -144,8 +144,8 @@ async function simulate(tx) {
   try { await pub.call(tx); } catch (e) { const w = explainRevert(e); if (w) throw new Error(w); throw e; }
   try { return await pub.estimateGas(tx); } catch (e) { const w = explainRevert(e); if (w) throw new Error(w); throw e; }
 }
-/** The gas to send with: the node's estimate plus 30 %, never under 300k, never over 30M. */
-const gasFor = (est) => { let g = est * 13n / 10n; if (g < 300_000n) g = 300_000n; if (g > 30_000_000n) g = 30_000_000n; return g; };
+/** The gas to send with: the node's estimate plus 30 %, never under 600k (a call that settles elapsed time costs more when it is mined than when it was estimated), never over 30M. */
+const gasFor = (est) => { let g = est * 13n / 10n; if (g < 600_000n) g = 600_000n; if (g > 30_000_000n) g = 30_000_000n; return g; };
 
 // ---- records, written to the records standard (publicos.dev Library "Records") --------------------
 /** The key of a channel tab: channel.<slug>; a slug over 23 is cut to 14 + 8 hex of its SHA-256 (a key is at most 31). */

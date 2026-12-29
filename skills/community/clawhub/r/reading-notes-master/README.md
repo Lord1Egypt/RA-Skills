@@ -1,7 +1,7 @@
 # reading-notes-master
 
 [![License: MIT-0](https://img.shields.io/badge/License-MIT--0-yellow.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/version-2.14.0-blue.svg)](./SKILL.md)
+[![Version](https://img.shields.io/badge/version-2.16.0-blue.svg)](./SKILL.md)
 [![Format](https://img.shields.io/badge/format-AgentSkill-orange.svg)](./SKILL.md)
 
 **Publication-grade visual reading-notes generator** — turn any book's key ideas into beautiful, slide-style reading notes (HTML / PDF / PPTX / long image).
@@ -34,7 +34,34 @@
 
 - **v2.14 practical hardening: exact-content engineering + detail QA gates** — reverse-engineered from five consecutive real deliveries (140-page NG full replication, 4K full-bleed upgrade, right-brain composition overhaul, 40-page NG portrait visual notes, and a **four-journal 1:1 exact-replication** delivered at `verdict=PASS / worst_outside=0.0 / 40 pages edited / zero reverted`): ① **overlay replacement replaces `apply_redactions`** (same-bbox opaque cover + write-back at original coordinates) because redaction has non-local content-stream/clip side effects on transparency-group pages; ② **exact sampled-median cover color** instead of 1/8 quantization (visible color blocks 15.1% → measured offset median 1/255, P90 2/255); ③ **WCAG relative-luminance text color** (low-contrast slots 13.7% → 1.1%, median 16.79); ④ **CJK `insert_textbox` silent-failure guard** (line-height ≈1.2×font-size, negative return writes nothing → step-down font sizes + PDF text-layer audit, after "stats said 530 OK but only 26/40 pages had Chinese"); ⑤ **graded local degradation `full→images→text→none`** for 3 transparency-composite-drift pages, keeping 40/40 pages with content; ⑥ **content engineering** (strip copyright/front-matter/appendix, split 200,476 chars into 26,331 ≤10-char semantic phrases, 40 equal whole-book windows, tail-completion with queue pushback → coverage 3.2% → 0–97%, semantic chars 77.7%); ⑦ **right-brain quantification + multi-journal quota** (image coverage 28%→67%, dark pixels 74%, `photo 4 / mix 4 / text 2` per journal, edge-color PPTX padding); ⑧ **eight detail gates + build-report contract + IMA archive SOP**; ⑨ **skill-evolution governance** (McKinsey MECE/pyramid/hypothesis-driven × GCCEO self-improving cadence, "measure three times with the same ruler"). Ships `references/exact-content-engineering.md`, `references/visual-detail-qa.md`, `references/skill-evolution-governance.md`, `scripts/semantic_stream.py`, `scripts/detail_audit.py`, `templates/quad-exact/`.
 
+- **v2.15 tri-type typing & NG digital twin** — reverse-engineered from three real *National Geographic USA* digital editions (2026-08/09/10), which exposed a **third corpus type "baked"** (whole-page bitmaps + a thin text layer) that the old vector/image dichotomy misclassifies as image-type (dropping all layout parameters): ① **tri-type classification gate** (`scripts/reverse_engineer_dna.py`, order image → baked → vector): image = chars-median <20 or text-visibility probe <0.3%; baked = imgs/page 0.5–3 AND full-bleed-bitmap-page ratio ≥0.6 AND chars-median ≥20; vector = fills ≥30 or imgs/page >3 or chars-median ≥100; ② **two probe lessons built into the script** — the text-visibility probe takes the max over the 3 most-character-dense pages (single-page probe misdegrades: a photo page measured 0.8% vs 14.0% multi-page), and the baked chars threshold is 20 not 100 (photo-heavy pages drag the sampled median: issue 08 sampled median 42.5 vs whole-book 349); ③ **DNA profile-card auto-profiling** — font-family normalization (`family_of()` strips style suffixes via regex `-[A-Z][A-Za-z]{1,14}$`), page-morphology five-type census, font-size role buckets (caption ≤8 / body 9–12.5 / mid 13–19 / display ≥20), dual-source palette (text colors top + pixel-quantized board), emitting `dna_card.json` + `dna_card.md` in the same schema as `journal_4k_check.py` PROFILES; ④ **NG_DIGITAL profile card** (three-issue median: page 495×720pt / dpi 150 / serif GrosvenorBook / sans 6 families / signature colors #FFD201 #FFD800 #231F20 #006DA6 #CAD9C7 / margins 44.9 46.0 / cols None / density baked / cov_ref 1.0) — **do not mix with the legacy NG card** (that one targets v2.6 portrait replication output; running a digital edition against NG card FAILs by design); ⑤ **four-gate behavior for baked profiles** — J3 columns gate exempted (None vs None) + density gate replaced by a morphology-quota re-check (photo_fullbleed+photo_caption pages 69–80%), J4 treats the source bitmap DPI as the ceiling so FAIL is by-design and prints a `[note]` to run `superres.sh 4x` first (150→600DPI equivalent); ⑥ **infographic-morphology → 38 academic chart-type mapping** (7-row routing table) — in `references/ng-digital-twin-2026.md`.
+
+- **v2.16 full-page digital twin & exact replication (no 12-page sampling cap)** — full-page scanning of all **406 pages / 13,569 text line slots** across NG USA 2026-08/09/10 exposed material sampling distortion (issue 08 full-bleed photo quota 50% sampled vs 26% full; issue 09 chars-median 221.5 sampled vs 967.0 full): ① `scripts/reverse_engineer_dna.py` defaults to full-page scanning (`--sample N` preview only) with multi-page aggregated pixel palette, full quantiles and `dna_pages.json`; ② `NG_DIGITAL` card margins backfilled to full three-issue median **46.4 / 43.5** and J3 morphology quota corrected to `mix 40–48% / photo_caption 28–34% / photo_fullbleed 20–27%`; ③ **new `scripts/ng_digital_twin.py`** — `--scan` (per-page twin manifest + page map), `--replicate` (1:1 Form XObject base + overlay text-slot replacement with exact median color, WCAG ink, and `fit_size()` CJK 1.7× capacity pre-check before covering), and built-in `verify` (slot-outside zero drift); ④ three lessons: CJK `china-s` line height ≈1.6×font-size (pre-check before cover), 4K target DPI同源 with J4 (384dpi, ×2.56 superres, not 559dpi), and `untouched_pages_identical` as the most sensitive sentinel. Verified on issue 10: 3 Chinese slots `verdict=PASS`, `worst_outside=0.0`, 135 untouched pages 100% identical; §8 of `references/ng-digital-twin-2026.md`.
+
 ## Changelog
+
+### v2.16.0 — 全量逐页数字孪生与完全复刻（不受 12 页采样约束）
+- **定位**：最高优先级升级，解除 12 页采样约束。对 NG USA 2026-08/09/10 三期 **406 页（136+132+138）、13,569 个文字行槽**全量逐页扫描，证实采样口径在型态配额、字符中位、边距与字体栈上均产生实质偏差，不能用于完全复刻定稿。
+- **新增文件**：
+  - `scripts/ng_digital_twin.py`（全量逐页数字孪生与完全复刻引擎：`--scan` 输出 twin_manifest.json + twin_map.md；`--replicate` 1:1 Form XObject 底版 + 覆盖式文字槽替换 + 内置 `exact_replication.verify` 零偏差验收；`fit_size()` CJK 1.7× 容量预判；4K 目标 DPI 与 J4 同源）
+- **升级文件**：
+  - `scripts/reverse_engineer_dna.py`（默认全量逐页，`--sample N` 仅显式预览；多页聚合像素板、全量分位数、`dna_pages.json` 逐页明细）
+  - `scripts/journal_4k_check.py`（NG_DIGITAL 卡边距回哺为全量三期中位 46.4/43.5、sans 补 NatGeoMolinari；J3 型态配额基准带改为 mix 40–48% / photo_caption 28–34% / photo_fullbleed 20–27%；版本 v2.16）
+  - `references/ng-digital-twin-2026.md`（新增 §八 全量逐页数字孪生：全量 vs 采样偏差表、406 页不变量、三动作闭环、三条硬教训、科研图型映射全量依据）
+  - `SKILL.md` / `README.md` / `_meta.json` / `skill-card.md`（版本四处一致 2.16.0）
+- **实测验证**：三期全量判型均 baked；型态 mix 187 (46.1%) / photo_caption 123 (30.3%) / photo_fullbleed 96 (23.6%)，字符中位 469.0；10 期 3 页中文槽位完全复刻 `verdict=PASS`、`worst_outside=0.0`、未改动 135 页 100% 相同；NG_DIGITAL 卡重验 J1/J2/J3 PASS、J4 设计内 FAIL（150<384×0.9 带 superres note）。
+- **三条新增硬教训**：① `china-s` 实际行高约 1.6×字号，`fit_size()` 用 1.7× 保守系数且容量预判先于覆盖矩形（否则覆盖已落而文字静默失败致槽位外漂移）；② 4K 目标 DPI 与 J4 同源 `max(min_long/长边in, 2160/短边in)` = 384dpi（×2.56 超分），非 559dpi；③ `replicate_1to1` 零差异不代表覆盖安全，`untouched_pages_identical` 是覆盖式替换最灵敏哨兵。
+- 版本：2.15.0 → 2.16.0。
+
+### v2.15.0 — 三型判型与 NG 数字孪生
+- **定位**：v2.10/v2.11 的判型只有「矢量型 vs 图片型」两型；NG 数字版三期实测暴露第三型「烘焙底图型」（整页位图 + 少量文本层），旧判据会误判 image 并丢弃全部排版参数。v2.15 引入三型判型 + DNA 档案卡自动建档——判型、建档、验收同一把尺。全部数字来自三期 PDF 实跑（非示例数据）。
+- **新增文件**：
+  - `scripts/reverse_engineer_dna.py`（三型判型 + DNA 档案卡逆向工程：family_of 字体规约 / 页面型态五分型 / 字号角色分桶 / 双源色板 / 文字可见性多页探针；输出 dna_card.json + dna_card.md，PROFILES 同 schema 可直接并入四门验收）
+  - `references/ng-digital-twin-2026.md`（NG 数字孪生手册：三型判型学 + 探针教训×2 + NG_DIGITAL 档案卡与三期差异表 + 四门行为 + 4K 资产管线 + 信息图型态→38 科研图型映射）
+- **升级文件**：`scripts/journal_4k_check.py`（14→17 profile：新增 NG_DIGITAL 卡；DENSITY_TOL 增加 baked (None,None)；J3 栏数/密度 baked 豁免改型态配额复核；J4 baked 附 superres 前置 note）
+- **实测验证**：三期（2026-08/09/10）全部判为 baked，字体栈/边距/色板/型态配额与人工分析吻合（探针 11.8% p69 / 14.0% p70 等）；NG_DIGITAL 卡对 10 期验收 J1/J2/J3 PASS、J4 设计内 FAIL 带 `[note]`，exit 2 与预期一致。
+- **两条探针教训**（均已内置脚本）：①文字可见性探针对字符最多的 3 页取 max（单页照片页 0.8% 会误降级，多页取 max 后 14.0%）；②baked chars 阈值 20 而非 100（满版照片页拉低采样中位：08 期 12 页采样中位 42.5 vs 全书逐页 349）。
+- 版本：2.14.0 → 2.15.0。
 
 ### v2.14.0 — 实战反哺 · 零偏差内容工程与细节门禁
 - **定位**：v2.13 定义完全复刻契约，v2.14 固化大规模落地时的工程坑，并补齐 v2.13 缺失的内容层与视觉细节门禁。全部数字来自四刊合璧 40 页实跑（非示例数据）。
@@ -114,6 +141,7 @@ reading-notes-master/
 │   ├── exact-content-engineering.md  # v2.14 overlay replacement / exact cover color / WCAG text / CJK line-height / graded degradation / content stream
 │   ├── visual-detail-qa.md           # v2.14 right-brain metrics / multi-journal quota / eight detail gates / build-report contract / IMA archive
 │   ├── skill-evolution-governance.md # v2.14 McKinsey MECE x GCCEO continuous evolution / measure three times / six-step feedback loop
+│   ├── ng-digital-twin-2026.md       # v2.15/v2.16 NG digital-twin handbook (tri-type typing / 2 probe lessons / NG_DIGITAL card + full-vs-sampled deltas / 406-page invariants / four-gate behavior / 4K pipeline / 38 chart-type mapping / 3 new lessons)
 │   └── design-intelligence/          # v2.4 full ingestion of four design skills (INDEX.md is the entry)
 │       ├── INDEX.md                  # four-layer architecture / Step 0 routing / commands / fallbacks / provenance
 │       ├── ui-ux-pro-max/            # BM25 design-intelligence engine (scripts + 31 CSVs + upstream refs)
@@ -128,11 +156,13 @@ reading-notes-master/
 │   ├── superres.sh                    # Real-ESRGAN 4× super-resolution (upscayl-bin)
 │   ├── mermaid-export.sh              # mermaid→SVG/PNG/PDF (reuses local Chrome, no Chromium download)
 │   ├── clip-chart.sh                  # .clp text→SVG charts (asmuth/clip)
-│   └── journal_4k_check.py            # v2.11 four-gate acceptance (J1–J4; 14 embedded profiles; --json / --list)
+│   ├── journal_4k_check.py            # v2.11/v2.16 four-gate acceptance (J1–J4; 17 embedded profiles incl. NG_DIGITAL full-page-calibrated baked; --json / --list)
 │   ├── exact_replication.py           # v2.13 exact-replication engine (page models / 1:1 base / editor / zero-drift verify)
 │   ├── figure-bridge.py               # v2.8–v2.9 academic chart bridge (38 types / default 4K / G1–G5)
 │   ├── semantic_stream.py             # v2.14 front-matter strip / semantic phrases / N equal whole-book windows
-│   └── detail_audit.py                # v2.14 eight detail gates (Chinese landing / semantics / contrast / color bias / 4K)
+│   ├── detail_audit.py                # v2.14 eight detail gates (Chinese landing / semantics / contrast / color bias / 4K)
+│   ├── reverse_engineer_dna.py        # v2.15/v2.16 tri-type typing + DNA profile-card reverse engineering (default full-page / --sample preview / family_of / morphology / size buckets / dual palette / multi-page probe → dna_card.json+md+dna_pages.json)
+│   └── ng_digital_twin.py             # v2.16 full-page digital twin & exact replication (--scan per-page manifest+map / --replicate 1:1 base + overlay slots / fit_size CJK 1.7x pre-check / zero-drift verify)
 ├── templates/
 │   ├── reading-notes-template.html   # 16:9 publication-grade HTML skeleton v2.0
 │   ├── output-pipelines.md           # PDF / PPTX / long-image export commands

@@ -3,7 +3,7 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 2,
   "count": 16,
-  "product_count": 163
+  "product_count": 162
  },
  "products": [
   {
@@ -5406,35 +5406,6 @@
    "coverage_period_duration_unit": "year",
    "coverage_period_is_lifetime": false,
    "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "mi-fuxing-yibao2",
-   "name": "复星联合e享保百万医疗险",
-   "company": "复星联合健康保险",
-   "type": "医疗险",
-   "subtype": "百万医疗",
-   "premium_per_10k": 290,
-   "min_coverage": 100,
-   "max_coverage": 600,
-   "coverage_period": "1年（保证续保6年）",
-   "waiting_period": "30天",
-   "key_benefits": [
-    "一般医疗300万+重疾医疗600万"
-   ],
-   "notes": "保证续保6年",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "1年",
-   "payment_choices": [
-    "1年"
-   ],
-   "highlights": "一般医疗300万+重疾医疗600万",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 1,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": true,
    "validity_status": "已停售"
   }
  ]

@@ -1,0 +1,12 @@
+{
+  "name": "fb-datahub",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Facebook 数据助手：关键词搜帖、竞品主页对标、帖子详情、评论洞察的一站式配方 CLI（走标准 /api/v1，按 token 计费）",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node cli.js help"
+  }
+}

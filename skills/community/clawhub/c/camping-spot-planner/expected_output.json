@@ -1,0 +1,28 @@
+{
+  "skill": "camping-spot-planner",
+  "command": "node scripts/render.mjs --input sample_input.json --out out/",
+  "files": [
+    "beijing-wenyuhe-camping.html",
+    "beijing-wenyuhe-camping.md"
+  ],
+  "checks": {
+    "contains": [
+      "platform=pc",
+      "src=camping-spot-planner",
+      "https://www.amap.com/ssr/embed-tool",
+      "温榆河公园",
+      "停车场",
+      "无痕露营"
+    ],
+    "embedForms": [
+      "dir",
+      "place",
+      "search"
+    ],
+    "iframeCount": {
+      "min": 3,
+      "max": 3
+    },
+    "pooled": true
+  }
+}

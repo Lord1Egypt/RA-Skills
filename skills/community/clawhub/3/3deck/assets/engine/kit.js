@@ -181,7 +181,8 @@ window.D3KIT = function (THREE, api) {
       g.strokeStyle = edge; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20);
       g.font = font; g.fillStyle = fg; g.textBaseline = 'middle'; g.textAlign = 'center';
       g.fillText(text, w / 2, h / 2 + px * 0.04);
-      return { tex: mkTex(c), aspect: w / h };
+      var t = mkTex(c); t.userData = { sign: text };   // verify.mjs contrast: which words are written here
+      return { tex: t, aspect: w / h };
     });
   };
   var artTex = function (seed) {

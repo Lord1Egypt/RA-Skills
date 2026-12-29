@@ -1,0 +1,19 @@
+{
+  "title": "国贸 → 天安门",
+  "from": "北京市朝阳区国贸",
+  "to": "北京市东城区天安门",
+  "travelMode": "driving",
+  "traffic": false,
+  "pace": "normal",
+  "smooth": "cinematic",
+  "preview": false,
+  "theme": "normal",
+  "headingMode": "auto",
+  "stops": [],
+  "shots": [
+    { "mode": "overview", "weight": 0.2, "skin": "plane" },
+    { "mode": "approach", "weight": 0.25, "skin": "satellite" },
+    { "mode": "street3d", "weight": 0.4, "skin": "street" },
+    { "mode": "wide", "weight": 0.15, "skin": "satellite3d" }
+  ]
+}

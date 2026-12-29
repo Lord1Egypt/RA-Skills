@@ -21,6 +21,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 import zipfile
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
@@ -33,7 +34,9 @@ W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 MSG = {
     "zh": {
         "title": "答辩 PPT 大纲离线核查报告",
-        "file": "大纲文件",
+        "out_source": "已拒绝写入：输出路径与输入原文件或其他输出文件重叠（只读保护，--force 不豁免）：{p}",
+        "out_exists": "已拒绝覆盖已存在的文件：{p}（请换一个新输出路径，或确认可安全覆盖后加 --force）",
+                "file": "大纲文件",
         "slides": "识别页数",
         "alloc": "分配总时长",
         "limit": "答辩时限",
@@ -76,7 +79,9 @@ MSG = {
     },
     "en": {
         "title": "Defense Deck Outline Offline Check Report",
-        "file": "Outline file",
+        "out_source": "Write refused: output path overlaps an input source or another output file (read-only guard; --force never overrides): {p}",
+        "out_exists": "Overwrite refused for existing file: {p} (choose a new output path or pass --force to explicitly authorize overwrite)",
+                "file": "Outline file",
         "slides": "Slides parsed",
         "alloc": "Allocated total",
         "limit": "Time limit",
@@ -888,13 +893,51 @@ def format_text(rep, lang):
     return "\n".join(out) + "\n"
 
 
+def _canon_path(p):
+    return os.path.normcase(os.path.normpath(os.path.realpath(os.path.abspath(p))))
+
+
+def _same_path(a, b):
+    if not a or not b:
+        return False
+    if _canon_path(a) == _canon_path(b):
+        return True
+    try:
+        return os.path.exists(a) and os.path.exists(b) and os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
+def _guard_out(out_path, inputs=(), force=False, protected_dirs=(), err_cls=ValueError):
+    if not out_path:
+        return
+    for src in inputs:
+        if src and _same_path(out_path, src):
+            raise err_cls("out_source", out_path)
+    for d in protected_dirs:
+        if d:
+            cp, cd = _canon_path(out_path), _canon_path(d)
+            if cp == cd or cp.startswith(cd + os.sep):
+                raise err_cls("out_source", out_path)
+    if os.path.exists(out_path) and not force:
+        raise err_cls("out_exists", out_path)
+
+
 def atomic_write(path, content):
     ap = os.path.abspath(path)
-    os.makedirs(os.path.dirname(ap), exist_ok=True)
-    tmp = ap + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-        f.write(content)
-    os.replace(tmp, ap)
+    d = os.path.dirname(ap)
+    os.makedirs(d, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=d, prefix=".out-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            f.write(content)
+        os.replace(tmp, ap)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def main(argv=None):
@@ -917,6 +960,7 @@ def main(argv=None):
     ap.add_argument("--format", default="text", choices=["text", "json"], help="输出格式")
     ap.add_argument("--out", default="", help="将报告原子写入指定路径（UTF-8）")
     ap.add_argument("--strict", action="store_true", help="开启后 WARN 也计入退出码 1")
+    ap.add_argument("--force", action="store_true", help="显式允许覆盖已存在的非输入输出文件（对输入原文件永远无效） / Allow overwriting existing non-input output files (never overrides input read-only protection)")
     ap.add_argument("--debug", action="store_true", help="异常时输出完整堆栈（调试用）")
     args = ap.parse_args(argv)
     L = MSG[args.lang]
@@ -932,6 +976,7 @@ def main(argv=None):
         demo_src = os.path.normpath(demo_src)
         if args.demo or not paths:
             paths = [demo_src] + [p for p in paths if os.path.normpath(p) != demo_src]
+        _guard_out(args.out, list(paths) + [args.thesis, args.baseline], args.force, err_cls=DeckError)
         rep, summ = run(paths, args)
         rc = 1 if (summ["fail"] > 0 or (args.strict and summ["warn"] > 0)) else 0
         text = json.dumps(rep, ensure_ascii=False, indent=2) + "\n" if args.format == "json" else format_text(rep, args.lang)
@@ -940,6 +985,9 @@ def main(argv=None):
         sys.stdout.write(text)
         return rc
     except DeckError as e:
+        if getattr(e, 'kind', '') in ('out_source', 'out_exists') and not getattr(args, 'debug', False):
+            sys.stderr.write('[ERROR][' + e.kind + '] ' + L[e.kind].format(p=e.detail) + '\n')
+            return 2
         if args.debug:
             raise
         if e.kind == "missing":

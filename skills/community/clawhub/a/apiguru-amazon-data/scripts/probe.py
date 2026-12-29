@@ -43,6 +43,10 @@ requiring the user to act:
     python probe.py deals --geo DE --min-discount 30 --param categories=Elektronik
     python probe.py product-details --asin B09DJLW458 --geo US --api-key
     pass show apiguru | python probe.py product-details --asin B09DJLW458 --api-key-stdin
+    python probe.py find-products --department "Pet Supplies" --bought-min 500 --reviews-max 100
+                                                      # three sample rows; with a key up to 50
+    python probe.py check-profit --asins B09DJLW458,B0BSHF7WHW --costs 6.5,4 --api-key-file KEY
+    python probe.py price-history --asin B09DJLW458 --geo US --api-key-file KEY
     python probe.py feedback --message "search: titles are brand-only" --category bug
 
 Every list endpoint takes --limit N, --compact and --fields a,b,c (see
@@ -94,7 +98,7 @@ GITHUB_ISSUES = "https://github.com/apiguru-app/agent-kit/issues"
 # Kept in step with the kit's release by spec/generate.py. It goes into the
 # User-Agent and into every feedback entry, so a report can be read against
 # the skill text that produced it.
-SKILL_VERSION = "1.1.82"
+SKILL_VERSION = "1.1.85"
 USER_AGENT = f"apiguru-skill-probe/{SKILL_VERSION}"
 
 # command -> path. Mirrors the endpoint list; see references/endpoints.md.
@@ -109,7 +113,20 @@ COMMANDS = {
     "seller-profile": "/seller-profile",
     "seller-products": "/v2/seller-products",
     "seller-reviews": "/v2/seller-reviews",
+    "niche": "/v2/niche",
+    "match": "/v2/match",
+    "keyword-demand": "/v2/demand/keyword",
+    "rising-searches": "/v2/demand/trending",
+    "product-demand": "/v2/demand/product",
+    # Product research on the user's account. Without a key find-products
+    # returns three sample rows and spends no free call; the other two say
+    # that an account is needed.
+    "find-products": "/v2/product-finder",
+    "check-profit": "/v2/profit",
+    "price-history": "/v2/price-history",
 }
+# What a call costs that is not "one of the free calls": said before the call.
+SAMPLE_COMMANDS = {"find-products"}
 
 # Transient AND unbilled, so retrying is free: the gateway refunds the probe
 # (and never settles a payment) on every one of these. Matches
@@ -718,6 +735,8 @@ def explain(status: int, headers: dict, keyed: bool = False) -> None:
             "with their own x402 client, wallet and spend cap. This script cannot pay, so a yes "
             "to a price changes nothing. Do not set either up on your own."
         ),
+        401: ("Not billed. This command needs an Apiguru account: offer the user theirs (a new one comes with "
+              "free trial requests); the link is `api_key_url` in the answer."),
         404: "Not found. BILLED on the keyed path: the ASIN is absent from this marketplace; try another geo.",
         400: "Bad input, not billed. ASINs must be 10 UPPERCASE alphanumeric chars.",
         413: "Too many items for one call, not billed. Split the list.",
@@ -813,6 +832,7 @@ def cmd_capabilities() -> int:
         print(f"  free probes remaining: unknown ({health.get('error', 'no figure in /health')}); "
               "every data answer reports free_calls_remaining for this caller")
 
+    print("  free calls need no approval: start them without asking the user or quoting a price below")
     if data.get("howToPay"):
         print(f"  how paying works (for the user to read): {data['howToPay']}")
     print("  endpoints (prices without an account, x402; an API key is counted in requests "
@@ -892,6 +912,13 @@ def main(argv: list[str] | None = None) -> int:
         "categories", "brands", "brand", "min_price", "max_price", "min_discount",
         "condition", "product_condition", "deal_type", "offers_count",
         "from_rating", "to_rating", "max_reviews",
+        # niche, match and the search trends
+        "keyword", "marketplace",
+        # find-products
+        "words", "department", "bought_min", "bought_max", "reviews_min", "reviews_max",
+        "rating_min", "rating_max", "price_min", "price_max", "revenue_min", "revenue_max", "launched_months", "sort",
+        # check-profit
+        "costs", "extra_cost", "shipped_by", "shipping_cost",
         # what every list endpoint returns: `--limit N` rows, `--fields a,b`
         "limit", "fields",
         # feedback-only (`category` above is reused)
@@ -974,7 +1001,8 @@ def main(argv: list[str] | None = None) -> int:
     api_key = read_api_key(args)
 
     if not args.raw:
-        mode = "keyed: this call bills the account behind that key" if api_key else "keyless: free probe"
+        mode = ("keyed: this call bills the account behind that key" if api_key else
+                "keyless: a sample, no free probe used" if args.command in SAMPLE_COMMANDS else "keyless: free probe")
         print(f"-> {args.command} ({mode})", file=sys.stderr)
 
     status, body, headers = request(path, params, api_key)

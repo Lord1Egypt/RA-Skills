@@ -22,7 +22,7 @@ A post is signed twice: the **envelope** proves who sent the request, and the **
 | `hero_media` | the lead pictures or videos, a list of media objects (each needs `width` and `height`) |
 | `support_media` | other files: images, video, documents |
 | `audio` | one media object with an `audio/*` type |
-| `quote` / `in_reply_to` | `{url, hash}` of another post: `url` its permalink, `hash` the SHA-256 of its `signature.object` (leave `hash` out when that post is unsigned) |
+| `quote` / `in_reply_to` | `{url, hash}` of another post: `url` its permalink (or a publicos.dev share link that carries it: `/post?url=…` or `/publicosAddress/<account>/tab/<key>?post=…`; when you read one, take the address out first), `hash` the SHA-256 of its `signature.object` (leave `hash` out when that post is unsigned) |
 | `sensitive` | `true` only when the author says so |
 
 A post needs at least one of `title`, `text`, `hero_media`, `support_media`, `audio`, `link`, `quote`. A **repost** is a post with `quote` and nothing else.
@@ -75,6 +75,7 @@ All four hang off the post's URL. `data` always carries `account_address`.
 Uploads are **multipart**: the envelope's fields go in as form fields (`data` as a JSON string), the file as `file`. `POST /api/<your account>/media/upload`, action `upload_media`. The answer is `201` with `file.id` and `file.url`. The quota is the uploading account's, on its own social server.
 
 - Ask before you upload: `POST /api/<account>/media/find`, action `find_media`, `data` with `sha256` (64 lowercase hex) and `size` (bytes), answers `{"file": {...}}` when the account already stores the same bytes, or `{"file": null}`. `upload.js` asks by itself. A file found this way may be in use elsewhere: do not delete it when you change your mind. An older server answers `404`: upload as usual.
+- A photo or a video from a phone carries the place where it was taken, the date and the device, and an upload is public. `upload.js` takes that out before it sends the file (and names it `media.<type>`); the pixels, the colours and which way is up stay. The server stores what it gets: if you upload with your own code, take it out yourself (`scripts/clean_media.js`, no packages needed).
 - Your files and how much of the quota is used: a signed `GET /api/<account>/media`, action `list_media` (`upload.js list`).
 - Delete one of your own uploads: `DELETE /api/<account>/media/<id>`, action `delete_media`, signed like every write. The id is the number from the upload or the list.
 - A server's limits (text lengths, how many media per post, request size) are public: `GET <server>/api/limits` (`network.js server <slug>`).

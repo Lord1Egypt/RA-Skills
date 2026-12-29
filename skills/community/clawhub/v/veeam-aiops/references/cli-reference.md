@@ -102,3 +102,13 @@ veeam-aiops mcp                            # start the MCP server (stdio transpo
 - Credentials live in the encrypted store (`secrets.enc`); set them with
   `veeam-aiops init` or `veeam-aiops secret set`. Export
   `VEEAM_AIOPS_MASTER_PASSWORD` for non-interactive unlock.
+
+
+## Sensitive credential input
+
+Use `veeam-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `veeam-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

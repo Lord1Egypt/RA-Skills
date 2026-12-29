@@ -14,11 +14,12 @@ Standard library only; nothing is uploaded.
 import argparse
 import csv
 import os
+import re
 import sys
 from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from amazon_read import dedupe, item_tax, item_total, read  # noqa: E402
+from amazon_read import dedupe, item_tax, item_total, mark_shared, read  # noqa: E402
 from xlsx_out import write_xlsx  # noqa: E402
 
 
@@ -38,12 +39,12 @@ def tagger(specs):
         name, _, words = s.partition("=")
         if not words:
             sys.exit(f"--tag needs Name=word,word (got {s!r})")
-        rules.append((name.strip(), [w.strip().lower() for w in words.split(",") if w.strip()]))
+        ws = [re.escape(w.strip()) for w in words.split(",") if w.strip()]
+        rules.append((name.strip(), re.compile(r"\b(?:" + "|".join(ws) + r")(?:e?s)?\b", re.I)))  # whole words, plurals
 
     def tag(product):
-        p = (product or "").lower()
-        for name, words in rules:
-            if any(w in p for w in words):
+        for name, rx in rules:
+            if rx.search(product or ""):
                 return name
         return "Untagged" if rules else ""
     return tag
@@ -57,7 +58,7 @@ def write_csv(path, header, rows):
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
         w.writerow(header)
-        w.writerows(rows)
+        w.writerows([f"{x:.2f}" if isinstance(x, float) else x for x in row] for row in rows)  # money: 2 decimals
 
 
 def main(argv=None):
@@ -82,6 +83,7 @@ def main(argv=None):
             print("CSV files that didn't look like orders: " + ", ".join(data["skipped"][:10]))
         return 1
     items, dropped = dedupe(data["items"])
+    shared = mark_shared(items)
     tag = tagger(a.tag)
     start = date.fromisoformat(a.start) if a.start else None
     end = date.fromisoformat(a.end) if a.end else None
@@ -157,14 +159,16 @@ def main(argv=None):
     write_csv(os.path.join(a.out, "spending-by-month.csv"), ["month", "currency", "spent", "orders", "items"], mrows)
     write_csv(os.path.join(a.out, "spending-by-year.csv"), ["year", "currency", "spent", "orders", "items", "refunded", "net"], yrows)
 
-    budget = []
+    budget = {}  # currency -> rows: a budget app account holds one currency
     for row in orows:
-        budget.append([row[0].isoformat() if row[0] else "", "Amazon", f"Order {row[1]}: {row[3][:120]}", f"{row[4]:.2f}", ""])
+        budget.setdefault(row[7], []).append([row[0].isoformat() if row[0] else "", "Amazon", f"Order {row[1]}: {row[3][:120]}", f"{row[4]:.2f}", ""])
     for f in refunds:
         d = f["refund_date"] or f["date"]
-        budget.append([d.date().isoformat() if d else "", "Amazon", f"Refund for order {f['order_id']}", "", f"{abs(f['refund'] or 0):.2f}"])
-    budget.sort(key=lambda b: b[0])
-    write_csv(os.path.join(a.out, "budget-import.csv"), ["Date", "Payee", "Memo", "Outflow", "Inflow"], budget)
+        budget.setdefault(f["currency"] or main_cur, []).append([d.date().isoformat() if d else "", "Amazon", f"Refund for order {f['order_id']}",
+                                                                 "", f"{abs(f['refund'] or 0):.2f}"])
+    for c, b in budget.items():
+        write_csv(os.path.join(a.out, "budget-import.csv" if len(budget) == 1 else f"budget-import-{c or 'unknown'}.csv"),
+                  ["Date", "Payee", "Memo", "Outflow", "Inflow"], sorted(b, key=lambda x: x[0]))
 
     sheets = [("Items", head, rows, {"date": [0, 12], "money": [5, 6, 7, 8, 9]}),
               ("Orders", ohead, orows, {"date": [0], "money": [4, 5, 6]}),
@@ -184,6 +188,8 @@ def main(argv=None):
     L += [f"- {n}: {k}, {c} rows" for n, k, c in data["files"]]
     if data["skipped"]:
         L.append(f"- Not order files (ignored): {', '.join(sorted(set(data['skipped']))[:12])}")
+    if data["digital"]:
+        L.append(f"- Digital orders (Kindle, apps, video; not read, not in the totals): {', '.join(sorted(set(data['digital']))[:12])}")
     L += ["", f"Items: {len(items)} in {len({r['order_id'] for r in items})} orders"
           + (f", from {min(r['date'] for r in items if r['date']):%d %b %Y} to {max(r['date'] for r in items if r['date']):%d %b %Y}"
              if any(r["date"] for r in items) else ""), ""]
@@ -209,8 +215,16 @@ def main(argv=None):
     miss = sum(1 for r in items if r["total"] is None)
     if miss:
         notes.append(f"{miss} item{' has' if miss == 1 else 's have'} no total in the file; built from price, tax, shipping and discount.")
+    if shared:
+        notes.append(f"{shared} item{' has' if shared == 1 else 's have'} no total and share{'s' if shared == 1 else ''} a shipment with other items: "
+                     "built from unit price and unit tax x quantity, as Amazon's subtotal there is for the whole shipment.")
+    if len(budget) > 1:
+        notes.append("Budget import: one file per currency (" + ", ".join(f"budget-import-{c or 'unknown'}.csv" for c in sorted(budget)) + ").")
     if not refunds:
         notes.append("No refund or return file was given, so refunds are 0. Amazon's download has them in a separate CSV.")
+    else:
+        notes.append("Refunds are matched per order and counted in the year they were paid, so a later year's net can be low "
+                     "or negative. Return requests without a refund amount (CustomerReturns) aren't counted.")
     L += ["## Notes", ""] + [f"- {n}" for n in notes] + ["- Totals are Amazon's figures per item. A card statement shows charges "
                                                          "per shipment, so its amounts can differ from order totals."]
     with open(os.path.join(a.out, "report.md"), "w", encoding="utf-8") as f:

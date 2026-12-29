@@ -2,7 +2,7 @@
 
 单文件支持 HTML、UTF-8 Markdown（.md）或 TXT（.txt），自带资源可以内嵌；显式 --preview 可额外上传静态封面。依赖旁边的 CSS、JS 或图片时上传整个静态目录，根目录须有非空 index.html、index.md 或 index.txt（依次优先）。目录发布最多打包 1000 个文件，展开及 ZIP 各最多 50 MiB。脚本按稳定顺序和固定时间戳打包，同样文件生成相同摘要。
 
-仅发布用户允许公开的内容。客户端忽略隐藏文件、node_modules、依赖清单与 source map，拒绝符号链接、设备文件和明确的私钥；这些检查不等于完整脱敏。敏感内容也可能在 HTML、JSON 或图片中，不能把忽略规则当作公开授权。
+仅上传用户授权发布的内容，分享范围按[发布前确定谁能看](../SKILL.md#发布前确定谁能看)选择。客户端忽略隐藏文件、node_modules、依赖清单与 source map，拒绝符号链接、设备文件和明确的私钥。检查 HTML、JSON、图片等实际会上传的资源，确认它们适合对应的受众。
 
 静态资源支持 HTML、CSS、JS/MJS、JSON、常见图片、字体、音视频、WASM 和文本。服务器不执行构建、Node、Python、PHP，不代理任意 URL，不提供数据库；访客登录和位置评论可通过[平台能力](capabilities.md)按需接入。分享 URL 形如 https://lightpage.hqdx.store/p/abcd1234/（8 位短码示例），直接使用服务端返回的真实 URL；去掉路径即轻页首页，顶部“我的作品”进入个人管理页。JavaScript 在访客浏览器执行，不加 sandbox，localStorage 可用但同一公开域的作品共享存储；不要在其中保存平台凭证或宣称具有作品间私有存储。Service Worker 和定位在托管环境中禁用；摄像头、麦克风允许页面请求，须访客自己授权，并处理不支持和拒绝。
 
@@ -23,7 +23,7 @@ python3 "/实际skill目录/scripts/litepage.py" publish create /作品/dist --c
 
 ## 兼容字段与作品预览
 
-Skill 不提供 feed 命令，网页首页保留作品发现。作品通过链接分享，未保护作品任何持链接者无需登录即可访问。新作品默认仅链接可访问；需要在首页展示时，发布用 `--visibility public`。更新内容保留当前可见范围。
+网页首页提供作品发现。Skill 为面向公众的新作品显式传 `--visibility public`；直接运行 CLI 省略该参数时为仅链接访问。仅链接访问允许任何持有链接的人打开或转发。更新内容保留当前分享范围。
 
 用户指定本地图片作为封面时，用 `--preview /图片/cover.png` 上传。封面文件放在发布目录外，支持单帧 PNG、JPEG、WebP，最多 20 MiB、1600 万像素。服务端校正方向、清除元数据，保存最大 1600×1200、384 KiB 的 JPEG，丢弃封面原图。
 

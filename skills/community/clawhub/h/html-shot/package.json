@@ -1,6 +1,6 @@
 {
   "name": "html-shot-skill",
-  "version": "1.3.6",
+  "version": "1.4.1",
   "private": true,
   "type": "module",
   "description": "html-shot skill engine: render HTML/SVG/URL to PNG/JPEG/WebP via Playwright + sharp",
@@ -9,9 +9,9 @@
     "node": ">=20.9.0"
   },
   "dependencies": {
-    "playwright": "^1.65.1",
-    "png2icons": "^2.0.1",
-    "sharp": "^0.35.5"
+    "playwright": "1.65.1",
+    "png2icons": "2.0.1",
+    "sharp": "0.35.5"
   },
   "scripts": {
     "test": "node --test test/unit.test.mjs test/inspect.test.mjs",

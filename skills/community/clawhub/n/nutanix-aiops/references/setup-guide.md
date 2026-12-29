@@ -36,7 +36,7 @@ targets:
     host: 10.0.0.20        # Prism Central IP / FQDN
     port: 9440
     username: admin        # PC account with REST API rights
-    verify_ssl: false      # self-signed lab / CE certs only
+    verify_ssl: true           # validate the server certificate
 ```
 
 The `username` is not a secret and lives in the config file; the password lives
@@ -105,3 +105,14 @@ nutanix-aiops doctor
 password per target, connectivity to Prism Central `:9440`, and the REST-RBAC
 preflight.
 </content>
+
+
+### Credential input without command-line values
+
+Use `nutanix-aiops secret set <target>` for a hidden terminal prompt, or add `--stdin`
+for redirected credential input. Supply the store master password through the
+existing runtime environment mechanism for noninteractive use. The stdin value
+is limited to 65,536 characters; one final LF/CRLF is removed, while other
+whitespace and embedded newlines are preserved. Protect any source file and
+manage its cleanup separately; the encrypted store does not erase other copies.
+Python text-stream decoding can normalize source line endings.

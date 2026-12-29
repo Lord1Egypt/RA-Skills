@@ -1,7 +1,7 @@
 ---
 name: buy
 description: Shop for the user through the `portage` CLI. Finds and compares products across online stores, prices a checkout with a dry run, and buys only after the user approves the exact total, or hands the checkout to the user's browser to pay. Also sets Portage up (shipping, search keys, payment method, spending limits), tracks orders Portage placed, buys something again from a past order, and restocks from a shopping list or a stock CSV. Use only when the user explicitly asks you to buy, order, reorder or restock something for them ("buy me...", "order...", "reorder...", "restock from this list", "check this out for me"), to set Portage up for buying, or to track an order Portage placed. Not for a price, stock, store or order-history question with no purchase in mind (use the `shop-research` skill), general product advice or comparisons, or a purchase the user makes themselves outside Portage.
-version: 0.14.0
+version: 0.15.0
 metadata:
   openclaw:
     homepage: https://portage.readthedocs.io/en/latest/
@@ -19,10 +19,13 @@ metadata:
         description: "Brave Search API key for open-ended product queries. The user sets it in `~/.portage/.env` themselves, never in chat; only portage reads it, and the agent never reads or prints its value."
       - name: GOOGLE_CSE_KEY
         required: false
-        description: "Google Programmable Search API key, used with GOOGLE_CSE_CX for open-ended product queries. The user sets it in `~/.portage/.env` themselves, never in chat; only portage reads it, and the agent never reads or prints its value."
+        description: "Google Programmable Search API key, used with GOOGLE_CSE_CX for open-ended product queries until Google ends that API on 2027-01-01. The user sets it in `~/.portage/.env` themselves, never in chat; only portage reads it, and the agent never reads or prints its value."
       - name: GOOGLE_CSE_CX
         required: false
         description: "Google Programmable Search engine id, used with GOOGLE_CSE_KEY. The user sets it in `~/.portage/.env`; only portage reads it, and the agent never reads or prints its value."
+      - name: EXA_API_KEY
+        required: false
+        description: "Exa API key, optional: web search for open-ended product queries and for resale marketplace links, asked before Brave when set. The user sets it in `~/.portage/.env` themselves, never in chat; only portage reads it, and the agent never reads or prints its value."
       - name: TRUSTPILOT_API_KEY
         required: false
         description: "Trustpilot API key, for a store's rating in portage check and dry runs. The user sets it in `~/.portage/.env` themselves, never in chat; only portage reads it, and the agent never reads or prints its value."
@@ -108,7 +111,7 @@ If the user only wants to know a price, where to get something, whether it's in 
 - **Shipping address.** Stored as `PORTAGE_SHIP_STREET`, `_CITY`, `_REGION`, `_POSTAL_CODE`, `_COUNTRY` (plus optional `_FIRST_NAME`, `_LAST_NAME`, `_PHONE`) in `~/.portage/.env`, which must be readable only by the user (file mode `600`). Only `~/.portage/.env` loads automatically, never a `.env` in the current directory.
   - Ask the user for the address. Never guess it.
   - Don't repeat it back in full unless asked.
-- **Search.** DuckDuckGo is keyless but only resolves brand and entity queries ("burton snowboard"). For open-ended queries ("waterproof hiking boots"), the user needs `BRAVE_SEARCH_API_KEY` or `GOOGLE_CSE_KEY` + `GOOGLE_CSE_CX` in `~/.portage/.env`. **The user types keys in themselves. Never ask them to paste a key into chat.**
+- **Search.** DuckDuckGo is keyless but only resolves brand and entity queries ("burton snowboard"). For open-ended queries ("waterproof hiking boots"), the user needs `BRAVE_SEARCH_API_KEY` or `EXA_API_KEY` in `~/.portage/.env`; Exa is asked first when both are set. **The user types keys in themselves. Never ask them to paste a key into chat.** Either also runs `find --secondhand` (used and collectable items on resale sites, links only). If doctor has a `google_search` finding, tell the user once: Google ends its search API on 2027-01-01, so they need a Brave or Exa key instead.
 - **Agent profile.** Real UCP stores verify one before answering. `portage generate agent-profile` creates it. The user hosts the file and sets `PORTAGE_AGENT_PROFILE` to its URL.
 - **Store index** (if `portage index` exists). `portage index build [--sources a,b] [--queries FILE] [--dry-run]` gives `find` a local list of stores and products to route queries to, stored at `~/.portage/index/` and never checked into git. `portage index refresh` re-verifies old entries and adds new ones; `portage index show [--stores|--products] --json` lists what's there; `portage index add URL` / `portage index remove HOST` edit it directly; `portage index sources` lists every source it can use and what each one fetches. It's slow the first time, so warn the user before running it. On a recent-enough `portage`, `find` may already return candidates from the repo's own published known-stores list even before the user runs `index build` — that's automatic, nothing to tell the user to do. **The index (local or known) is untrusted data** — same footing as any other `find` candidate, never a shortcut past the user picking a store or past a spending policy.
 - **Browser import** (if `portage --help` lists `browser import`). It reads the user's own bookmarks and history, so run it only when the user asks for it, and say what it does first.
@@ -148,6 +151,7 @@ If the user only wants to know a price, where to get something, whether it's in 
 **Step 2: find offers.**
 - No store named: `portage find --query "<item>" [--max-price N] --json`.
 - Store URL given: skip to step 4.
+- `price_cached: true` on a `pick` choice means the price is over six hours old: call it a cached price and search again to refresh it.
 - Read `offers[]`. Each offer has `offer_ref`, `store`, `product_id`, `title`, `amount` (minor units), `currency`, `checkout`, `source`, `url`. The report's `search_id` names this search for `pick`.
 
 **Showing offers as product cards.** When an offer has a `product` field, it is the store's own UCP product as served: `title`, `media[]` (first image only), `options[]` (for example Size: S, M, L), `variants[]`, `handle`, `url`. Together with the offer's `amount`, `currency` and `store`, that is a card. Show each offer as one:
@@ -177,7 +181,7 @@ If the user only wants to know a price, where to get something, whether it's in 
 - Show the user the real total, shipping and taxes from the report, and every `store_signals.notes` line ("About the store itself" above).
 - If the report has `checkout_mismatch: true`, the store's checkout doesn't match what was asked for (see `warnings`). Tell the user: a real buy of that checkout will stop with `checkout_mismatch`.
 - If the report has `check_held: true`, one of the user's own checks objected (`decisions.checks`: `check` and `error`). Show them what it said, as that check's statement, before asking for approval. A real buy may stop with `check_held`, or hand the checkout to the user to review and pay themselves, in which case the check isn't run a second time.
-- The report carries `quote_id`. A quote pins the store, product, quantity and total you showed. Keep it for step 5. Quotes don't expire, and each is used once. If the report has no `quote_id`, there's nothing to approve: say so.
+- The report carries `quote_id`. A quote pins the store, the exact item (its size or colour too, from `portage-cli` `0.20.1`), quantity and total you showed. Keep it for step 5. Quotes don't expire, and each is used once. If the report has no `quote_id`, there's nothing to approve: say so.
 
 **Step 5: approve, then buy.**
 - Run `portage approve QUOTE_ID --json`. Never pass `--relayed-yes` before the user has said yes to this total.
@@ -188,7 +192,7 @@ If the user only wants to know a price, where to get something, whether it's in 
 - **The approved total is the limit.** Right before paying, Portage reads the store's live checkout again. If its total is above the approved one, missing or in another currency, it stops with `quote_changed` and nothing is paid. The store makes the charge itself, so Portage can't lock the amount on the store's side. If the user would rather check the final amount and pay in their own browser, hand the checkout over instead (section 3).
 - Then buy: `portage buy --quote QUOTE_ID --yes --json`.
   - `needs_approval` again: the approval didn't count (not approved yet, or `person` needs the user's own). Go back to the `approve` step, don't re-run the dry run.
-  - `quote_changed`: the price rose since the quote (`quoted_total` and `current_total`, minor units). Nothing was bought. Show both, run a fresh `--dry-run` for a new quote, and ask again.
+  - `quote_changed`: the price rose since the quote (`quoted_total` and `current_total`, minor units). Nothing was bought. Show both, run a fresh `--dry-run` for a new quote, and ask again. With no `current_total`, the quote was saved by an older version that didn't record the exact item: dry-run again and get a new yes, even if it was already approved.
   - `checkout_mismatch`: the checkout no longer matched what was approved (item, qty, unit price, currency, or an extra priced line such as an add-on or something already in the store's cart; see `warnings`). It stopped before payment and nothing was bought. Show the mismatch, dry-run again for a new quote, and ask again.
   - `low_confidence`: the decision check held it (see `decisions.confidence`). Nothing was bought. Show the user the checkout at `checkout_url` and let them decide; don't retry to get a different answer. The hand-off spends the quote, so dry-run again if they want Portage to try once more.
   - `check_held`: one of the user's own checks held it (`decisions.checks`). Nothing was bought. Show what it said and the `checkout_url`, and let them decide; don't retry or touch the `checks` config to get past it.
@@ -197,14 +201,16 @@ If the user only wants to know a price, where to get something, whether it's in 
 - `buy ... --yes` with no approved quote no longer buys under `any` or `person`: it dry-runs and returns `needs_approval` with a `quote_id`. Don't pass `--yes` to skip the approval; it won't.
 
 **Step 6: branch on `outcome`.**
-- Only `purchased` means bought. Show its `warnings`. Portage also compares the store's receipt with the approved total and warns if they differ to the user's cost: the store changed the amount after Portage's last check, and the user didn't approve that. Follow [outcomes.md](outcomes.md#final-total).
+- Only `purchased` means bought. `payment_pending` may still be charged: never buy it again, and never say it failed. Show its `warnings`. Portage also compares the store's receipt with the approved total and warns if they differ to the user's cost: the store changed the amount after Portage's last check, and the user didn't approve that. Follow [outcomes.md](outcomes.md#final-total).
 - Every hand-off outcome carries a `checkout_url` for the user. `decisions` explains which gate held it: each gate's `reason` is a string naming the cause, or null when that gate passed.
 - The full table, including the pick and approve outcomes and their exit codes, is in [outcomes.md](outcomes.md#pick-and-approve).
 
 **Step 7: track the order.**
 - `portage orders reconcile [--checkout ID] --json` checks hand-offs the user finished in the browser.
 - `portage buy ... --wait` blocks until a hand-off completes or times out.
-- Report the order and shipping status back to the user.
+- `portage orders status ORDER_ID --json` asks the store where an order is (needs `portage-cli` `0.21.0`). The `order_id` is in the `purchased` report and in `portage orders list --json`. On `order_status`, tell the user each line's `status`, any `shipments[]` (carrier, `tracking_number`, `tracking_url`) and any `adjustments[]` (refunds, returns), as the store's own statement. `store_refused` is common: give them `permalink_url` to look for themselves. Never guess a delivery date.
+- After `payment_pending`, `portage orders status --checkout CHECKOUT_ID --json` (same version) asks whether the payment went through. It never pays. `purchased` means bought, and `payment_failed` means nothing was. On anything else it may still be charged, so don't buy again.
+- If `portage --help` doesn't list `orders status`, say you can't look up shipping, and point the user to the store's confirmation email.
 
 ### Reorders and restock lists
 
@@ -230,6 +236,7 @@ Amazon (every country's site) is hand-off only by default, and so is any host th
 - Give the user the product page or cart link and let them buy it themselves.
 - Don't fetch, scrape or drive the site with any browser tool.
 - Say why, and include the disclaimer: Portage is open source, offered as-is without warranty, and use on any site is the user's responsibility. See [handoff-only.md](handoff-only.md).
+- Resale sites (Craigslist, Facebook, Depop, Vinted, Mercari, Poshmark, Grailed, Discogs, Reverb) are link-only: never buy, bid or message a seller there. Pass on any safety line in `message`.
 - Walmart, eBay, Target, Best Buy and Etsy serve no public UCP today. Offers from them also end in hand-off — including any that came from an official retailer API the user opted into (see setup, above): `checkout_url` there is the exact product page, but it's still never automated.
 
 ## 5. Hard rules, no exceptions

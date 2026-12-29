@@ -323,7 +323,7 @@ class F102_CLI(unittest.TestCase):
         zh = open(os.path.join(SK, "SKILL_ZH.md"), encoding="utf-8").read()
         self.assertIn("--recover", en)
         self.assertIn("--recover", zh)
-        self.assertEqual(vr.VERSION, "9.8.0")
+        self.assertEqual(vr.VERSION, "10.2.0")
         sys.path.insert(0, HERE)
         import skill_budget
         self.assertLessEqual(len(en.splitlines()), skill_budget.BUD["en"])

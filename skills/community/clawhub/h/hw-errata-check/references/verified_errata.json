@@ -1,0 +1,1231 @@
+{
+  "schema": "hw-errata-check/v1",
+  "provenance": "2026-12-29 从 ST 官方 st.com 勘误 PDF（ES0340 Rev 17、ES0182）与乐鑫官方 docs.espressif.com ESP32-S3 v1.4 PDF/详情页逐条抽取核验，记录源页码、URL、文档版本与 PDF sha256；仍须投片/量产冻结前核对厂商官网最新版本。",
+  "verifiedAt": "2026-12-29",
+  "sources": {
+    "ES0340": {
+      "docRev": "ES0340 - Rev 17 - June 2022",
+      "pdfSha256": "724fed9df69ff5b3469aa00a591ca39f3534234ad129273bd6f11ab9e2f11d8c"
+    },
+    "ES0182": {
+      "docRev": "ES0182 - Rev 19 - July 2026",
+      "pdfSha256": "1d3da0f99b85013548d17df07919516bf862f8f38cbd1a61f08e75abb8e4c54f"
+    },
+    "ESP32-S3": {
+      "docRev": "Version v1.4",
+      "pdfSha256": "af2cca9209210ed8b4ed9839c490e6d93ef576ad5fc001c9a939c1506af54eb6"
+    }
+  },
+  "entries": [
+    {
+      "id": "ST-ES0340-2.2.1",
+      "chips": [
+        "STM32F103RC",
+        "STM32F103RD",
+        "STM32F103RE",
+        "STM32F103VC",
+        "STM32F103VD",
+        "STM32F103VE",
+        "STM32F103ZC",
+        "STM32F103ZD",
+        "STM32F103ZE"
+      ],
+      "severity": "medium",
+      "title": "Flash memory read after WFI/WFE instruction",
+      "affected_revs": [
+        "1",
+        "2",
+        "3",
+        "X",
+        "Y",
+        "Z"
+      ],
+      "code_patterns": [
+        "\\bRCC_AHBENR\\b"
+      ],
+      "workaround": "When using the flash memory with two wait states and prefetch on, the FLITF clock must not be stopped during the Sleep mode – the FLITFEN bit in the RCC_AHBENR register must be set (keep the reset value).",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0340",
+      "sourceDocRev": "ES0340 - Rev 17 - June 2022",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0340-stm32f101xcde-stm32f103xcde-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "724fed9df69ff5b3469aa00a591ca39f3534234ad129273bd6f11ab9e2f11d8c",
+      "sourcePage": 7,
+      "sourceSection": "2.2.1",
+      "descriptionExcerpt": "If a WFI/WFE instruction is executed during a flash memory access and the Sleep duration is very short (less than 2 clock cycles), the instruction fetch from the flash memory may be corrupted on the next wakeup event. This issue occurs when the following conditions are met: • Flash prefetch on • Flash memory timing set",
+      "statusByRev": {
+        "Z": "A",
+        "1": "A",
+        "Y": "A",
+        "2": "A",
+        "3": "A",
+        "X": "A"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ST-ES0340-2.2.3",
+      "chips": [
+        "STM32F103RC",
+        "STM32F103RD",
+        "STM32F103RE",
+        "STM32F103VC",
+        "STM32F103VD",
+        "STM32F103VE",
+        "STM32F103ZC",
+        "STM32F103ZD",
+        "STM32F103ZE"
+      ],
+      "severity": "medium",
+      "title": "Debugging Stop mode and SysTick timer",
+      "affected_revs": [
+        "1",
+        "2",
+        "3",
+        "X",
+        "Y",
+        "Z"
+      ],
+      "code_patterns": [
+        "\\bDBGMCU_CR\\b"
+      ],
+      "workaround": "To debug the Stop mode, disable the system tick timer interrupt.",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0340",
+      "sourceDocRev": "ES0340 - Rev 17 - June 2022",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0340-stm32f101xcde-stm32f103xcde-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "724fed9df69ff5b3469aa00a591ca39f3534234ad129273bd6f11ab9e2f11d8c",
+      "sourcePage": 7,
+      "sourceSection": "2.2.3",
+      "descriptionExcerpt": "If the SysTick timer interrupt is enabled during the Stop mode debug (DBG_STOP bit set in the DBGMCU_CR register), it wakes up the system from Stop mode.",
+      "statusByRev": {
+        "Z": "A",
+        "1": "A",
+        "Y": "A",
+        "2": "A",
+        "3": "A",
+        "X": "A"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ST-ES0340-2.4.1",
+      "chips": [
+        "STM32F103RC",
+        "STM32F103RD",
+        "STM32F103RE",
+        "STM32F103VC",
+        "STM32F103VD",
+        "STM32F103VE",
+        "STM32F103ZC",
+        "STM32F103ZD",
+        "STM32F103ZE"
+      ],
+      "severity": "medium",
+      "title": "DMA disable failure and error flag omission upon simultaneous transfer error and global flag",
+      "affected_revs": [
+        "1",
+        "2",
+        "3",
+        "X",
+        "Y",
+        "Z"
+      ],
+      "code_patterns": [
+        "\\bDMA_IFCR\\b"
+      ],
+      "workaround": "Do not clear GIFx flags when the channel is active. Instead, use HTIFx, TCIFx, and TEIFx specific event flags and their corresponding clear bits.",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0340",
+      "sourceDocRev": "ES0340 - Rev 17 - June 2022",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0340-stm32f101xcde-stm32f103xcde-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "724fed9df69ff5b3469aa00a591ca39f3534234ad129273bd6f11ab9e2f11d8c",
+      "sourcePage": 13,
+      "sourceSection": "2.4.1",
+      "descriptionExcerpt": "Upon a data transfer error in a DMA channel x, both the specific TEIFx and the global GIFx flags are raised and the channel x is normally automatically disabled. However, if in the same clock cycle the software clears the GIFx flag (by setting the CGIFx bit of the DMA_IFCR register), the automatic channel disable fails",
+      "statusByRev": {
+        "Z": "A",
+        "1": "A",
+        "Y": "A",
+        "2": "A",
+        "3": "A",
+        "X": "A"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ST-ES0340-2.6.1",
+      "chips": [
+        "STM32F103RC",
+        "STM32F103RD",
+        "STM32F103RE",
+        "STM32F103VC",
+        "STM32F103VD",
+        "STM32F103VE",
+        "STM32F103ZC",
+        "STM32F103ZD",
+        "STM32F103ZE"
+      ],
+      "severity": "high",
+      "title": "Voltage glitch on ADC input 0",
+      "affected_revs": [
+        "1",
+        "2",
+        "3",
+        "X",
+        "Y",
+        "Z"
+      ],
+      "code_patterns": [],
+      "workaround": "None. 2.7 TIM",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0340",
+      "sourceDocRev": "ES0340 - Rev 17 - June 2022",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0340-stm32f101xcde-stm32f103xcde-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "724fed9df69ff5b3469aa00a591ca39f3534234ad129273bd6f11ab9e2f11d8c",
+      "sourcePage": 14,
+      "sourceSection": "2.6.1",
+      "descriptionExcerpt": "A low-amplitude voltage glitch may be generated (on ADC input 0) on the PA0 pin, when the ADC is converting with injection trigger. It is generated by internal coupling and synchronized to the beginning and the end of the injection sequence, whatever the channel(s) to be converted. STM32F101xC/D/E STM32F103xC/D/E FSMC ",
+      "statusByRev": {
+        "Z": "N",
+        "1": "N",
+        "Y": "N",
+        "2": "N",
+        "3": "N",
+        "X": "N"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ST-ES0340-2.3.2",
+      "chips": [
+        "STM32F103RC",
+        "STM32F103RD",
+        "STM32F103RE",
+        "STM32F103VC",
+        "STM32F103VD",
+        "STM32F103VE",
+        "STM32F103ZC",
+        "STM32F103ZD",
+        "STM32F103ZE"
+      ],
+      "severity": "high",
+      "title": "SPI1 in slave mode and USART2 in synchronous mode",
+      "affected_revs": [
+        "1",
+        "2",
+        "3",
+        "X",
+        "Y",
+        "Z"
+      ],
+      "code_patterns": [
+        "\\bSPI1\\b",
+        "\\bUSART2\\b"
+      ],
+      "workaround": "原厂该节 Workaround 标注为 None（无软件规避或须按硬件条件规避）：必须回源 PDF 第 10 页 §2.3.2 核对限制与适用条件。",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0340",
+      "sourceDocRev": "ES0340 - Rev 17 - June 2022",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0340-stm32f101xcde-stm32f103xcde-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "724fed9df69ff5b3469aa00a591ca39f3534234ad129273bd6f11ab9e2f11d8c",
+      "sourcePage": 10,
+      "sourceSection": "2.3.2",
+      "descriptionExcerpt": "When the following conditions are met: • SPI1 and USART2 are clocked • I/O port pin PA4 is configured as an alternate function output USART2 cannot be used in synchronous mode (USART2_CK signal) if SPI1 is used in slave mode.",
+      "statusByRev": {
+        "Z": "N",
+        "1": "N",
+        "Y": "N",
+        "2": "N",
+        "3": "N",
+        "X": "N"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ST-ES0340-2.3.3",
+      "chips": [
+        "STM32F103RC",
+        "STM32F103RD",
+        "STM32F103RE",
+        "STM32F103VC",
+        "STM32F103VD",
+        "STM32F103VE",
+        "STM32F103ZC",
+        "STM32F103ZD",
+        "STM32F103ZE"
+      ],
+      "severity": "medium",
+      "title": "SPI1 in master mode and USART2 in synchronous mode",
+      "affected_revs": [
+        "1",
+        "2",
+        "3",
+        "X",
+        "Y",
+        "Z"
+      ],
+      "code_patterns": [
+        "\\bSPI1\\b",
+        "\\bUSART2\\b"
+      ],
+      "workaround": "In order to output USART2_CK, the SSOE bit in the SPI1_CR2 register must be set to configure the pin in output mode.",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0340",
+      "sourceDocRev": "ES0340 - Rev 17 - June 2022",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0340-stm32f101xcde-stm32f103xcde-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "724fed9df69ff5b3469aa00a591ca39f3534234ad129273bd6f11ab9e2f11d8c",
+      "sourcePage": 10,
+      "sourceSection": "2.3.3",
+      "descriptionExcerpt": "When the following conditions are met: • SPI1 and USART2 are clocked • I/O port pin PA4 is configured as an alternate function output USART2 cannot be used in synchronous mode (USART2_CK signal) if SPI1 is used in master mode and SP1_NSS is configured in software mode. In this case USART2_CK is not output on the pin.",
+      "statusByRev": {
+        "Z": "A",
+        "1": "A",
+        "Y": "A",
+        "2": "A",
+        "3": "A",
+        "X": "A"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ST-ES0340-2.3.4",
+      "chips": [
+        "STM32F103RC",
+        "STM32F103RD",
+        "STM32F103RE",
+        "STM32F103VC",
+        "STM32F103VD",
+        "STM32F103VE",
+        "STM32F103ZC",
+        "STM32F103ZD",
+        "STM32F103ZE"
+      ],
+      "severity": "high",
+      "title": "SPI2 in slave mode and USART3 in synchronous mode",
+      "affected_revs": [
+        "1",
+        "2",
+        "3",
+        "X",
+        "Y",
+        "Z"
+      ],
+      "code_patterns": [
+        "\\bSPI2\\b",
+        "\\bUSART3\\b"
+      ],
+      "workaround": "原厂该节 Workaround 标注为 None（无软件规避或须按硬件条件规避）：必须回源 PDF 第 11 页 §2.3.4 核对限制与适用条件。",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0340",
+      "sourceDocRev": "ES0340 - Rev 17 - June 2022",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0340-stm32f101xcde-stm32f103xcde-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "724fed9df69ff5b3469aa00a591ca39f3534234ad129273bd6f11ab9e2f11d8c",
+      "sourcePage": 11,
+      "sourceSection": "2.3.4",
+      "descriptionExcerpt": "When the following conditions are met: • SPI2 and USART3 are clocked • I/O port pin PB12 is configured as an alternate function output USART3 cannot be used in synchronous mode (USART3_CK signal) if SPI2 is used in slave mode.",
+      "statusByRev": {
+        "Z": "N",
+        "1": "N",
+        "Y": "N",
+        "2": "N",
+        "3": "N",
+        "X": "N"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ST-ES0340-2.3.5",
+      "chips": [
+        "STM32F103RC",
+        "STM32F103RD",
+        "STM32F103RE",
+        "STM32F103VC",
+        "STM32F103VD",
+        "STM32F103VE",
+        "STM32F103ZC",
+        "STM32F103ZD",
+        "STM32F103ZE"
+      ],
+      "severity": "medium",
+      "title": "SPI2 in master mode and USART3 in synchronous mode",
+      "affected_revs": [
+        "1",
+        "2",
+        "3",
+        "X",
+        "Y",
+        "Z"
+      ],
+      "code_patterns": [
+        "\\bSPI2\\b",
+        "\\bUSART3\\b"
+      ],
+      "workaround": "In order to output USART3_CK, the SSOE bit in the SPI2_CR2 register must be set to configure the pin in output mode,",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0340",
+      "sourceDocRev": "ES0340 - Rev 17 - June 2022",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0340-stm32f101xcde-stm32f103xcde-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "724fed9df69ff5b3469aa00a591ca39f3534234ad129273bd6f11ab9e2f11d8c",
+      "sourcePage": 11,
+      "sourceSection": "2.3.5",
+      "descriptionExcerpt": "When the following conditions are met: • SPI2 and USART3 are clocked • I/O port pin PB12 is configured as an alternate function output USART3 cannot be used in synchronous mode (USART3_CK signal) if SPI2 is used in master mode and SP2_NSS is configured in software mode. In this case USART3_CK is not output on the pin.",
+      "statusByRev": {
+        "Z": "A",
+        "1": "A",
+        "Y": "A",
+        "2": "A",
+        "3": "A",
+        "X": "A"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ST-ES0340-2.7.1",
+      "chips": [
+        "STM32F103RC",
+        "STM32F103RD",
+        "STM32F103RE",
+        "STM32F103VC",
+        "STM32F103VD",
+        "STM32F103VE",
+        "STM32F103ZC",
+        "STM32F103ZD",
+        "STM32F103ZE"
+      ],
+      "severity": "high",
+      "title": "PWM re-enabled in automatic output enable mode despite of system break",
+      "affected_revs": [
+        "1",
+        "2",
+        "3",
+        "X",
+        "Y",
+        "Z"
+      ],
+      "code_patterns": [],
+      "workaround": "Preferably, implement control loops with the output clear enable function (OCxCE bit in the TIMx_CCMR1/CCMR2 register), leaving the use of break circuitry solely for internal and/or external fault protection (AOE bit reset).",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0340",
+      "sourceDocRev": "ES0340 - Rev 17 - June 2022",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0340-stm32f101xcde-stm32f103xcde-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "724fed9df69ff5b3469aa00a591ca39f3534234ad129273bd6f11ab9e2f11d8c",
+      "sourcePage": 15,
+      "sourceSection": "2.7.1",
+      "descriptionExcerpt": "In automatic output enable mode (AOE bit set in TIMx_BDTR register), the break input can be used to do a cycle-by-cycle PWM control for a current mode regulation. A break signal (typically a comparator with a current threshold ) disables the PWM output(s) and the PWM is re-armed on the next counter period. However, a s",
+      "statusByRev": {
+        "Z": "P",
+        "1": "P",
+        "Y": "P",
+        "2": "P",
+        "3": "P",
+        "X": "P"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ST-ES0340-2.11.1",
+      "chips": [
+        "STM32F103RC",
+        "STM32F103RD",
+        "STM32F103RE",
+        "STM32F103VC",
+        "STM32F103VD",
+        "STM32F103VE",
+        "STM32F103ZC",
+        "STM32F103ZD",
+        "STM32F103ZE"
+      ],
+      "severity": "high",
+      "title": "SPI3 in I2S slave mode: timing sensitivity between I2S3_WS and I2S3_CK",
+      "affected_revs": [
+        "1",
+        "2",
+        "3",
+        "X",
+        "Y",
+        "Z"
+      ],
+      "code_patterns": [
+        "\\bSPI3\\b"
+      ],
+      "workaround": "None. Use I2S3 in slave mode in the MSB/LSB justified mode only.",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0340",
+      "sourceDocRev": "ES0340 - Rev 17 - June 2022",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0340-stm32f101xcde-stm32f103xcde-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "724fed9df69ff5b3469aa00a591ca39f3534234ad129273bd6f11ab9e2f11d8c",
+      "sourcePage": 25,
+      "sourceSection": "2.11.1",
+      "descriptionExcerpt": "When SPI3 is configured in I2S slave audio mode in I2S Philips or PCM modes, If the I2S3_WS signal arrives too early with respect to the active edge of I2S3_CK, a wrong communication starting too soon may result: then, depending on the clock polarity and the Audio mode selected, it is either shifted by one bit from sta",
+      "statusByRev": {
+        "Z": "N",
+        "1": "N",
+        "Y": "N",
+        "2": "N",
+        "3": "N",
+        "X": "N"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ST-ES0182-2.2.1",
+      "chips": [
+        "STM32F405OE",
+        "STM32F405OG",
+        "STM32F405RG",
+        "STM32F405VG",
+        "STM32F405ZG",
+        "STM32F407IE",
+        "STM32F407IG",
+        "STM32F407VE",
+        "STM32F407VG",
+        "STM32F407ZE",
+        "STM32F407ZG"
+      ],
+      "severity": "high",
+      "title": "ART Accelerator prefetch queue instruction is not supported",
+      "affected_revs": [
+        "A"
+      ],
+      "code_patterns": [],
+      "workaround": "• Revision A: None. • Other revisions: fixed.",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0182",
+      "sourceDocRev": "ES0182 - Rev 19 - July 2026",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0182-stm32f405407xx-and-stm32f415417xx-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "1d3da0f99b85013548d17df07919516bf862f8f38cbd1a61f08e75abb8e4c54f",
+      "sourcePage": 8,
+      "sourceSection": "2.2.1",
+      "descriptionExcerpt": "The ART Accelerator prefetch queue instruction is not supported on revision A devices. This limitation does not prevent the ART Accelerator from using the cache enable/disable capability and the selection of the number of wait states according to system frequency. STM32F405/407xx and STM32F415/417xx Description of devi",
+      "statusByRev": {
+        "A": "N",
+        "Z": "-",
+        "1": "-",
+        "2": "-",
+        "Y": "-",
+        "4": "-",
+        "5": "-",
+        "6": "-"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ST-ES0182-2.2.3",
+      "chips": [
+        "STM32F405OE",
+        "STM32F405OG",
+        "STM32F405RG",
+        "STM32F405VG",
+        "STM32F405ZG",
+        "STM32F407IE",
+        "STM32F407IG",
+        "STM32F407VE",
+        "STM32F407VG",
+        "STM32F407ZE",
+        "STM32F407ZG"
+      ],
+      "severity": "medium",
+      "title": "Debugging Stop mode and SysTick timer",
+      "affected_revs": [
+        "1",
+        "2",
+        "4",
+        "5",
+        "6",
+        "A",
+        "Y",
+        "Z"
+      ],
+      "code_patterns": [
+        "\\bDBGMCU_CR\\b"
+      ],
+      "workaround": "To debug the Stop mode, disable the SysTick timer interrupt.",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0182",
+      "sourceDocRev": "ES0182 - Rev 19 - July 2026",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0182-stm32f405407xx-and-stm32f415417xx-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "1d3da0f99b85013548d17df07919516bf862f8f38cbd1a61f08e75abb8e4c54f",
+      "sourcePage": 9,
+      "sourceSection": "2.2.3",
+      "descriptionExcerpt": "If the SysTick timer interrupt is enabled during the Stop mode debug (DBG_STOP bit set in the DBGMCU_CR register), it wakes up the system from Stop mode.",
+      "statusByRev": {
+        "A": "A",
+        "Z": "A",
+        "1": "A",
+        "2": "A",
+        "Y": "A",
+        "4": "A",
+        "5": "A",
+        "6": "A"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ST-ES0182-2.2.4",
+      "chips": [
+        "STM32F405OE",
+        "STM32F405OG",
+        "STM32F405RG",
+        "STM32F405VG",
+        "STM32F405ZG",
+        "STM32F407IE",
+        "STM32F407IG",
+        "STM32F407VE",
+        "STM32F407VG",
+        "STM32F407ZE",
+        "STM32F407ZG"
+      ],
+      "severity": "medium",
+      "title": "Debugging Stop mode with WFE entry",
+      "affected_revs": [
+        "1",
+        "2",
+        "4",
+        "5",
+        "6",
+        "A",
+        "Y",
+        "Z"
+      ],
+      "code_patterns": [
+        "\\bDBGMCU_CR\\b"
+      ],
+      "workaround": "To debug Stop mode with WFE entry, the WFE instruction must be inside a dedicated function with one instruction (NOP) between the execution of the WFE and the Bx LR. For example: __asm void _WFE(void) WFE NOP BX lr }",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0182",
+      "sourceDocRev": "ES0182 - Rev 19 - July 2026",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0182-stm32f405407xx-and-stm32f415417xx-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "1d3da0f99b85013548d17df07919516bf862f8f38cbd1a61f08e75abb8e4c54f",
+      "sourcePage": 9,
+      "sourceSection": "2.2.4",
+      "descriptionExcerpt": "When the Stop debug mode is enabled (DBG_STOP bit set in the DBGMCU_CR register), the software debugging is allowed during Stop mode. However, if the application software uses the WFE instruction to enter Stop mode, after wake-up, some instructions may be missed if the WFE is followed by sequential instructions. This a",
+      "statusByRev": {
+        "A": "A",
+        "Z": "A",
+        "1": "A",
+        "2": "A",
+        "Y": "A",
+        "4": "A",
+        "5": "A",
+        "6": "A"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ST-ES0182-2.10.1",
+      "chips": [
+        "STM32F405OE",
+        "STM32F405OG",
+        "STM32F405RG",
+        "STM32F405VG",
+        "STM32F405ZG",
+        "STM32F407IE",
+        "STM32F407IG",
+        "STM32F407VE",
+        "STM32F407VG",
+        "STM32F407ZE",
+        "STM32F407ZG"
+      ],
+      "severity": "medium",
+      "title": "Spurious bus error detection in controller mode",
+      "affected_revs": [
+        "1",
+        "2",
+        "4",
+        "5",
+        "6",
+        "A",
+        "Y",
+        "Z"
+      ],
+      "code_patterns": [
+        "\\bI2C_SR\\b"
+      ],
+      "workaround": "If a bus error interrupt is generated in controller mode, the BERR flag must be cleared by software. No other action is required and the ongoing transfer can be handled normally.",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0182",
+      "sourceDocRev": "ES0182 - Rev 19 - July 2026",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0182-stm32f405407xx-and-stm32f415417xx-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "1d3da0f99b85013548d17df07919516bf862f8f38cbd1a61f08e75abb8e4c54f",
+      "sourcePage": 22,
+      "sourceSection": "2.10.1",
+      "descriptionExcerpt": "In controller mode, a bus error can be detected spuriously, with the consequence of setting the BERR flag of the I2C_SR register and generating bus error interrupt if such interrupt is enabled. Detection of bus error has no effect on the I2C-bus transfer in controller mode and any such transfer continues normally.",
+      "statusByRev": {
+        "A": "A",
+        "Z": "A",
+        "1": "A",
+        "2": "A",
+        "Y": "A",
+        "4": "A",
+        "5": "A",
+        "6": "A"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ST-ES0182-2.10.2",
+      "chips": [
+        "STM32F405OE",
+        "STM32F405OG",
+        "STM32F405RG",
+        "STM32F405VG",
+        "STM32F405ZG",
+        "STM32F407IE",
+        "STM32F407IG",
+        "STM32F407VE",
+        "STM32F407VG",
+        "STM32F407ZE",
+        "STM32F407ZG"
+      ],
+      "severity": "medium",
+      "title": "SMBus standard not fully supported",
+      "affected_revs": [
+        "1",
+        "2",
+        "4",
+        "5",
+        "6",
+        "A",
+        "Y",
+        "Z"
+      ],
+      "code_patterns": [],
+      "workaround": "A higher-level mechanism must be used to verify that a write operation is being performed correctly at the target device, such as: • the SMBAL pin if it is supported by the host • the alert response address (ARA) protocol • the host-notify protocol",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0182",
+      "sourceDocRev": "ES0182 - Rev 19 - July 2026",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0182-stm32f405407xx-and-stm32f415417xx-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "1d3da0f99b85013548d17df07919516bf862f8f38cbd1a61f08e75abb8e4c54f",
+      "sourcePage": 22,
+      "sourceSection": "2.10.2",
+      "descriptionExcerpt": "The I2C peripheral is not fully compliant with the SMBus v2.0 standard since it does not support the capability to NACK an invalid byte/command. STM32F405/407xx and STM32F415/417xx Description of device errata ES0182 - Rev 19 page 22/45",
+      "statusByRev": {
+        "A": "A",
+        "Z": "A",
+        "1": "A",
+        "2": "A",
+        "Y": "A",
+        "4": "A",
+        "5": "A",
+        "6": "A"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ST-ES0182-2.10.3",
+      "chips": [
+        "STM32F405OE",
+        "STM32F405OG",
+        "STM32F405RG",
+        "STM32F405VG",
+        "STM32F405ZG",
+        "STM32F407IE",
+        "STM32F407IG",
+        "STM32F407VE",
+        "STM32F407VG",
+        "STM32F407ZE",
+        "STM32F407ZG"
+      ],
+      "severity": "medium",
+      "title": "Start cannot be generated after a misplaced Stop",
+      "affected_revs": [
+        "1",
+        "2",
+        "4",
+        "5",
+        "6",
+        "A",
+        "Y",
+        "Z"
+      ],
+      "code_patterns": [
+        "\\bI2C_CR1\\b"
+      ],
+      "workaround": "In the I2C standard, it is allowed to send a Stop only at the end of the full byte (8 bits + acknowledge), so this scenario is not allowed. Other derived protocols such as CBUS allow it, but they are not supported by the I2C peripheral. A software workaround consists in asserting the software reset using the SWRST bit of the I2C_CR1 control register.",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0182",
+      "sourceDocRev": "ES0182 - Rev 19 - July 2026",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0182-stm32f405407xx-and-stm32f415417xx-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "1d3da0f99b85013548d17df07919516bf862f8f38cbd1a61f08e75abb8e4c54f",
+      "sourcePage": 23,
+      "sourceSection": "2.10.3",
+      "descriptionExcerpt": "If a controller generates a misplaced Stop on the bus (bus error) while the microcontroller I2C peripheral attempts to switch to Controller mode by setting the START bit, the Start condition is not properly generated.",
+      "statusByRev": {
+        "A": "A",
+        "Z": "A",
+        "1": "A",
+        "2": "A",
+        "Y": "A",
+        "4": "A",
+        "5": "A",
+        "6": "A"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ST-ES0182-2.10.4",
+      "chips": [
+        "STM32F405OE",
+        "STM32F405OG",
+        "STM32F405RG",
+        "STM32F405VG",
+        "STM32F405ZG",
+        "STM32F407IE",
+        "STM32F407IG",
+        "STM32F407VE",
+        "STM32F407VG",
+        "STM32F407ZE",
+        "STM32F407ZG"
+      ],
+      "severity": "medium",
+      "title": "Mismatch on the “Setup time for a repeated Start condition” timing parameter",
+      "affected_revs": [
+        "1",
+        "2",
+        "4",
+        "5",
+        "6",
+        "A",
+        "Y",
+        "Z"
+      ],
+      "code_patterns": [],
+      "workaround": "Reduce the frequency down to 88 kHz or use the I2C Fast mode, if it is supported by the target.",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0182",
+      "sourceDocRev": "ES0182 - Rev 19 - July 2026",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0182-stm32f405407xx-and-stm32f415417xx-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "1d3da0f99b85013548d17df07919516bf862f8f38cbd1a61f08e75abb8e4c54f",
+      "sourcePage": 23,
+      "sourceSection": "2.10.4",
+      "descriptionExcerpt": "In case of repeated Start, the “Setup time for a repeated Start condition” (named Tsu;sta in the I2C specification) can be slightly violated when the I2C operates in Controller standard mode at a frequency between 88 kHz and 100 kHz. The issue can occur only in the following configuration: • In Controller mode • In Sta",
+      "statusByRev": {
+        "A": "A",
+        "Z": "A",
+        "1": "A",
+        "2": "A",
+        "Y": "A",
+        "4": "A",
+        "5": "A",
+        "6": "A"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ST-ES0182-2.10.5",
+      "chips": [
+        "STM32F405OE",
+        "STM32F405OG",
+        "STM32F405RG",
+        "STM32F405VG",
+        "STM32F405ZG",
+        "STM32F407IE",
+        "STM32F407IG",
+        "STM32F407VE",
+        "STM32F407VG",
+        "STM32F407ZE",
+        "STM32F407ZG"
+      ],
+      "severity": "medium",
+      "title": "Data valid time (tVD;DAT) violated without the OVR flag being set",
+      "affected_revs": [
+        "1",
+        "2",
+        "4",
+        "5",
+        "6",
+        "A",
+        "Y",
+        "Z"
+      ],
+      "code_patterns": [
+        "\\bI2C_CR1\\b"
+      ],
+      "workaround": "If the controller device allows it, use the clock stretching mechanism by clearing the bit NOSTRETCH of the I2C_CR1 register. If the controller device does not allow it, ensure that the software is fast enough when polling the TXE or ADDR flag to immediately write to the DR data register. For instance, use an interrupt on the TXE or ADDR flag and boost its priority to the higher level.",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0182",
+      "sourceDocRev": "ES0182 - Rev 19 - July 2026",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0182-stm32f405407xx-and-stm32f415417xx-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "1d3da0f99b85013548d17df07919516bf862f8f38cbd1a61f08e75abb8e4c54f",
+      "sourcePage": 23,
+      "sourceSection": "2.10.5",
+      "descriptionExcerpt": "The data valid time (tVD;DAT, tVD;ACK) described by the I2C standard can be violated (as well as the maximum data hold time of the current data (tHD;DAT)) under the conditions described below. This violation cannot be detected because the OVR flag is not set (no transmit buffer underrun is detected). This limitation ca",
+      "statusByRev": {
+        "A": "A",
+        "Z": "A",
+        "1": "A",
+        "2": "A",
+        "Y": "A",
+        "4": "A",
+        "5": "A",
+        "6": "A"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ST-ES0182-2.10.6",
+      "chips": [
+        "STM32F405OE",
+        "STM32F405OG",
+        "STM32F405RG",
+        "STM32F405VG",
+        "STM32F405ZG",
+        "STM32F407IE",
+        "STM32F407IG",
+        "STM32F407VE",
+        "STM32F407VG",
+        "STM32F407ZE",
+        "STM32F407ZG"
+      ],
+      "severity": "medium",
+      "title": "Both SDA and SCL maximum rise times (tr) violated when the VDD_I2C bus voltage is higher",
+      "affected_revs": [
+        "1",
+        "2",
+        "4",
+        "5",
+        "6",
+        "A",
+        "Y",
+        "Z"
+      ],
+      "code_patterns": [],
+      "workaround": "The external VDD_I2C bus voltage must be limited to a maximum value of ((VDD + 0.3) / 0.7) V. As a result, when the MCU is powered from VDD = 3.3 V, VDD_I2Cmust not exceed 5.14 V to be compliant with I2C specifications. 2.11 USART",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0182",
+      "sourceDocRev": "ES0182 - Rev 19 - July 2026",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0182-stm32f405407xx-and-stm32f415417xx-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "1d3da0f99b85013548d17df07919516bf862f8f38cbd1a61f08e75abb8e4c54f",
+      "sourcePage": 24,
+      "sourceSection": "2.10.6",
+      "descriptionExcerpt": "When an external legacy I2C bus voltage (VDD_I2C) is set to 5 V while the MCU is powered from VDD, the internal 5-Volt tolerant circuitry is activated as soon the input voltage (VIN) reaches the VDD + diode threshold level. An additional internal large capacitance then prevents the external pull-up resistor (RP) from r",
+      "statusByRev": {
+        "A": "A",
+        "Z": "A",
+        "1": "A",
+        "2": "A",
+        "Y": "A",
+        "4": "A",
+        "5": "A",
+        "6": "A"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ST-ES0182-2.2.11",
+      "chips": [
+        "STM32F405OE",
+        "STM32F405OG",
+        "STM32F405RG",
+        "STM32F405VG",
+        "STM32F405ZG",
+        "STM32F407IE",
+        "STM32F407IG",
+        "STM32F407VE",
+        "STM32F407VG",
+        "STM32F407ZE",
+        "STM32F407ZG"
+      ],
+      "severity": "medium",
+      "title": "Slowing down APB clock during a DMA transfer",
+      "affected_revs": [
+        "1",
+        "2",
+        "4",
+        "5",
+        "6",
+        "A",
+        "Y",
+        "Z"
+      ],
+      "code_patterns": [],
+      "workaround": "Before slowing down the APB clock, wait until the end of the DMA transfer on this APB.",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ES0182",
+      "sourceDocRev": "ES0182 - Rev 19 - July 2026",
+      "sourceUrl": "https://www.st.com/resource/en/errata_sheet/es0182-stm32f405407xx-and-stm32f415417xx-device-errata-stmicroelectronics.pdf",
+      "pdfSha256": "1d3da0f99b85013548d17df07919516bf862f8f38cbd1a61f08e75abb8e4c54f",
+      "sourcePage": 11,
+      "sourceSection": "2.2.11",
+      "descriptionExcerpt": "When the CPU modifies the APB clock (slows down the clock by changing the AHB/APB prescaler from 1 to 2, 1 to 4, 1 to 8 or 1 to 16) while the DMA is performing a write access to the same APB peripherals, the current DMA transfer is blocked. Only a system reset recovers.",
+      "statusByRev": {
+        "A": "A",
+        "Z": "A",
+        "1": "A",
+        "2": "A",
+        "Y": "A",
+        "4": "A",
+        "5": "A",
+        "6": "A"
+      },
+      "provenanceNote": "2026-12-29 从 ST 官方 PDF 逐页抽取，页码与逐 revision A/P/N/- 状态回验通过；code_patterns 仅取本小节正文寄存器字面词作线索，命中不代表触发勘误。投片冻结前须查 ST 官网最新版本。"
+    },
+    {
+      "id": "ESP32S3-CACHE-126",
+      "chips": [
+        "ESP32-S3"
+      ],
+      "severity": "high",
+      "title": "在 cache 回写过程中可能出现 cache 命中错误",
+      "affected_revs": [
+        "0.0",
+        "0.1",
+        "0.2"
+      ],
+      "code_patterns": [],
+      "workaround": "影响版本： v0.0 v0.1 v0.2 当 cache 正在进行回写时，如果此时 CPU 访问该 cache 行中的其他地址，访问请求会被当作 cache 缺失，触发缺失处理模块从外部存储器重新加载该 cache 行，导致同一 cache 路中存在两份相同的 cache 数据。 由于硬件逻辑问题，cache 命中逻辑会选择错误的 cache 数据，导致 CPU 返回错误结果。如果 CPU 还对该 cache 行进行了写入，有可能导致此次回写的数据丢失。 例如，以下情况可能导致 ESP32-S3 cache 命中错误： 在中断内访问正在被 cache 回写的 cache 行中的数据： 在 cache 回写过程中，CPU 等待回写完成信号时，发生中断请求并进入中断处理程序，且访问同一个缓冲区的内存。若处理程序访问的数据与回写地址位于同一 cache 行，可能导致 cache 命中错误。 多核场景冲突： 在多核环境中，CPU0 等待 cache 回写完成时，若 CPU1 访问了相同的 cache 行地址，可能导致 cache 命中错误。 在 cache 回写过程中，建议用户同时增加以下两个保护措施： 关闭当前 CPU 的中断，等待 cache 回写结束后再打开。 开启 cache 冻结 (freeze) 功能，暂停另一个 CPU 访问 cache。 在 ESP-IDF v4.4.6+, v5.0.4+, v5.1.1+, v5.2 及以上版本中已通过以上方法自动绕过该问题。 暂无 修",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ESP32-S3 Errata",
+      "sourceDocRev": "Version v1.4",
+      "sourceUrl": "https://docs.espressif.com/projects/esp-chip-errata/zh_CN/latest/esp32s3/esp-chip-errata-zh_CN-master-esp32s3.pdf",
+      "sourceHtmlUrl": "https://docs.espressif.com/projects/esp-chip-errata/zh_CN/latest/esp32s3/02-errata-summary/index.html",
+      "sourceUrlEn": "https://docs.espressif.com/projects/esp-chip-errata/en/latest/esp32s3/esp-chip-errata-en-master-esp32s3.pdf",
+      "pdfSha256": "af2cca9209210ed8b4ed9839c490e6d93ef576ad5fc001c9a939c1506af54eb6",
+      "pdfSha256En": "b33895f41f3950e2a848642db9eea37556344f15e99b41475c5ad639c273c6c1",
+      "sourcePage": 7,
+      "sourceSection": "CACHE-126",
+      "descriptionExcerpt": "影响版本： v0.0 v0.1 v0.2 当 cache 正在进行回写时，如果此时 CPU 访问该 cache 行中的其他地址，访问请求会被当作 cache 缺失，触发缺失处理模块从外部存储器重新加载该 cache 行，导致同一 cache 路中存在两份相同的 cache 数据。 由于硬件逻辑问题，cache 命中逻辑会选择错误的 cache 数据，导致 CPU 返回错误结果。如果 CPU 还对该 cache 行进行了写入，有可能导致此次回写的数据丢失。 例如，以下情况可能导致 ESP32-S3 cache 命中错误： 在中断内访问正在被 cache 回写的 cache 行中的数据： 在 cache 回写过程中，CPU 等待回写完成",
+      "statusByRev": {
+        "v0.0": "A",
+        "v0.1": "A",
+        "v0.2": "A"
+      },
+      "provenanceNote": "2026-12-29 从乐鑫官方 v1.4 PDF 与官方 Sphinx 详情页逐条抽取核对（详情页 Y 版本与 HTML 影响版本徽章一致）；affected_revs 存去 v 前缀版本号兼容 _norm_rev。投片前须核对官网最新版。"
+    },
+    {
+      "id": "ESP32S3-RTC-126",
+      "chips": [
+        "ESP32-S3"
+      ],
+      "severity": "medium",
+      "title": "从 Light-sleep 模式唤醒后 RTC 电源域寄存器读取错误",
+      "affected_revs": [
+        "0.0",
+        "0.1",
+        "0.2"
+      ],
+      "code_patterns": [],
+      "workaround": "影响版本： v0.0 v0.1 v0.2 如果在 Light-sleep 模式下关闭 RTC 外设的电源，从 Light-sleep 模式唤醒后，ESP32-S3 的 CPU 读取 RTC 电源域的寄存器时会有一定概率出错。 建议用户避免在 Light-sleep 模式下关闭 RTC 外设的电源，此时不会影响功耗。 在 ESP-IDF v4.4 及以上版本中已自动绕过该问题。 暂无 修复计划。 © 版权所有 2024 - 2026, Espressif Systems (Shanghai) Co., Ltd 利用 Sphinx 构建，使用的 基于 RTD Sphinx 的主题 。",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ESP32-S3 Errata",
+      "sourceDocRev": "Version v1.4",
+      "sourceUrl": "https://docs.espressif.com/projects/esp-chip-errata/zh_CN/latest/esp32s3/esp-chip-errata-zh_CN-master-esp32s3.pdf",
+      "sourceHtmlUrl": "https://docs.espressif.com/projects/esp-chip-errata/zh_CN/latest/esp32s3/02-errata-summary/index.html",
+      "sourceUrlEn": "https://docs.espressif.com/projects/esp-chip-errata/en/latest/esp32s3/esp-chip-errata-en-master-esp32s3.pdf",
+      "pdfSha256": "af2cca9209210ed8b4ed9839c490e6d93ef576ad5fc001c9a939c1506af54eb6",
+      "pdfSha256En": "b33895f41f3950e2a848642db9eea37556344f15e99b41475c5ad639c273c6c1",
+      "sourcePage": 7,
+      "sourceSection": "RTC-126",
+      "descriptionExcerpt": "影响版本： v0.0 v0.1 v0.2 如果在 Light-sleep 模式下关闭 RTC 外设的电源，从 Light-sleep 模式唤醒后，ESP32-S3 的 CPU 读取 RTC 电源域的寄存器时会有一定概率出错。 建议用户避免在 Light-sleep 模式下关闭 RTC 外设的电源，此时不会影响功耗。 在 ESP-IDF v4.4 及以上版本中已自动绕过该问题。 暂无 修复计划。 © 版权所有 2024 - 2026, Espressif Systems (Shanghai) Co., Ltd 利用 Sphinx 构建，使用的 基于 RTD Sphinx 的主题 。",
+      "statusByRev": {
+        "v0.0": "A",
+        "v0.1": "A",
+        "v0.2": "A"
+      },
+      "provenanceNote": "2026-12-29 从乐鑫官方 v1.4 PDF 与官方 Sphinx 详情页逐条抽取核对（详情页 Y 版本与 HTML 影响版本徽章一致）；affected_revs 存去 v 前缀版本号兼容 _norm_rev。投片前须核对官网最新版。"
+    },
+    {
+      "id": "ESP32S3-ANALOG-160",
+      "chips": [
+        "ESP32-S3"
+      ],
+      "severity": "high",
+      "title": "BIAS_SLEEP = 0 且 PD_CUR = 1 时，芯片会被损坏",
+      "affected_revs": [
+        "0.0",
+        "0.1",
+        "0.2"
+      ],
+      "code_patterns": [
+        "\\bBIAS_SLEEP\\b"
+      ],
+      "workaround": "影响版本： v0.0 v0.1 v0.2 若将模拟电源配置成 BIAS_SLEEP = 0 且 PD_CUR = 1，会对芯片造成不可逆的损坏。会触发该问题的使用场景为：处于 Light-sleep 或 Deep-sleep 睡眠模式时使用 ULP 和/或触摸传感器。 建议用户通过软件禁止在休眠过程中出现该种模拟电源配置组合。 在 ESP-IDF v4.4.2+、v5.0 及以上版本中已通过避免使用上述配置组合自动绕过该问题。 暂无 修复计划。 © 版权所有 2024 - 2026, Espressif Systems (Shanghai) Co., Ltd 利用 Sphinx 构建，使用的 基于 RTD Sphinx 的主题 。",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ESP32-S3 Errata",
+      "sourceDocRev": "Version v1.4",
+      "sourceUrl": "https://docs.espressif.com/projects/esp-chip-errata/zh_CN/latest/esp32s3/esp-chip-errata-zh_CN-master-esp32s3.pdf",
+      "sourceHtmlUrl": "https://docs.espressif.com/projects/esp-chip-errata/zh_CN/latest/esp32s3/02-errata-summary/index.html",
+      "sourceUrlEn": "https://docs.espressif.com/projects/esp-chip-errata/en/latest/esp32s3/esp-chip-errata-en-master-esp32s3.pdf",
+      "pdfSha256": "af2cca9209210ed8b4ed9839c490e6d93ef576ad5fc001c9a939c1506af54eb6",
+      "pdfSha256En": "b33895f41f3950e2a848642db9eea37556344f15e99b41475c5ad639c273c6c1",
+      "sourcePage": 7,
+      "sourceSection": "ANALOG-160",
+      "descriptionExcerpt": "影响版本： v0.0 v0.1 v0.2 若将模拟电源配置成 BIAS_SLEEP = 0 且 PD_CUR = 1，会对芯片造成不可逆的损坏。会触发该问题的使用场景为：处于 Light-sleep 或 Deep-sleep 睡眠模式时使用 ULP 和/或触摸传感器。 建议用户通过软件禁止在休眠过程中出现该种模拟电源配置组合。 在 ESP-IDF v4.4.2+、v5.0 及以上版本中已通过避免使用上述配置组合自动绕过该问题。 暂无 修复计划。 © 版权所有 2024 - 2026, Espressif Systems (Shanghai) Co., Ltd 利用 Sphinx 构建，使用的 基于 RTD Sphinx 的主题 。",
+      "statusByRev": {
+        "v0.0": "A",
+        "v0.1": "A",
+        "v0.2": "A"
+      },
+      "provenanceNote": "2026-12-29 从乐鑫官方 v1.4 PDF 与官方 Sphinx 详情页逐条抽取核对（详情页 Y 版本与 HTML 影响版本徽章一致）；affected_revs 存去 v 前缀版本号兼容 _norm_rev。投片前须核对官网最新版。"
+    },
+    {
+      "id": "ESP32S3-LCD-239",
+      "chips": [
+        "ESP32-S3"
+      ],
+      "severity": "medium",
+      "title": "LCD 模块在使用某些时钟分频器时行为不稳定",
+      "affected_revs": [
+        "0.0",
+        "0.1",
+        "0.2"
+      ],
+      "code_patterns": [
+        "\\bLCD_CAM_LCD_CLKCNT_N\\b",
+        "\\bLCD_CAM_LCD_CLK_EQU_SYSCLK\\b",
+        "\\bLCD_CAM_LCD_NEXT_FRAME_EN\\b"
+      ],
+      "workaround": "影响版本： v0.0 v0.1 v0.2 使用 RGB 格式时，如果时钟分频器设置为 1，即 LCD_CAM_LCD_CLK_EQU_SYSCLK = 1，则： LCD_PCLK 将无法设置为下降沿触发。 在此模式下连续发送帧时（即 LCD_CAM_LCD_NEXT_FRAME_EN = 1），可能会出现第二帧在其首个帧插入上一帧最后一个数据的情况。 使用 I8080 格式时，如果数据传输前 LCD_CLK 的时钟周期小于或等于 2，则可能导致第一个数据和后续数据量不准确。 备注 请参考下文获取 I8080 格式下数据传输前的时钟周期。 数据传输前的时钟周期取决于以下因素： VFK 周期长度（单位：LCD_PCLK）：VFK 阶段的时钟周期长度 CMD 周期长度（单位：LCD_PCLK）：CMD 阶段的时钟周期长度 DUMMY 周期长度（单位：LCD_PCLK）：DUMMY 阶段的时钟周期长度 LCD_CAM_LCD_CLK_EQU_SYSCLK：配置 LCD_PCLK 是否等于 LCD_CLK LCD_CAM_LCD_CLKCNT_N：决定 LCD_PCLK 和 LCD_CLK 之间的分频关系 基于上述信息，我们定义以下三个变量： total_pixels = VFK 周期长度 + CMD 周期长度 + DUMMY 周期长度 cycle_unit = 1（LCD_CAM_LCD_CLK_EQU_SYSCLK = 1 时） LCD_CAM_LCD_CLKCNT_N + 1（LCD",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ESP32-S3 Errata",
+      "sourceDocRev": "Version v1.4",
+      "sourceUrl": "https://docs.espressif.com/projects/esp-chip-errata/zh_CN/latest/esp32s3/esp-chip-errata-zh_CN-master-esp32s3.pdf",
+      "sourceHtmlUrl": "https://docs.espressif.com/projects/esp-chip-errata/zh_CN/latest/esp32s3/02-errata-summary/index.html",
+      "sourceUrlEn": "https://docs.espressif.com/projects/esp-chip-errata/en/latest/esp32s3/esp-chip-errata-en-master-esp32s3.pdf",
+      "pdfSha256": "af2cca9209210ed8b4ed9839c490e6d93ef576ad5fc001c9a939c1506af54eb6",
+      "pdfSha256En": "b33895f41f3950e2a848642db9eea37556344f15e99b41475c5ad639c273c6c1",
+      "sourcePage": 7,
+      "sourceSection": "LCD-239",
+      "descriptionExcerpt": "影响版本： v0.0 v0.1 v0.2 使用 RGB 格式时，如果时钟分频器设置为 1，即 LCD_CAM_LCD_CLK_EQU_SYSCLK = 1，则： LCD_PCLK 将无法设置为下降沿触发。 在此模式下连续发送帧时（即 LCD_CAM_LCD_NEXT_FRAME_EN = 1），可能会出现第二帧在其首个帧插入上一帧最后一个数据的情况。 使用 I8080 格式时，如果数据传输前 LCD_CLK 的时钟周期小于或等于 2，则可能导致第一个数据和后续数据量不准确。 备注 请参考下文获取 I8080 格式下数据传输前的时钟周期。 数据传输前的时钟周期取决于以下因素： VFK 周期长度（单位：LCD_PCLK）：VFK 阶段的",
+      "statusByRev": {
+        "v0.0": "A",
+        "v0.1": "A",
+        "v0.2": "A"
+      },
+      "provenanceNote": "2026-12-29 从乐鑫官方 v1.4 PDF 与官方 Sphinx 详情页逐条抽取核对（详情页 Y 版本与 HTML 影响版本徽章一致）；affected_revs 存去 v 前缀版本号兼容 _norm_rev。投片前须核对官网最新版。"
+    },
+    {
+      "id": "ESP32S3-USBOTG-4289",
+      "chips": [
+        "ESP32-S3"
+      ],
+      "severity": "high",
+      "title": "用户无法使用 USB-OTG Download 下载功能",
+      "affected_revs": [
+        "0.0",
+        "0.1",
+        "0.2"
+      ],
+      "code_patterns": [
+        "\\bEFUSE_DIS_USB_OTG_DOWNLOAD_MODE\\b",
+        "\\bUSB_OTG\\b"
+      ],
+      "workaround": "影响版本： v0.0 v0.1 v0.2 在 Date Code（日期代码）为 2219 之前的 ESP32-S3 系列芯片产品、生产工单为 PW-2022-06-XXXX 之前的 ESP32-S3 系列模组和开发板产品的 eFuse 中，EFUSE_DIS_USB_OTG_DOWNLOAD_MODE (BLK0 B19[7]) 被默认置起且无法修改，因此，用户无法使用 USB-OTG Download 下载功能。 备注 关于 Date Code 与生产工单的详细信息，请参考章节 芯片版本标识。 也支持通过 USB-Serial-JTAG 下载固件，可参考 USB Serial/JTAG 控制器。 该问题已在芯片版本 v0.2 的部分批次中修复。 在 Date Code 为 2219 及之后的 ESP32-S3 系列芯片、生产工单为 PW-2022-06-XXXX 及之后的 ESP32-S3 系列模组和开发板产品中，EFUSE_DIS_USB_OTG_DOWNLOAD_MODE (BLK0 B19[7]) 不再预烧写，而开放给用户烧写，这将使 USB-OTG Download 下载功能可用。 更多关于此问题的信息及使用建议，可参考 关于 ESP32-S3 系列产品的 USB_OTG Download 和 USB_Serial_JTAG Download 功能的安全公告。 © 版权所有 2024 - 2026, Espressif Systems (Shanghai) Co., L",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ESP32-S3 Errata",
+      "sourceDocRev": "Version v1.4",
+      "sourceUrl": "https://docs.espressif.com/projects/esp-chip-errata/zh_CN/latest/esp32s3/esp-chip-errata-zh_CN-master-esp32s3.pdf",
+      "sourceHtmlUrl": "https://docs.espressif.com/projects/esp-chip-errata/zh_CN/latest/esp32s3/02-errata-summary/index.html",
+      "sourceUrlEn": "https://docs.espressif.com/projects/esp-chip-errata/en/latest/esp32s3/esp-chip-errata-en-master-esp32s3.pdf",
+      "pdfSha256": "af2cca9209210ed8b4ed9839c490e6d93ef576ad5fc001c9a939c1506af54eb6",
+      "pdfSha256En": "b33895f41f3950e2a848642db9eea37556344f15e99b41475c5ad639c273c6c1",
+      "sourcePage": 7,
+      "sourceSection": "USBOTG-4289",
+      "descriptionExcerpt": "影响版本： v0.0 v0.1 v0.2 在 Date Code（日期代码）为 2219 之前的 ESP32-S3 系列芯片产品、生产工单为 PW-2022-06-XXXX 之前的 ESP32-S3 系列模组和开发板产品的 eFuse 中，EFUSE_DIS_USB_OTG_DOWNLOAD_MODE (BLK0 B19[7]) 被默认置起且无法修改，因此，用户无法使用 USB-OTG Download 下载功能。 备注 关于 Date Code 与生产工单的详细信息，请参考章节 芯片版本标识。 也支持通过 USB-Serial-JTAG 下载固件，可参考 USB Serial/JTAG 控制器。 该问题已在芯片版本 v0.2 的部",
+      "statusByRev": {
+        "v0.0": "A",
+        "v0.1": "A",
+        "v0.2": "A"
+      },
+      "provenanceNote": "2026-12-29 从乐鑫官方 v1.4 PDF 与官方 Sphinx 详情页逐条抽取核对（详情页 Y 版本与 HTML 影响版本徽章一致）；affected_revs 存去 v 前缀版本号兼容 _norm_rev。投片前须核对官网最新版。"
+    },
+    {
+      "id": "ESP32S3-RMT-176",
+      "chips": [
+        "ESP32-S3"
+      ],
+      "severity": "medium",
+      "title": "RMT 启用持续发送模式时，空闲信号电平可能出错",
+      "affected_revs": [
+        "0.0",
+        "0.1",
+        "0.2"
+      ],
+      "code_patterns": [],
+      "workaround": "影响版本： v0.0 v0.1 v0.2 在 ESP32-S3 的 RMT 模块中，如果启用了持续发送模式，那么预期发送通道在发送 RMT_TX_LOOP_NUM_CHn 次数据后会停止数据传输，之后空闲状态的信号电平应由结束标志中的 level 段决定。 但在实际数据传输中，停止数据传输后，通道空闲状态的信号电平并不由结束标志中的 level 段决定，而是由回卷数据携带的电平决定，最终的电平不能确定。 建议用户置位 RMT_IDLE_OUT_EN_CHn，从而仅使用寄存器来控制空闲状态的信号电平。 从首个支持持续发送模式的 ESP-IDF 版本 (v5.0) 开始已自动绕过该问题。在这些版本的 ESP-IDF 中，空闲状态的信号电平只能由寄存器控制。 暂无 修复计划。 © 版权所有 2024 - 2026, Espressif Systems (Shanghai) Co., Ltd 利用 Sphinx 构建，使用的 基于 RTD Sphinx 的主题 。",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ESP32-S3 Errata",
+      "sourceDocRev": "Version v1.4",
+      "sourceUrl": "https://docs.espressif.com/projects/esp-chip-errata/zh_CN/latest/esp32s3/esp-chip-errata-zh_CN-master-esp32s3.pdf",
+      "sourceHtmlUrl": "https://docs.espressif.com/projects/esp-chip-errata/zh_CN/latest/esp32s3/02-errata-summary/index.html",
+      "sourceUrlEn": "https://docs.espressif.com/projects/esp-chip-errata/en/latest/esp32s3/esp-chip-errata-en-master-esp32s3.pdf",
+      "pdfSha256": "af2cca9209210ed8b4ed9839c490e6d93ef576ad5fc001c9a939c1506af54eb6",
+      "pdfSha256En": "b33895f41f3950e2a848642db9eea37556344f15e99b41475c5ad639c273c6c1",
+      "sourcePage": 7,
+      "sourceSection": "RMT-176",
+      "descriptionExcerpt": "影响版本： v0.0 v0.1 v0.2 在 ESP32-S3 的 RMT 模块中，如果启用了持续发送模式，那么预期发送通道在发送 RMT_TX_LOOP_NUM_CHn 次数据后会停止数据传输，之后空闲状态的信号电平应由结束标志中的 level 段决定。 但在实际数据传输中，停止数据传输后，通道空闲状态的信号电平并不由结束标志中的 level 段决定，而是由回卷数据携带的电平决定，最终的电平不能确定。 建议用户置位 RMT_IDLE_OUT_EN_CHn，从而仅使用寄存器来控制空闲状态的信号电平。 从首个支持持续发送模式的 ESP-IDF 版本 (v5.0) 开始已自动绕过该问题。在这些版本的 ESP-IDF 中，空闲状态的信号电",
+      "statusByRev": {
+        "v0.0": "A",
+        "v0.1": "A",
+        "v0.2": "A"
+      },
+      "provenanceNote": "2026-12-29 从乐鑫官方 v1.4 PDF 与官方 Sphinx 详情页逐条抽取核对（详情页 Y 版本与 HTML 影响版本徽章一致）；affected_revs 存去 v 前缀版本号兼容 _norm_rev。投片前须核对官网最新版。"
+    },
+    {
+      "id": "ESP32S3-TOUCH-100",
+      "chips": [
+        "ESP32-S3"
+      ],
+      "severity": "medium",
+      "title": "TOUCH_SCAN_DONE_INT 原始中断数据值不确定",
+      "affected_revs": [
+        "0.0",
+        "0.1",
+        "0.2"
+      ],
+      "code_patterns": [
+        "\\bTOUCH_SCAN_DONE_INT\\b"
+      ],
+      "workaround": "影响版本： v0.0 v0.1 v0.2 ESP32-S3 的触摸传感器触发前两次 TOUCH_SCAN_DONE_INT 中断时，读到的原始中断数据值不确定。 建议用户直接跳过前两次 TOUCH_SCAN_DONE_INT 中断，此后关闭该中断并不再使用。 暂无 修复计划。 © 版权所有 2024 - 2026, Espressif Systems (Shanghai) Co., Ltd 利用 Sphinx 构建，使用的 基于 RTD Sphinx 的主题 。",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ESP32-S3 Errata",
+      "sourceDocRev": "Version v1.4",
+      "sourceUrl": "https://docs.espressif.com/projects/esp-chip-errata/zh_CN/latest/esp32s3/esp-chip-errata-zh_CN-master-esp32s3.pdf",
+      "sourceHtmlUrl": "https://docs.espressif.com/projects/esp-chip-errata/zh_CN/latest/esp32s3/02-errata-summary/index.html",
+      "sourceUrlEn": "https://docs.espressif.com/projects/esp-chip-errata/en/latest/esp32s3/esp-chip-errata-en-master-esp32s3.pdf",
+      "pdfSha256": "af2cca9209210ed8b4ed9839c490e6d93ef576ad5fc001c9a939c1506af54eb6",
+      "pdfSha256En": "b33895f41f3950e2a848642db9eea37556344f15e99b41475c5ad639c273c6c1",
+      "sourcePage": 7,
+      "sourceSection": "TOUCH-100",
+      "descriptionExcerpt": "影响版本： v0.0 v0.1 v0.2 ESP32-S3 的触摸传感器触发前两次 TOUCH_SCAN_DONE_INT 中断时，读到的原始中断数据值不确定。 建议用户直接跳过前两次 TOUCH_SCAN_DONE_INT 中断，此后关闭该中断并不再使用。 暂无 修复计划。 © 版权所有 2024 - 2026, Espressif Systems (Shanghai) Co., Ltd 利用 Sphinx 构建，使用的 基于 RTD Sphinx 的主题 。",
+      "statusByRev": {
+        "v0.0": "A",
+        "v0.1": "A",
+        "v0.2": "A"
+      },
+      "provenanceNote": "2026-12-29 从乐鑫官方 v1.4 PDF 与官方 Sphinx 详情页逐条抽取核对（详情页 Y 版本与 HTML 影响版本徽章一致）；affected_revs 存去 v 前缀版本号兼容 _norm_rev。投片前须核对官网最新版。"
+    },
+    {
+      "id": "ESP32S3-ADC-183",
+      "chips": [
+        "ESP32-S3"
+      ],
+      "severity": "high",
+      "title": "SAR ADC2 的数字控制器 (DMA) 无法工作",
+      "affected_revs": [
+        "0.0",
+        "0.1",
+        "0.2"
+      ],
+      "code_patterns": [],
+      "workaround": "影响版本： v0.0 v0.1 v0.2 SAR ADC2 的数字控制器（即 DIG ADC2 控制器）有可能收到错误的采样启动信号，导致控制器进入无法工作的状态。 建议使用 RTC 控制器来控制 SAR ADC2。 暂无 修复计划。 © 版权所有 2024 - 2026, Espressif Systems (Shanghai) Co., Ltd 利用 Sphinx 构建，使用的 基于 RTD Sphinx 的主题 。",
+      "source_tag": "official_pdf_verified",
+      "sourceDoc": "ESP32-S3 Errata",
+      "sourceDocRev": "Version v1.4",
+      "sourceUrl": "https://docs.espressif.com/projects/esp-chip-errata/zh_CN/latest/esp32s3/esp-chip-errata-zh_CN-master-esp32s3.pdf",
+      "sourceHtmlUrl": "https://docs.espressif.com/projects/esp-chip-errata/zh_CN/latest/esp32s3/02-errata-summary/index.html",
+      "sourceUrlEn": "https://docs.espressif.com/projects/esp-chip-errata/en/latest/esp32s3/esp-chip-errata-en-master-esp32s3.pdf",
+      "pdfSha256": "af2cca9209210ed8b4ed9839c490e6d93ef576ad5fc001c9a939c1506af54eb6",
+      "pdfSha256En": "b33895f41f3950e2a848642db9eea37556344f15e99b41475c5ad639c273c6c1",
+      "sourcePage": 7,
+      "sourceSection": "ADC-183",
+      "descriptionExcerpt": "影响版本： v0.0 v0.1 v0.2 SAR ADC2 的数字控制器（即 DIG ADC2 控制器）有可能收到错误的采样启动信号，导致控制器进入无法工作的状态。 建议使用 RTC 控制器来控制 SAR ADC2。 暂无 修复计划。 © 版权所有 2024 - 2026, Espressif Systems (Shanghai) Co., Ltd 利用 Sphinx 构建，使用的 基于 RTD Sphinx 的主题 。",
+      "statusByRev": {
+        "v0.0": "A",
+        "v0.1": "A",
+        "v0.2": "A"
+      },
+      "provenanceNote": "2026-12-29 从乐鑫官方 v1.4 PDF 与官方 Sphinx 详情页逐条抽取核对（详情页 Y 版本与 HTML 影响版本徽章一致）；affected_revs 存去 v 前缀版本号兼容 _norm_rev。投片前须核对官网最新版。"
+    }
+  ]
+}

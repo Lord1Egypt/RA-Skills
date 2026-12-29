@@ -1,62 +1,11 @@
-# lifeos-skill
+# LifeOS for ClawHub
 
-Agent skill for working with a [LifeOS / Obsidian PARA vault](https://lifeos.md/)
-through the public `@life-os/cli` command-line tool.
+Find unfinished tasks and prepare weekly reviews in a local Obsidian or Markdown vault. The skill also supports requested note edits, PARA projects and AI Wiki workflows.
 
-The skill teaches coding agents how to read, search, append to, and update
-LifeOS notes, tasks, periodic notes, PARA theme notes, tags, and LifeOS AI Wiki
-pages without opening Obsidian or Aino.
+Use an existing trusted installation of the lifeos executable from @life-os/cli. Approve access only to the selected folder. For a first check, use a sample vault and read-only permissions.
 
-## Features
+> List open tasks with source files and line numbers. Skip checked items. Do not edit anything.
 
-- Uses `npx -y @life-os/cli`, so no global CLI install is required
-- Works with the user's real vault settings, PARA folders, templates, and
-  periodic-note formats
-- Covers common workflows such as daily capture, task review, theme-note
-  creation, periodic review, note search, safe task toggling, and LifeOS AI Wiki
-  `.AI.md` topic-page maintenance
-- Includes command and AI Wiki references in `references/`
+> 只读检查本周日记和项目笔记，按已完成、等待回复、下一步分组。逐条标注出处。不要把截止日期当成完成日期。
 
-## Installation
-
-```bash
-npx skills add quanru/lifeos-skill
-```
-
-For Codex project-local installation:
-
-```bash
-npx skills add quanru/lifeos-skill -a codex
-```
-
-## Usage
-
-In your coding agent, ask for LifeOS vault work:
-
-```text
-What is on my LifeOS task list today?
-```
-
-```text
-Add this thought to today's daily note: ...
-```
-
-```text
-Create a project note for my quarterly planning work.
-```
-
-```text
-Update AI Wiki for every topic under 2 Projects/
-```
-
-The skill will call `npx -y @life-os/cli` as needed.
-
-## Prerequisites
-
-- Node.js 18+
-- A [LifeOS / Obsidian PARA vault](https://lifeos.md/) accessible on disk
-- `@life-os/cli` available through npm, invoked by the skill with `npx -y`
-
-## License
-
-MIT
+This ClawHub edition uses MIT-0. Its version numbering is independent of other distributions.

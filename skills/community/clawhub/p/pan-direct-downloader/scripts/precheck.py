@@ -56,6 +56,86 @@ def _risk_from_http(status, body=""):
     return "ok", ""
 
 
+def _probe_blocked(session, url, headers, want_bytes, cancel, deadline, probe_timeout):
+    """在后台线程中执行受白名单保护的 Range 探针（可真正取消）。
+
+    主线程用单调时钟等待至 deadline；一旦超时或用户取消，立即置停止位、
+    主动关闭底层响应（socket），并**等待 worker 真正退出后才返回**，
+    保证返回时不再有后台网络 worker 存活。
+    连接/响应头阶段的 socket 超时收紧到 min(1.0, budget)，读取超时 min(0.5, budget)，
+    因此最坏额外等待约 1 秒。
+    """
+    import threading
+
+    stop = threading.Event()
+    box = {"status_code": 0, "got": 0, "range_ok": False,
+           "error": "", "blocked": False, "body": "", "resp": None,
+           "cancelled": False, "done": False}
+
+    def work():
+        try:
+            budget = max(0.2, deadline - time.monotonic())
+            with url_guard.guarded_get(
+                    session, url, headers=headers, stream=True,
+                    timeout=(min(1.0, budget), min(0.5, budget))) as r:
+                box["resp"] = r
+                if stop.is_set():
+                    return
+                box["status_code"] = r.status_code
+                if r.status_code >= 400:
+                    box["body"] = url_guard.read_prefix(r, 400)
+                    return
+                box["range_ok"] = (r.status_code == 206)
+                got = 0
+                for ch in r.iter_content(CHUNK):
+                    if stop.is_set() or (cancel is not None and cancel.is_set()):
+                        break
+                    if ch:
+                        got += len(ch)
+                        if got >= want_bytes:
+                            break
+                    if time.monotonic() >= deadline:
+                        break
+                box["got"] = got
+        except url_guard.BlockedURL as e:
+            if not stop.is_set():
+                box["blocked"] = True
+                box["error"] = str(e)[:140]
+        except Exception as e:
+            if not stop.is_set():
+                box["error"] = str(e)[:140]
+        finally:
+            box["done"] = True
+
+    th = threading.Thread(target=work, daemon=True)
+    th.start()
+
+    # 主线程等待：正常完成 / deadline / 用户取消，任一发生即停止后台探针
+    while True:
+        if box["done"]:
+            break
+        if cancel is not None and cancel.is_set():
+            break
+        if time.monotonic() >= deadline:
+            break
+        time.sleep(min(0.05, max(0.01, deadline - time.monotonic())))
+
+    if not box["done"]:
+        box["cancelled"] = True
+        stop.set()
+        r = box.get("resp")
+        if r is not None:
+            try:
+                r.close()  # 关闭底层 socket，令被阻塞的读取立即出错退出（真正取消）
+            except Exception:
+                pass
+        # 等 worker 真正退出后再返回：从不留下后台网络线程
+        while not box["done"]:
+            time.sleep(0.02)
+
+    return box
+
+
 def run_precheck(share, picked, out_dir, max_workers=8, limit_kb=0,
                  cancel=None, probe_bytes=PROBE_BYTES, probe_timeout=PROBE_TIMEOUT):
     """执行体检，返回语言中性的结构化结果 dict。不抛异常（错误装进 result）。"""
@@ -119,41 +199,30 @@ def run_precheck(share, picked, out_dir, max_workers=8, limit_kb=0,
     size = max(1, int(entry.get("size", 0) or 0))
     end = min(size - 1, probe_bytes - 1)
     headers = {"Range": f"bytes=0-{end}"} if end > 0 else {}
+    want = end + 1 if end > 0 else probe_bytes
     t0 = time.monotonic()
-    try:
-        with url_guard.guarded_get(session, url, headers=headers,
-                                   stream=True, timeout=(10, probe_timeout)) as r:
-            res["status_code"] = r.status_code
-            if r.status_code >= 400:
-                res["risk_state"], res["risk_msg"] = _risk_from_http(r.status_code, url_guard.read_prefix(r, 400))
-                res["verdict"] = "block"
-                res["recommend_workers"] = 1 if res["risk_state"] == "captcha" else min(2, cap)
-                return res
-            res["range_ok"] = (r.status_code == 206)
-            got = 0
-            deadline = t0 + probe_timeout
-            for ch in r.iter_content(CHUNK):
-                if cancel is not None and cancel.is_set():
-                    break
-                if ch:
-                    got += len(ch)
-                    if got >= (end + 1 if end > 0 else probe_bytes):
-                        break
-                if time.monotonic() >= deadline:
-                    break
-            elapsed = max(0.001, time.monotonic() - t0)
-            res["probe_bytes"] = got
-            res["speed_bps"] = got / elapsed
-    except url_guard.BlockedURL as e:
-        res["risk_state"], res["risk_msg"] = "fail", str(e)[:140]
+    deadline = t0 + probe_timeout
+    box = _probe_blocked(session, url, headers, want, cancel, deadline, probe_timeout)
+    elapsed = min(probe_timeout, max(0.001, time.monotonic() - t0))
+    res["status_code"] = box["status_code"]
+    if box["blocked"]:
+        res["risk_state"], res["risk_msg"] = "fail", box["error"]
         res["verdict"] = "block"
         res["recommend_workers"] = 1
         return res
-    except Exception as e:
-        res["risk_state"], res["risk_msg"] = "fail", str(e)[:140]
+    if box["status_code"] >= 400:
+        res["risk_state"], res["risk_msg"] = _risk_from_http(box["status_code"], box["body"])
+        res["verdict"] = "block"
+        res["recommend_workers"] = 1 if res["risk_state"] == "captcha" else min(2, cap)
+        return res
+    if box["error"] and not box["status_code"]:
+        res["risk_state"], res["risk_msg"] = "fail", box["error"]
         res["verdict"] = "block"
         res["recommend_workers"] = min(2, cap)
         return res
+    res["range_ok"] = box["range_ok"]
+    res["probe_bytes"] = box["got"]
+    res["speed_bps"] = box["got"] / elapsed
 
     # 限速设置生效时，用更小的吞吐估算 ETA，避免体检与实测落差过大
     eff_bps = res["speed_bps"]

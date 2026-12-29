@@ -1,7 +1,7 @@
 ---
 name: prohibited-words
 description: 中文内容平台违禁词离线检测（单一真相源）。纯本地词库 + 扫描脚本，不依赖付费 API，覆盖小红书/公众号/抖音等平台的实测限流词 + 通用违禁词 + 广告法红线。发布前必跑，退出码 0 才可发布。词库带入库/出库维护机制，持续养护不过时。
-version: 1.2.2
+version: 1.3.0
 metadata:
   short-description: 中文平台违禁词离线检测与词库维护
 ---

@@ -91,14 +91,14 @@ guai_ge_message = [
     "飛悖: 主意外，事情出現變故，但並不意味著做不成。",
 ]
 
-sky_net_four_bad = [{"heaven": "癸", "earth": "癸", "grid_name": ["震", "巽", "乾", "兑", "艮", "离"]}]
+sky_net_four_bad = [{"heaven": "癸", "earth": "癸", "grid_name": ["震", "巽", "乾", "兌", "艮", "離"]}]
 sky_net_four_bad_message = "天網四張: 癸加癸。犯之者，如入網中，幽暗難出。"
 
-sky_net_four_good = [{"heaven": "癸", "earth": "癸", "grid_name": ["乾", "兑", "艮", "离"], "star_attribute_status": ["旺", "相"], "door_attribute_status": ["旺", "相"]}]
+sky_net_four_good = [{"heaven": "癸", "earth": "癸", "grid_name": ["乾", "兌", "艮", "離"], "star_attribute_status": ["旺", "相"], "door_attribute_status": ["旺", "相"]}]
 sky_net_four_good_message = "天網四張-吉格: 高網任東西為貴格，可為上流社會富貴人物。"
 
 heaven_in_tomb = [
-    {"heaven": ["甲", "癸"], "grid_name": "坤"}, {"heaven": ["申", "壬"], "grid_name": "巽"},
+    {"heaven": ["甲", "癸"], "grid_name": "坤"}, {"heaven": ["辛", "壬"], "grid_name": "巽"},
     {"heaven": ["丁", "己", "庚"], "grid_name": "艮"}, {"heaven": ["乙", "丙", "戊"], "grid_name": "乾"},
 ]
 heaven_in_tomb_message = "三奇入墓: 謀為阻滯不通，吉事不吉，凶事更兇。"
@@ -111,7 +111,7 @@ tiger_attack_in_grid_solution = "遇庚虎，以「乙」化之，可放彎曲�
 six_slaughter = [
     {"heaven": ["己"], "grid_name": "坤"}, {"heaven": ["戊"], "grid_name": "震"},
     {"heaven": ["壬", "癸"], "grid_name": "巽"}, {"heaven": ["庚"], "grid_name": "艮"},
-    {"heaven": ["辛"], "grid_name": "离"},
+    {"heaven": ["辛"], "grid_name": "離"},
 ]
 six_slaughter_message = "六儀擊刑: 極凶，出外必有大災難，多與疾病、刑傷有關。"
 six_slaughter_solution = "壬擊刑以丁酉化之；癸擊刑以戊亥化之；戊擊刑以癸丑化之；己擊刑以甲卯化之；庚擊刑以乙巳化之；辛擊刑以丙未化之。"
@@ -120,7 +120,7 @@ door_attack = [
     {"door": ["死門", "生門"], "grid_name": "坎"}, {"door": ["傷門", "杜門"], "grid_name": "坤"},
     {"door": ["開門", "驚門"], "grid_name": "震"}, {"door": ["開門", "驚門"], "grid_name": "巽"},
     {"door": ["景門"], "grid_name": "乾"}, {"door": ["景門"], "grid_name": "兌"},
-    {"door": ["傷門", "杜門"], "grid_name": "艮"}, {"door": ["休門"], "grid_name": "离"},
+    {"door": ["傷門", "杜門"], "grid_name": "艮"}, {"door": ["休門"], "grid_name": "離"},
 ]
 door_attack_message = "門迫: 門克宮叫門迫，外在能量壓迫。起內鬨、內鬥、窩裡反。"
 door_attack_solution = "死門被克以巳化之；傷門被克以戍化之；開門被克以寅化之；景門被克以未化之；休門被克以丑化之；杜門被克以申化之；驚門被克以辰化之；生門被克以亥化之；"

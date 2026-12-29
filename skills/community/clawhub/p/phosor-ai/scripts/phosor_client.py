@@ -117,7 +117,7 @@ def _http_error(error):
     raise SystemExit(1)
 
 
-VERSION = "2.0.0"   # keep equal to the VERSION file shipped in this package
+VERSION = "2.1.0"   # keep equal to the VERSION file shipped in this package
 DEFAULT_BASE_URL = "https://phosor.ai"
 WORKSPACE_DIR = Path.home() / ".openclaw" / "workspace"
 PENDING_FILE = WORKSPACE_DIR / "phosor-pending.json"
@@ -609,7 +609,7 @@ MODELS = {
             "input": "text + up to 2 images per request (https or data:image/png|jpeg|webp;base64, <= 4 MB each)",
             "context_window": "64K tokens", "max_tokens": {"default": 1024, "min": 1, "max": 8192},
             "features": ["streaming", "json_mode", "tool_calling", "enable_thinking (default off)"],
-            "billing": "per token: USD 0.03 / 1M input, USD 0.18 / 1M output (30 / 180 credits)",
+            "billing": "per token: USD 0.03 / 1M uncached input, USD 0.0015 / 1M reported cache hits, USD 0.18 / 1M output (30 / 1.5 / 180 credits)",
             "rate_limit": "60 requests/min per API key",
         },
     },

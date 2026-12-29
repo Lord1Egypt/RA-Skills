@@ -6,12 +6,13 @@ description: >-
   build or fix automations, scenes, scripts, helpers and dashboards. Organise
   areas, floors and labels, diagnose broken integrations and Zigbee/Z-Wave
   devices, and manage updates, backups, HACS and apps. Use it whenever the
-  user asks about their smart home or Home Assistant. Connects over MCP with
-  Selora Connect OAuth or a scoped Selora MCP token.
+  user asks about their smart home or Home Assistant. One URL
+  (home.selorahomes.com/mcp) reaches all of a user's homes through Selora
+  Connect OAuth; a scoped Selora AI token works on a home's own URL.
 license: MIT
 compatibility: openclaw
 metadata:
-  version: 1.1.0
+  version: 1.2.0
   category: setup
   selora_ai_min_version: 1.0.0
 ---
@@ -38,24 +39,23 @@ The full tool list is in [references/tools.md](references/tools.md).
 
 ## Prerequisites
 
-1. **Home Assistant** 2025.1+ with **Selora AI 1.0.0+** installed ([guide](https://selorahomes.com/docs/selora-ai/installation/)).
+1. **Home Assistant** 2025.1+ with **Selora AI 1.0.0+** installed ([guide](https://selorahomes.com/docs/selora-ai/installation/)). A Selora Hub comes with both.
 2. **OpenClaw** installed.
 3. One of these:
-   - a **Selora Connect** account with your HA installation linked (recommended, OAuth), or
-   - a **Selora MCP token**, if your setup can't use OAuth.
+   - a **Selora Connect** account that owns the home (recommended, OAuth), with **Selora AI** and **Remote MCP Access** turned on for each home you want the agent to reach, or
+   - a **Selora AI token**, for a single home on its local network, when OAuth isn't an option.
 
-## 1. Get your MCP URL
+## 1. Pick your MCP URL
 
-In Home Assistant, open **Selora AI → Settings → MCP Server**.
+| Setup | URL | Reaches |
+|-------|-----|---------|
+| **Selora Connect** (recommended) | `https://home.selorahomes.com/mcp` | Every home on your Selora account, from anywhere |
+| **Local** (token, or HA without Selora Connect) | `http://homeassistant.local/api/selora_ai/mcp` | That one home, from its own network only |
 
-| Access | URL |
-|--------|-----|
-| Local  | `http://homeassistant.local:8123/api/selora_ai/mcp` |
-| Remote | `https://mcp-<id>.selorabox.com/api/selora_ai/mcp` |
-
-For remote access, turn on **Connect via Selora account**. That provisions the SeloraBox tunnel and shows your `mcp-<id>` URL (copy it with the copy button).
-
-> If mDNS is slow, use the HA IP address (e.g. `192.168.x.x`) instead of `homeassistant.local`.
+- The generic `home.selorahomes.com` URL is the same for everyone: there is nothing to look up. It only accepts Selora Connect sign-in, not tokens.
+- For the local URL, copy the exact value from **Selora AI → Settings → MCP Server**. Home Assistant listens on port 80 by default from 2026.8; older installs and Docker use `:8123` (e.g. `http://homeassistant.local:8123/api/selora_ai/mcp`). If mDNS is slow, use the HA IP address instead of `homeassistant.local`.
+- In Docker, `homeassistant.local` doesn't resolve: use `http://localhost:8123/api/selora_ai/mcp` from the same machine, `http://homeassistant:8123/api/selora_ai/mcp` from a container on the same network, or the host IP.
+- Older per-home `https://mcp-<id>.selorabox.com/api/selora_ai/mcp` URLs still work, but each reaches only one home. Switch to `home.selorahomes.com/mcp`.
 
 ## 2. Add the MCP server
 
@@ -64,7 +64,7 @@ For remote access, turn on **Connect via Selora account**. That provisions the S
 There is no secret to store. OpenClaw runs the OAuth flow itself.
 
 ```bash
-openclaw mcp set home-assistant '{"url":"https://mcp-<id>.selorabox.com/api/selora_ai/mcp","transport":"streamable-http","auth":"oauth"}'
+openclaw mcp set home-assistant '{"url":"https://home.selorahomes.com/mcp","transport":"streamable-http","auth":"oauth"}'
 ```
 
 Or edit `~/.openclaw/openclaw.json`:
@@ -74,7 +74,7 @@ Or edit `~/.openclaw/openclaw.json`:
   "mcp": {
     "servers": {
       "home-assistant": {
-        "url": "https://mcp-<id>.selorabox.com/api/selora_ai/mcp",
+        "url": "https://home.selorahomes.com/mcp",
         "transport": "streamable-http",
         "auth": "oauth"
       }
@@ -87,14 +87,17 @@ Then sign in:
 
 1. Restart the OpenClaw gateway.
 2. Run `openclaw mcp login home-assistant`, or click **Sign in** on the server in OpenClaw Settings.
-3. Open the authorization URL it prints and approve access on the Selora Connect consent screen.
-4. OpenClaw captures the redirect on its loopback listener and saves the credentials. Tokens refresh silently after that.
+3. Open the authorization URL it prints and sign in with the Selora account that owns your homes.
+4. On the consent screen, access is **read-only** by default. Tick **Allow control actions** if the agent should control devices, look at cameras and change settings.
+5. OpenClaw captures the redirect on its loopback listener and saves the credentials. Tokens refresh silently after that.
+
+You can review or revoke connected agents in Selora Connect, under **MCP & AI agents** in the account menu. To change from read-only to control (or back), disconnect and sign in again.
 
 > If the browser can't reach OpenClaw's callback listener (e.g. OpenClaw runs on another machine), see [Cross-device callback](#cross-device-callback).
 
-### Option B: Selora MCP token
+### Option B: Selora AI token (one home, local network)
 
-Use this for headless servers, or when OAuth isn't an option.
+Use this for a headless setup on the home's own network, or a Home Assistant that isn't linked to Selora Connect. A token is scoped to one home and **does not work with `home.selorahomes.com/mcp`**: use the local URL.
 
 1. In **Selora AI → Settings → MCP Server → MCP Tokens**, click **Add token**.
 2. Name it (e.g. `OpenClaw`) and choose a permission level:
@@ -110,7 +113,7 @@ Use this for headless servers, or when OAuth isn't an option.
   "mcp": {
     "servers": {
       "home-assistant": {
-        "url": "https://mcp-<id>.selorabox.com/api/selora_ai/mcp",
+        "url": "http://homeassistant.local/api/selora_ai/mcp",
         "transport": "streamable-http",
         "headers": {
           "Authorization": "Bearer ${SELORA_MCP_TOKEN}"
@@ -121,11 +124,28 @@ Use this for headless servers, or when OAuth isn't an option.
 }
 ```
 
-Treat the token like a password. Prefer the HTTPS (remote) URL: over the local `http://` URL the token travels unencrypted, so only use that on a network you trust. Revoke the token from the same settings page when you no longer need it, and run `openclaw secrets audit --check` to make sure no plaintext copy is left behind.
+Treat the token like a password. Over the local `http://` URL it travels unencrypted, so only use it on a network you trust. Revoke the token from the same settings page when you no longer need it, and run `openclaw secrets audit --check` to make sure no plaintext copy is left behind.
+
+> Avoid Home Assistant long-lived access tokens: they never expire and grant full access to Home Assistant, not just Selora's tools.
 
 ## 3. Verify
 
-Ask: *"Get a snapshot of my home"*. `selora_get_home_snapshot` should return your entities grouped by area. Then ask *"Is anything wrong with my home?"* (`selora_check_system`, admin) to confirm you have write access.
+With Selora Connect, ask *"Which homes can you reach?"*. `list_homes` should return each home with its name, whether its hub is online and whether you can control it or only look. Then ask *"Get a snapshot of my home"*: `selora_get_home_snapshot` returns your entities grouped by area. Finally ask *"Is anything wrong with my home?"* (`selora_check_system`, admin) to confirm you have control access.
+
+## Homes and tool discovery (home.selorahomes.com)
+
+The generic URL fronts every home on the account, so it works a little differently from a home's own URL:
+
+1. **Call `list_homes` first.** It returns each home's `home` id, name, place, whether its hub is online, whether you may control it or only look, and `can_search_tools`.
+2. **Pass `home` on every other call** when there is more than one home. Never guess which home the user means: ask when it isn't clear. A home that is offline, or read-only, can't be controlled; say so instead of retrying.
+3. **Only a few tools are listed directly** (`selora_get_home_snapshot`, `selora_search_entities`, `selora_get_entity_state`, `selora_execute_command`, `selora_list_automations`, `selora_get_automation`, `selora_create_automation`). For everything else in [references/tools.md](references/tools.md):
+   1. `selora_search_tools` with what you want to do (`query`: "create a scene", "battery levels"). Each match gives a summary, its parameters and `call_with`.
+   2. `selora_search_tools` again with the tool's name in `tools` to get its full description and input schema. Read it before the first call.
+   3. Run it through the proxy that `call_with` names, with the tool's own arguments: `selora_call_read_tool`, `selora_call_write_tool` or `selora_call_delete_tool` (`name`, `arguments`, `home`).
+
+   This needs `can_search_tools: true` for that home. If it is false, that home's Selora AI needs an update.
+
+On a home's own (local) URL there is no `list_homes` or `home` parameter, and every tool your credential allows is listed directly. Wherever the playbooks below name a tool, call it directly if it is listed, or through its `call_with` proxy if not. The rules in [How the tools behave](#how-the-tools-behave) apply either way.
 
 ## How the tools behave
 
@@ -216,21 +236,25 @@ To build from a blueprint: `selora_list_blueprints` → `selora_get_blueprint` �
 3. You approve on the Selora Connect consent screen, and OpenClaw exchanges the code for access and refresh tokens.
 4. Tokens refresh automatically. If a refresh fails, run `openclaw mcp login home-assistant` again.
 
-Admin (🔒) tools need a Selora Connect user with an admin role, or a token granted the `mcp:write` scope (given to `owner` and `member` roles). A `viewer` gets the read-only tools only.
+Control and admin (🔒) tools need **Allow control actions** ticked at sign-in, and a Selora Connect user with an admin role or the `mcp:write` scope (given to `owner` and `member` roles). A `viewer`, or a read-only sign-in, gets the read-only tools only.
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---------|-----|
-| `401` / needs authorization | Check that the server has `"auth": "oauth"`, then run `openclaw mcp login home-assistant` and approve on Selora Connect. |
+| `401` / needs authorization | Check that the server has `"auth": "oauth"`, then run `openclaw mcp login home-assistant` and approve on Selora Connect. If it persists, disconnect the agent under **MCP & AI agents** and sign in again. |
+| OAuth error / Access denied | Sign in with the Selora account that owns the home. |
+| A home is missing from `list_homes` or can't be selected | Turn on **Selora AI** and **Remote MCP Access** for that home, then sign in again. |
+| Everything is read-only | **Allow control actions** wasn't ticked at sign-in. Disconnect and sign in again with it ticked. |
+| `selora_search_tools` fails for one home | `can_search_tools` is false there: update Selora AI on that home. |
 | Sign-in never completes | Check the gateway logs, and see [Cross-device callback](#cross-device-callback) and [Debugging with mcp-remote](#debugging-with-mcp-remote). |
-| `401` with an MCP token | The token is wrong, expired or revoked, or the header isn't exactly `Authorization: Bearer smt_…`. |
-| 🔒 tools refused / `Unauthorized` | Selora Connect: you need an admin role or the `mcp:write` scope (`owner` / `member`). MCP token: use **Admin**, or add the tool to the **Custom** allowlist. |
+| `401` with an MCP token | The token is wrong, expired or revoked, or the header isn't exactly `Authorization: Bearer smt_…`. Tokens don't work on `home.selorahomes.com/mcp`: use the home's local URL. |
+| 🔒 tools refused / `Unauthorized` / `403 Admin required` | Selora Connect: tick **Allow control actions**, and you need an admin role or the `mcp:write` scope (`owner` / `member`). MCP token: use **Admin**, or add the tool to the **Custom** allowlist. |
 | Only some tools listed | `tools/list` shows only the tools your credential may call. Check the token's permission level. |
-| Tools missing entirely | Update Selora AI to 1.0.0+ and check that the integration is loaded. |
+| Tools missing entirely | Over `home.selorahomes.com`, most tools are found with `selora_search_tools`, not listed. Otherwise update Selora AI to 1.0.0+ on that home and check that the integration is loaded. |
 | HACS / apps tools fail | HACS must be installed. Apps (add-ons) need a Supervised / HA OS install. |
 | Connection refused | Check that HA is running and the URL is correct. |
-| Timeout | Check the firewall. For remote access, check that **Connect via Selora account** is on. |
+| Timeout | Check the port (80 from HA 2026.8, `:8123` before and in Docker), firewall and hostname. A cloud-hosted OpenClaw can't reach a local URL: use `home.selorahomes.com/mcp`. |
 
 ### Cross-device callback
 
@@ -241,7 +265,7 @@ The OAuth redirect goes to OpenClaw's loopback listener. If the browser is on a 
 If OpenClaw sign-in keeps failing, use `mcp-remote` (Node.js 18+) to narrow it down:
 
 ```bash
-npx -y mcp-remote https://mcp-<id>.selorabox.com/api/selora_ai/mcp
+npx -y mcp-remote https://home.selorahomes.com/mcp
 ```
 
-If `mcp-remote` completes the flow, the endpoint works and the problem is in OpenClaw's OAuth runtime, not in your HA setup.
+If `mcp-remote` completes the flow, your account and homes are set up correctly and the problem is in OpenClaw's OAuth runtime, not in your HA setup.

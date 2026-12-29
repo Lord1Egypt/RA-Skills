@@ -61,7 +61,7 @@ All URLs start with https://pixvibe.ai. `{name}` marks a parameter; leave out th
 ### Remove the background from a signature
 
 - URL: `/tools/remove-background-from-signature?img={img}&bg={bg}&agent={agent}&download={download}`
-- Example: https://pixvibe.ai/tools/remove-background-from-signature?img=https://pixvibe.ai/agents/sample-candle.jpg&bg=transparent
+- Example: https://pixvibe.ai/tools/remove-background-from-signature?img=https://pixvibe.ai/agents/sample-signature.jpg&bg=transparent
 - Parameters:
   - `img`: Source image to load and process when the page opens (Public https URL of an image)
   - `bg`: Background behind the signature (transparent, white, black, or a 6-digit hex color)
@@ -93,7 +93,7 @@ All URLs start with https://pixvibe.ai. `{name}` marks a parameter; leave out th
 
 ### Convert images to a PDF
 
-- URL: `/tools/image-to-pdf?img={img}&page={page}&orient={orient}&margin={margin}&quality={quality}&agent={agent}&download={download}`
+- URL: `/tools/image-to-pdf?img={img}&page={page}&orient={orient}&margin={margin}&quality={quality}&kb={kb}&agent={agent}&download={download}`
 - Example: https://pixvibe.ai/tools/image-to-pdf?img=https://pixvibe.ai/agents/sample-candle.jpg&page=a4&margin=10
 - Parameters:
   - `img`: Source image to load and process when the page opens (Public https URL of an image)
@@ -101,7 +101,8 @@ All URLs start with https://pixvibe.ai. `{name}` marks a parameter; leave out th
   - `orient`: Page orientation (ignored when page=fit) (`auto` | `portrait` | `landscape`)
   - `margin`: Margin in mm (`0` | `10` | `20`)
   - `quality`: Keep original image quality, or make a smaller file (`original` | `small`)
-- To finish: Results download through the page's download button. Combining several images needs the user to sign in.
+  - `kb`: Size limit for the whole PDF in KB; overrides quality (number from 5 to 102400)
+- To finish: If a size limit cannot be met, the item shows data-pv-unmet=1 and nothing downloads by itself. Results download through the page's download button. Combining several images needs the user to sign in.
 
 ### Compress an image, optionally to a target size
 
@@ -128,11 +129,11 @@ All URLs start with https://pixvibe.ai. `{name}` marks a parameter; leave out th
 ### Make a passport or ID photo
 
 - URL: `/tools/passport-photo?img={img}&spec={spec}&bg={bg}&out={out}&sheet={sheet}&kb={kb}&caption={caption}&date={date}&datefmt={datefmt}&agent={agent}&download={download}`
-- Example: https://pixvibe.ai/tools/passport-photo?img=https://pixvibe.ai/agents/sample-candle.jpg&spec=us-passport
+- Example: https://pixvibe.ai/tools/passport-photo?img=https://pixvibe.ai/agents/sample-candle.jpg&spec=us-passport&bg=keep
 - Parameters:
   - `img`: Source image to load and process when the page opens (Public https URL of an image)
-  - `spec`: Document size and rules (`passport-size` | `2x2` | `1x1` | `3x4` | `tamano-infantil` | `br-5x7` | `us-passport` | `us-visa` | `us-dv` | `ca-passport` | `ca-pr-card` | `uk-passport` | `ie-passport` | `schengen` | `fr-passport` | `it-passport` | `es-dni` | `nl-passport` | `be-passport` | `at-passport` | `pl-passport` | `fi-passport` | `bg-id` | `tr-passport` | `cn-passport` | `cn-visa` | `hk-passport` | `tw-passport` | `jp-passport` | `jp-my-number` | `jp-residence` | `kr-arc` | `au-passport` | `za-passport` | `in-passport` | `in-neet-ug` | `in-jee-main` | `in-cuet-ug` | `in-upsc` | `dz-passport` | `de-passport` | `mx-visa` | `in-passport-upload` | `in-oci` | `in-evisa` | `in-visa-regular`)
-  - `bg`: Background color (auto, keep, or a 6-digit hex color)
+  - `spec`: Document size and rules (`passport-size` | `2x2` | `1x1` | `3x4` | `tamano-infantil` | `br-5x7` | `br-evisa` | `us-passport` | `us-visa` | `us-dv` | `ca-passport` | `ca-pr-card` | `uk-passport` | `ie-passport` | `schengen` | `fr-passport` | `it-passport` | `es-dni` | `nl-passport` | `be-passport` | `at-passport` | `pl-passport` | `fi-passport` | `bg-id` | `tr-passport` | `cn-passport` | `cn-visa` | `hk-passport` | `tw-passport` | `jp-passport` | `jp-my-number` | `jp-residence` | `jp-resume` | `kr-arc` | `au-passport` | `za-passport` | `in-passport` | `in-neet-ug` | `in-jee-main` | `in-cuet-ug` | `in-upsc` | `dz-passport` | `de-passport` | `mx-visa` | `in-passport-upload` | `in-oci` | `in-evisa` | `in-visa-regular`)
+  - `bg`: Background. auto and hex colors replace the original background; bg=keep leaves it as it is. US passport rules do not allow changing the background, so US passport photos go with bg=keep. Some other authorities also reject edited photos (`auto` | `keep` | `ffffff`; auto, keep, or a 6-digit hex color without #, e.g. cfe3f7)
   - `out`: One photo, or a print sheet of copies (`single` | `sheet`)
   - `sheet`: Print sheet paper size (implies out=sheet) (`4x6` | `10x15` | `l` | `2l` | `a4` | `letter`)
   - `kb`: Target size of the single photo in KB (number from 1 to 102400)
@@ -141,14 +142,35 @@ All URLs start with https://pixvibe.ai. `{name}` marks a parameter; leave out th
   - `datefmt`: How the date is printed: dmy 31-12-2026, dmy-slash 31/12/2026, dmy-dot 31.12.2026, mdy 12/31/2026, ymd 2026-12-31 (`dmy` | `dmy-slash` | `dmy-dot` | `mdy` | `ymd`)
 - To finish: Results download through the page's download button. Batch processing needs the user to sign in.
 
+### Clean up and resize a signature photo for an online form
+
+- URL: `/tools/signature-resizer?img={img}&preset={preset}&w={w}&h={h}&unit={unit}&dpi={dpi}&minkb={minkb}&maxkb={maxkb}&fmt={fmt}&ink={ink}&clean={clean}&lines={lines}&agent={agent}&download={download}`
+- Example: https://pixvibe.ai/tools/signature-resizer?img=https://pixvibe.ai/agents/sample-signature.jpg&preset=ibps
+- Parameters:
+  - `img`: Photo or scan of a signature on paper, processed when the page opens (Public https URL of an image)
+  - `preset`: Exam upload size: pixels, file size and format. w, h, minkb, maxkb and fmt in the same URL override it (`ibps` | `ssc` | `upsc` | `gate-2027` | `jee-main-2027` | `neet-ug-2026` | `ctet-2026` | `tnpsc` | `india-post-gds` | `ibps-thumb` | `ibps-declaration`)
+  - `w`: Width in the unit set by unit (px: 20 to 4000; cm, mm, in: decimals allowed)
+  - `h`: Height in the unit set by unit (px: 20 to 4000; cm, mm, in: decimals allowed)
+  - `unit`: Unit of w and h (`px` | `cm` | `mm` | `in`)
+  - `dpi`: Print resolution saved in the file; also turns cm, mm and in into pixels (number from 72 to 600)
+  - `minkb`: Smallest file size in KB; blank data is added to reach it (number from 0 to 10240)
+  - `maxkb`: Largest file size in KB (number from 0 to 10240)
+  - `fmt`: Output format (`jpg` | `png`)
+  - `ink`: Ink color (`original` | `black`)
+  - `clean`: Paper cleanup strength; 0 leaves the paper as it is, higher gives whiter paper but can lose faint strokes (number from 0 to 100)
+  - `lines`: Ruled lines on the paper (`remove` | `keep`)
+- To finish: The page finds the signature by itself; if it finds none it says so, and the frame can be dragged on the page. If a size limit cannot be met, the item shows data-pv-unmet=1 and nothing downloads by itself. Batch processing needs the user to sign in.
+
 ### Resize an image
 
-- URL: `/tools/resize-image?img={img}&w={w}&h={h}&pct={pct}&max={max}&fit={fit}&preset={preset}&trim={trim}&margin={margin}&to={to}&q={q}&agent={agent}&download={download}`
+- URL: `/tools/resize-image?img={img}&w={w}&h={h}&unit={unit}&dpi={dpi}&pct={pct}&max={max}&fit={fit}&preset={preset}&trim={trim}&margin={margin}&to={to}&q={q}&minkb={minkb}&maxkb={maxkb}&agent={agent}&download={download}`
 - Example: https://pixvibe.ai/tools/resize-image?img=https://pixvibe.ai/agents/sample-candle.jpg&w=800
 - Parameters:
   - `img`: Source image to load and process when the page opens (Public https URL of an image)
-  - `w`: Width in px (only w or only h keeps the aspect ratio) (number from 1 to 16383)
-  - `h`: Height in px (number from 1 to 16383)
+  - `w`: Width in the unit set by unit (px if left out); only w or only h keeps the aspect ratio (px: whole number from 1 to 16383; cm, mm, in: decimals allowed)
+  - `h`: Height in the unit set by unit (px if left out) (px: whole number from 1 to 16383; cm, mm, in: decimals allowed)
+  - `unit`: Unit of w and h (`px` | `cm` | `mm` | `in`)
+  - `dpi`: Print resolution saved in the file; also turns cm, mm and in into pixels. On its own it leaves the pixels unchanged (number from 72 to 1200)
   - `pct`: Scale in percent (number from 1 to 1000)
   - `max`: Longest side in px (number from 1 to 16383)
   - `fit`: How the image fills w x h (`cover` | `contain` | `stretch` | `pad`)
@@ -157,21 +179,25 @@ All URLs start with https://pixvibe.ai. `{name}` marks a parameter; leave out th
   - `margin`: Margin kept around the subject after trim, in percent (number from 0 to 30)
   - `to`: Output format (`source` | `png` | `jpg` | `webp` | `avif`)
   - `q`: Output quality (number from 10 to 100)
-- To finish: Results download through the page's download button. Batch processing needs the user to sign in.
+  - `minkb`: Smallest file size in KB; blank data is added to reach it and the picture stays the same (number from 1 to 10240)
+  - `maxkb`: Largest file size in KB; overrides q (number from 1 to 10240)
+- To finish: If a size limit cannot be met, the item shows data-pv-unmet=1 and nothing downloads by itself. Results download through the page's download button. Batch processing needs the user to sign in.
 
 ### Crop an image to a ratio or platform size
 
-- URL: `/tools/crop-image?img={img}&ratio={ratio}&preset={preset}&fit={fit}&bg={bg}&to={to}&q={q}&agent={agent}&download={download}`
+- URL: `/tools/crop-image?img={img}&ratio={ratio}&preset={preset}&fit={fit}&bg={bg}&angle={angle}&rotate={rotate}&to={to}&q={q}&agent={agent}&download={download}`
 - Example: https://pixvibe.ai/tools/crop-image?img=https://pixvibe.ai/agents/sample-candle.jpg&ratio=1:1
 - Parameters:
   - `img`: Source image to load and process when the page opens (Public https URL of an image)
-  - `ratio`: Aspect ratio (`original` | `1:1` | `4:3` | `3:4` | `4:5` | `16:9` | `9:16` | `3:2` | `2:3`)
-  - `preset`: Platform size preset (`ig-square` | `ig-portrait` | `ig-tall` | `ig-story` | `yt-thumb-4k` | `yt-thumb` | `yt-shorts-thumb` | `yt-banner` | `li-cover` | `li-page-cover` | `fb-cover` | `x-header` | `avatar` | `passport` | `amazon` | `etsy` | `shopify` | `ebay` | `mercadolibre`)
+  - `ratio`: Aspect ratio (`original` | `1:1` | `circle` | `4:3` | `3:4` | `4:5` | `16:9` | `9:16` | `3:2` | `2:3`)
+  - `preset`: Platform size preset (`ig-square` | `ig-portrait` | `ig-tall` | `ig-story` | `yt-thumb-4k` | `yt-thumb` | `yt-shorts-thumb` | `yt-banner` | `li-cover` | `li-page-cover` | `discord-banner` | `discord-server-banner` | `whatsapp-dp` | `fb-cover` | `x-header` | `avatar` | `passport` | `amazon` | `etsy` | `shopify` | `ebay` | `mercadolibre`)
   - `fit`: How the image meets the chosen ratio or preset (`cover` | `pad`)
   - `bg`: Edge fill, seen only where the image does not cover the frame (fit=pad) (`white` | `transparent` | `black` | `blur`; one of the listed names, or a hex color without #, e.g. ffcc00)
+  - `angle`: Straighten by this many degrees, clockwise; negative is counterclockwise. Edges are cropped so no empty corners show (fit=pad fills them instead) (number from -45 to 45, one decimal)
+  - `rotate`: Quarter turn, clockwise, before cropping (`90` | `180` | `270`)
   - `to`: Output format (`source` | `png` | `jpg` | `webp` | `avif`)
   - `q`: Output quality (number from 10 to 100)
-- To finish: Without ratio or preset the crop box is set by hand on the page. Results download through the page's download button. Batch processing needs the user to sign in.
+- To finish: Without ratio, preset, angle or rotate the crop box is set by hand on the page. Results download through the page's download button. Batch processing needs the user to sign in.
 
 ### Upscale an image 2x or 4x
 

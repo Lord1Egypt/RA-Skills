@@ -2,7 +2,7 @@
 name: tulimoa
 description: Find AI tools and MCP servers by their tested Tulimoa score from 0 to 10, compare them, read accepted user reviews, and sign in to submit or edit your own listing.
 homepage: https://tulimoa.com/docs/mcp-server
-version: 2.0.0
+version: 2.1.0
 metadata:
   openclaw:
     homepage: https://tulimoa.com/docs/mcp-server

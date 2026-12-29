@@ -6,9 +6,9 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**48 endpoints across 1 platform group(s).**
+**46 endpoints across 1 platform group(s).**
 
-## Sportskeeda (48)
+## Sportskeeda (46)
 
 ### `sportskeeda_article`
 
@@ -267,18 +267,6 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /sportskeeda/wiki-categories`
 - **What:** List Sportskeeda Wiki categories. Returns the nested category menu of one Sportskeeda Wiki project, chosen by `wiki` (`minecraft`, `terraria`, `naruto`, `tiktok`, `youtube`, `gta`, `one-piece` or `sk-communities`). Each category has a title, slug, `path_slug`, taxonomy id, sequence and `children`. Category names, ids and paths change over time.
 - **Params:** `wiki` (string, **required**) — Project slug returned by sportskeeda-wiki-options
-
-### `sportskeeda_wiki_contributors`
-
-- **HTTP:** `GET /sportskeeda/wiki-contributors`
-- **What:** List contributors to a Sportskeeda Wiki page. Returns public accepted contributors for one Wiki article. The source page slug is obtained from sportskeeda-wiki-pages; every upstream key the typed rows do not model, user IP and account fields included, is returned in each row's extras.
-- **Params:** `limit` (integer, optional) — Contributors per page; `page` (integer, optional) — 1-based page; `slug` (string, **required**) — Host-free Wiki page path_slug from sportskeeda-wiki-pages; `sort` (string, optional) — Sort direction; `sort_by` (string, optional) — Contributor sort field
-
-### `sportskeeda_wiki_issues`
-
-- **HTTP:** `GET /sportskeeda/wiki-issues`
-- **What:** List reported issues for a Sportskeeda Wiki page. Returns public opened or closed issues for one Wiki article. The upstream also returns submitter IP addresses; this endpoint returns them as creator_ip.
-- **Params:** `limit` (integer, optional) — Issues per page; `page` (integer, optional) — 1-based page; `slug` (string, **required**) — Host-free Wiki page path_slug from sportskeeda-wiki-pages; `status` (string, optional) — Issue status
 
 ### `sportskeeda_wiki_options`
 

@@ -127,7 +127,6 @@ Which server: the one the **channel's owner** subscribes to, from the chain (`SU
 | upload an image | envelope (multipart) | `POST …/media/upload` | [Post](write_post.md) |
 | change the profile (bio, avatar, a card, a tab) | transaction | `RECORD_MANAGER.setRecord(account, key, value, expiration, type, subtype)` | [Records](write_records.md) |
 | pay someone in OX | transaction through the MainSafe | `SAFE_AUTH` | [Send OX](send_ox.md) |
-| publish or read an XMTP inbox | transaction | `XMTP_MANAGER` | [Message](messaging.md) |
 | subscribe to a social server | transaction | `SUBS_MANAGER` | [Domain and subscriptions](subscriptions_and_domain.md#subscriptions) |
 | vote in an org | transaction | `ORG_MANAGER` | [Org votes](org_votes.md) |
 | renew the domain | transaction | `DOMAIN_MANAGER.payDomain` | [Domain and subscriptions](subscriptions_and_domain.md#the-domain) |

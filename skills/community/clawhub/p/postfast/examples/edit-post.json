@@ -1,0 +1,14 @@
+{
+  "_description": "Request body for PATCH /social-posts/{id}: edits or reschedules one post that hasn't gone out yet (DRAFT, SCHEDULED or FAILED). Send only the fields that change. Show the user the new version first: an approved post stays approved and goes out with the edit.",
+  "content": "We launch on Thursday! Read the full announcement on our blog.",
+  "firstComment": "Questions? Ask them here.",
+  "scheduledAt": "2027-04-08T09:00:00.000Z",
+  "_notes": [
+    "Every field is optional; one left out or sent as null keeps its value",
+    "An empty string removes the text or the first comment",
+    "mediaItems replaces the whole list: read the post first and send every item you want to keep",
+    "controls changes only the settings it names; a setting sent as null is cleared, not set back to its default",
+    "scheduledAt on a draft or a failed post also puts it in the schedule",
+    "A post that is publishing or published returns 403 forbidden.socialPost.update.published"
+  ]
+}

@@ -19,7 +19,7 @@ monitoring-aiops mcp                       # start the MCP server (stdio transpo
 ## Secrets (encrypted store ~/.monitoring-aiops/secrets.enc)
 
 ```bash
-monitoring-aiops secret set <target> [--value <secret>]  # store Orion password / PRTG or Zabbix token (hidden prompt if no --value)
+monitoring-aiops secret set <target> [--stdin] [--value <secret>]  # store Orion password / PRTG or Zabbix token (hidden prompt if no --value)
 monitoring-aiops secret list                             # names only — secrets never shown
 monitoring-aiops secret rm <target>
 monitoring-aiops secret migrate                          # import legacy plaintext env (MONITORING_<TARGET>_SECRET)
@@ -58,3 +58,13 @@ monitoring-aiops alert ack <alert_id>            # acknowledge an alert / PRTG a
   Zabbix maintenance create/delete) are exposed through the MCP server.
   High-risk MCP writes use dry-run + double-confirm; `MONITORING_AUDIT_APPROVED_BY`
   / `MONITORING_AUDIT_RATIONALE` are recorded on the audit row when set.
+
+
+## Sensitive credential input
+
+Use `monitoring-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `monitoring-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

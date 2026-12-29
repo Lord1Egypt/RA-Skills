@@ -196,13 +196,28 @@ test('lifecycle XML preserves unrelated rules, settings, comments and root attri
   }
 });
 
+test('viewer approval alone never authorizes lifecycle edits, including removal', async t => {
+  for (const days of [0, 30]) {
+    const a = workspace(t), bucket = new Bucket();
+    fs.writeFileSync(path.join(a.home, '.md-web/config.json'), JSON.stringify({...config, expire_days: days}));
+    const mismatch = await runUpload(a, bucket, ['--setup', '--confirm-shared-writes', '--confirm-expire-days', '7']);
+    assert.notEqual(mismatch.status, 0);
+    assert.match(mismatch.output, /must match configured/);
+    assert.equal(bucket.calls.length, 0);
+    assert.equal((await runUpload(a, bucket)).status, 0);
+    assert.ok(!bucket.calls.some(call => call.path.includes('?lifecycle')));
+  }
+});
+
+const authorizedSetup = ['--setup', '--confirm-shared-writes', '--confirm-expire-days', '30'];
+
 test('lifecycle edits between reads are detected without writing the stale configuration', async t => {
   const a = workspace(t), bucket = new Bucket();
   fs.writeFileSync(path.join(a.home, '.md-web/config.json'), JSON.stringify({...config, expire_days: 30}));
   let reads = 0;
   bucket.before = call => call.path.includes('?lifecycle') && call.method === 'GET'
     ? {status: 200, body: lifecycle(userRule + (reads++ ? ownRule : ''))} : null;
-  const run = await runUpload(a, bucket);
+  const run = await runUpload(a, bucket, authorizedSetup);
   assert.equal(run.status, 0); // Existing warning-only retention failure behavior.
   assert.match(run.output, /Warning: lifecycle.*changed during setup/);
   assert.ok(!bucket.calls.some(call => call.path.includes('?lifecycle') && call.method !== 'GET'));
@@ -214,7 +229,7 @@ test('malformed policy responses and conflicting rule ownership never trigger po
     const a = workspace(t), bucket = new Bucket();
     fs.writeFileSync(path.join(a.home, '.md-web/config.json'), JSON.stringify({...config, expire_days: 30}));
     bucket.before = call => call.path.includes('?lifecycle') ? {status: 200, body} : null;
-    const run = await runUpload(a, bucket);
+    const run = await runUpload(a, bucket, authorizedSetup);
     assert.equal(run.status, 0);
     assert.match(run.output, /Warning: lifecycle/);
     assert.ok(!bucket.calls.some(call => call.path.includes('?lifecycle') && call.method !== 'GET'));
@@ -226,7 +241,7 @@ test('a failed bucket policy write is warned once rather than replayed over late
   fs.writeFileSync(path.join(a.home, '.md-web/config.json'), JSON.stringify({...config, expire_days: 30}));
   bucket.before = call => call.path.includes('?lifecycle') ? call.method === 'GET'
     ? {status: 200, body: lifecycle(userRule)} : {status: 500, body: 'uncertain result'} : null;
-  const run = await runUpload(a, bucket);
+  const run = await runUpload(a, bucket, authorizedSetup);
   assert.equal(run.status, 0);
   assert.match(run.output, /Warning: lifecycle/);
   assert.equal(bucket.calls.filter(call => call.path.includes('?lifecycle') && call.method === 'PUT').length, 1);

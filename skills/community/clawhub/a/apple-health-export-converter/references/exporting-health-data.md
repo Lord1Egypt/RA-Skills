@@ -13,7 +13,7 @@ as `workout-routes/` (GPX) and `electrocardiograms/` (CSV). The skill reads the 
 
 | Column | What it is |
 |---|---|
-| steps, distance_km/mi, flights | Totals for the day after removing overlap between devices |
+| steps, distance_km/mi, flights | Totals for the day after removing overlap between devices; a sample that crosses midnight is split by time |
 | active_kcal, resting_kcal | Active and resting (basal) energy, converted to kcal |
 | exercise_min, stand_hours | The Exercise and Stand rings |
 | resting_hr, walking_hr | Apple's daily estimates |
@@ -21,11 +21,14 @@ as `workout-routes/` (GPX) and `electrocardiograms/` (CSV). The skill reads the 
 | hrv_ms | Heart rate variability (SDNN), average of the day's readings |
 | spo2_pct, resp_rate, vo2max | Blood oxygen (%), breathing rate (per minute), cardio fitness |
 | weight_kg/lb, body_fat_pct | The last reading of the day |
-| sleep_h | Time asleep, on the night ending that morning; core, deep and REM split it by stage (Watch only) |
+| sleep_h | Time asleep in the night that ended that day (samples under four hours apart are one night); core, deep and REM split it by stage (Watch only) |
 | awake_h, in_bed_h | Time awake during the night, and time in bed if a source records it |
 | workouts | Number of workouts that started that day |
 
 Empty cells mean no data that day, not zero.
+
+In `workouts.csv`, `indoor_outdoor` comes from the workout's HKIndoorWorkout entry and is empty when the workout
+didn't record one.
 
 ## Charting
 
@@ -36,6 +39,7 @@ Empty cells mean no data that day, not zero.
 
 ## Why the steps differ from other apps
 
-Adding every device's steps double-counts walks the Watch and the iPhone both saw. The Health app keeps the
-higher-priority source for overlapping minutes; this skill does the same, so its totals should match the Health
-app's daily totals closely. If another app (Garmin, Fitbit sync) should win, use `--prefer`.
+Adding every device's steps double-counts walks the Watch and the iPhone both saw. This skill counts overlapping
+time from the most trusted source only (Watch, then iPhone, then other apps) and spreads each sample's value evenly
+over its time. That is its own method, not Apple's, so daily totals should be close to the Health app's but can
+differ a little. If another app (Garmin, Fitbit sync) should win, use `--prefer`.

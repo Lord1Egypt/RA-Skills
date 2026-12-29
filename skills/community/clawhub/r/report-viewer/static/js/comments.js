@@ -504,7 +504,8 @@
       var composer = el("clp-composer");
       var sel = el("clp-object");
       if (!sel || !composer) return;          /* Panel noch nicht gebaut */
-      if (!isExcalPage()) { composer.hidden = true; return; }
+      if (!isExcalPage() && !window.__FRAME_MODE__) { composer.hidden = true; return; }
+      sel.hidden = !isExcalPage();
       var objs = window.__EXCAL_OBJECTS__ || [];
       var cur = sel.value;
       sel.innerHTML = '<option value="">Objekt (optional)</option>';

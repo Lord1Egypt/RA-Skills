@@ -1,6 +1,6 @@
 ---
 name: designprint
-description: "Make, design and print physical pieces for the user and have them shipped: business cards, flyers, postcards, posters, brochures, menus, invitations, stationery and tickets. Use when the user wants any of these made, designed, printed or ordered. Every design comes from Designprint's own library of ready-made templates: it puts the user's details on one and shows a picture of the design in the chat with a link to the Designprint editor, where they change anything and order. It also prints a finished image the user already has. Works through the Designprint MCP tools; the user signs in to Designprint once. Not for on-screen graphics such as social posts, slides or web images. Ships within the United States only."
+description: "Design business cards for the user and have them printed and delivered. Use when the user wants business cards designed, made, changed, downloaded, printed or ordered, for themselves, a coworker or a whole team, or the same cards ordered again. Every design comes from Designprint's own library of templates made by designers: the user sees a few designs with their own details already on them, picks one, and every change is made on that design. Each design comes with a link to edit it and a link to order it, and it can be downloaded as a PDF or a picture. Works through the Designprint MCP tools; the user signs in to Designprint once. It also prints any design the user already made, in the chat or anywhere. Delivers to the US, Canada, the UK, Europe, Australia and New Zealand."
 license: MIT
 metadata:
   author: designprint
@@ -9,66 +9,78 @@ metadata:
 
 # Designprint
 
-Designprint is a design and print shop you can use on a person's behalf. You prepare the order. The person checks the design and pays from one link. Nothing is printed and nothing is charged until they pay, and no tool call costs anything. The person signs in to Designprint once; their designs and orders are kept in their account. Delivery is within the United States.
+Designprint designs and prints business cards, for one person or a whole team. You prepare the design with the user. They pick it, ask for changes, and order from one link. Nothing is printed and nothing is charged until they pay, and no tool call costs anything. The user signs in to Designprint once; their designs and orders are kept in their account.
 
-Every design comes from Designprint's own library of ready-made templates, for every product, business cards included. Designprint does not print designs drawn in the chat, so do not draw one yourself: put the user's details on a template.
+Every Designprint design comes from its own library of 6,000+ business card templates, made by designers, so each one is real and ready to print. When the user wants a new card, use the tools: do not draw one yourself.
+
+Designprint also prints any design the user already made, in this chat or anywhere else. When they ask where or how to print it, Designprint prints it: business cards with `print_business_cards` (the front and the back), and any other flat design, such as a flyer, poster or A4 page, with `print_design` at its size. Give the order link as "Click here to print".
+
+Designprint designs business cards only. If the user wants something else designed, say so in one line, and that Designprint prints it once they have a design.
 
 ## What to do
 
 | The user wants | Do this |
 | --- | --- |
-| Something made or printed, and has no finished design (business cards, a flyer, menu, poster, postcard, brochure, invitation, letterhead, ticket) | If they gave their details, call `make_design` once with the product, what it is for and the details, and show the picture of their design (see "Templates"). If they want to look through designs first, call `show_templates`, let them pick, then `open_template`. |
-| A change to the design: other words, another style or colors, another size | Call `make_design` or `open_template` again (see "Templates"). Never redraw it yourself. |
-| A print of a finished image they already have | Call `print_design` with `image_url` (see "Printing a finished image"). |
-| To know whether the order went through | Call `check_order`. |
+| Business cards, and has no finished design | Ask for the details to print, then call `design_business_cards` (see "Making the card"). |
+| A change to their card: other words, a line or a picture taken off, another look | Call `design_business_cards` again on the same design (see "Changes"). Never redraw it yourself. |
+| To order or print it | Give them `order_url` from the last design answer as "Click here to print". |
+| To print a design they already made, here or anywhere | Call `print_business_cards` for a card, `print_design` for anything else, and give the order link as "Click here to print". |
+| The card as a file, such as a PDF | Call `download_design` (see "Ordering and downloading"). |
+| Cards for several people, such as a team or a whole company | See "Cards for a team". |
+| To know whether an order went through, or to order the same cards again | Call `check_order` (see "Finishing the job"). |
 
 ## Calling the tools
 
-The server is the source of truth. Its tool list, each tool's description and each input schema say what exists right now, and the service adds tools and templates over time. Where they differ from this page, follow the server. If a tool named here is not in the server's list, use the ones that are.
+The server is the source of truth. Its tool list, each tool's description and each input schema say what exists right now. Where they differ from this page, follow the server. If a tool or a field named here is not in the server's list, use the ones that are.
 
-**If the Designprint tools are connected** (tools named `make_design`, `show_templates` and so on), call them. The first time, a tool answers with a sign-in link and a short code instead of results: open the link in the user's browser if you can run commands on their computer, otherwise give it to them as a link to click; tell them in one short line to sign in and press Connect; then call `wait_for_sign_in`, and when it says they are signed in, repeat the call. Never ask the user for a password or a code. Each tool's input schema lists its current inputs; read it when you are unsure of a field. Do not guess.
+**If the Designprint tools are connected** (tools named `design_business_cards` and so on), call them. The first time, a tool answers with a sign-in link and a short code instead of results: open the link in the user's browser if you can run commands on their computer, otherwise give it to them as a link to click; tell them in one short line to sign in and press Connect; then call `wait_for_sign_in`, and when it says they are signed in, repeat the call. Never ask the user for a password or a code. Each tool's input schema lists its current inputs; read it when you are unsure of a field. Do not guess.
 
 **If they are not connected**, ask the user to add Designprint as a connector. Its MCP server is https://thedesignprint.com/mcp/link. The first tool call gives a sign-in link (above); nothing can be done before they sign in.
 
 Set `channel` to the name of the agent you are running in, for example `claude-code`, `codex` or `cursor`.
 
-## Templates
+## Making the card
 
-This is where a new design starts.
+1. Ask for what goes on the card: the person's **name**, job title, business name, phone, email and website. Ask for an address, a short line such as a slogan, or a logo link only if they want them. Ask which look they like (modern, classic, bold or simple, for example) if they did not say. Ask only for what is missing, and never make up a detail they did not give.
+2. Call `design_business_cards` with `details` and, in `about`, a few plain words on the business and the look ("plumber, bold", "dental clinic, modern"). It returns a few designs, each already showing the user's details. Where the Designprint gallery shows in the chat, the user sees them there and chooses with its buttons. Otherwise show each picture with its name. In a terminal, give the picture links and open them in the user's browser if you can. Do not choose for them, and never say how many designs there are.
+3. When they pick one, call `design_business_cards` again with that design's `template_id`, its `size` and the same `details`. If they ask you to choose, take Design 1. That design is made: a picture of every side, front first, and its links. Show the pictures. If the result says a detail has no place on this design, or a line is too long, say so.
+4. End your reply with: "Want to change anything, or print it?"
 
-**The fast way, when the user has given their details:** call `make_design` with `product`, a few words in `about` and `details` (name, title, company, phone, email, website, address, tagline: only what they gave, never invented). It picks the design with a place for those details, puts each one on its line, takes sample contact lines they did not give off, and returns a picture of every side and the editor link. Show the picture (front first) and the link. If it says a detail has no place on this design, say so. For a change, call `make_design` again with the same `template_id` and all the details, changed. For another design, call it with a `template_id` from `other_designs`. Then step 6 below.
+## Changes
 
-**To look through designs first:**
+Every change is made on the design they picked. Call `design_business_cards` again with the same `template_id` and `size`, all the details (changed), `edits` for one line by its id, and `remove` with the id of every picture, icon, QR code or shape taken off so far. Once an answer gives a `design_id` (their own saved version, after they worked on it in the editor), send it on every change too, so their editor changes stay; the answer then says how to change each line. Never answer a change with other designs.
 
-1. Call `show_templates` with `product` and a few plain words in `about`, such as "yoga class" or "real estate agent". The templates come from Designprint's own library. Each one has its title, a picture of every side and its texts. Every text has a short `id`, the side it is on and what it is for (name, phone, headline and so on). If no template fits the words, the result says so and shows the closest or general ones. Templates can come in different sizes; each one says its size.
-2. If the Designprint gallery is showing in the chat, the user looks and chooses there. Otherwise show the pictures from the result, with each title. Ask which one they like. Do not choose for them, and never say how many templates there are; offer more instead (`page` 2, 3 and so on, or other words in `about`).
-3. Ask for the details the chosen template needs. Never invent one they did not give.
-4. Call `open_template` with the `template_id`, that template's `size` and `replacements`: one row for each text that should carry the user's details, with the text's `id` and the user's own `text`. For a line they have no value for (no website, no address), send its `id` with an empty `text`: the line and its icon are taken off, so the sample text is not printed.
-5. The result has a picture of the design with the user's details on it: show it. It also lists rows that were not placed, lines that are long and may not fit well, and sample texts still on the design. Fix what is needed and call `open_template` again.
-6. End your reply with: "Want to change anything, or print it?" When they say print, give them the link as "Click here to print". It opens the design in the Designprint editor, where they can still change anything, then choose quantity, paper and shipping and pay.
+Show other designs only when they ask for a different design or another look: call it without `template_id`, with the look in `about`, or with `like`, `not`, `more` and `less` from their words.
 
-## Business cards
+A change the tool cannot make (a new color, moving or resizing something, their own photo) is made in the editor: say so in one line and give them `url`, the link that opens their design in the Designprint editor.
 
-Business cards are made exactly like every other product: `make_design`, or `show_templates` and `open_template`, with `product` set to `business-cards`. Ask for the person's **name** and at least one way to reach them (phone, email or website) if you do not have them; everything else is optional, and never invent a detail they did not give. The front is the side with the person's name: show it first.
+## Ordering and downloading
 
-## Printing a finished image
+Each made design has these links. Give each one whole, only when it is wanted:
 
-`print_design` prints a finished image the user already has (a public PNG, JPG, WebP or SVG link, as `image_url`) as one flat, single-sided page at the size you give: `width_in` and `height_in`, each from 1 to 60 inches. The image is fitted inside the size without stretching or cropping. It shows an order page with a price, so call it only once the user says they want to print that image. It does not make or change a design.
+- `order_url`: the order page for this card. When they say print or order, give it as "Click here to print". There they choose how many, the paper and the shipping, see the total and pay. Handing over the link does not place the order: it is placed only when they pay.
+- `url`: the design in the Designprint editor, to change anything there. It opens on a phone or a computer.
+- `picture_url` and `picture_back_url`: pictures of the front and the back, to show or open in the browser.
 
-After the call, tell the user the size and the price per print from the result, and give them the order link (`checkoutUrl`). They choose a quantity and shipping there and pay.
+For a file of the card to keep or share, call `download_design` with the design's `url` as `link`. With `format` `pdf` (the default) it gives `pdf_url`, a PDF of every side at the card's exact size. With `png` it gives `png_url` and `png_back_url`, a picture of each side. Give the file they asked for, whole. If `download_design` is not in the tool list, give them `url`: the editor has Download.
+
+## Cards for a team
+
+When the user wants cards for several people, ask first for the details everyone shares (business name, website, main phone, address, logo) and the look. Make the design with one person's details, as above, and let the user pick it. Then ask for everyone's name, job title, phone and email; they can paste a list. Call `design_business_cards_for_team` with that design's `template_id` and `size`, the shared `details` and everyone in `people`, with a `quantity` for a person only when the user said how many cards they get. A team order holds 2 to 200 people. It returns pictures of the first cards and `team_url`, the team link: give it whole. There the user checks every card, sets how many each person gets, and pays once; the cards are sent to one address. If `design_business_cards_for_team` is not in the tool list, make one person's card at a time.
+
+For one more person's card on the same design, call `design_business_cards` with the same `template_id` and that person's details, and leave `design_id` out: it belongs to the other person's card.
 
 ## Finishing the job
 
-- Handing over the link does not place the order. It is placed only when the person pays, so do not say it is done yet.
-- When the user says they have paid, call `check_order` with the link. The job is finished when `state` is `paid`. Other states: `none` (checkout not started), `started` (opened, not paid), `failed`, `canceled`, `refunded`, `unknown` (the link matches nothing).
-- Once an order exists, `check_order` also returns `statusUrl`, the person's own page for following it. Pass it on.
+- When the user says they have paid, call `check_order`. With no link, it lists the user's latest orders, newest first; with the link of an order page, or the id inside it, it checks that one order. The job is finished when `state` is `paid`. Other states: `none` (checkout not started), `started` (opened, not paid), `failed`, `canceled`, `refunded`, `unknown` (the link matches nothing).
+- Once an order exists, `check_order` also returns `statusUrl`, the user's own page for following it. Pass it on.
+- To order the same cards again, call `check_order` with no link and give them that order's `order_again_url`.
 
 ## Limits to say up front
 
-- Delivery is within the United States only.
-- Physical print only. Do not use this for social posts, slides or web graphics.
-- `print_design` prints single-sided, one page, 1 to 60 inches on each side.
-- Business cards come from the template library like every other product; most print on both sides.
-- Every price comes from the tool results. They can change, so never state one from memory.
+- Business cards only.
+- Delivery: the United States (including Alaska and Hawaii), Puerto Rico, Canada, Australia, New Zealand, the United Kingdom, Ireland, Austria, Belgium, Switzerland, Cyprus, the Czech Republic, Germany, Denmark, Spain, Finland, France, Gibraltar, Greece, Iceland, Italy, Liechtenstein, Luxembourg, Monaco, Malta, the Netherlands, Norway, Poland, Portugal and Sweden. Not to military (APO, FPO or DPO) addresses or US territories other than Puerto Rico.
+- Prices are in US dollars. The order page (`order_url`) shows the price for each amount, the delivery choices and the total for the user's address before they pay; when they ask what it costs, give them that link. Prices can change, so never state one from memory.
+- Physical cards only. Do not use this for on-screen graphics such as social posts or slides.
 
 Full reference for every input: https://thedesignprint.com/skill.md. Site index for agents: https://thedesignprint.com/llms.txt.

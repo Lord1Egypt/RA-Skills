@@ -3,7 +3,7 @@
  * 测试质量检查：查「测试跑了，但没测到东西」
  *
  * 为什么单独做一个脚本：test-run 只看退出码。而下面这几类问题跑测试永远发现不了——
- * 1) `it.only` 提交上去，CI 只跑那一个用例，其余全被忽略，结果照样全绿；
+ * 1) it.only 提交上去，CI 只跑那一个用例，其余全被忽略，结果照样全绿；
  * 2) 测试体里一条断言都没有（只有 await 调用），框架认为通过；
  * 3) 测试文件用固定 sleep 等异步，本地过、CI 挂，属于 flaky 源头。
  * 这三类只有静态扫描能发现，且都属于「检查绿了但东西是坏的」。
@@ -73,7 +73,7 @@ if (tests.length === 0) {
   const pkg = readJson(path.join(root, 'package.json'));
   const hasTestScript = pkg.ok && Boolean(pkg.data.scripts && pkg.data.scripts.test);
   if (hasTestScript) {
-    r.fail(`package.json 声明了 test 脚本，但按命名约定找不到任何测试文件`);
+    r.fail(("" + "package.json 声明了 test 脚本，但按命名约定找不到任何测试文件"));
     r.note('  脚本会「通过」，因为没有任何用例被执行。检查 test 脚本是否只是 echo 或指向不存在的目录。');
   } else {
     r.info('没有找到测试文件（按 *.test.* / *.spec.* / test_*.py / *_test.go 等约定）');
@@ -86,7 +86,7 @@ if (tests.length === 0) {
   process.exit(process.exitCode);
 }
 
-r.info(`扫描 ${tests.length} 个测试文件`);
+r.info(("" + "扫描 " + (tests.length) + " 个测试文件"));
 
 // 各类问题的收集器。统一结构：文件 + 行号 + 证据，便于定位。
 const hits = { only: [], skip: [], noAssert: [], customRunner: [], sleep: [], emptyCatch: [], weak: [] };
@@ -274,7 +274,7 @@ const untested = sourceFiles
   .filter((file) => {
     const stem = path.basename(file).replace(/\.[^.]+$/, '');
     if (referenced.has(stem) || conventionStems.has(stem)) return false;
-    return !fs.existsSync(path.join(path.dirname(file), `${stem}_test.go`));
+    return !fs.existsSync(path.join(path.dirname(file), ("" + (stem) + "_test.go")));
   })
   .map((file) => ({ file: path.relative(root, file).replace(/\\/g, '/'), bytes: sizeOf(file) }))
   .sort((a, b) => b.bytes - a.bytes);
@@ -285,53 +285,53 @@ const untested = sourceFiles
 // 测试文件动辄几十个，逐行列会把输出刷成几百行，模型读它纯属浪费。
 const listCap = hasFlag('verbose') ? 100 : 3;
 const show = (items, fmt) => {
-  items.slice(0, listCap).forEach((x) => r.note(`  ${fmt(x)}`));
-  if (items.length > listCap) r.note(`  ... 另有 ${items.length - listCap} 个`);
+  items.slice(0, listCap).forEach((x) => r.note(("" + "  " + (fmt(x)))));
+  if (items.length > listCap) r.note(("" + "  ... 另有 " + (items.length - listCap) + " 个"));
 };
 
 r.section('用例开关');
 r.assert(
   hits.only.length === 0,
   '没有 .only 残留',
-  `${hits.only.length} 处 .only：CI 只跑这些用例，其余被静默忽略但仍显示全绿`,
+  ("" + (hits.only.length) + " 处 .only：CI 只跑这些用例，其余被静默忽略但仍显示全绿"),
 );
-if (hits.only.length) show(hits.only, (x) => `${x.file}:${x.line}  ${x.text}`);
+if (hits.only.length) show(hits.only, (x) => ("" + (x.file) + ":" + (x.line) + "  " + (x.text)));
 
 r.check(
   hits.skip.length === 0,
-  `跳过/待办用例 ${hits.skip.length} 处（skip/todo/xit），会拉低实际覆盖`,
+  ("" + "跳过/待办用例 " + (hits.skip.length) + " 处（skip/todo/xit），会拉低实际覆盖"),
   advisory,
 );
-if (hits.skip.length) show(hits.skip, (x) => `${x.file}:${x.line}  ${x.text}`);
+if (hits.skip.length) show(hits.skip, (x) => ("" + (x.file) + ":" + (x.line) + "  " + (x.text)));
 
 r.section('断言有效性');
 if (hits.customRunner.length) {
-  r.info(`${hits.customRunner.length} 个文件用自研断言（非 jest/vitest/pytest 等），跳过零断言判定`);
+  r.info(("" + (hits.customRunner.length) + " 个文件用自研断言（非 jest/vitest/pytest 等），跳过零断言判定"));
 }
 r.assert(
   hits.noAssert.length === 0,
   '每个测试文件都有断言',
-  `${hits.noAssert.length} 个测试文件只有用例声明、零断言：跑完必绿，等于没测`,
+  ("" + (hits.noAssert.length) + " 个测试文件只有用例声明、零断言：跑完必绿，等于没测"),
 );
-if (hits.noAssert.length) show(hits.noAssert, (x) => `${x.file}  ${x.cases} 个用例，0 条断言`);
+if (hits.noAssert.length) show(hits.noAssert, (x) => ("" + (x.file) + "  " + (x.cases) + " 个用例，0 条断言"));
 
 r.check(
   hits.weak.length === 0,
-  `${hits.weak.length} 个文件只用 toBeTruthy/toBeDefined 一类弱断言`,
+  ("" + (hits.weak.length) + " 个文件只用 toBeTruthy/toBeDefined 一类弱断言"),
   advisory,
 );
-if (hits.weak.length) show(hits.weak, (x) => `${x.file}  ${x.cases} 个用例，仅 ${x.weak} 条弱断言`);
+if (hits.weak.length) show(hits.weak, (x) => ("" + (x.file) + "  " + (x.cases) + " 个用例，仅 " + (x.weak) + " 条弱断言"));
 
-r.check(hits.emptyCatch.length === 0, `空 catch ${hits.emptyCatch.length} 处（吞掉异常当成功）`, advisory);
-if (hits.emptyCatch.length) show(hits.emptyCatch, (x) => `${x.file}:${x.line}  catch {}`);
+r.check(hits.emptyCatch.length === 0, ("" + "空 catch " + (hits.emptyCatch.length) + " 处（吞掉异常当成功）"), advisory);
+if (hits.emptyCatch.length) show(hits.emptyCatch, (x) => ("" + (x.file) + ":" + (x.line) + "  catch {}"));
 
 r.section('稳定性');
 r.check(
   hits.sleep.length === 0,
-  `${hits.sleep.length} 个文件用 ≥1s 的固定 sleep 等异步（CI 上易 flaky）`,
+  ("" + (hits.sleep.length) + " 个文件用 ≥1s 的固定 sleep 等异步（CI 上易 flaky）"),
   advisory,
 );
-if (hits.sleep.length) show(hits.sleep, (x) => `${x.file}:${x.line}  等待 ${x.ms}ms`);
+if (hits.sleep.length) show(hits.sleep, (x) => ("" + (x.file) + ":" + (x.line) + "  等待 " + (x.ms) + "ms"));
 
 r.section('覆盖缺口（按文件引用）');
 if (sourceFiles.length === 0) {
@@ -341,14 +341,14 @@ if (sourceFiles.length === 0) {
   // 只给建议项：间接覆盖的模块也会出现在这里，判成必改就是误报
   r.assert(
     untested.length === 0,
-    `${sourceFiles.length} 个源码模块都有测试文件直接引用`,
-    `${untested.length}/${sourceFiles.length} 个源码模块（${percent}%）没有任何测试文件直接引用`,
+    ("" + (sourceFiles.length) + " 个源码模块都有测试文件直接引用"),
+    ("" + (untested.length) + "/" + (sourceFiles.length) + " 个源码模块（" + (percent) + "%）没有任何测试文件直接引用"),
     'warn',
   );
   // 按体积从大到小列：越大的模块越值得先补测试
   const gapCap = hasFlag('verbose') ? 50 : 5;
-  untested.slice(0, gapCap).forEach((x) => r.note(`  ${x.file}  (${Math.max(1, Math.round(x.bytes / 1024))} KB)`));
-  if (untested.length > gapCap) r.note(`  ... 另有 ${untested.length - gapCap} 个，--verbose 查看更多`);
+  untested.slice(0, gapCap).forEach((x) => r.note(("" + "  " + (x.file) + "  (" + (Math.max(1, Math.round(x.bytes / 1024))) + " KB)")));
+  if (untested.length > gapCap) r.note(("" + "  ... 另有 " + (untested.length - gapCap) + " 个，--verbose 查看更多"));
   if (untested.length) {
     r.note('  只统计直接引用：经上层模块间接覆盖的模块也会列在这里。优先给体积最大的补测试。');
   }
@@ -359,7 +359,7 @@ const pkg = readJson(path.join(root, 'package.json'));
 if (pkg.ok) {
   const testScript = String((pkg.data.scripts || {}).test || '');
   if (/^(?:echo|printf|exit|true)\b/i.test(testScript.trim()) || /no test specified/i.test(testScript)) {
-    r.fail(`test 脚本不执行用例：${testScript.slice(0, 60)}`);
+    r.fail(("" + "test 脚本不执行用例：" + (testScript.slice(0, 60))));
   } else if (testScript && /\bvitest\b|\bjest\b|\bmocha\b|\bpytest\b|\bgo test\b/.test(testScript)) {
     if (/--passWithNoTests/.test(testScript)) {
       r.warn('test 脚本带 --passWithNoTests：用例全被过滤掉也会退 0');

@@ -1,0 +1,111 @@
+{
+  "schema": "aesthete.manifest/1",
+  "world": "cinematic",
+  "name": "电影感 / 影像叙事",
+  "status": "built",
+  "source": "docs/demo/w-cinematic.html",
+  "sha256": "318f450dd2a28dc7a414ac6773a03e2be1776c61b56445601d13ba28e7f60730",
+  "palette": {
+    "bg": "#0A0A0C",
+    "ink": "#F2EEE6",
+    "accent": "#E8A33D",
+    "roles": [
+      "#0A0A0C",
+      "#F2EEE6",
+      "#E8A33D"
+    ]
+  },
+  "arch": "cinematic",
+  "type_voice": "serif-display",
+  "type": {
+    "serif": true,
+    "sans": true,
+    "mono": true,
+    "swiss": false,
+    "dark": true
+  },
+  "layout": [
+    "fullbleed-hero",
+    "scene-stack",
+    "credits",
+    "caption-rail",
+    "ticket"
+  ],
+  "components": [
+    "scene",
+    "caption",
+    "lightbox",
+    "marquee"
+  ],
+  "motion": "scroll-scene+parallax",
+  "density": "low",
+  "hero": "image",
+  "content": {
+    "title": "CINEMA — 北斋：夜之三部曲",
+    "h1": "夜之三部曲",
+    "sections": [
+      {
+        "id": "scenes",
+        "h2": "三幕",
+        "kind": "section"
+      },
+      {
+        "id": "credits",
+        "h2": "场次",
+        "kind": "section"
+      },
+      {
+        "id": "note",
+        "h2": "导演手记",
+        "kind": "section"
+      }
+    ],
+    "chars": 819,
+    "figures": 3,
+    "tables": 1,
+    "images": 4,
+    "svgs": 0,
+    "forms": 0,
+    "inputs": 0,
+    "lightbox": true
+  },
+  "assets": [
+    {
+      "src": "assets/hokusai/bird.jpg",
+      "alt": "迦陵频伽 — 葛饰北斋",
+      "width": "1400",
+      "height": "1050",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/bird.jpg",
+      "alt": "迦陵频伽",
+      "width": "1000",
+      "height": "1000",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/hero.jpg",
+      "alt": "花篮与竹帘",
+      "width": "1000",
+      "height": "1000",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/seaside.jpg",
+      "alt": "冬之海滨村",
+      "width": "1000",
+      "height": "1000",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    }
+  ],
+  "credit": "CINEMA / 夜之三部曲 · 2026 · 图像：The Metropolitan Museum of Art, Open Access（公有领域）"
+}

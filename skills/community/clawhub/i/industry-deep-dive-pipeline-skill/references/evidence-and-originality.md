@@ -37,6 +37,8 @@
 
 ### Search units
 
+Only search independently public terms and combinations. Never submit an unpublished thesis, title, argument, internal data, private link, or confidential identifier. If a public-only query cannot be formed, keep comparison local and record the gap.
+
 分别搜索：
 
 - 主题与主体。

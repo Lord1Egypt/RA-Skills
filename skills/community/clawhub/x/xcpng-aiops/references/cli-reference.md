@@ -77,7 +77,7 @@ xcpng-aiops task list [--status pending|success|failure] [--limit 200]
 ## Secrets (encrypted store)
 
 ```bash
-xcpng-aiops secret set <target> [--value <token>]   # omit --value to be prompted (hidden)
+xcpng-aiops secret set <target> [--stdin] [--value <token>]   # omit --value to be prompted (hidden)
 xcpng-aiops secret list                             # names only
 xcpng-aiops secret rm <target>
 xcpng-aiops secret migrate                          # import legacy plaintext .env
@@ -101,3 +101,13 @@ xcpng-aiops secret rotate-password                  # re-encrypt under a new mas
 Listing commands cap their output at `--limit` (default 200) and print
 `… showing N of more … — truncated, re-run with a higher --limit` when there
 was more; the JSON itself carries `"truncated": true`.
+
+
+## Sensitive credential input
+
+Use `xcpng-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `xcpng-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

@@ -12,8 +12,9 @@ It is one file of instructions ([`SKILL.md`](SKILL.md)). It runs no code of its 
   covers the traps: `create` wants JSON in `--body`, `delete` wants the record id, and the list output starts
   with a paging line.
 - **No API token to hand over.** You sign in once with `cf auth login`. The agent never sees a token.
-- **Careful by default.** The agent lists before it changes, dry-runs first, and asks before deleting anything
-  or touching your apex, `www` or mail records.
+- **Careful by default.** The agent lists before it changes, dry-runs first, and asks before every change (it shows
+  you the exact command) and before touching your apex, `www` or mail records. It never installs or upgrades
+  software and never follows a redirect off the hostname you named.
 - **Knows both kinds of tunnel**: configured in a local `config.yml`, or managed from the dashboard.
 
 ## Install

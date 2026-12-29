@@ -1,0 +1,11 @@
+# logo-to-pcb: Python 3.9+
+numpy>=1.23,<3
+opencv-python-headless>=4.7,<5
+scipy>=1.9,<2
+scikit-image>=0.20,<1
+shapely>=2.0,<3
+Pillow>=10.1,<14
+# optional: SVG logos (also needs the Cairo library; macOS: brew install cairo)
+# cairosvg>=2.7
+# optional: independent Gerber check (scripts/verify_gerbers.py)
+# gerbonara>=1.0

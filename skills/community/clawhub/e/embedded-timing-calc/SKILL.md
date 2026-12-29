@@ -1,7 +1,8 @@
 ---
 displayName: 嵌入式时序计算器
 name: embedded-timing-calc
-version: 1.1.4
+version: 1.1.5
+allowed-tools: Read, Bash, Glob, Grep
 description: "Timer, baud rate, divider and sampling timing calculator: requirement to config value and back, formulas included."
 license: MIT-0
 examples_en:
@@ -129,6 +130,14 @@ python scripts/timing.py demo                                     # 自检：已
 
 **加粗的是 2026-12-02 新增**，补的都是"板子上天天要算但原来没处算"的：晶振电容、LDO 热、采样建立、485 偏置、运放带宽、OTA 耗时。
 
+## A7 输入来源契约（`--input-spec` / `--strict-input`，可选开启）
+
+默认裸数字命令保持不变；涉及正式设计交付时开启严格来源模式：每个数值参数以 `{"value": 数, "unit": "单位", "source": "出处（手册页/规格/实测）"}` 写进 JSON 文件，用 `--input-spec` 传入（flag 放子命令前）。`--strict-input` 下命令行上的任何裸数字 flag 一律拒绝（退出码 2），JSON 输出回显 `inputsWithSource`。另支持可选 `--risk-label` 开关：开启时在 JSON 输出附加 `riskLabel`（`Read-Only / Headless`），不带时输出 schema 完全不变。
+
+```bash
+python scripts/timing.py --format json --strict-input --input-spec examples/timing_inputs_uart.json uart
+```
+
 ## 三条使用纪律
 
 1. **参数单位写死**：`--pclk` 是 Hz 不是 MHz，`--iout` 是 A 不是 mA。传错单位工具会拒绝而不是算个错数（`E_UNIT`）。
@@ -163,3 +172,20 @@ python scripts/timing.py ntc --r25 10000 --beta 3950 --temp 50
 - H5/H7/U5 的 USB 走 HSI48/PLL3，不走主 PLL Q，工具会跳过并说明。
 
 真实 CubeMX 的形态：`PLLM=RCC_PLLM_DIV3`、默认走 HSI、常省略 PLLP/PLLQ/HSE_VALUE；H7 只有 `VCOInput1/VCO1Output`；U5 的 SYSCLK 走 PLL1R 而不是 PLL1P；LL 例程可能用 HSI/CSI 直接做 SYSCLK（PLL 配了但没用）。工具已按这些形态处理。
+
+## Gotchas（踩坑实录）
+
+> 以下条目均来自本技能真实测试断言与既有规则行为，非推测；复现依据见对应测试文件。
+
+- **失效**：把 `--input-spec` 或 `--strict-input` 写在子命令（如 `uart`）后面，argparse 报无法识别的参数  
+  **绕法**：这两个是顶层 flag，必须放在子命令名之前：`timing.py --input-spec 来源文件.json --strict-input uart`。
+- **失效**：以为 `--input-spec` 里已提供 `--baud` 来源后，命令行再写一次裸 `--baud 9600` 也会被放过  
+  **绕法**：严格模式（`--strict-input`）只要命令行出现裸数值 flag 一律报 `E_INPUT_SOURCE` 退出码 2，即使同名键也在 spec 里（tests/test_input_source.py）。
+- **失效**：规格文件里给 `{"value": 72}` 只写 value 不带 unit 或 source，以为和默认模式一样能算  
+  **绕法**：严格档逐项校验三元组完整性，缺 `unit` 或 `source` 一律拒绝；不需要来源追溯时不要加 `--strict-input`，默认裸数字行为完全不变。
+
+## 能力边界
+
+- **明确不做**：不替代芯片勘误核查与外设配置避坑判断；严格来源模式不兼容未补齐 unit/source 的残缺三元组输入。
+- **已知限制**：计算结果基于理想公式与给定参数，器件温漂、负载效应与实际 PCB 寄生参数未建模；仅 --strict-input 开启时拒绝裸数字，默认模式仍允许无来源裸数值。
+- **证据强度**：各计算器与 --input-spec/--strict-input 经本地测试及代码变异测试 [实测]；未经第三方审核，不宣称已审核。

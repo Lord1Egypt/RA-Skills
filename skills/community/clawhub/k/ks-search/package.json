@@ -1,6 +1,6 @@
 {
   "name": "ks-search",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "慢手搜索视频采集 Skill CLI (关键词搜索视频列表, 每页约20条 = 1 点数)",
   "main": "cli.js",

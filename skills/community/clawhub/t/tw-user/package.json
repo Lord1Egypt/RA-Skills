@@ -1,0 +1,10 @@
+{
+  "name": "tw-user",
+  "version": "1.0.0",
+  "private": true,
+  "description": "X/Twitter 用户主页作品采集 Skill CLI (1 点数/页，约 20 条/页)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

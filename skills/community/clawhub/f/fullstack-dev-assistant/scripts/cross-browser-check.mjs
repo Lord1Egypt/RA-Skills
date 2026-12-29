@@ -32,7 +32,7 @@ if (!browserslist) {
   r.warn('未配置 browserslist，使用默认值（建议显式声明）');
 }
 const list = Array.isArray(browserslist) ? browserslist : [browserslist];
-list.forEach((item) => r.note(`- ${item}`));
+list.forEach((item) => r.note(("" + "- " + (item))));
 const legacy = list.some((item) => /ie\s*1[01]|ios\s*(?:9|10|11|12)|safari\s*(?:9|10|11|12)|android\s*[0-4]/i.test(item));
 if (legacy) r.warn('目标浏览器包含较老版本，需要 polyfill/legacy 构建');
 else r.ok('目标浏览器均为现代浏览器');
@@ -41,7 +41,7 @@ else r.ok('目标浏览器均为现代浏览器');
 r.section('Polyfill 方案');
 const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
 const polyfills = ['core-js', '@vitejs/plugin-legacy', '@babel/preset-env', 'polyfill.io'].filter((dep) => deps[dep]);
-if (polyfills.length > 0) r.ok(`已配置: ${polyfills.join(', ')}`);
+if (polyfills.length > 0) r.ok(("" + "已配置: " + (polyfills.join(', '))));
 else if (legacy) r.warn('目标是老浏览器但没找到 polyfill 依赖（建议加 core-js / @vitejs/plugin-legacy）');
 else r.info('无 polyfill 依赖（现代浏览器目标下可接受）');
 
@@ -75,11 +75,11 @@ if (noSource) {
   // 一个文件都没扫到就说“未发现”等于凭空作证
   r.warn('不适用：未扫描到源码文件 —— 本次未做新语法检查，不代表兼容性没问题（确认目录是否正确）');
 } else if (hits.length === 0) {
-  r.ok(`未发现需要留意的现代语法/API（已扫 ${files.length} 个文件）`);
+  r.ok(("" + "未发现需要留意的现代语法/API（已扫 " + (files.length) + " 个文件）"));
 } else if (legacy) {
-  for (const item of hits.slice(0, 15)) r.warn(`${item.feature}（${item.file}）需要转译/polyfill：${FEATURES.find((f) => f.name === item.feature)?.hint}`);
+  for (const item of hits.slice(0, 15)) r.warn(("" + (item.feature) + "（" + (item.file) + "）需要转译/polyfill：" + (FEATURES.find((f) => f.name === item.feature)?.hint)));
 } else {
-  r.info(`使用了 ${hits.length} 处现代语法/API，现代浏览器目标下无需处理`);
+  r.info(("" + "使用了 " + (hits.length) + " 处现代语法/API，现代浏览器目标下无需处理"));
 }
 
 r.done({

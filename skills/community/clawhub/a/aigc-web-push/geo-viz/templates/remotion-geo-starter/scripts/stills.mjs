@@ -23,7 +23,7 @@ const framesFor = (id) => {
   const scene = id.split("-")[0];
   if (scene === "Film") {
     const timeline = filmTimeline(read("../film.json"), sceneList);
-    assertFilmPlan(timeline, sceneList);
+    assertFilmPlan(timeline, sceneList, cfg);
     return filmCheckFrames(timeline);
   }
   if (!(scene in seconds)) throw new Error(`No composition "${id}". Use Film-<format> or <Scene>-<format>, e.g. RouteMap-Landscape.`);

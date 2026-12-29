@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0",
+  "owner": "clip2md",
+  "slug": "family-pet-homework-autonomy",
+  "name": "family-pet-homework-autonomy",
+  "displayName": "一年级写作业不磨蹭自律表 · 积分宠物记",
+  "displayNameEn": "Grade 1 Homework Autonomy & Routine Planner · Family Pet",
+  "version": "1.3.0",
+  "description": "针对 6–9 岁幼小衔接及小学低中年级孩子放学拖延、写作业磨蹭、练字敷衍、漏收书包与家长催吼难题，基于 4:1 正负激励配比匹配积分宠物记官方 grade1_homework 习惯方案与 21 天 A4 打卡板，支持旗舰 CLI / Streamable HTTP MCP 实时打卡、周末 7 日复盘及零登录离线完整交付。",
+  "descriptionEn": "Grade 1 and early-elementary homework autonomy planner for ages 6–9. Matches the official grade1_homework 4:1 positive routine (rt_0, rt_4, rt_3, rt_14, rt_8), generates a 21-day printable A4 fridge checklist, provides anti-nagging parent scripts, and integrates with Family Pet CLI/MCP plus offline fallback.",
+  "summary": "6–9 岁放学写作业不磨蹭 4:1 自律方案与 21 天 A4 打卡板：拆解放学 5 步微习惯、非物质心愿与高冲突降噪话术。",
+  "license": "MIT-0",
+  "category": "education-parenting",
+  "keywords": [
+    "family-pet-homework-autonomy",
+    "grade1-homework",
+    "homework-routine",
+    "after-school-schedule",
+    "kids-self-discipline",
+    "4-to-1-positive-parenting",
+    "printable-a4-board",
+    "mcp"
+  ],
+  "tags": [
+    "homework-autonomy",
+    "grade1",
+    "kids-habits",
+    "family-pet-habits",
+    "parenting"
+  ],
+  "entrySkill": "SKILL.md",
+  "readme": "README.md",
+  "homepage": "https://pet.clip2md.cn",
+  "guideUrl": "https://pet.clip2md.cn/guides/ai-parenting-mcp-skill",
+  "mcpEndpoint": "https://pet.clip2md.cn/mcp",
+  "mcpDependency": {
+    "optional": true,
+    "server": "family-pet-habits",
+    "endpoint": "https://pet.clip2md.cn/mcp"
+  },
+  "publishCommand": "clawhub publish . --owner clip2md --slug family-pet-homework-autonomy --version 1.3.0"
+}

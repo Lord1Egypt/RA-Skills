@@ -40,10 +40,10 @@ research_id=$(echo "$response" | jq -r '.research_id')
 echo "Research ID: $research_id"
 echo "Check later: scripts/ldr-research.sh get_status --research_id $research_id"
 
-# When ready:
+# When ready (unique per-job filename so earlier reports are never overwritten):
 status=$(scripts/ldr-research.sh get_status --research_id "$research_id")
 state=$(echo "$status" | jq -r '.state')
-[[ "$state" == "completed" ]] && scripts/ldr-research.sh get_result --research_id "$research_id" > report.json
+[[ "$state" == "completed" ]] && scripts/ldr-research.sh get_result --research_id "$research_id" > "report-${research_id}.json"
 ```
 
 ## OpenClaw integration

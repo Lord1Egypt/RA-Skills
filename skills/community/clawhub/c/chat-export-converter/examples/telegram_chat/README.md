@@ -9,7 +9,8 @@ itself isn't included, as when photos aren't ticked in the export.
 ## What it writes
 
 A folder `Telegram - Lakeside Book Club/` with the HTML page, PDF, CSV, Markdown and JSON, plus `index.html` and
-`report.md`. The report notes the voice note that wasn't downloaded and the missing photo. The Markdown file:
+`report.md`. The report gives the SHA-256 fingerprint of `result.json` and notes the voice note that wasn't
+downloaded and the missing photo. The Markdown file:
 
 ```
 # Telegram: Lakeside Book Club

@@ -1,0 +1,10 @@
+{
+  "candidates": ["issues.read", "issues.write"],
+  "trials": [
+    {"stage": "baseline", "grants": ["issues.read", "issues.write"], "status": "PASS", "outcome": "report-1"},
+    {"stage": "search",   "grants": [],              "status": "FAIL", "outcome": "missing-read"},
+    {"stage": "search",   "grants": ["issues.read"], "status": "PASS", "outcome": "report-1"},
+    {"stage": "ablation", "grants": [],              "status": "FAIL", "outcome": "missing-read"},
+    {"stage": "restore",  "grants": ["issues.read"], "status": "PASS", "outcome": "report-1"}
+  ]
+}

@@ -41,7 +41,7 @@ for (const text of contents) {
   for (const match of text.matchAll(/os\.environ\[['"]([A-Z_][A-Z0-9_]*)['"]\]/g)) used.add(match[1]);
   for (const match of text.matchAll(/import\.meta\.env\.([A-Z_][A-Z0-9_]*)/g)) used.add(match[1]);
 }
-r.info(`扫描 ${files.length} 个文件，发现 ${used.size} 个环境变量引用`);
+r.info(("" + "扫描 " + (files.length) + " 个文件，发现 " + (used.size) + " 个环境变量引用"));
 
 /* 2. .env.example ---------------------------------------------------- */
 r.section('环境变量模板');
@@ -81,24 +81,24 @@ if (!example) {
     /^(VERCEL|NEXT_PUBLIC_VERCEL|NETLIFY|CF_PAGES|GITHUB_|RENDER|RAILWAY|FLY_|AWS_LAMBDA|K_SERVICE|GAE_|FUNCTIONS_|WEBSITE_|K_REVISION|PORT$)/i;
   const missing = [...used].filter((key) => !declared.has(key) && !PLATFORM_INJECTED.test(key));
   const extra = [...declared].filter((key) => !used.has(key));
-  if (missing.length === 0) r.ok(`.env.example 覆盖全部 ${used.size} 个变量`);
+  if (missing.length === 0) r.ok(("" + ".env.example 覆盖全部 " + (used.size) + " 个变量"));
   else {
-    const message = `.env.example 缺少: ${missing.join(', ')}`;
+    const message = ("" + ".env.example 缺少: " + (missing.join(', ')));
     if (strict) r.fail(message);
     else r.warn(message);
   }
-  if (extra.length > 0) r.info(`.env.example 中有 ${extra.length} 个未被代码直接引用（可能给部署用）`);
+  if (extra.length > 0) r.info(("" + ".env.example 中有 " + (extra.length) + " 个未被代码直接引用（可能给部署用）"));
 }
 
 const layered = ['.env.development', '.env.test', '.env.production', '.env.local']
   .filter((file) => fs.existsSync(path.join(cwd, file)));
-r.check(layered.length > 0, layered.length ? `分层配置: ${layered.join(', ')}` : '没有分层环境文件（单 .env 也可接受）', 'warn');
+r.check(layered.length > 0, layered.length ? ("" + "分层配置: " + (layered.join(', '))) : '没有分层环境文件（单 .env 也可接受）', 'warn');
 
 /* 3. 敏感文件 -------------------------------------------------------- */
 r.section('敏感文件');
 if (fs.existsSync(path.join(cwd, '.env')) && isGitRepo(cwd)) {
-  if (envRealSecret) r.fail(`.env 被跟踪且疑似含真实密钥: ${trackedDotEnv.join(', ')}`);
-  else if (trackedDotEnv.length > 0) r.warn(`跟踪了 .env（作为默认值模板，未发现真实密钥）: ${trackedDotEnv.join(', ')}`);
+  if (envRealSecret) r.fail(("" + ".env 被跟踪且疑似含真实密钥: " + (trackedDotEnv.join(', '))));
+  else if (trackedDotEnv.length > 0) r.warn(("" + "跟踪了 .env（作为默认值模板，未发现真实密钥）: " + (trackedDotEnv.join(', '))));
   else r.ok('.env 未被 Git 跟踪');
 } else {
   r.info('未发现 .env 或非 Git 仓库');
@@ -117,7 +117,7 @@ const fdaConfig = path.join(cwd, 'fda.config.json');
 if (fs.existsSync(fdaConfig)) {
   const parsed = readJson(fdaConfig);
   if (parsed.ok) r.ok('fda.config.json 是合法 JSON');
-  else r.fail(`fda.config.json 无法解析: ${parsed.error}`);
+  else r.fail(("" + "fda.config.json 无法解析: " + (parsed.error)));
 } else {
   r.info('没有 fda.config.json（可用它保存默认 base/jobs/timeout）');
 }

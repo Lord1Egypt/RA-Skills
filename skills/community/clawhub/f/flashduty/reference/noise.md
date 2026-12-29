@@ -27,6 +27,14 @@ alerts outright. Silence and inhibit can also discard instead of suppress via
 | list / create / update / toggle / delete inhibit rules | `inhibit-rule-list <channel-id>` / `inhibit-rule-create <channel-id>` / `inhibit-rule-update` / `inhibit-rule-enable` / `inhibit-rule-disable` / `inhibit-rule-delete` |
 | list / create / update / toggle / delete drop (unsubscribe) rules | `unsubscribe-rule-list <channel-id>` / `unsubscribe-rule-create <channel-id>` / `unsubscribe-rule-update` / `unsubscribe-rule-enable` / `unsubscribe-rule-disable` / `unsubscribe-rule-delete` |
 
+## Blast-radius warning
+
+Silence, inhibit, and drop rules can silently suppress real incidents if scoped too broadly:
+
+- **Direct discard (`--is-directly-discard`, `unsubscribe-rule-*`)**: matching events are dropped without creating alert or incident records, so overly broad rules cause silent blind spots. Keep `--is-directly-discard` off by default (mute only); enable it only when explicitly requested by the user or team runbook, and state in your reply whether matching events are discarded or muted.
+- **Broad `filters`**: match-all patterns (`*`, `/.*/`, `cidr:0.0.0.0/0`), all severities without label narrowing, or negative-only `NOTIN` rules can suppress an entire channel. Default to narrow label conditions from the target incident; if the user asks for a broad rule, spell out the affected scope and confirm before applying.
+- **Permanent 7x24 `time_filters`**: recurring full-day schedules never expire on their own. Default to a bounded one-off `time_filter` with `--is-auto-delete`; use recurring `time_filters` only when explicitly requested, and confirm the ongoing scope before applying.
+
 ## Hot flow — add a silence rule during maintenance
 
 A silence rule needs BOTH a time window (`time_filter` or `time_filters`) AND

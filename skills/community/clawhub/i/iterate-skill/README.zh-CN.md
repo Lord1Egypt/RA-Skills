@@ -598,6 +598,7 @@ iterate report --github-summary # 把 Markdown 报告追加到 $GITHUB_STEP_SUMM
                                 #   workflow 的 run-summary 页；GITHUB_STEP_SUMMARY 存在时
                                 #   自动开启，--no-github-summary 关闭
 iterate report --format sarif --out iterate.sarif  # SARIF 2.1.0，供 GitHub Code scanning 使用
+iterate report --format junit --out iterate-junit.xml  # JUnit XML，供 CI 测试面板展示
 ```
 
 Markdown 包含技术栈、生效的审查配置（目标分支、范围、维度、维度集、校验命令/白名单、个性化规则数）、doctor 全项检查表、漂移与建议、以及可直接执行的下一步命令。单元格中的 `|`、换行、反引号与 HTML 标记会转义，粘贴后表格不会散，也不会被项目内容注入裸 HTML。`--out` 默认拒绝覆盖已存在文件（以及 iterate 自己的状态文件），需显式 `--force`，避免误删你的笔记。健康时退出码 0，阻塞时 1（错误；`--strict` 下还包括警告），可直接作为 CI 门禁。
@@ -614,6 +615,8 @@ Markdown 包含技术栈、生效的审查配置（目标分支、范围、维�
 ```
 
 它同样遵守 `--out`/`--force`、`--strict` 与 Markdown 报告的退出码；`--json --format sarif` 同时传入是用法错误（两者要的是不同文档）。
+
+`--format junit` 输出 JUnit XML 文档，供 GitLab CI、Jenkins、CircleCI、Buildkite、GitHub Actions test reporter 等 CI 测试面板展示：每条 doctor finding 变成一条 `<testcase>`（`warn` → `<failure type="warning">`、`error` → `<error type="error">`、`ok` → 通过），suite 上带项目/版本/健康度属性。计数与 Markdown 摘要一致（`tests` = 全部检查，`failures` = 警告，`errors` = 错误）；退出码、`--out`/`--force` 与 `--strict` 与 Markdown 报告完全一致，`--json --format junit` 同时传入是用法错误。
 
 ### iterate trend（项目健康度历史）
 

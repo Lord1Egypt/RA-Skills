@@ -4,7 +4,7 @@ description: Builds a spreadsheet from many online videos - finds them (a TikTok
 compatibility: Needs a VidNavigator API key, and either the VidNavigator MCP server or Node.js 18+ with network access to api.vidnavigator.com.
 metadata:
   author: VidNavigator
-  version: "1.10.0"
+  version: "1.11.2"
   openclaw:
     primaryEnv: VIDNAVIGATOR_API_KEY
     requires:
@@ -16,7 +16,7 @@ metadata:
         description: VidNavigator API key (starts with vna_), created at https://vidnavigator.com/studio/api. The bundled CLI also reads it from ~/.config/vidnavigator/api_key and sends it only to api.vidnavigator.com.
       - name: VIDNAVIGATOR_MCP_URL
         required: false
-        description: Another VidNavigator MCP endpoint for the bundled CLI, https on a vidnavigator.com host or localhost for testing; any other address is refused. Defaults to https://api.vidnavigator.com/mcp/.
+        description: Another VidNavigator MCP endpoint for the bundled CLI, https on a vidnavigator.com host or localhost for testing; any other address is refused. The CLI calls the REST API on the same host. Defaults to https://api.vidnavigator.com/mcp/.
     emoji: "🎬"
     homepage: https://github.com/vidnavigator/skills
 ---
@@ -37,7 +37,7 @@ Each step names a VidNavigator tool and its arguments. Call it in whichever way 
   node "$SKILL_DIR/scripts/vn.mjs" extract_video_data video_url="https://www.tiktok.com/@user/video/123" schema=@schema.json --out rows/123.json
   ```
 
-  Same tools, same arguments, written `key=value`. Quote a value that holds spaces, `&` or `?`. An object such as `schema` is read from a file: `schema=@schema.json`; so is any value that starts with `@`, which is why a channel is given to the CLI as its link or its `UC...` ID. The CLI waits for background tasks and gathers every page of a TikTok search. `--out FILE` writes the full result to a file and prints what it holds. It needs Node.js 18+ and the user's API key. When it reports that no key was found, give the user its instructions and stop. `node "$SKILL_DIR/scripts/vn.mjs" help <tool>` lists a tool's arguments.
+  Same tools, same arguments, written `key=value`. Quote a value that holds spaces, `&` or `?`. An object such as `schema` is read from a file: `schema=@schema.json`; so is any value that starts with `@`, except a `channel` or a `username`. The CLI waits for background tasks and gathers every page of a TikTok search. `--out FILE` writes the full result to a file and prints what it holds. It needs Node.js 18+ and the user's API key. When it reports that no key was found, give the user its instructions and stop. `node "$SKILL_DIR/scripts/vn.mjs" help <tool>` lists a tool's arguments.
 
 ## 1. Settle the scope
 

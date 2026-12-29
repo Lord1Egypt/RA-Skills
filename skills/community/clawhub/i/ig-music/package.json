@@ -1,0 +1,10 @@
+{
+  "name": "ig-music",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Instagram 音乐页 Reel 作品流采集 Skill CLI (1 点/20 条，按实采退差)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,71 @@
+{
+ "_chart_type": "treemap",
+ "_command": "python3 scripts/gen_figure.py -t treemap -d templates/112-treemap-world-pop.json -o treemap_world_pop.pdf --cjk",
+ "_note": "矩形树图：2023 世界人口 Top12（UN WPP），面积=人口，颜色=大洲分组。",
+ "_insight": "面积即占比：亚洲两国（中国/印度）合计近全球 36%，一眼读出人口集中度；color_mode=group 按大洲着色。树图优于饼图之处=面积可精确比较且可容纳更多条目。",
+ "color_mode": "group",
+ "value_label": "百万人",
+ "pct_label": true,
+ "items": [
+  {
+   "label": "印度",
+   "value": 1428.6,
+   "group": "亚洲"
+  },
+  {
+   "label": "中国",
+   "value": 1425.7,
+   "group": "亚洲"
+  },
+  {
+   "label": "美国",
+   "value": 342.0,
+   "group": "美洲"
+  },
+  {
+   "label": "印度尼西亚",
+   "value": 277.5,
+   "group": "亚洲"
+  },
+  {
+   "label": "巴基斯坦",
+   "value": 240.5,
+   "group": "亚洲"
+  },
+  {
+   "label": "尼日利亚",
+   "value": 223.8,
+   "group": "非洲"
+  },
+  {
+   "label": "巴西",
+   "value": 216.4,
+   "group": "美洲"
+  },
+  {
+   "label": "孟加拉国",
+   "value": 172.9,
+   "group": "亚洲"
+  },
+  {
+   "label": "俄罗斯",
+   "value": 144.4,
+   "group": "欧洲"
+  },
+  {
+   "label": "墨西哥",
+   "value": 128.5,
+   "group": "美洲"
+  },
+  {
+   "label": "埃塞俄比亚",
+   "value": 126.5,
+   "group": "非洲"
+  },
+  {
+   "label": "日本",
+   "value": 123.3,
+   "group": "亚洲"
+  }
+ ]
+}

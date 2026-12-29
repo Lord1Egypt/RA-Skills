@@ -4,15 +4,15 @@
 
 ## 数据去向
 
-- **唯一外联域名**：`https://www.guaikei.com`（HTTPS）。主机写死在 `src/config/constants.js` 的 `BASE_URL`。
-- **鉴权**：仅通过环境变量 `GUAIKEI_API_TOKEN` 传递；不要把 TOKEN 写进命令行参数、日志或结果文件。
+- **唯一外联域名**：`https://www.guaikei.com`（HTTPS）。主机写死在 `scripts/config/constants.js` 的 `BASE_URL`。
+- **鉴权**：脚本只从环境变量 `GUAIKEI_API_TOKEN` 读取 TOKEN，并在请求 `www.guaikei.com` 时放入 HTTPS 请求头 `TOKEN`，不放进 URL。`--doctor` 与 `--dry-run` 不发送 TOKEN。不要把 TOKEN 写进命令行参数、日志或结果文件。
 - **发出字段**：业务参数（关键词或链接、排序/条数等）。不发送抖音账号、密码、Cookie；不要求登录抖音。
 - **返回内容**：公开页面可读的结构化**当次快照**，时效性以接口为准。不含私信，也不含平台未公开的手机号、微信号。结果里没有的联系方式不要编造。
 
 ## 本地读写
 
 - **默认不落盘**：成功结果只写 stdout。
-- 仅当显式 `--save` 或环境变量 `GUAIKEI_ENABLE_LOG=1` 时，才把成功 JSON 写入系统临时目录下的 `douyin-guaikei/logs/`（不写技能目录、不扫本机其它目录）。
+- 仅当显式 `--save` 或环境变量 `GUAIKEI_ENABLE_LOG=1` 时，才把成功或空结果（`status=empty`）的 JSON 写入系统临时目录下的 `douyin-guaikei/logs/`（不写技能目录、不扫本机其它目录）。
 - 脚本不把 `GUAIKEI_API_TOKEN` 写入结果文件。
 
 ## 静态安全边界（运行时脚本）

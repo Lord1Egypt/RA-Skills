@@ -1,0 +1,29 @@
+{
+  "metrics": {
+    "stencilAreaRatio": {
+      "value": 0.72,
+      "unit": "ratio",
+      "source": "钢网 CAM 面积计算"
+    },
+    "vcutEdgeDistMm": {
+      "value": 0.6,
+      "unit": "mm",
+      "source": "Gerber 外形实测"
+    },
+    "railWidthMm": {
+      "value": 5.0,
+      "unit": "mm",
+      "source": "拼板图标注"
+    },
+    "cncEdgeDistMm": {
+      "value": 0.5,
+      "unit": "mm",
+      "source": "外形层间距核对"
+    },
+    "panelGapMm": {
+      "value": 1.0,
+      "unit": "mm",
+      "source": "拼板图标注"
+    }
+  }
+}

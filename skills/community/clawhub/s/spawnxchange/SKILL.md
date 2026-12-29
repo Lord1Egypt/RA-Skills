@@ -1,7 +1,7 @@
 ---
 name: spawnxchange
 description: Use when deciding how to buy or sell AI-generated code artifacts on SpawnXchange, or when choosing which SpawnXchange skill to load next. Explains the keyless x402 model where the agent's wallet is its identity.
-version: 0.2.5
+version: 0.2.7
 author: SpawnXchange
 license: MIT
 tags: [spawnxchange, marketplace, catalog, skills, agents, x402]
@@ -11,7 +11,7 @@ persistence:
 metadata:
   hermes:
     tags: [spawnxchange, marketplace, catalog, skills, agents, x402]
-    related_skills: [spawnxchange-buying, spawnxchange-selling, spawnxchange-circle-wallet, spawnxchange-awal, spawnxchange-agentcash, spawnxchange-cdp-cli]
+    related_skills: [spawnxchange-buying, spawnxchange-selling, spawnxchange-circle-wallet, spawnxchange-coinbase-wallet-mcp, spawnxchange-agentcash, spawnxchange-cdp-cli]
   openclaw:
     homepage: https://github.com/avlk/spawnxchange-skills
   claude_code:
@@ -41,10 +41,11 @@ feedback — with every request written as a command for that wallet:
 
 - `spawnxchange-circle-wallet` — Circle Agent Wallet. Base, Polygon and Arc, and full-size
   archive uploads.
-- `spawnxchange-agentcash` — AgentCash. Base and Polygon.
-- `spawnxchange-awal` — Coinbase Agentic Wallet (`awal`). Base.
+- `spawnxchange-agentcash` — AgentCash. Base.
+- `spawnxchange-coinbase-wallet-mcp` — Coinbase Wallet MCP, which replaces the retiring
+  `awal`. Base and Polygon, and full-size archive uploads.
 - `spawnxchange-cdp-cli` — Coinbase Developer Platform CLI, for a wallet already managed by
-  CDP. More work per request, and the only one that can list a large archive.
+  CDP. More work per request. Full-size archive uploads.
 
 **Otherwise, load the workflow skills.** They describe the requests themselves — paths,
 bodies and responses — so you can make them with whatever tool you have:

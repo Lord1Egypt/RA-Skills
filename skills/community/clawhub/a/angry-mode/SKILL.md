@@ -1,6 +1,6 @@
 ---
 name: angry-mode
-description: "Choose the next workflow for a product decision, engineering task, stalled investigation, automation, review or delivery. Use for multi-stage work, disagreement or a change of direction. Skip simple questions, translation and trivial edits."
+description: "Choose the next workflow for a product decision, engineering task, stalled investigation, automation, agent cleanup, review or delivery. Use for multi-stage work, disagreement or a change of direction. Skip simple questions, translation and trivial edits."
 ---
 
 # Angry Mode
@@ -24,4 +24,8 @@ Use the current host's enabled catalog. Read the selected procedure and carry it
 
 Reuse the active owner. When delegation is authorized and useful, give each independent owner a bounded task, constraints and acceptance check. Verify the returned result against the original request. A procedure read or a green command alone proves no user outcome.
 
-When the work changes phase, reconsider the route. Stop at the requested outcome. State what changed, what you verified and what remains uncertain.
+Reuse suitable environments. Check capacity before overlapping heavy jobs. If uncertain, run them sequentially. Assign cleanup at creation, including delegated work. Arrange teardown on success, failure and cancellation. Verify task-owned disposable files are gone and temporary processes have exited. Report leftovers. Protect active resources, unfinished work, evidence and rollback data.
+
+For uncertain artifacts consult `task-storage-closeout` if available. For accumulated agent residue or growing caches, use an available scoped audit such as AgentRinse in preview mode. Otherwise inspect known paths read-only. Skip scans for routine teardown. An audit never authorizes installation or removal.
+
+When the work changes phase, reconsider the route. Reuse matching proof. Once required checks pass and the decision is clear, act. Stop at the requested outcome. State what changed, what you verified and what remains uncertain.

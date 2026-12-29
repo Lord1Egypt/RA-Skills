@@ -22,6 +22,10 @@
       ['path', { d: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' }],
       ['path', { d: 'M3 3v5h5' }],
     ],
+    pin: [
+      ['path', { d: 'M12 17v5' }],
+      ['path', { d: 'M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z' }],
+    ],
     chevronDown: [['path', { d: 'm6 9 6 6 6-6' }]],
     chevronRight: [['path', { d: 'm9 18 6-6-6-6' }]],
   };
@@ -50,6 +54,8 @@
       ? {
           auto: '本站自动翻译',
           language: '翻译为',
+          agent: '翻译 Agent',
+          agentUnavailable: '未安装',
           model: '翻译模型',
           customModel: '自定义模型',
           effort: '思考级别',
@@ -62,31 +68,31 @@
           effortXhigh: '更高',
           effortMax: '最高',
           startPage: '翻译本页',
-          stopPage: '停止本页翻译',
-          start: '开启本站翻译',
+          stopPage: '停止翻译',
+          start: '开启本站自动翻译',
           stop: '关闭本站并恢复原文',
-          stopShort: '关闭本站翻译',
+          siteAuto: '本站自动',
           restart: '重新翻译当前页',
           restartShort: '重新翻译',
           apply: '应用并重译',
           defaultModel: '跟随本机配置',
           engine: '翻译引擎',
           autoEngine: '自动',
-          autoHint: '当前屏快速显示译文，Codex 完成后自动替换，并预翻译下一屏。',
-          refining: 'Codex 翻译中',
+          agentEngine: 'Agent',
+          autoHint: name => `当前屏快速显示译文，${name} 完成后自动替换，并预翻译下一屏。`,
+          refining: name => `${name} 翻译中`,
           paused: '切回网页后继续',
-          refined: 'Codex 译文',
-          codexFallback: 'Codex 暂不可用，继续使用浏览器译文。',
-          browserFallback: '浏览器内置暂不可用，继续使用 Codex。',
-          codex: 'Codex',
+          refined: name => `${name} 译文`,
+          agentFallback: name => `${name} 暂不可用，继续使用浏览器译文。`,
+          browserFallback: name => `浏览器内置暂不可用，继续使用 ${name}。`,
           browser: '浏览器内置',
           preparing: '正在准备本地翻译',
           downloading: '正在下载语言包',
           activation: '请在网页中点击一下',
           activationHint: '首次使用需要在网页中点击或按键，才能下载本地语言包。',
           browserUnavailable:
-            '当前浏览器或网页不支持内置翻译，请使用受支持的桌面 Chrome 和安全网页，或选择本机 Codex。',
-          languageUnknown: '无法识别原文语言，请选择本机 Codex。',
+            '当前浏览器或网页不支持内置翻译，请使用受支持的桌面 Chrome 和安全网页，或选择本机 Agent。',
+          languageUnknown: '无法识别原文语言，请选择本机 Agent。',
           emptyTranslation: '浏览器未返回译文，请重试。',
           modelsFailed: '模型列表暂不可用，可使用默认配置或自定义模型。',
           bilingual: '双语',
@@ -103,6 +109,7 @@
           partial: '部分段落未译',
           failedParagraphs: '未译',
           idle: '尚未开始',
+          idleHint: '点击「翻译本页」开始阅读，或开启本站自动翻译。',
           done: '已译',
           pending: '待译',
           cached: '缓存',
@@ -110,8 +117,8 @@
           deferred: '段随滚动翻译',
           paragraphs: '段',
           floating: '页面悬浮开关',
-          advanced: '更多设置',
-          limit: '本页最多翻译',
+          limit: '上限',
+          limitLabel: '本页最多翻译',
           retry: '重试失败段落',
           skipped: '段因长度或数量限制跳过',
           failed: '操作失败',
@@ -121,6 +128,8 @@
       : {
           auto: 'Auto-translate this site',
           language: 'Translate to',
+          agent: 'Translation Agent',
+          agentUnavailable: 'Unavailable',
           model: 'Translation model',
           customModel: 'Custom model',
           effort: 'Reasoning effort',
@@ -132,25 +141,25 @@
           effortHigh: 'High',
           effortXhigh: 'Extra high',
           effortMax: 'Maximum',
-          startPage: 'Translate this page',
-          stopPage: 'Stop page translation',
-          start: 'Enable for this site',
+          startPage: 'Translate page',
+          stopPage: 'Stop',
+          start: 'Enable auto-translate for this site',
           stop: 'Disable site and restore original',
-          stopShort: 'Disable for this site',
+          siteAuto: 'Auto site',
           restart: 'Translate this page again',
           restartShort: 'Translate again',
           apply: 'Apply and translate',
           defaultModel: 'Use local settings',
           engine: 'Translation engine',
           autoEngine: 'Auto',
-          autoHint:
-            'Fast visible translations, replaced by Codex when ready. Codex also prepares the next screen.',
-          refining: 'Translating with Codex',
+          agentEngine: 'Agent',
+          autoHint: name =>
+            `Fast visible translations, replaced by ${name} when ready. ${name} also prepares the next screen.`,
+          refining: name => `Translating with ${name}`,
           paused: 'Resumes when the tab is visible',
-          refined: 'Codex translations',
-          codexFallback: 'Codex is unavailable. Browser translations remain available.',
-          browserFallback: 'Browser translation is unavailable. Continuing with Codex.',
-          codex: 'Codex',
+          refined: name => `${name} translations`,
+          agentFallback: name => `${name} is unavailable. Browser translations remain available.`,
+          browserFallback: name => `Browser translation is unavailable. Continuing with ${name}.`,
           browser: 'Browser built-in',
           preparing: 'Preparing local translation',
           downloading: 'Downloading language pack',
@@ -158,8 +167,8 @@
           activationHint:
             'First use requires a click or key press on the webpage to download the local language pack.',
           browserUnavailable:
-            'Built-in translation is unavailable in this browser or page. Use a supported desktop Chrome on a secure page, or select local Codex.',
-          languageUnknown: 'Could not identify the source language. Select local Codex.',
+            'Built-in translation is unavailable in this browser or page. Use a supported desktop Chrome on a secure page, or select a local Agent.',
+          languageUnknown: 'Could not identify the source language. Select a local Agent.',
           emptyTranslation: 'The browser returned no translation. Please retry.',
           modelsFailed: 'Model list unavailable. Use your local configuration or enter a custom model.',
           bilingual: 'Bilingual',
@@ -176,15 +185,16 @@
           partial: 'Some paragraphs failed',
           failedParagraphs: 'Failed',
           idle: 'Not started',
+          idleHint: 'Click "Translate this page" to start, or enable auto-translate for this site.',
           done: 'Translated',
           pending: 'Pending',
           cached: 'Cached',
           detected: 'Detected on page',
           deferred: 'paragraphs translate as you scroll',
           paragraphs: 'paragraphs',
-          floating: 'Floating page switch',
-          advanced: 'More settings',
-          limit: 'Paragraph limit',
+          floating: 'Floating switch',
+          limit: 'Limit',
+          limitLabel: 'Paragraph limit',
           retry: 'Retry failed paragraphs',
           skipped: 'paragraphs skipped by length or count limits',
           failed: 'Operation failed',
@@ -192,11 +202,28 @@
           loading: 'Reading page status',
         };
 
+  const DEFAULT_CAPABILITY = {
+    provider: 'codex',
+    displayName: 'Codex',
+    available: true,
+    modes: ['agent'],
+    permissions: ['read-only'],
+    structuredOutput: true,
+    streaming: true,
+    cancellation: true,
+    listModels: true,
+    customModel: true,
+    reasoningEffort: true,
+  };
+
   function App() {
     const [locale, setLocale] = useState(context.locale);
     const [tabId, setTabId] = useState(null);
     const [site, setSite] = useState('');
+    const [capabilities, setCapabilities] = useState([DEFAULT_CAPABILITY]);
+    const [provider, setProvider] = useState('codex');
     const [models, setModels] = useState([]);
+    const [modelsLoadedFor, setModelsLoadedFor] = useState(null);
     const [modelsError, setModelsError] = useState(false);
     const [customModel, setCustomModel] = useState(false);
     const [engine, setEngine] = useState(null);
@@ -208,15 +235,32 @@
     const [reasoningEffort, setReasoningEffort] = useState('low');
     const [state, setState] = useState(null);
     const [busy, setBusy] = useState(true);
-    const [error, setError] = useState('');
 
-    const modelsLoaded = useRef(false);
+    const modelsCache = useRef(new Map());
     const epoch = useRef(0);
     const updates = useRef(0);
     const writing = useRef(false);
     const saves = useRef(Promise.resolve());
     const settingsRevision = useRef(0);
     const t = dictionary(locale);
+
+    const activeCapability =
+      capabilities.find(item => item.provider === provider) ?? {
+        ...DEFAULT_CAPABILITY,
+        provider,
+        displayName: provider === 'codex' ? 'Codex' : provider,
+        listModels: provider === 'codex',
+        customModel: provider === 'codex',
+        reasoningEffort: provider === 'codex',
+      };
+    const providerName = activeCapability.displayName || provider;
+    const activeStateProvider = state?.provider || provider;
+    const activeStateProviderName =
+      capabilities.find(item => item.provider === activeStateProvider)?.displayName ||
+      (activeStateProvider === 'codex' ? 'Codex' : activeStateProvider);
+    const showModel =
+      activeCapability.listModels !== false || activeCapability.customModel !== false;
+    const showEffort = activeCapability.reasoningEffort !== false;
 
     useEffect(
       () =>
@@ -235,21 +279,56 @@
       return text;
     };
 
+    const showErrorToast = message => {
+      void bridge
+        .invoke('host.toast', { message: `${t.failed}：${message}`, type: 'error' })
+        .catch(() => {});
+    };
+
     const report = failure => {
-      if (!failure.handledByHost) setError(errorText(failure.message || failure));
+      if (!failure.handledByHost) showErrorToast(errorText(failure.message || failure));
     };
 
     useEffect(() => {
-      if (!['codex', 'auto'].includes(engine) || modelsLoaded.current) return;
       let cancelled = false;
+      void bridge
+        .invoke('host.model.capabilities')
+        .then(value => {
+          if (cancelled || !Array.isArray(value?.providers) || !value.providers.length) return;
+          setCapabilities(value.providers);
+        })
+        .catch(() => {});
+      return () => {
+        cancelled = true;
+      };
+    }, []);
+
+    useEffect(() => {
+      if (!['agent', 'auto'].includes(engine)) return;
+      if (activeCapability.listModels === false) {
+        setModels([]);
+        setModelsLoadedFor(provider);
+        setModelsError(false);
+        return;
+      }
+      if (modelsCache.current.has(provider)) {
+        setModels(modelsCache.current.get(provider));
+        setModelsLoadedFor(provider);
+        setModelsError(false);
+        return;
+      }
+      let cancelled = false;
+      setModels([]);
+      setModelsLoadedFor(null);
       setModelsError(false);
       void bridge
-        .invoke('host.model.list', { provider: 'codex' })
+        .invoke('host.model.list', { provider })
         .then(value => {
           if (!Array.isArray(value?.models)) throw new Error('Invalid model list');
           if (!cancelled) {
+            modelsCache.current.set(provider, value.models);
             setModels(value.models);
-            modelsLoaded.current = true;
+            setModelsLoadedFor(provider);
           }
         })
         .catch(() => {
@@ -258,7 +337,7 @@
       return () => {
         cancelled = true;
       };
-    }, [engine]);
+    }, [engine, provider, activeCapability.listModels]);
 
     useLayoutEffect(() => {
       let cancelled = false;
@@ -274,7 +353,9 @@
           : { preferences: await bridge.invoke('preferences'), state: null };
         if (cancelled || current !== epoch.current) return;
         const preferences = initial.preferences;
-        setEngine(preferences.engine ?? 'codex');
+        const nextEngine = preferences.engine === 'codex' ? 'agent' : (preferences.engine ?? 'agent');
+        setEngine(nextEngine);
+        setProvider(preferences.provider || 'codex');
         setTargetLang(preferences.targetLang);
         setModel(preferences.model || '');
         setLimit(preferences.maxParagraphs);
@@ -284,7 +365,7 @@
       })()
         .catch(failure => {
           if (!cancelled) {
-            setEngine('codex');
+            setEngine('agent');
             report(failure);
           }
         })
@@ -351,11 +432,12 @@
         .subscribe('page', { instanceId }, event => {
           if (cancelled || current !== epoch.current) return;
           if (event.type === 'connection-error') {
-            setError(event.error?.message || t.failed);
+            showErrorToast(event.error?.message || t.failed);
             return;
           }
           clearTimeout(timer);
           if (event.type === 'invalidated') {
+            if (writing.current) return;
             updates.current++;
             setState(previous => ({ ...previous, enabled: false, status: 'idle', instanceId: null }));
             return;
@@ -402,7 +484,6 @@
       writing.current = true;
       const revision = ++updates.current;
       setBusy(true);
-      setError('');
       const current = epoch.current;
       try {
         await saves.current;
@@ -421,36 +502,41 @@
     const enabled = Boolean(state?.enabled);
     const siteEnabled = state?.siteEnabled ?? enabled;
     const status = enabled ? state.status : siteEnabled ? 'initializing' : 'idle';
+    const stateEngine = state?.engine === 'codex' ? 'agent' : (state?.engine ?? 'agent');
     const changed =
       enabled &&
-      ((state.engine ?? 'codex') !== engine ||
+      (stateEngine !== engine ||
         state.targetLang !== targetLang ||
         state.maxParagraphs !== limit ||
-        (['codex', 'auto'].includes(engine) &&
-          ((state.model || '') !== model.trim() ||
-            (state.reasoningEffort ?? 'low') !== reasoningEffort)));
+        (['agent', 'auto'].includes(engine) &&
+          ((state.provider || 'codex') !== provider ||
+            (showModel && (state.model || '') !== model.trim()) ||
+            (showEffort && (state.reasoningEffort ?? 'low') !== reasoningEffort))));
 
     const browserStatus =
       enabled &&
       !state.error &&
-      ['browser', 'auto'].includes(state.engine) &&
-      (state.engine !== 'auto' || state.pending > 0)
+      ['browser', 'auto'].includes(stateEngine) &&
+      (stateEngine !== 'auto' || state.pending > 0)
         ? state.browserState?.status
         : null;
 
     const statusText =
-      state?.engine !== 'auto' && browserStatus === 'activation-required'
+      stateEngine !== 'auto' && browserStatus === 'activation-required'
         ? t.activation
-        : state?.engine !== 'auto' && browserStatus === 'downloading'
+        : stateEngine !== 'auto' && browserStatus === 'downloading'
           ? t.downloading +
             (Number.isFinite(state.browserState.progress)
               ? ' ' + Math.round(Math.max(0, Math.min(1, state.browserState.progress)) * 100) + '%'
               : '')
-          : t[status] || status;
+          : status === 'refining'
+            ? t.refining(activeStateProviderName)
+            : t[status] || status;
 
+    const modelsLoaded = modelsLoadedFor === provider;
     const modelChoice =
       customModel ||
-      (model && (modelsLoaded.current || modelsError) && !models.some(option => option.id === model))
+      (model && (modelsLoaded || modelsError) && !models.some(option => option.id === model))
         ? '__custom__'
         : model;
 
@@ -490,7 +576,8 @@
 
     const start = (pageOnly = false) =>
       run(pageOnly ? 'start-page' : 'start', {
-        engine: engine || 'codex',
+        engine: engine || 'agent',
+        provider,
         targetLang,
         maxParagraphs: limit,
         model: model.trim(),
@@ -516,22 +603,11 @@
       </main>`;
     }
 
-    const isStatusBusy = ['queued', 'translating', 'refining', 'initializing'].includes(status);
-    const dotClass =
-      'status-dot' +
-      (isStatusBusy
-        ? ' is-busy'
-        : status === 'error'
-          ? ' is-error'
-          : status === 'partial'
-            ? ' is-warn'
-            : status === 'watching'
-              ? ' is-ok'
-              : '');
-
     const summaryItems = [];
-    if (enabled && state.engine === 'auto') {
-      summaryItems.push(`${t.refined} ${state.refined ?? 0} / ${paragraphs} ${t.paragraphs}`);
+    if (enabled && stateEngine === 'auto') {
+      summaryItems.push(
+        `${t.refined(activeStateProviderName)} ${state.refined ?? 0} / ${paragraphs} ${t.paragraphs}`,
+      );
     }
     if (enabled && state.deferred > 0) {
       summaryItems.push(`${state.deferred} ${t.deferred}`);
@@ -556,10 +632,21 @@
           </strong>
         </div>
         <div class="site-actions">
+          <button
+            type="button"
+            class=${'button site-pin' + (siteEnabled ? ' is-pinned' : '')}
+            aria-label=${siteEnabled ? t.stop : t.start}
+            aria-pressed=${siteEnabled}
+            title=${siteEnabled ? t.stop : t.start}
+            disabled=${busy || tabId === null}
+            onClick=${() => (siteEnabled ? run('stop') : start())}
+          >
+            <${Icon} name="pin" className="icon-sm" />${t.siteAuto}
+          </button>
           ${!siteEnabled &&
           html`<button
             type="button"
-            class=${'button site-action' + (enabled ? '' : ' primary')}
+            class=${'button site-action' + (enabled ? ' danger-subtle' : ' primary')}
             disabled=${busy || tabId === null}
             onClick=${() => (enabled ? run('stop-page') : start(true))}
           >
@@ -567,92 +654,84 @@
               ? t.stopPage
               : t.startPage}
           </button>`}
-          <button
-            type="button"
-            class=${'button site-action' + (siteEnabled ? ' danger-subtle' : '')}
-            aria-label=${siteEnabled ? t.stop : t.start}
-            title=${siteEnabled ? t.stop : t.start}
-            disabled=${busy || tabId === null}
-            onClick=${() => (siteEnabled ? run('stop') : start())}
-          >
-            ${siteEnabled ? t.stopShort : t.start}
-          </button>
         </div>
       </section>
 
-      ${!busy && tabId === null && html`<p class="empty-notice">${t.noPage}</p>`}
-
-      ${(enabled || siteEnabled) &&
-      html`<section class="status" aria-label=${t.readingArea} aria-live="polite">
+      <section class="status" aria-label=${t.readingArea} aria-live="polite">
         <div class="status-heading">
           <span class="status-label">
-            <i class=${dotClass} aria-hidden="true"></i>
-            ${statusText}
+            ${!busy && tabId === null ? t.idle : statusText}
           </span>
-          ${enabled &&
-          html`<div class="display-toggle" aria-label=${t.readingArea}>
+          <div class="display-toggle" aria-label=${t.readingArea}>
             ${['bilingual', 'original', 'translated'].map(
               mode => html`<button
                 key=${mode}
                 type="button"
-                class=${state.mode === mode ? 'selected' : ''}
-                aria-pressed=${state.mode === mode}
-                disabled=${busy}
+                class=${(enabled ? state.mode : 'bilingual') === mode ? 'selected' : ''}
+                aria-pressed=${(enabled ? state.mode : 'bilingual') === mode}
+                disabled=${busy || !enabled}
                 onClick=${() => run('display', { mode })}
               >
                 ${t[mode]}
               </button>`,
             )}
-          </div>`}
+          </div>
         </div>
 
-        ${enabled &&
-        html`
-          <div class="progress-summary">
-            <span>
-              ${t.done} <strong>${translated}</strong>
-              <span class="muted"> / ${paragraphs} ${t.paragraphs}</span>
-            </span>
-            <span class="muted">
-              ${t.pending} ${pending}${state.failed > 0 && html` · ${t.failedParagraphs} ${state.failed}`}
-            </span>
+        <div class="progress-summary">
+          <span>
+            ${t.done} <strong>${enabled ? translated : 0}</strong>
+            <span class="muted"> / ${enabled ? paragraphs : 0} ${t.paragraphs}</span>
+          </span>
+          <span class="muted">
+            ${t.pending} ${enabled ? pending : 0}${enabled && state.failed > 0 && html` · ${t.failedParagraphs} ${state.failed}`}
+          </span>
+        </div>
+        <progress
+          aria-label=${t.readingArea}
+          max=${enabled ? Math.max(1, paragraphs) : 1}
+          value=${enabled ? translated : 0}
+        ></progress>
+        <div class="page-summary">
+          ${enabled
+            ? summaryItems.length > 0
+              ? summaryItems.flatMap((item, index) =>
+                  index > 0
+                    ? [
+                        html`<span key=${`sep-${index}`} class="page-summary-sep" aria-hidden="true">·</span>`,
+                        html`<span key=${index}>${item}</span>`,
+                      ]
+                    : [html`<span key=${index}>${item}</span>`],
+                )
+              : html`<span>${statusText}</span>`
+            : html`<span>${!busy && tabId === null ? t.noPage : siteEnabled ? t.initializing : t.idleHint}</span>`}
+        </div>
+        ${enabled && browserStatus === 'activation-required' && html`<p class="field-note">${t.activationHint}</p>`}
+        ${hasIssue &&
+        html`<div class=${'status-notice' + (state.error || state.failed > 0 ? ' is-error' : '')}>
+          <div class="status-notice-text">
+            ${state.warning &&
+            html`<p title=${errorText(state.warning)}>
+              ${['agent', 'codex'].includes(state.warningEngine)
+                ? t.agentFallback(activeStateProviderName)
+                : t.browserFallback(activeStateProviderName)}
+            </p>`}
+            ${(state.error || state.failed > 0) &&
+            html`<p class="error">${errorText(state.error || state.failureError)}</p>`}
           </div>
-          <progress aria-label=${t.readingArea} max=${Math.max(1, paragraphs)} value=${translated}></progress>
-          ${summaryItems.length > 0 &&
-          html`<div class="page-summary">
-            ${summaryItems.flatMap((item, index) =>
-              index > 0
-                ? [
-                    html`<span key=${`sep-${index}`} class="page-summary-sep" aria-hidden="true">·</span>`,
-                    html`<span key=${index}>${item}</span>`,
-                  ]
-                : [html`<span key=${index}>${item}</span>`],
-            )}
-          </div>`}
-          ${browserStatus === 'activation-required' && html`<p class="field-note">${t.activationHint}</p>`}
-          ${hasIssue &&
-          html`<div class=${'status-notice' + (state.error || state.failed > 0 ? ' is-error' : '')}>
-            <div class="status-notice-text">
-              ${state.warning &&
-              html`<p title=${errorText(state.warning)}>
-                ${state.warningEngine === 'codex' ? t.codexFallback : t.browserFallback}
-              </p>`}
-              ${(state.error || state.failed > 0) &&
-              html`<p class="error">${errorText(state.error || state.failureError)}</p>`}
-            </div>
-            <button type="button" class="button" disabled=${busy} onClick=${() => run('retry')}>
-              ${t.retry}
-            </button>
-          </div>`}
-        `}
-      </section>`}
+          <button type="button" class="button" disabled=${busy} onClick=${() => run('retry')}>
+            ${t.retry}
+          </button>
+        </div>`}
+      </section>
 
       <section class="preferences">
-        <div class="fields">
-          <label>
-            ${t.language}
+        <div class="pref-row">
+          <label class="pref-label" for="pref-lang">${t.language}</label>
+          <div class="pref-control">
             <span class="select-field">
               <select
+                id="pref-lang"
                 aria-label=${t.language}
                 value=${targetLang}
                 disabled=${busy}
@@ -668,16 +747,19 @@
               </select>
               <span class="select-chevron"><${Icon} name="chevronDown" className="icon-sm" /></span>
             </span>
-          </label>
-          <div class="field">
-            <span>${t.engine}</span>
+          </div>
+        </div>
+
+        <div class="pref-row">
+          <span class="pref-label">${t.engine}</span>
+          <div class="pref-control">
             <div class="display-toggle engine-toggle" role="group" aria-label=${t.engine}>
-              ${['auto', 'codex', 'browser'].map(
+              ${['auto', 'agent', 'browser'].map(
                 value => html`<button
                   key=${value}
                   type="button"
-                  class=${(engine || 'codex') === value ? 'selected' : ''}
-                  aria-pressed=${(engine || 'codex') === value}
+                  class=${(engine || 'agent') === value ? 'selected' : ''}
+                  aria-pressed=${(engine || 'agent') === value}
                   disabled=${busy}
                   onClick=${() => {
                     if (engine === value) return;
@@ -685,19 +767,59 @@
                     save({ engine: value });
                   }}
                 >
-                  ${value === 'auto' ? t.autoEngine : t[value]}
+                  ${value === 'auto' ? t.autoEngine : value === 'agent' ? t.agentEngine : t.browser}
                 </button>`,
               )}
             </div>
           </div>
         </div>
 
-        ${['codex', 'auto'].includes(engine) &&
-        html`<div class="fields model-fields">
-          <label>
-            ${t.model}
+        ${['agent', 'auto'].includes(engine) &&
+        html`<div class="pref-row">
+          <label class="pref-label" for="pref-agent">${t.agent}</label>
+          <div class="pref-control">
             <span class="select-field">
               <select
+                id="pref-agent"
+                aria-label=${t.agent}
+                value=${provider}
+                disabled=${busy}
+                onChange=${event => {
+                  const nextProvider = event.target.value;
+                  setProvider(nextProvider);
+                  setCustomModel(false);
+                  save({ provider: nextProvider });
+                }}
+              >
+                ${!capabilities.some(item => item.provider === provider) &&
+                html`<option value=${provider}>${providerName}</option>`}
+                ${capabilities.map(
+                  item =>
+                    html`<option
+                      key=${item.provider}
+                      value=${item.provider}
+                      disabled=${item.available === false}
+                      title=${item.error || item.displayName || item.provider}
+                    >
+                      ${item.displayName || item.provider}${item.available === false
+                        ? ` (${t.agentUnavailable})`
+                        : ''}
+                    </option>`,
+                )}
+              </select>
+              <span class="select-chevron"><${Icon} name="chevronDown" className="icon-sm" /></span>
+            </span>
+          </div>
+        </div>`}
+
+        ${['agent', 'auto'].includes(engine) &&
+        showModel &&
+        html`<div class="pref-row">
+          <label class="pref-label" for="pref-model">${t.model}</label>
+          <div class="pref-control">
+            <span class="select-field">
+              <select
+                id="pref-model"
                 aria-label=${t.model}
                 value=${modelChoice}
                 disabled=${busy}
@@ -714,15 +836,40 @@
                       ${option.displayName}
                     </option>`,
                 )}
-                <option value="__custom__">${t.customModel}</option>
+                ${activeCapability.customModel !== false &&
+                html`<option value="__custom__">${t.customModel}</option>`}
               </select>
               <span class="select-chevron"><${Icon} name="chevronDown" className="icon-sm" /></span>
             </span>
-          </label>
-          <label>
-            ${t.effort}
+          </div>
+        </div>`}
+
+        ${['agent', 'auto'].includes(engine) &&
+        showModel &&
+        modelChoice === '__custom__' &&
+        html`<div class="pref-row">
+          <label class="pref-label" for="pref-custom-model">${t.customModel}</label>
+          <div class="pref-control">
+            <input
+              id="pref-custom-model"
+              aria-label=${t.customModel}
+              value=${model}
+              placeholder=${t.defaultModel}
+              disabled=${busy}
+              onInput=${event => setModel(event.target.value)}
+              onBlur=${event => save({ model: event.target.value.trim() })}
+            />
+          </div>
+        </div>`}
+
+        ${['agent', 'auto'].includes(engine) &&
+        showEffort &&
+        html`<div class="pref-row">
+          <label class="pref-label" for="pref-effort">${t.effort}</label>
+          <div class="pref-control">
             <span class="select-field">
               <select
+                id="pref-effort"
                 aria-label=${t.effort}
                 value=${reasoningEffort}
                 disabled=${busy}
@@ -744,74 +891,54 @@
               </select>
               <span class="select-chevron"><${Icon} name="chevronDown" className="icon-sm" /></span>
             </span>
-          </label>
+          </div>
         </div>`}
 
-        ${['codex', 'auto'].includes(engine) &&
-        modelChoice === '__custom__' &&
-        html`<label>
-          ${t.customModel}
-          <input
-            aria-label=${t.customModel}
-            value=${model}
-            placeholder=${t.defaultModel}
-            disabled=${busy}
-            onInput=${event => setModel(event.target.value)}
-            onBlur=${event => save({ model: event.target.value.trim() })}
-          />
-        </label>`}
-
-        ${['codex', 'auto'].includes(engine) &&
+        ${['agent', 'auto'].includes(engine) &&
+        showModel &&
         modelsError &&
         html`<p class="field-note">${t.modelsFailed}</p>`}
-        ${engine === 'auto' && html`<p class="field-note">${t.autoHint}</p>`}
+        ${engine === 'auto' && html`<p class="field-note">${t.autoHint(providerName)}</p>`}
       </section>
 
-      ${error && html`<p class="error-banner" role="alert">${t.failed}：${error}</p>`}
-
-      <div class="footer">
-        <details class="more-settings">
-          <summary>
-            <span class="more-chevron"><${Icon} name="chevronRight" className="icon-sm" /></span>
-            ${t.advanced}
-          </summary>
-          <div class="settings-body">
-            <label class="limit-row">
-              ${t.limit}
-              <span class="select-field">
-                <select
-                  aria-label=${t.limit}
-                  value=${String(limit)}
-                  disabled=${busy}
-                  onChange=${event => {
-                    setLimit(Number(event.target.value));
-                    save({ maxParagraphs: Number(event.target.value) });
-                  }}
-                >
-                  ${[...new Set([50, 200, 500, limit])]
-                    .sort((a, b) => a - b)
-                    .map(value => html`<option key=${value} value=${String(value)}>${value} ${t.paragraphs}</option>`)}
-                </select>
-                <span class="select-chevron"><${Icon} name="chevronDown" className="icon-sm" /></span>
-              </span>
-            </label>
-            <label class="limit-row">
-              ${t.floating}
-              <input
-                type="checkbox"
-                class="toggle-switch"
-                aria-label=${t.floating}
-                checked=${floating}
+      <footer class="footer-bar">
+        <div class="footer-left">
+          <label class="footer-limit">
+            <span>${t.limit}</span>
+            <span class="footer-select">
+              <select
+                aria-label=${t.limitLabel}
+                value=${String(limit)}
                 disabled=${busy}
                 onChange=${event => {
-                  const value = event.target.checked;
-                  setFloating(value);
-                  save({ floating: value, tabId });
+                  setLimit(Number(event.target.value));
+                  save({ maxParagraphs: Number(event.target.value) });
                 }}
-              />
-            </label>
-          </div>
-        </details>
+              >
+                ${[...new Set([50, 200, 500, limit])]
+                  .sort((a, b) => a - b)
+                  .map(value => html`<option key=${value} value=${String(value)}>${value} ${t.paragraphs}</option>`)}
+              </select>
+              <span class="select-chevron"><${Icon} name="chevronDown" className="icon-sm" /></span>
+            </span>
+          </label>
+          <span class="footer-sep" aria-hidden="true">·</span>
+          <label class="footer-toggle">
+            <span>${t.floating}</span>
+            <input
+              type="checkbox"
+              class="toggle-switch"
+              aria-label=${t.floating}
+              checked=${floating}
+              disabled=${busy}
+              onChange=${event => {
+                const value = event.target.checked;
+                setFloating(value);
+                save({ floating: value, tabId });
+              }}
+            />
+          </label>
+        </div>
 
         ${(enabled || siteEnabled) &&
         html`<button
@@ -823,7 +950,7 @@
         >
           <${Icon} name="rotateCcw" className="icon-sm" />${changed ? t.apply : t.restartShort}
         </button>`}
-      </div>
+      </footer>
     </main>`;
   }
 

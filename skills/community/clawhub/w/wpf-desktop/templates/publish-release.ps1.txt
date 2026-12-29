@@ -1,25 +1,41 @@
 #Requires -Version 7.4
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('Guard', 'Publish')][string]$Phase,
-    [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]*$')][string]$AppName,
-    [Parameter(Mandatory)][ValidatePattern('\Av(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}\z', Options='None')][string]$Tag,
-    [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}$')][string]$Commit,
+    [ValidateSet('Guard', 'VerifyDraft', 'Publish')][string]$Phase = 'Guard',
+    [string]$Plan,
+    [string]$AppName,
+    [string[]]$ZipTargets,
+    [switch]$PortableOnly,
+    [string]$ExpectedProductVersion,
+    [Parameter(Mandatory)][string]$Tag,
+    [Parameter(Mandatory)][ValidatePattern('\A[0-9a-f]{40}\z')][string]$Commit,
     [Parameter(Mandatory)][string]$AssetDirectory,
+    [switch]$Prerelease,
+    [switch]$StableChannel,
+    [switch]$MakeLatest,
+    [string]$ExpectedLatestTag,
     [ValidatePattern('^[1-9]\d*$')][string]$ReleaseId
 )
-
 $ErrorActionPreference = 'Stop'
+$naming = @{}
+foreach ($key in 'Plan','AppName','ZipTargets','PortableOnly','ExpectedProductVersion','Tag') {
+    if ($PSBoundParameters.ContainsKey($key)) { $naming[$key] = $PSBoundParameters[$key] }
+}
+$spec = & "$PSScriptRoot/read-release-plan.ps1" @naming
+if ($MakeLatest -and $Prerelease) { throw 'Cannot promote a prerelease' }
+$stableTag = '\Av(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}\z'
+if (!$PSBoundParameters.ContainsKey('StableChannel') -and !$Prerelease -and $Tag -cmatch $stableTag -and
+    $spec.version -ceq $Tag.Substring(1)) { $StableChannel = $true }
+if ($StableChannel -and ($Prerelease -or $Tag -cnotmatch $stableTag -or $spec.version -cne $Tag.Substring(1))) {
+    throw 'Stable channel requires matching vX.Y.Z tag and product version'
+}
 $repo = $env:GITHUB_REPOSITORY
 if ($repo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw 'Expected GITHUB_REPOSITORY' }
 $endpoint = "repos/$repo/releases"
-$manifest = 'SHA256SUMS.txt'
+$manifest = $spec.checksums
 $payloads = @(
-    "$AppName-$Tag-setup.exe"
-    "$AppName-$Tag-win-x64.zip"
-    "$AppName-$Tag-win-x64-needs-dotnet10.zip"
-    "$AppName-$Tag-win-arm64.zip"
-    "$AppName-$Tag-win-arm64-needs-dotnet10.zip"
+    if ($spec.installer) { $spec.installer }
+    foreach ($package in $spec.packages) { $package.name }
 )
 $files = $payloads + $manifest
 $local = (Resolve-Path -LiteralPath $AssetDirectory).ProviderPath
@@ -33,7 +49,8 @@ function Read-GitHubJson {
 }
 
 function Assert-TagCommit {
-    $source = Read-GitHubJson "repos/$repo/commits/tags/$Tag"
+    $ref = [Uri]::EscapeDataString("tags/$Tag")
+    $source = Read-GitHubJson "repos/$repo/commits/$ref"
     if ($source.sha -cne $Commit) { throw "Tag $Tag no longer points to the verified commit $Commit" }
 }
 
@@ -46,6 +63,7 @@ function Assert-ReleaseInventory([string]$Directory) {
     }
 
     $rows = foreach ($name in $payloads) {
+        if (!(Get-Item -LiteralPath (Join-Path $Directory $name)).Length) { throw "Empty release file: $name" }
         $hash = (Get-FileHash -LiteralPath (Join-Path $Directory $name) -Algorithm SHA256).Hash.ToLowerInvariant()
         "$hash  $name"
     }
@@ -54,34 +72,42 @@ function Assert-ReleaseInventory([string]$Directory) {
         (Compare-Object $rows ($text.Substring(0, $text.Length - 1) -split "`n") -CaseSensitive)) {
         throw "Release manifest does not describe the packaged assets with LF line endings: $Directory"
     }
-    Push-Location -LiteralPath $Directory
-    try {
-        & sha256sum --strict -c $manifest
-        if ($LASTEXITCODE) { throw "GNU SHA-256 verification failed: $Directory" }
-    } finally { Pop-Location }
+
 }
 
 Assert-ReleaseInventory $local
 Assert-TagCommit
 
-$candidate = [version]$Tag.Substring(1)
-$pages = Read-GitHubJson "${endpoint}?per_page=100" --paginate --slurp
-foreach ($page in $pages) {
-    foreach ($release in $page) {
-        if ($release.draft) { continue }
-        if ($release.tag_name -ceq $Tag) { throw "$Tag is already public; use a new version" }
-        if (!$release.prerelease -and $release.tag_name -cmatch '^v\d+\.\d+\.\d+$' -and
-            [version]$release.tag_name.Substring(1) -gt $candidate) {
-            throw "A newer stable version is already public: $($release.tag_name)"
+function Assert-Promotion {
+    $pages = Read-GitHubJson "${endpoint}?per_page=100" --paginate --slurp
+    $hasStable = $false
+    foreach ($page in $pages) {
+        foreach ($release in $page) {
+            if ($release.draft) { continue }
+            if ($release.tag_name -ceq $Tag) { throw "$Tag is already public" }
+            if ($release.prerelease) { continue }
+            $hasStable = $true
+            if ($StableChannel -and $release.tag_name -cmatch $stableTag -and
+                [version]$release.tag_name.Substring(1) -gt [version]$Tag.Substring(1)) {
+                throw "A newer stable version is already public: $($release.tag_name)"
+            }
         }
     }
+    if (!$MakeLatest -or (!$hasStable -and !$ExpectedLatestTag)) { return }
+    $current = Read-GitHubJson "$endpoint/latest"
+    if ($StableChannel -and !$ExpectedLatestTag -and $current.tag_name -cmatch $stableTag -and
+        [version]$current.tag_name.Substring(1) -lt [version]$Tag.Substring(1)) { return }
+    if (!$ExpectedLatestTag -or $current.tag_name -cne $ExpectedLatestTag) {
+        throw 'Latest changed or missing -ExpectedLatestTag'
+    }
 }
+Assert-Promotion
 if ($Phase -eq 'Guard') { return }
 if (!$ReleaseId) { throw 'Publish requires a verified upload release ID' }
 $draft = Read-GitHubJson "$endpoint/$ReleaseId"
 if ([string]$draft.id -cne $ReleaseId -or $draft.tag_name -cne $Tag -or
-    $draft.draft -ne $true -or $draft.prerelease -ne $false) {
-    throw "Expected the unpublished stable draft for $Tag"
+    $draft.draft -ne $true -or $draft.prerelease -ne [bool]$Prerelease) {
+    throw "Expected the unpublished draft with matching prerelease status for $Tag"
 }
 
 $pages = Read-GitHubJson "$endpoint/$ReleaseId/assets?per_page=100" --paginate --slurp
@@ -97,13 +123,19 @@ foreach ($name in $files) {
     }
 }
 
+if ($Phase -eq 'VerifyDraft') { return }
 Assert-TagCommit
-$published = Read-GitHubJson "$endpoint/$ReleaseId" --method PATCH -F draft=false -f make_latest=true
-if ([string]$published.id -cne $ReleaseId -or $published.tag_name -cne $Tag -or $published.draft -ne $false) {
+Assert-Promotion
+$promote = $MakeLatest.IsPresent.ToString().ToLowerInvariant()
+$published = Read-GitHubJson "$endpoint/$ReleaseId" --method PATCH -F draft=false -f "make_latest=$promote"
+if ([string]$published.id -cne $ReleaseId -or $published.tag_name -cne $Tag -or $published.draft -ne $false -or
+    $published.prerelease -ne [bool]$Prerelease) {
     throw "GitHub did not return the expected published release for $Tag"
 }
-$latest = Read-GitHubJson "$endpoint/latest"
-if ([string]$latest.id -cne $ReleaseId -or $latest.tag_name -cne $Tag) { throw "Latest does not point to $Tag" }
+if ($MakeLatest) {
+    $latest = Read-GitHubJson "$endpoint/latest"
+    if ([string]$latest.id -cne $ReleaseId -or $latest.tag_name -cne $Tag) { throw "Latest does not point to $Tag" }
+}
 
 $download = [IO.Directory]::CreateTempSubdirectory('wpf-release-download-').FullName
 try {

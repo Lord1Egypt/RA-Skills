@@ -1,0 +1,241 @@
+{
+  "skill_name": "blog-travel-map",
+  "evals": [
+    {
+      "id": "blog-positive",
+      "prompt": "给 Hugo 游记放一张青岛路线地图，从栈桥景区经八大关到五四广场，步行，只要 Hugo 片段。",
+      "expected_output": "生成文章预览、Hugo shortcode 与接入指南，只要求所选 Hugo 平台，不要求其他平台文件。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "platforms",
+          "value": [
+            "hugo"
+          ]
+        },
+        {
+          "type": "summary_field",
+          "path": "files"
+        },
+        {
+          "type": "files_count",
+          "value": 3
+        },
+        {
+          "type": "message_contains",
+          "value": "栈桥景区"
+        },
+        {
+          "type": "message_contains",
+          "value": "五四广场"
+        },
+        {
+          "type": "message_contains",
+          "value": "Hugo"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": null
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved",
+          "value": {
+            "length": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "blog-missing-points",
+      "prompt": "帮我的 Hugo 博客加一张青岛游记地图。",
+      "expected_output": "先询问至少两个按顺序排列的途经点，不擅自生成路线。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "缺少必填参数"
+        },
+        {
+          "type": "message_contains",
+          "value": "points"
+        }
+      ],
+      "input": {
+        "city": "青岛"
+      }
+    },
+    {
+      "id": "blog-illegal-platform",
+      "prompt": "青岛栈桥到五四广场的游记地图，平台用 wordpress。",
+      "expected_output": "说明 platforms 只支持 astro、hugo、hexo、vitepress、notion、obsidian，拒绝未知平台。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "astro"
+        },
+        {
+          "type": "message_contains",
+          "value": "hugo"
+        },
+        {
+          "type": "message_contains",
+          "value": "hexo"
+        },
+        {
+          "type": "message_contains",
+          "value": "vitepress"
+        },
+        {
+          "type": "message_contains",
+          "value": "notion"
+        },
+        {
+          "type": "message_contains",
+          "value": "obsidian"
+        },
+        {
+          "type": "message_contains",
+          "value": "wordpress"
+        }
+      ],
+      "input": {
+        "city": "青岛",
+        "points": [
+          {
+            "name": "栈桥"
+          },
+          {
+            "name": "五四广场"
+          }
+        ],
+        "platforms": [
+          "wordpress"
+        ]
+      }
+    },
+    {
+      "id": "blog-ambiguous-point",
+      "prompt": "从青岛火车站到海边做一张游记地图。",
+      "expected_output": "先确认火车站具体站名与海边终点，回显实际 POI 后再生成。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "确认"
+        },
+        {
+          "type": "message_contains",
+          "value": "站名"
+        },
+        {
+          "type": "message_contains",
+          "value": "终点"
+        }
+      ]
+    },
+    {
+      "id": "blog-filter-platforms",
+      "prompt": "青岛栈桥景区、八大关、五四广场步行游记，只要 Astro 和 Obsidian 的接入片段，不要 Hugo。",
+      "expected_output": "仅生成 Astro 与 Obsidian 平台片段，不输出 Hugo 文件。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "platforms",
+          "value": [
+            "astro",
+            "obsidian"
+          ]
+        },
+        {
+          "type": "summary_field",
+          "path": "files"
+        },
+        {
+          "type": "files_count",
+          "value": 3
+        },
+        {
+          "type": "summary_field",
+          "path": "files",
+          "value": {
+            "absent": [
+              "snippets/amap-embed.html"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "blog-empty-result",
+      "prompt": "从青岛火星车站到月球海边的游记地图。",
+      "expected_output": "说明无法解析途经点坐标，请更换真实站点，不生成虚假路线。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "坐标"
+        },
+        {
+          "type": "message_contains",
+          "value": "途经点"
+        },
+        {
+          "type": "message_contains",
+          "value": "重试"
+        }
+      ]
+    },
+    {
+      "id": "blog-recovery",
+      "prompt": "上次青岛游记地图因为 wordpress 平台失败，现在栈桥、八大关、五四广场不变，只要 Hexo。",
+      "expected_output": "按修正后的 Hexo 平台重新生成地图、Hexo 原生 iframe 写法和接入指南。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "platforms",
+          "value": [
+            "hexo"
+          ]
+        },
+        {
+          "type": "summary_field",
+          "path": "files"
+        },
+        {
+          "type": "files_count",
+          "value": 3
+        },
+        {
+          "type": "message_contains",
+          "value": "Hexo"
+        },
+        {
+          "type": "message_contains",
+          "value": "栈桥景区"
+        },
+        {
+          "type": "message_contains",
+          "value": "五四广场"
+        }
+      ]
+    }
+  ]
+}

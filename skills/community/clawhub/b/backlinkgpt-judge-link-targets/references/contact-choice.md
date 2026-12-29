@@ -52,7 +52,7 @@ Shared inboxes a publisher lists for this kind of mail are trusted routes. Recog
 - An address that bounced or failed verification
 - Someone who left the company
 - A second live thread with the same person
-- A new automated pitch to someone who replied to an earlier thread in the last 90 days, or got a full sequence in the last 180 days, unless the user starts it themselves. When the user does, the message must acknowledge the earlier exchange.
+- A new sequence to someone who replied to an earlier thread in the last 90 days, or got a full sequence in the last 180 days: `create_engagement` refuses it, even when the user asks. When the user approves writing to someone whose sequence ended without a reply, the route is one reopen of that stopped engagement (`queue_touch` with `reopenStopped: true`, at least 60 days after its last touch, once per engagement), sent in the same thread, and the message must acknowledge the earlier exchange. Someone who replied gets an answer in their conversation instead.
 
 ## Contactability grades
 

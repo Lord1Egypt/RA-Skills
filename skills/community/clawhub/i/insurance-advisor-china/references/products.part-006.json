@@ -3,9 +3,45 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 6,
   "count": 16,
-  "product_count": 157
+  "product_count": 158
  },
  "products": [
+  {
+   "id": "NEW_CX_0446",
+   "name": "太平人寿臻享人生增额终身寿险",
+   "company": "太平人寿保险",
+   "type": "储蓄险",
+   "subtype": "增额终身寿险",
+   "premium_per_10k": 2549,
+   "min_coverage": 10,
+   "max_coverage": 100,
+   "coverage_period": "至70周岁",
+   "waiting_period": "无等待期",
+   "key_benefits": [
+    "生存金按复利累积生息",
+    "身故保险金保障",
+    "锁定长期利率",
+    "灵活减保取现",
+    "万能账户二次增值"
+   ],
+   "notes": "教育金专款专用，为孩子储备未来",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "payment_term": "10年",
+   "payment_choices": [
+    "趸交",
+    "3年",
+    "5年",
+    "10年"
+   ],
+   "highlights": "生存金按复利累积生息、身故保险金保障、锁定长期利率",
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 70,
+   "coverage_period_duration_unit": "to_age",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
   {
    "id": "NEW_CX_0447",
    "name": "瑞华保险鑫利来分红险",

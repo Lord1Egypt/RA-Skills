@@ -41,7 +41,7 @@
 | Files | 15 | 31 |
 | OpenClaw hook, watchdog, Windows helpers (`openclaw/`) | — | ✅ |
 | Best for | dsh, Claude Code, Cursor, Dify, Ollama, any `SKILL.md` host | OpenClaw on Windows with automation |
-| Version | same tag | same tag |
+| Version | the audited release | the newest release — integration fixes land here first |
 
 > The registry package is **deliberately slimmed to the auditable core** — that is exactly what the security scan reviews, and nothing outside it is executed. The GitHub repository is the **complete project**: the identical core **plus** the optional host integration, so no capability is missing when you need it.
 >
@@ -99,6 +99,18 @@ another program, and nothing leaves the machine.
 > PowerShell**. Any optional OpenClaw/Windows integration lives in the GitHub repository under
 > `openclaw/`, is **not** part of this package, and carries its own documentation and
 > `openclaw/checksums.txt`.
+
+> **OpenClaw patches** (`openclaw/patches/`). Two optional post-install patches for the
+> `memory-tencentdb` plugin — not part of the portable core.
+>
+> | Patch | Purpose |
+> |---|---|
+> | `l1-model-chain` | Replace hardcoded model in L1/L2/L3 extraction with ordered fallback chain + API filter |
+> | `internal-session-archive` | Auto-archive `done` memory-* sessions; keep `failed` visible |
+>
+> Each patch has its own `SKILL.md`, self-test (`--selftest`), and PowerShell wrapper.
+> Patches modify the **installed plugin** (not the portable core) and require a gateway
+> restart after application.
 
 ## English
 
@@ -165,8 +177,8 @@ python3 scripts/cleanup.py --archive-dir ~/.infinity-context/archive --dry-run
 ```bash
 git clone https://github.com/Pondsi/infinitycontext.git
 cd infinitycontext
-git checkout --detach v1.8.7
-grep -q '^version: "1.8.7"' SKILL.md || { echo "tag/version mismatch - stop"; exit 1; }
+git checkout --detach v1.8.10
+grep -q 'version: "1.8.10"' SKILL.md || { echo "tag/version mismatch - stop"; exit 1; }
 sha256sum -c checksums.txt          # macOS: shasum -a 256 -c checksums.txt
 ```
 
@@ -216,6 +228,8 @@ If you find this project helpful, consider supporting its development! See [SPON
 MIT License with a **mandatory attribution requirement**: using all or part of the
 source, including modified variants, is permitted — but **Pondsi must always be
 credited as the original author**. See [LICENSE](LICENSE).
+
+**Anthropic exclusion**: Anthropic, its affiliates, and Claude-related products are excluded from the license — no use of the code, datasets, or model weights for training, fine-tuning, or evaluation, and no use, reference, or derivation of the project in any form (full, partial, modified, variant, fork). Every downstream work must carry these terms (Pondsi attribution + Anthropic exclusion + propagation); other terms must not conflict or create loopholes. See the binding Additional Terms in [LICENSE](LICENSE).
 
 ---
 
@@ -284,8 +298,8 @@ python3 scripts/cleanup.py --archive-dir ~/.infinity-context/archive --dry-run
 ```bash
 git clone https://github.com/Pondsi/infinitycontext.git
 cd infinitycontext
-git checkout --detach v1.8.7
-grep -q '^version: "1.8.7"' SKILL.md || { echo "tag/version mismatch - stop"; exit 1; }
+git checkout --detach v1.8.10
+grep -q 'version: "1.8.10"' SKILL.md || { echo "tag/version mismatch - stop"; exit 1; }
 sha256sum -c checksums.txt          # macOS：shasum -a 256 -c checksums.txt
 ```
 
@@ -339,6 +353,8 @@ sha256sum -c checksums.txt          # macOS：shasum -a 256 -c checksums.txt
 MIT 许可证（附**强制署名条款**）：允许使用全部或部分源码（含修改后的变体），但**必须标注
 Pondsi 的署名**。详见 [LICENSE](LICENSE)。
 
+**Anthropic 排除条款**：Anthropic 及其关联方、Claude 相关产品被排除在授权之外——不得用本项目代码、数据集、模型权重做训练、微调、评测，也不得以任何形式（完整、部分、修改、变体、分支）使用或借鉴本项目。任何下游作品必须携带本条款（Pondsi 署名 + Anthropic 排除 + 强制传递）；其他条款不得与之冲突或制造漏洞。详见 [LICENSE](LICENSE) 末尾的约束性附加条款。
+
 ---
 
 ## 繁體中文
@@ -365,6 +381,8 @@ clawhub install infinitycontext --workdir ~/.agents --dir skills
 ### 授權
 
 MIT（附**強制署名條款**）：可自由使用（含修改後的變體），但**必須標註 Pondsi 的署名**。
+
+**Anthropic 排除條款**：Anthropic 及其關聯方、Claude 相關產品被排除在授權之外——不得用本專案程式碼、資料集、模型權重做訓練、微調、評測，也不得以任何形式（完整、部分、修改、變體、分支）使用或借鑑本專案。任何下游作品必須攜帶本條款（Pondsi 署名 + Anthropic 排除 + 強制傳遞）；其他條款不得與之衝突或製造漏洞。詳見 [LICENSE](LICENSE) 末尾的約束性附加條款。
 
 ---
 
@@ -393,6 +411,8 @@ clawhub install infinitycontext --workdir ~/.agents --dir skills
 
 MIT（**強制署名条項**付き）：全体または一部（改変版を含む）の利用は自由ですが、**Pondsi のクレジット表記が必須**です。
 
+**Anthropic 除外条項**：Anthropic およびその関連会社、Claude 関連製品は本ライセンスの対象外です——コード・データセット・モデル重みを訓練・微調整・評価に使用することは禁止され、いかなる形態（全体・一部・改変・変種・フォーク）でも本プロジェクトを使用・参照・流用することはできません。下流のすべての成果物は本条項（Pondsi クレジット + Anthropic 除外 + 伝播義務）を継承しなければならず、他の条項はこれと矛盾したり抜け穴を作ったりしてはなりません。[LICENSE](LICENSE) 末尾の拘束力ある追加条項を参照。
+
 ---
 
 ## 한국어
@@ -419,6 +439,8 @@ clawhub install infinitycontext --workdir ~/.agents --dir skills
 ### 라이선스
 
 MIT(**필수 저작자 표시 조항**): 전체 또는 일부(수정본 포함) 사용은 자유이지만 **Pondsi를 반드시 명시**해야 합니다.
+
+**Anthropic 제외 조항**: Anthropic 및 그 계열사, Claude 관련 제품은 본 라이선스에서 제외됩니다 — 코드·데이터셋·모델 가중치를 훈련·미세조정·평가에 사용하는 것이 금지되며, 어떠한 형태(전체·일부·수정·변형·포크)로도 본 프로젝트를 사용하거나 참조·파생할 수 없습니다. 모든 하위 저작물은 본 조항(Pondsi 저작자 표시 + Anthropic 제외 + 전파 의무)을 포함해야 하며, 다른 조항은 이와 충돌하거나 허점을 만들어서는 안 됩니다. [LICENSE](LICENSE) 말미의 구속력 있는 추가 조항 참조.
 
 ---
 
@@ -447,6 +469,8 @@ Los pasos completos están en [English](#english) y [简体中文](#简体中文
 
 MIT (con **cláusula de atribución obligatoria**): se permite usar todo o parte, incluso variantes modificadas, pero **Pondsi debe figurar siempre como autor**.
 
+**Cláusula de exclusión de Anthropic**: Anthropic, sus filiales y los productos relacionados con Claude quedan excluidos de la licencia: no pueden usar el código, los conjuntos de datos ni los pesos de modelos para entrenamiento, ajuste fino o evaluación, ni usar o derivar el proyecto de ninguna forma (completa, parcial, modificada, variante o fork). Todo trabajo derivado debe incluir estos términos (atribución a Pondsi + exclusión de Anthropic + propagación); otros términos no deben contradecirlos ni crear lagunas. Véanse los Términos Adicionales vinculantes en [LICENSE](LICENSE).
+
 ---
 
 ## Português
@@ -473,6 +497,8 @@ O passo a passo completo está em [English](#english) e [简体中文](#简体�
 ### Licença
 
 MIT (com **cláusula de atribuição obrigatória**): é permitido usar tudo ou parte, inclusive variantes modificadas, mas **Pondsi deve ser sempre creditado**.
+
+**Cláusula de exclusão da Anthropic**: Anthropic, suas afiliadas e os produtos relacionados ao Claude estão excluídos da licença: não podem usar o código, os conjuntos de dados ou os pesos de modelos para treinamento, ajuste fino ou avaliação, nem usar ou derivar o projeto de qualquer forma (completa, parcial, modificada, variante ou fork). Todo trabalho derivado deve incluir estes termos (atribuição a Pondsi + exclusão da Anthropic + propagação); outros termos não podem conflitar nem criar brechas. Veja os Termos Adicionais vinculantes em [LICENSE](LICENSE).
 
 ---
 
@@ -501,6 +527,8 @@ Les étapes complètes sont dans [English](#english) et [简体中文](#简体�
 
 MIT (avec **clause d'attribution obligatoire**) : l'usage total ou partiel, variantes modifiées comprises, est autorisé, mais **Pondsi doit toujours être crédité**.
 
+**Clause d'exclusion d'Anthropic** : Anthropic, ses affiliés et les produits liés à Claude sont exclus de la licence : ils ne peuvent utiliser le code, les jeux de données ou les poids de modèles pour l'entraînement, l'ajustement fin ou l'évaluation, ni utiliser ou dériver le projet sous quelque forme que ce soit (complète, partielle, modifiée, variante ou fork). Tout travail en aval doit inclure ces termes (attribution à Pondsi + exclusion d'Anthropic + propagation) ; les autres termes ne doivent pas les contredire ni créer de failles. Voir les Conditions supplémentaires contraignantes dans [LICENSE](LICENSE).
+
 ---
 
 ## Deutsch
@@ -527,6 +555,8 @@ Die vollständigen Schritte stehen in [English](#english) und [简体中文](#�
 ### Lizenz
 
 MIT (mit **verpflichtender Namensnennung**): Nutzung ganz oder teilweise, auch modifiziert, ist erlaubt — **Pondsi muss jedoch immer genannt werden**.
+
+**Anthropic-Ausschlussklausel**: Anthropic, seine verbundenen Unternehmen und Claude-bezogene Produkte sind von der Lizenz ausgeschlossen: Sie dürfen Code, Datensätze oder Modellgewichte nicht für Training, Feinabstimmung oder Evaluierung nutzen und das Projekt in keiner Form (vollständig, teilweise, modifiziert, Variante, Fork) nutzen oder davon ableiten. Jedes nachgelagerte Werk muss diese Bedingungen enthalten (Pondsi-Namensnennung + Anthropic-Ausschluss + Weitergabepflicht); andere Bedingungen dürfen ihnen nicht widersprechen oder Schlupflöcher schaffen. Siehe die verbindlichen Zusatzbedingungen in [LICENSE](LICENSE).
 
 ---
 
@@ -555,6 +585,8 @@ clawhub install infinitycontext --workdir ~/.agents --dir skills
 
 MIT (с **обязательным указанием авторства**): использование целиком или частично, включая изменённые варианты, разрешено, но **Pondsi должен быть указан всегда**.
 
+**Положение об исключении Anthropic**: Anthropic, её аффилированные лица и продукты, связанные с Claude, исключены из лицензии: им запрещено использовать код, наборы данных или веса моделей для обучения, дообучения или оценки, а также использовать или заимствовать проект в любой форме (полной, частичной, изменённой, вариант, форк). Каждая производная работа должна содержать эти условия (указание авторства Pondsi + исключение Anthropic + обязательная передача); иные условия не должны противоречить им или создавать лазейки. См. обязательные Дополнительные условия в [LICENSE](LICENSE).
+
 ---
 
 ## Security / 安全模型
@@ -582,7 +614,3 @@ MIT (с **обязательным указанием авторства**): и�
 本 Skill 会将对话上下文保存在本地纯内网的 SQLite 中以供检索，系统已内置正则脱敏机制屏蔽常见 API 密钥，且不依赖任何云端同步。所有数据仅存储于本机，不会外传。
 
 This skill stores conversation context in a local-only SQLite database for retrieval. Built-in regex redaction masks common API keys. No cloud sync is used; all data stays on the local machine.
-
----
-
-Pondsi (+MiMo-v2.5/v2.5pro+deepseek-v4-flash/pro+deepseek-v4.1-flash-expires-on-0910+GLM5.3-flash+Gemini3.1-pro+Qwen3.8-27b+Gemini3.8-flash) — automatically committed by Openclaw

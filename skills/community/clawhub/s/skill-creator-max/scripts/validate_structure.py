@@ -9,9 +9,8 @@ Python 3 stdlib only.
 Invariants enforced (see --selftest for the exhaustive, self-proving list):
   1. units[]: all ten tuple fields present; provenance non-empty;
      authority.{content_authority, action_surface} present.
-  2. authority_tiers: count(tier==invariant) <= 15% of count(invariant+default)
-     (advice excluded from the denominator); every invariant entry has
-     provenance_class != "none" (else it must be demoted, not left invariant);
+  2. authority_tiers: count(invariant) <= max(1, ceil(0.15 * count(invariant+default)))
+     (A11; advice excluded); every invariant entry has provenance_class != "none";
      every entry has a non-empty bad_good_example.
   3. rejected_structures non-empty.
   4. trust_boundary.injection_test_dimensions mentions BOTH a
@@ -36,8 +35,8 @@ Usage:
 from __future__ import annotations
 
 import json
+import math
 import os
-import stat
 import sys
 import tempfile
 
@@ -71,26 +70,6 @@ def looks_like_repo_path(ref: str) -> bool:
     return bool(ext) and len(ext) <= 6  # e.g. .md .py .json .mjs .yaml
 
 
-def project_file(root: str, reference: str) -> bool:
-    """Stat a regular file beneath the operator's root; never follow a symlink."""
-    parts = reference.split("/")
-    if any(part in ("", ".", "..") for part in parts) or chr(92) in reference or ":" in reference:
-        return False
-    try:
-        flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
-        fd = os.open(root, flags)
-        try:
-            for part in parts[:-1]:
-                child = os.open(part, flags, dir_fd=fd)
-                os.close(fd)
-                fd = child
-            return stat.S_ISREG(os.stat(parts[-1], dir_fd=fd, follow_symlinks=False).st_mode)
-        finally:
-            os.close(fd)
-    except (OSError, ValueError, AttributeError, NotImplementedError):
-        return False
-
-
 def validate(data: dict, target_dir: str, check_files: bool = False) -> list:
     v = []
 
@@ -121,10 +100,11 @@ def validate(data: dict, target_dir: str, check_files: bool = False) -> list:
         content_ref = unit.get("content_ref")
         if check_files and looks_like_repo_path(content_ref):
             path_part = content_ref.split("#", 1)[0]
-            if not project_file(target_dir, path_part):
+            resolved = os.path.join(target_dir, path_part)
+            if not os.path.isfile(resolved):
                 v.append(
                     f"units[{i}] ({unit.get('identity', '?')}) content_ref '{content_ref}' "
-                    "is not a regular, symlink-free file within the operator-selected project"
+                    f"does not resolve to an existing file at '{resolved}' (fail-closed)"
                 )
 
     tiers = data.get("authority_tiers") or []
@@ -138,11 +118,9 @@ def validate(data: dict, target_dir: str, check_files: bool = False) -> list:
     n_invariant = sum(1 for t in tiers if isinstance(t, dict) and t.get("tier") == "invariant")
     n_default = sum(1 for t in tiers if isinstance(t, dict) and t.get("tier") == "default")
     denom = n_invariant + n_default
-    if denom > 0 and n_invariant > 0.15 * denom:
-        v.append(
-            f"authority_tiers: {n_invariant} invariant / {denom} (invariant+default) "
-            f"exceeds the 15% cap ({0.15 * denom:.2f} allowed)"
-        )
+    cap = max(1, math.ceil(0.15 * denom)) if denom > 0 else 0
+    if denom > 0 and n_invariant > cap:
+        v.append(f"authority_tiers: {n_invariant} invariant / {denom} (invariant+default) exceeds A11 cap ({cap} allowed)")
     for i, t in enumerate(tiers):
         if not isinstance(t, dict):
             continue
@@ -204,7 +182,6 @@ def _green_fixture(tmpdir: str) -> dict:
             {"rule_id": "r4", "tier": "default", "provenance_class": "spec_failure_cost", "bad_good_example": "BAD: X / GOOD: Y"},
             {"rule_id": "r5", "tier": "default", "provenance_class": "spec_failure_cost", "bad_good_example": "BAD: X / GOOD: Y"},
             {"rule_id": "r6", "tier": "default", "provenance_class": "spec_failure_cost", "bad_good_example": "BAD: X / GOOD: Y"},
-            {"rule_id": "r7", "tier": "default", "provenance_class": "spec_failure_cost", "bad_good_example": "BAD: X / GOOD: Y"},
             {"rule_id": "r8", "tier": "advice", "provenance_class": "none", "bad_good_example": "advice example"},
         ],
         "layering_argument": {
@@ -341,6 +318,19 @@ def run_selftest() -> int:
         else:
             print("selftest: green fixture ok under --check-files (0 violations)")
 
+        # A11 max(1, ceil(0.15 * denom)): a lean 3-rule skill (1 invariant + 2 default) is legal
+        lean_ok = _green_fixture(tmpdir)
+        lean_ok["authority_tiers"] = lean_ok["authority_tiers"][:3]  # 1 invariant + 2 default => max(1, ceil(0.45)) == 1
+        if validate(lean_ok, tmpdir):
+            ok = False
+            print(f"SELFTEST FAIL: A11 lean 1-invariant/2-default skill falsely rejected: {validate(lean_ok, tmpdir)}")
+        lean_bad = _green_fixture(tmpdir)
+        lean_bad["authority_tiers"] = lean_bad["authority_tiers"][:4]
+        lean_bad["authority_tiers"][1]["tier"] = "invariant"  # 2 invariant + 2 default => 2 > max(1, ceil(0.60)) == 1
+        if not validate(lean_bad, tmpdir):
+            ok = False
+            print("SELFTEST FAIL: A11 2-invariant/2-default violation was NOT caught")
+
     print(f"selftest: 1 green ok, {caught}/{total} traps caught")
     return 0 if ok and caught == total else 1
 
@@ -370,9 +360,8 @@ def main() -> int:
         print(f"FAIL: could not read/parse {path}: {e}")
         return 1
 
-    if check_files and target_dir is None:
-        print("--check-files requires an explicit --target-dir", file=sys.stderr)
-        return 2
+    if target_dir is None:
+        target_dir = data.get("target") if isinstance(data.get("target"), str) and os.path.isdir(data.get("target", "")) else os.path.dirname(os.path.abspath(path))
 
     violations = validate(data, target_dir, check_files=check_files)
     if violations:

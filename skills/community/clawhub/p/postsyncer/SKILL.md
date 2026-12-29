@@ -1,6 +1,6 @@
 ---
 name: postsyncer-social-media-assistant
-version: 2.22.1
+version: 2.23.0
 title: Social Media Assistant (via postsyncer.com)
 description: Schedule, publish and manage social media through PostSyncer's REST API on 14 networks - X (Twitter), Instagram, Facebook, LinkedIn, TikTok, YouTube, Threads, Bluesky, Mastodon, Pinterest, Telegram, Google Business Profile, Slack and Discord. Use it to write posts in a workspace's brand voice, save drafts and schedule them once the user says yes, batch auto-queue videos, attach delayed follow-up comment chains, configure evergreen recycling, stamp brand watermarks, create tracked short links with UTM presets, upload media, use saved snippets and hashtag groups, set up Comment to DM automations, triage the inbox of comments, mentions and Google reviews and answer them, read analytics, video retention curves and white-label client reports, manage webhooks, and run workspaces, the team, notifications, blog-to-social feeds and products. Accounts are connected in PostSyncer, or with a connect link the skill can make. Someone new can sign up from OpenClaw with a code PostSyncer emails them.
 license: MIT
@@ -124,6 +124,13 @@ Saved snippets and hashtag groups the team drops into posts, such as a sign-off 
 - `POST /api/v1/snippets` (`snippets:create`; MCP `create-snippet`): `workspace_id`, `kind`, `name` (1 to 80 characters) and `body` (up to 5,000).
 - `PUT /api/v1/snippets/{id}` (`snippets:update`; MCP `update-snippet`): fields you leave out stay as they are.
 - `DELETE /api/v1/snippets/{id}` (`snippets:delete`; MCP `delete-snippet`): posts that used its text keep it.
+
+## Instagram handles
+
+A brand often has another name on Instagram than on X (`@PrunaAI` there, `@pruna.ai` here). A workspace saves each pair once, on every plan.
+
+- `GET /api/v1/instagram-handles?workspace_id=` (`posts:read`; MCP `list-instagram-handles`): the saved pairs. Look here before you tag someone in an Instagram version of a post. A handle that isn't listed has none saved: ask the user, never guess, because a wrong name tags a stranger.
+- `PUT /api/v1/instagram-handles` (`posts:update`; MCP `save-instagram-handles`): `workspace_id` and `handles`, a list of `{ "handle", "instagram" }`, up to 50 at a time. It overwrites one already saved, and `"instagram": null` removes it. Save only an account the user named or confirmed.
 
 ---
 

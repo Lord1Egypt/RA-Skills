@@ -1,10 +1,14 @@
 # Security boundaries
 
+**Offline question delivery**　Run [`python scripts/close.py field`](references/commissioning.md) inside a trusted host. The host authenticates callers, scopes the entire snapshot, verifies the origin of approvals and independent records, and selects the current package, release and grant. Keep paths, SQL and grants under host control. A matching hash alone cannot establish identity, authority or the independence of two readings.
+
+Keep the batch, application, `run` diagnostics, `review.json` and `release.json` private. They may expose business keys, evidence or results for other capabilities. Review the contents of each `value` projection before granting access. Share only the authorized `ask` response. The offline checks do not enforce production access controls.
+
 **Local execution boundary**　flow.py and the emitted run.py run authorized, reviewed SELECT rules on an explicit local SQLite snapshot with temporary in-memory tables. Use a trusted static export without pending WAL data. Authoring and correction also read the supplied evidence paths. Never run untrusted scripts, models or patches. Restrictions provide no resource isolation. Fingerprints do not authenticate authors. Use fresh directories and files. Protect quotes, row-level deltas, results and regression expectations like the input. Use the separate ZIP reader for knowledge only.
 
 Capture notes and correction evidence may be exported. Local replay examples stay in project history and operation receipts may include record IDs. Only share question-level example statuses with permission via `handoff --share-review`. Treat CSV input and member-level output as sensitive. Replay reads caller-supplied data offline and does not execute package code or SQL.
 
-The installed ZIP contains a local schema parser, semantic authoring CLI, loopback editor, offline package readers/exporters and one synthetic transport exercise. Selected database metadata is an optional input. Database row profiling, live evaluation, maintenance runners, older numeric workflows and industry packs are source-repository tools and are excluded from this ZIP.
+The installed ZIP contains a local schema parser, semantic authoring CLI, loopback editor, offline package readers/exporters and synthetic examples for transport, monthly close and ontology handoff. The optional local read API uses ONTOLOGY_TOKEN only when the host explicitly starts it. The handoff demo does not open a port. Selected database metadata is an optional input. Database row profiling, live evaluation, maintenance runners, older numeric workflows and industry packs are source-repository tools and are excluded from this ZIP.
 
 | Action | Access |
 |---|---|
@@ -22,3 +26,7 @@ Only run a reviewed close job against an authorized frozen SQLite file in a trus
 Repair tickets contain row data. Restrict them like the source. Authenticate approvals outside the runner. Use trusted, frozen standalone SQLite files without WAL, review in isolation and restore only to a new file.
 
 Review pages and exported decisions contain sensitive business evidence. Handle them locally like the original data. A matching digest checks content, not identity or authorization. Verify reviewer authority through the enterprise approval channel. Only use authorized source paths.
+
+Survey outputs can contain sensitive keys. Restrict them to operators. The host authenticates both provenance feeds independently and rechecks revocation. Consistent fabrication can evade comparison. Only expose authorized field ask results. Reserve legacy mode for isolated compatibility tests.
+
+The optional local ontology API serves one separately approved snapshot per host identity. Never give consumers the host grant, SQL package, customer snapshot or bearer credential. Expose only approved projections via a trusted proxy. Enforce upstream permissions, evidence status, provenance, row scope and revocation in the host. Review all mapping code before running it.

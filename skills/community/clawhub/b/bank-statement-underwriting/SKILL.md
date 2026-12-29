@@ -2,7 +2,7 @@
 name: bank-statement-underwriting
 description: Analyse small-business bank statements for lending, with true revenue, balances, returned items, existing debt and stacked advances, concentration, tampering checks and a memo.
 summary: "Turn small-business bank statement exports into lender metrics, red flags and an underwriting memo, with true revenue, existing debt, stacked advances and a tampering check."
-version: "1.2.2"
+version: "1.2.3"
 license: MIT
 tags: ["lending", "underwriting", "small-business", "banking", "credit-analysis", "fintech"]
 keywords: ["bank statement analysis", "small business lending", "merchant cash advance", "MCA stacking", "true revenue", "NSF", "average daily balance", "debt service coverage", "underwriting memo", "revenue based financing", "Plaid", "CAMT.053", "MT940", "Open Banking", "asset report"]

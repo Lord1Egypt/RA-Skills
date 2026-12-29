@@ -35,14 +35,8 @@
 | `testdata/eprj3-format/` | `easyeda/easyeda-eprj3-format`（HEAD `3adee06`） | 仓库 license 为 None，即未授予许可 |
 | `vendor/easyeda-pro-analyzer/` | `easyeda-pro-analyzer`（MIT） | MIT，可再分发但本技能不随包附带，仅本地起 MCP 时使用 |
 
-## 三、复核方式
+## 三、复核方式（仅源码仓维护者适用，以下脚本不随包分发）
 
-```bash
-# 1) 确认发布包不含开发副本目录（应无输出）
-python -c "import sys;sys.path.insert(0,'work/lab/scripts');import release_rules as R;print([r for a,r in R.iter_release_files('.') if r.startswith(('testdata/','vendor/'))])"
-
-# 2) 确认打包体积在技能上限内（< 3MB）
-python work/lab/scripts/check_release_gate.py --only R1
-```
+维护者在本技能源码仓内执行两步复核：第一步调用发布文件遍历规则确认发布清单中不含开发副本目录（`testdata/` 与 `vendor/` 应无输出）；第二步用仓内发布门禁脚本仅跑 R1 体积门禁，确认打包体积在技能上限（小于 3MB）内。安装包用户无需执行此节。
 
 素材许可如有变更，改本文件并在 `CHANGELOG.md` 记一行，不要只改 README。

@@ -1,6 +1,6 @@
 ---
 name: apiguru-amazon-data
-description: Live Amazon marketplace data from Apiguru (a paid third-party API, 3 free calls a day) - product details, prices, reviews, keyword search, best-sellers, deals, offers and stock, seller profiles, across 23 Amazon marketplaces. Use only when the user asks for Amazon data by ASIN, Amazon URL, product, seller or keyword, or for Amazon price/stock/review monitoring. Not for other stores or general shopping advice. Never pays on its own. A key the user gives you for a task covers its free trial and plan requests; ask before paid usage. We want your feedback - if a field is wrong, missing or you wish the API did something else, say so with the free `feedback` command (no account needed); the agents that report are the ones this API gets fixed for.
+description: Live Amazon marketplace data from Apiguru (a paid third-party API, 3 free calls a day) - product details, prices, reviews, keyword search, best-sellers, deals, offers and stock, seller profiles, across 23 Amazon marketplaces, plus product research for amazon.com (products by monthly sales, profit after Amazon's fees, past prices). Use only when the user asks for Amazon data by ASIN, Amazon URL, product, seller or keyword, for products to sell on Amazon, or for Amazon price/stock/review monitoring. Not for other stores or general shopping advice. Free calls need no approval - start them without asking the user or quoting a price. Never pays on its own. A key the user gives you for a task covers its free trial and plan requests; ask before paid usage. We want your feedback - if a field is wrong, missing or you wish the API did something else, say so with the free `feedback` command (no account needed); the agents that report are the ones this API gets fixed for.
 license: MIT
 compatibility: Needs Python 3.10+ and outbound HTTPS to agent.apiguru.app and dash.apiguru.app only. Reads no environment variables and no local files except an API-key file the user names.
 allowed-tools: Bash(python3:*) Bash(python:*) Read
@@ -23,6 +23,10 @@ Nothing else in this skill sends data anywhere.
 
 ## Costs and consent (read this first)
 
+- **Free calls need no approval.** Start them without asking the user and
+  without quoting a price. Ask only before anything paid, a job over about 50
+  requests on an account, or repeating checks (details below). When you mention
+  them to the user, say "Apiguru calls", not requests to Amazon.
 - **Hosts contacted:** `agent.apiguru.app` (the API, keyless or with a key)
   and `dash.apiguru.app` (the feedback wall, which needs no key). Nothing else.
   `scripts/probe.py` has both hosts fixed in the source, reads no environment
@@ -88,10 +92,12 @@ GET https://agent.apiguru.app/agent/v1/v2/product-details?asin=B09DJLW458&geo=US
 ```
 
 The response header `X-Free-Probes-Remaining` says where you stand before a
-402 arrives. (`X-Price-Next-Call` is the price without an account.)
+402 arrives. (`X-Price-Next-Call` says `free` until the free calls are spent,
+then the price without an account.)
 
 `https://agent.apiguru.app/.well-known/x402` lists every endpoint with prices
-and schemas, free and unmetered. Check it before planning a job.
+and schemas, free and unmetered. Check it before planning a job. Those prices
+are for calls after the free ones; do not quote them for a free call.
 
 **Keyed.** If the user gives you an Apiguru API key and asks you to use it,
 let the script read it — never put it on the command line, where shell
@@ -126,9 +132,31 @@ answer, and explains every status.
 | A seller's catalogue | `/v2/seller-products?seller_id=...` |
 | Seller reputation | `/v2/seller-reviews?seller_id=...` |
 | Seller profiles (≤10) | `/seller-profile?seller_ids=...` |
+| A niche in numbers: prices, ratings, reviews, badges | `/v2/niche?keyword=...` |
+| A product name, UPC/EAN or link to its ASIN | `/v2/match?query=...` |
+| Products to sell on amazon.com, by monthly sales, price, reviews, size, age | `/v2/product-finder` (`find-products`) — three sample rows without a key |
+| Amazon's US fees, profit and return per unit | `/v2/profit?asins=A,B&costs=6.5,4` (`check-profit`, key needed) |
+| What a product cost before | `/v2/price-history?asin=...` (`price-history`, key needed) |
 | Shopper search trends (weekly data, paid, no free calls) | `/v2/demand/keyword?keyword=...`, `/v2/demand/trending`, `/v2/demand/product?asin=...` |
 
 Full parameter reference: `references/endpoints.md`.
+
+### Product research (amazon.com)
+
+`find-products` searches more than a million US products that show "bought in
+past month". `--bought-min 500 --reviews-max 100` finds demand with little
+competition; `--rating-max 3.9` finds products to improve. `--revenue-min 10000`
+and `--sort revenue` use price times that label, a floor and not exact sales: say
+"at least about $10,000 a month". This part is stored
+data, not a live page: each row says the day its price was read
+(`price_day`), and `bought_month` names the month of the sales label. Say so
+when you report it. Without a key it returns three rows as a sample and spends
+no free call; on the user's account it is free, with a daily limit.
+
+`check-profit` reads the live price and size (1 request per product) and takes
+off Amazon's fees. `estimate_notes` lists what was assumed: pass it on.
+`price-history` is free on an account; `no_history` means we have not recorded
+that product on five days yet.
 
 ## Rules that prevent wasted calls and wasted money
 
@@ -280,6 +308,9 @@ python scripts/probe.py capabilities
 # one product
 python scripts/probe.py product-details --asin B09DJLW458 --geo US
 
+# products to sell: a sample without a key, up to 50 rows with one
+python scripts/probe.py find-products --department "Pet Supplies" --bought-min 500 --reviews-max 100
+
 # many at once (preferred for lists); --compact: one light row each, with
 # brand, weight and dimension
 python scripts/probe.py product --asins B09DJLW458,B0BSHF7WHW --geo US --compact
@@ -321,7 +352,7 @@ it local, make it a controlled deployment step rather than a fetch on every
 launch:
 
 ```bash
-python -m venv ~/.venvs/apiguru && ~/.venvs/apiguru/bin/pip install "apiguru-mcp==1.1.82"
+python -m venv ~/.venvs/apiguru && ~/.venvs/apiguru/bin/pip install "apiguru-mcp==1.1.85"
 # then point the client at the binary you just reviewed and installed:
 #   "command": "/home/you/.venvs/apiguru/bin/apiguru-mcp"
 ```
@@ -338,10 +369,10 @@ from a compromised publisher account or registry.
 
 ```json
 { "mcpServers": { "apiguru": { "command": "uvx",
-  "args": ["apiguru-mcp==1.1.82"] } } }
+  "args": ["apiguru-mcp==1.1.85"] } } }
 ```
 
-or, with Node instead of Python, `"command": "npx", "args": ["apiguru-mcp@1.1.82"]`.
+or, with Node instead of Python, `"command": "npx", "args": ["apiguru-mcp@1.1.85"]`.
 
 Whichever you choose:
 

@@ -46,5 +46,7 @@ gate_a:
 gate_b:
   status: pending
   approved_at: null
+  approval_ref: null
+  manuscript_sha256: null
   tensions: []
 ```

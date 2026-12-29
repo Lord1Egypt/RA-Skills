@@ -19,13 +19,15 @@ LABELS = {
            "directions": "Directions", "direction": "Direction", "score": "Score", "signs": "Door · Star · Spirit",
            "notes": "Pattern notes", "none": "No pattern notes.", "waiting": "The reading is being written.",
            "hexagram": "Hexagrams", "base": "Now", "changed": "Becoming", "moving": "Moving line",
-           "cycles": "Luck cycles", "partner": "Partner", "copy": "Click to select, then paste into the chat.",
+           "cycles": "Luck cycles", "ages": "Ages", "pillar": "Pillar", "stem": "Stem palace",
+           "branch": "Branch palace", "path": "Nine-palace path", "yearly": "Year by year", "horse": "Horse star 馬星", "partner": "Partner", "copy": "Click to select, then paste into the chat.",
            "disclaimer": "For reflection and entertainment, not medical, legal or financial advice."},
     "zh": {"title": "奇門算命師", "asked": "提問", "chart": "命盤", "reading": "解讀", "next": "接著問",
            "pillars": "四柱", "year": "年柱", "month": "月柱", "day": "日柱", "hour": "時柱", "board": "九宮盤",
            "tap": "點按宮位查看格局註記。", "directions": "方位", "direction": "方位", "score": "評分",
            "signs": "門 · 星 · 神", "notes": "格局註記", "none": "沒有格局註記。", "waiting": "解讀撰寫中。",
-           "hexagram": "卦象", "base": "本卦", "changed": "變卦", "moving": "動爻", "cycles": "大運流年",
+           "hexagram": "卦象", "base": "本卦", "changed": "變卦", "moving": "動爻", "cycles": "大運流年", "ages": "歲數", "pillar": "干支", "stem": "天干宮", "branch": "地支宮",
+           "path": "九宮行運", "yearly": "逐年對照", "horse": "馬星",
            "partner": "對方", "copy": "點按全選，再貼到對話中。", "disclaimer": "僅供反思和娛樂，並非醫療、法律或財務意見。",
            "N": "北", "NE": "東北", "E": "東", "SE": "東南", "S": "南", "SW": "西南", "W": "西", "NW": "西北",
            "Center": "中"},
@@ -67,11 +69,11 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--amber);outline-off
 
 
 def tone(palace: dict) -> str:
-    """A high score never overrides a bad pattern: 極凶 is avoid; 入墓, 逃走 and 妖嬌 are at most caution."""
+    """A high score never overrides a bad pattern: 極凶 is avoid; 四害, 逃走 and 妖嬌 are at most caution."""
     notes = " ".join(palace["patterns"])
     if "極凶" in notes:
         return "avoid"
-    if palace["score"] <= 45 or any(word in notes for word in ("入墓", "逃走", "妖嬌")):
+    if palace["score"] <= 45 or palace.get("harms") or any(word in notes for word in ("入墓", "逃走", "妖嬌")):
         return "caution"
     return "good" if palace["score"] >= 70 else ""
 
@@ -110,8 +112,9 @@ def board(chart: dict, t: dict) -> str:
         if name == "中":
             cells.append(f'<div class="cell centre">{escape(chart["pan_summary"])}</div>')
             continue
-        notes = "".join(f"<p>{escape(n)}</p>" for n in p["patterns"]) or f"<p>{escape(t['none'])}</p>"
-        flag = " ⚠" if p["patterns"] else ""
+        extra = p["harms"] + ([t["horse"]] if p["horse"] else [])
+        notes = "".join(f"<p>{escape(n)}</p>" for n in extra + p["patterns"]) or f"<p>{escape(t['none'])}</p>"
+        flag = " ⚠" if p["patterns"] or p["harms"] else ""
         cells.append(
             f'<details class="cell {tone(p)}"><summary><span class="muted">{escape(t.get(p["direction"], p["direction"]))}'
             f' {name}{flag}</span><span class="door">{escape(p["door"] or "")}</span>'
@@ -126,13 +129,27 @@ def table(chart: dict, t: dict) -> str:
         if p["palace"] == "中":
             continue
         signs = " · ".join(escape(p[k] or "") for k in ("door", "star", "god"))
-        notes = "; ".join(escape(n.split(":")[0]) for n in p["patterns"])
+        notes = "; ".join(escape(n.split(":")[0]) for n in p["harms"] + p["patterns"])
         rows.append(
             f'<tr class="{tone(p)}"><td>{escape(t.get(p["direction"], p["direction"]))} {p["palace"]}</td>'
             f'<td>{p["score"]}<div class="bar" style="width:{int(p["score"])}%"></div></td>'
             f"<td>{signs}</td><td>{notes}</td></tr>")
     head = "".join(f'<th scope="col">{escape(t[k])}</th>' for k in ("direction", "score", "signs", "notes"))
     return f"<table><thead><tr>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table>"
+
+
+def cycles(chart: dict, t: dict) -> str:
+    """The 月柱大運 palaces, with the nine-palace path beside them."""
+    def cell(palace: str, harms: list) -> str:
+        return f"<td>{palace}{' ⚠' if harms else ''}<br><span class='muted'>{escape('; '.join(harms))}</span></td>"
+
+    rows = "".join(
+        f"<tr><td>{c['ages']}<br><span class='muted'>{c['years']}</span></td><td>{c['pillar']}</td>"
+        f"{cell(c['stem_palace'], c['stem_harms'])}{cell(c['branch_palace'], c['branch_harms'])}"
+        f"{cell(c['path_palace'], c['path_harms'])}</tr>" for c in chart["luck_pillars"])
+    head = "".join(f'<th scope="col">{escape(t[k])}</th>' for k in ("ages", "pillar", "stem", "branch", "path"))
+    return (f"<table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>"
+            f'<details class="card"><summary>{escape(t["yearly"])}</summary><pre>{escape(chart["year_mapping"])}</pre></details>')
 
 
 def page(chart: dict, reading: dict, lang: str, partner: dict | None = None) -> str:
@@ -169,9 +186,7 @@ def page(chart: dict, reading: dict, lang: str, partner: dict | None = None) -> 
         parts.append(section("hexagram", "hexagram", f'<div class="card">{rows}</div>'))
     parts.append(section("directions", "directions", table(chart, t)))
     if chart.get("year_mapping"):
-        parts.append(section("cycles", "cycles",
-                             f'<details class="card"><summary>{escape(t["cycles"])}</summary>'
-                             f'<pre>{escape(chart["year_mapping"])}</pre></details>'))
+        parts.append(section("cycles", "cycles", cycles(chart, t)))
     if prompts:
         parts.append(section("next", "next", f'<p class="muted">{escape(t["copy"])}</p>{prompts}'))
     parts.append(f'<p class="muted">{escape(t["disclaimer"])}</p>')

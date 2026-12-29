@@ -16,7 +16,7 @@ const onlyServer = hasFlag('server');
 const onlyPublic = !hasFlag('all');
 
 if (wantGroup && !GROUPS[wantGroup]) {
-  console.error(`❌ 未知分组: ${wantGroup}（可选: ${groupOrder.join(', ')}）`);
+  console.error(("" + "❌ 未知分组: " + (wantGroup) + "（可选: " + (groupOrder.join(', ')) + "）"));
   process.exit(2);
 }
 
@@ -40,17 +40,17 @@ if (JSON_OUT) {
 }
 
 const width = Math.max(...items.map((s) => s.file.length)) + 2;
-console.log(`共 ${items.length} 个脚本（加 --all 显示内部库）\n`);
+console.log(("" + "共 " + (items.length) + " 个脚本（加 --all 显示内部库）" + "\n"));
 for (const key of groupOrder) {
   const group = items.filter((s) => s.group === key);
   if (group.length === 0) continue;
-  console.log(`${c.bold(`[${GROUPS[key].label}]`)} ${c.gray(GROUPS[key].desc)}`);
+  console.log(("" + (c.bold(("" + "[" + (GROUPS[key].label) + "]"))) + " " + (c.gray(GROUPS[key].desc))));
   for (const item of group) {
     const marks = [];
     if (item.server) marks.push('需服务');
     if (item.writes) marks.push('会写文件');
-    const tail = marks.length > 0 ? c.gray(`  (${marks.join(' / ')})`) : '';
-    console.log(`  ${item.file.padEnd(width)}${item.purpose}${tail}`);
+    const tail = marks.length > 0 ? c.gray(("" + "  (" + (marks.join(' / ')) + ")")) : '';
+    console.log(("" + "  " + (item.file.padEnd(width)) + (item.purpose) + (tail)));
   }
   console.log('');
 }

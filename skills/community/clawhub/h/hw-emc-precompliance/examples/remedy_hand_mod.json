@@ -1,0 +1,19 @@
+{
+  "board": "demo_re_fix_hand",
+  "items": [
+    {
+      "issue": "200 MHz 附近 RE 超标 6 dB",
+      "fix": "在外壳接缝手贴一条铜箔胶带后复测下降 8 dB",
+      "method_type": "copper_tape",
+      "prototype_only": true,
+      "verified_a_b": true
+    },
+    {
+      "issue": "电源线共模电流偏高",
+      "fix": "飞线外挂一颗非贴片磁环",
+      "method_type": "flywire",
+      "prototype_only": true,
+      "verified_a_b": true
+    }
+  ]
+}

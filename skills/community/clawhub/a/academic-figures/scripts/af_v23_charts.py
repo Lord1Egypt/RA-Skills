@@ -2926,6 +2926,284 @@ def gen_dotplot(data, ax, theme, cjk_fp, **kwargs):
     return None
 
 
+
+# ── treemap 矩形树图（v9.2.0 第 47 号）─────────────────────────────
+
+MAX_TREEMAP_ITEMS = 200
+
+
+def _tm_row_ratio(row, side):
+    s = float(sum(row))
+    t = s / side if side else 1e-12
+    r = 1.0
+    for v in row:
+        w = v / t
+        r = max(r, max(w, t) / min(w, t))
+    return r
+
+
+def _tm_pick_row(vals, side):
+    """贪心取行：最差纵横比开始变差即停（Bruls squarified）。"""
+    row = [vals.pop(0)]
+    while vals:
+        if _tm_row_ratio(row + [vals[0]], side) <= _tm_row_ratio(row, side):
+            row.append(vals.pop(0))
+        else:
+            break
+    return row
+
+
+def _squarify(values, x0, y0, dx, dy):
+    """squarified 布局：values 降序、和=dx*dy。返回 [(x,y,w,h)]（与输入同序）。"""
+    rects = []
+    x, y, w_all, h_all = x0, y0, dx, dy
+    vals = list(values)
+    while vals:
+        if w_all >= h_all:
+            row = _tm_pick_row(vals, h_all)
+            w_row = sum(row) / h_all
+            ry = y + h_all  # 自顶向下铺列（treemap 惯例：最大项在左上）
+            for v in row:
+                hh = v / w_row if w_row else 1e-12
+                ry -= hh
+                rects.append((x, ry, w_row, hh))
+            x += w_row
+            w_all -= w_row
+        else:
+            row = _tm_pick_row(vals, w_all)
+            h_row = sum(row) / w_all
+            rx = x
+            for v in row:
+                ww = v / h_row if h_row else 1e-12
+                rects.append((rx, y, ww, h_row))
+                rx += ww
+            y += h_row
+            h_all -= h_row
+    return rects
+
+
+def _tm_rel_lum(hex_color):
+    """sRGB 相对亮度（WCAG，gamma 展开）——AF-2 修复基元：原始 sRGB 加权会高估金色等亮色。"""
+    from matplotlib.colors import to_rgb as _rgb
+    def _lin(c):
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = _rgb(hex_color)[:3]
+    return 0.2126 * _lin(r) + 0.7152 * _lin(g) + 0.0722 * _lin(b)
+
+
+def _tm_text_h(ax, text, fontsize, fontproperties=None):
+    """实测文字高度（数据坐标）——与 af_shared.measure_text_width 同法
+    （裸 Text 无 figure 引用会崩；未 draw canvas 尺寸不稳定——先确保 renderer）。"""
+    if getattr(ax.figure.canvas, "_renderer", None) is None:
+        ax.figure.canvas.draw()
+    t = ax.text(0, 0, text, fontsize=fontsize, fontproperties=fontproperties)
+    if fontproperties is not None:
+        t.set_fontsize(fontsize)  # AF-4：fp 踩字号补偿（同 measure_text_width）
+    try:
+        b = t.get_window_extent(renderer=ax.figure.canvas.get_renderer())
+    finally:
+        t.remove()
+    inv = ax.transData.inverted()
+    _, y0 = inv.transform((b.x0, b.y0))
+    _, y1 = inv.transform((b.x1, b.y1))
+    return abs(y1 - y0)
+
+
+def gen_treemap(data, ax, theme, cjk_fp, **kwargs):
+    """矩形树图：面积∝value 的占比层级图（单层）。
+
+    数据: {"labels": [...], "values": [...], "groups": [...](可选,等长),
+           "color_mode": "group"(默认,有 groups)|"value", "padding": 0.012(可选),
+           "value_label": "百万人"(可选, 随数值显示在格子内), "label_min_area": 0.015(可选,
+           面积占比低于此不写字), "pct_label": True(可选, 附占总比)}
+    或 {"items": [{"label","value","group"?}, ...]}
+    面积块=Rectangle 且面色=主题系列色 → 走 v8.6.0 面积剂量 pass（浅填充+同色相深描边）。
+    """
+    from matplotlib.patches import Rectangle as _Rect
+    from af_shared import measure_text_width as _mtw
+    labels = list(data.get("labels", []))
+    values = list(data.get("values", []))
+    groups = None
+    if not values:
+        items = data.get("items") or []
+        if not items:
+            raise ValueError("treemap: 需要 'labels'+'values' 或 'items'（label/value[/group]）")
+        labels = [str(it.get("label", it.get("name", f"#{i + 1}"))) for i, it in enumerate(items)]
+        values = [it.get("value", it.get("size")) for it in items]
+        groups = [it.get("group") for it in items]
+    elif data.get("groups"):
+        groups = list(data["groups"])
+    if len(labels) != len(values):
+        raise ValueError(f"treemap: labels {len(labels)} 与 values {len(values)} 数量不一致")
+    if groups and len(groups) != len(values):
+        raise ValueError(f"treemap: groups {len(groups)} 与 values {len(values)} 数量不一致")
+    if not 1 <= len(values) <= MAX_TREEMAP_ITEMS:
+        raise ValueError(f"treemap: 条目数须 1~{MAX_TREEMAP_ITEMS}（当前 {len(values)}）——过多请先聚合")
+    X = np.asarray(values, dtype=float)
+    if np.any(~np.isfinite(X)) or np.any(X <= 0):
+        raise ValueError("treemap: values 须为正数且不含 NaN/Inf")
+
+    mode = data.get("color_mode", "group" if groups else "value")
+    if mode == "group" and not groups:
+        raise ValueError("treemap: color_mode='group' 需要 groups")
+    pad = float(data.get("padding", 0.012))
+    min_frac = float(data.get("label_min_area", 0.015))
+    pct_on = bool(data.get("pct_label", True))
+    unit = str(data.get("value_label", ""))
+
+    _ink = theme.get("ink", "#000000")
+    _mut = theme.get("ink_muted", "#666666")
+    pal = [str(c) for c in (theme.get("colors") or ["#2b5074"])]
+
+    order = np.argsort(-X, kind="stable")
+    _area = float(X.sum())
+    rects_s = _squarify((X[order] / _area * (1.0 * 1.0)).tolist(), 0.0, 0.0, 1.0, 1.0)  # 归一化到单位盒（忘归一会把画布撑爆）
+    rects = [None] * len(values)
+    for i_o, rc in zip(order, rects_s):
+        rc = (min(rc[0], 1.0), min(rc[1], 1.0), max(rc[2], 0.0), max(rc[3], 0.0))
+        rects[int(i_o)] = rc
+
+    if mode == "group":
+        gnames = sorted({str(g) for g in groups})
+        gmap = {g: pal[i % len(pal)] for i, g in enumerate(gnames)}
+        faces = [gmap[str(g)] for g in groups]
+        _warn(f"treemap: 组→色映射 {gmap}（面积块直接标名，未设图例）")
+    else:
+        import af_palette as _P
+        _t_hex = _P.tint_fill(pal[0], l_target=0.93, c_factor=0.45)
+        _L, _C, _H = _P.hex_to_oklch(pal[0])
+        seq = _P.ramp({0.0: _P.hex_to_oklch(_t_hex), 1.0: (_L * 0.94, _C, _H)}, n=256)  # 终点略深于系列色：避开面积剂量 tint 的精确匹配（否则 vmax 块被改浅破坏渐变单调）
+        vmin, vmax = float(X.min()), float(X.max())
+        faces = [seq[int(round(255.0 * (v - vmin) / max(vmax - vmin, 1e-12)))] for v in X]
+        from matplotlib.cm import ScalarMappable as _SM
+        import matplotlib.colors as _MC
+        _sm = _SM(norm=_MC.Normalize(vmin=vmin, vmax=vmax),
+                  cmap=_MC.ListedColormap(seq))
+        _sm.set_array([])
+        _fs0 = theme.get("font_size", 10)
+        cbar = ax.figure.colorbar(_sm, ax=ax, fraction=0.045, pad=0.02, shrink=0.85)
+        cbar.set_label(unit or "value", fontsize=_fs0 * 0.85, color=_ink)
+        cbar.ax.tick_params(labelsize=_fs0 * 0.75, colors=_ink)
+
+    fs = theme.get("font_size", 10)
+    total = float(X.sum())
+    for (lx, ly, w, h), fc in zip(rects, faces):
+        px = min(pad, w * 0.3)
+        py = min(pad, h * 0.3)
+        ax.add_patch(_Rect((lx + px, ly + py), max(w - 2 * px, 1e-4), max(h - 2 * py, 1e-4),
+                           facecolor=fc, edgecolor="none", linewidth=0, zorder=2))
+    import af_palette as _P0
+    _ink_lum = _tm_rel_lum(_ink)
+    _mut_lum = _tm_rel_lum(_mut)
+    _paper_lum = _tm_rel_lum("#f2efe9")
+    _paper2_lum = _tm_rel_lum("#e8e4dc")
+    _series = {str(c).lower() for c in (theme.get("colors") or [])}
+    _tint_on = theme.get("area_fill") == "tint"
+    for (lx, ly, w, h), lab, val, fc in zip(rects, labels, values, faces):
+        if w * h < min_frac:
+            continue
+        px = min(pad, w * 0.3)
+        py = min(pad, h * 0.3)
+        vis_w = max(w - 2 * px, 1e-4)  # MF-2：按可见格宽拟合（整格宽会把文字压进 gutter）
+        cx, cy = lx + w / 2, ly + h / 2
+        pct = f"{val / total * 100:.1f}%" if pct_on else ""
+        unit_s = f" {unit}" if unit else ""  # AF-3：单位始终随数值（占比模式下也显示）
+        main = str(lab)
+        sub = f"{val:g}{unit_s} {pct}".strip() if (pct or unit) else ""
+        _mfp = cjk_fp if (cjk_fp is not None and _has_cjk(main)) else None
+        fs_lab = None
+        for cand in (fs * 0.9, fs * 0.72, fs * 0.58):
+            if _mtw(ax, main, cand, fontproperties=_mfp) <= vis_w * 0.94:
+                fs_lab = cand
+                break
+        if fs_lab is None:
+            continue
+        lines = [main]
+        if sub:
+            fs_sub = fs_lab * 0.82
+            if (_tm_text_h(ax, main, fs_lab, fontproperties=_mfp) * 2.35 <= h * 0.92
+                    and _mtw(ax, sub, fs_sub, fontproperties=cjk_fp if (cjk_fp is not None and _has_cjk(sub)) else None) <= vis_w * 0.94):
+                lines.append(sub)
+        n = len(lines)
+        dy_line = _tm_text_h(ax, main, fs_lab, fontproperties=_mfp) * 1.25
+        y0 = cy + (n - 1) * dy_line / 2
+        # MF-1：按「最终可见面色」（面积剂量 tint 改写后）+ WCAG 对比度自动选纸白/墨色
+        _fc = fc
+        if _tint_on and str(fc).lower() in _series:
+            _fc = _P0.tint_fill(fc)
+        _Lf = _tm_rel_lum(_fc)
+        _paper_wins = (_paper_lum + 0.05) / (_Lf + 0.05) > (_Lf + 0.05) / (_ink_lum + 0.05)
+        _tcol = "#f2efe9" if _paper_wins else _ink
+        _cand_sub = [("#e8e4dc", (_paper2_lum + 0.05) / (_Lf + 0.05)), (_mut, (_Lf + 0.05) / (_mut_lum + 0.05))]
+        _scol, _cs = max(_cand_sub, key=lambda t: t[1])
+        if _cs < 3.0:
+            _scol = _tcol  # 中调块两候选均 <3:1 → 退主色（层级靠字号/副行灰度差）
+        for k, tx in enumerate(lines):
+            _t = ax.text(cx, y0 - k * dy_line, tx, ha="center", va="center",
+                         fontsize=fs_lab if k == 0 else fs_lab * 0.82,
+                         color=_tcol if k == 0 else _scol, zorder=3)
+            if cjk_fp is not None and _has_cjk(tx):
+                _t.set_fontproperties(cjk_fp)   # 自挂 CJK 字体+保字号+豁免全局兜底
+                _t.set_fontsize(fs_lab if k == 0 else fs_lab * 0.82)
+                _t._af_keep_fp = True  # 全局兜底 set_fontproperties(fp) 会把字号重置成 fp.size=10（nomogram 先例同标）
+    ax._af_treemap_contain = True  # AF-4 后防线标记：containment 终检在主流程 post-layout 执行
+    ax._af_treemap_contain_dpi = theme.get("dpi", 100)  # AF-5：终检必须用交付分辨率测量（hinting 非线性）
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.set_aspect("equal")
+    ax.axis("off")
+
+
+# ── hexbin 六边形密度箱图（v9.2.0 第 48 号）────────────────────────
+
+MAX_HEXBIN_POINTS = 200000
+
+
+def gen_hexbin(data, ax, theme, cjk_fp, **kwargs):
+    """六边形密度箱图：x/y 点云按六边形网格计数，色深=密度。
+
+    数据: {"x": [...], "y": [...], "gridsize": 30(可选 5~120), "mincnt": 1(可选),
+           "cmap": "viridis"(可选), "extent": [xmin,xmax,ymin,ymax](可选),
+           "colorbar": True(可选), "count_label": "Count"(可选),
+           "x_label": ..., "y_label": ...}
+    """
+    xs = list(data.get("x", []))
+    ys = list(data.get("y", []))
+    if not xs or not ys:
+        raise ValueError("hexbin: 需要 'x'+'y' 数值数组")
+    if len(xs) != len(ys):
+        raise ValueError(f"hexbin: x {len(xs)} 与 y {len(ys)} 数量不一致")
+    if len(xs) < 30:
+        raise ValueError(f"hexbin: 样本点 ≥30（当前 {len(xs)}）——点太少请用 scatter")
+    if len(xs) > MAX_HEXBIN_POINTS:
+        raise ValueError(f"hexbin: 样本点 ≤{MAX_HEXBIN_POINTS}（当前 {len(xs)}）——先随机抽样")
+    X = np.asarray(xs, dtype=float)
+    Y = np.asarray(ys, dtype=float)
+    if np.any(~np.isfinite(X)) or np.any(~np.isfinite(Y)):
+        raise ValueError("hexbin: x/y 含 NaN/Inf——请先清洗")
+    gridsize = int(data.get("gridsize", 30))
+    if not 5 <= gridsize <= 120:
+        raise ValueError(f"hexbin: gridsize 须 5~120（当前 {gridsize}）")
+    mincnt = int(data.get("mincnt", 1))
+    cmap = str(data.get("cmap", "viridis"))
+    extent = data.get("extent")
+    if extent is not None and (not isinstance(extent, (list, tuple)) or len(extent) != 4):
+        raise ValueError("hexbin: extent 须为 [xmin, xmax, ymin, ymax]")
+
+    _ink = theme.get("ink", "#000000")
+    _hair = theme.get("hairline", "#cccccc")
+    fs = theme.get("font_size", 10)
+    hb = ax.hexbin(X, Y, gridsize=gridsize, mincnt=mincnt, cmap=cmap,
+                   extent=extent, linewidths=0.25, edgecolors=_hair)
+    if data.get("colorbar", True):
+        cbar = ax.figure.colorbar(hb, ax=ax, fraction=0.045, pad=0.02, shrink=0.85)
+        cbar.set_label(str(data.get("count_label", "Count")), fontsize=fs * 0.85, color=_ink)
+        cbar.ax.tick_params(labelsize=fs * 0.75, colors=_ink)
+    ax.set_xlabel(str(data.get("x_label", "x")), fontsize=fs * 0.9, color=_ink)
+    ax.set_ylabel(str(data.get("y_label", "y")), fontsize=fs * 0.9, color=_ink)
+    ax.grid(True, linewidth=0.4, color=_hair, alpha=0.6, zorder=0)
+
+
 EXTRA_GENERATORS = {
     "funnel": gen_funnel,
     "galbraith": gen_galbraith,
@@ -2943,11 +3221,15 @@ EXTRA_GENERATORS = {
     "dendrogram": gen_dendrogram,
     "bump": gen_bump,
     "dotplot": gen_dotplot,
+    "treemap": gen_treemap,
+    "hexbin": gen_hexbin,
 }
 
 
 
 EXTRA_DEMO_DATA = {
+    "treemap": {"items": [{"label": "Asia", "value": 4750, "group": "Asia"}, {"label": "Africa", "value": 1460, "group": "Africa"}, {"label": "Europe", "value": 745, "group": "Europe"}, {"label": "Lat. America", "value": 660, "group": "Americas"}, {"label": "N. America", "value": 370, "group": "Americas"}, {"label": "Oceania", "value": 45, "group": "Oceania"}], "color_mode": "group", "value_label": "M", "pct_label": True},
+    "hexbin": {"x": [16.99, 10.34, 21.01, 23.68, 24.59, 25.29, 8.77, 26.88, 15.04, 14.78, 10.27, 35.26, 15.42, 18.43, 14.83, 21.58, 10.33, 16.29, 16.97, 20.65, 17.92, 20.29, 15.77, 39.42, 19.82, 17.81, 13.37, 12.69, 21.7, 19.65, 9.55, 18.35, 15.06, 20.69, 17.78, 24.06, 16.31, 16.93, 18.69, 31.27], "y": [1.01, 1.66, 3.5, 3.31, 3.61, 4.71, 2.0, 3.12, 1.96, 3.23, 1.71, 5.0, 1.57, 3.0, 3.02, 3.92, 1.67, 3.71, 3.5, 3.35, 4.08, 2.75, 2.23, 7.58, 3.18, 2.34, 2.0, 2.0, 4.3, 3.0, 1.45, 2.5, 3.0, 2.45, 3.27, 3.6, 2.0, 3.07, 2.31, 5.0], "gridsize": 18, "mincnt": 1, "x_label": "Total bill ($)", "y_label": "Tip ($)", "count_label": "Count", "cmap": "viridis"},
     "dotplot": {"rows": ["Gene A", "Gene B", "Gene C", "Gene D"],
                 "cols": ["Cluster 1", "Cluster 2", "Cluster 3"],
                 "size": [[0.8, 0.2, 0.05], [0.1, 0.9, 0.4], [0.0, 0.3, 0.95], [0.6, 0.1, 0.0]],
@@ -3094,6 +3376,19 @@ def validate_extra(chart_type, data):
         m = data.get("matrix") or []
         if m and len(m) > 500:
             fatal.append(f"dendrogram: 样本行数 {len(m)} 超上限 500")
+    elif chart_type == "treemap":
+        if not (data.get("values") or data.get("items")):
+            fatal.append("treemap: 需要 'labels'+'values' 或 'items'（label/value[/group]）")
+        vals = data.get("values") or [it.get("value") for it in (data.get("items") or [])]
+        if vals and any(not isinstance(v, (int, float)) or v <= 0 for v in vals):
+            fatal.append("treemap: values 须为正数")
+    elif chart_type == "hexbin":
+        if not data.get("x") or not data.get("y"):
+            fatal.append("hexbin: 需要 'x'+'y' 数值数组")
+        elif len(data["x"]) != len(data["y"]):
+            fatal.append("hexbin: x 与 y 数量不一致")
+        elif len(data["x"]) < 30:
+            fatal.append(f"hexbin: 样本点 ≥30（当前 {len(data['x'])}）——点太少请用 scatter")
     elif chart_type == "paired":
         if ("before" not in data or "after" not in data) and not isinstance(data.get("series"), dict):
             fatal.append("paired: 需要 'before'+'after' 或 'series' 恰好两项")
@@ -3231,6 +3526,10 @@ def make_caption(chart_type, data, title=""):
                     "Dot-matrix plot: dot area encodes proportion/intensity, color encodes value (see colorbar); dots below threshold are hidden."),
         "dendrogram": ("层次聚类树状图：叶=样本、树高=合并距离、颜色=聚类分支（阈值以下同色）。",
                        "Hierarchical clustering dendrogram: leaves = samples, height = merge distance, colors = cluster branches below threshold."),
+        "treemap": ("矩形树图：矩形面积编码数值占比、颜色按分组或数值梯度，格子内直标名称与占比。",
+                    "Treemap: rectangle area encodes value share, colored by group or value gradient, labeled inline."),
+        "hexbin": ("六边形密度箱图：点云按六边形网格计数、色深=密度（色条见图例），适合大规模重叠散点。",
+                   "Hexbin plot: point cloud binned into hexagons, color encodes count (see colorbar); ideal for dense overlapping scatter."),
     }
     zh, en = T.get(chart_type, (f"{chart_type} 图。", f"{chart_type} figure."))
     if title:

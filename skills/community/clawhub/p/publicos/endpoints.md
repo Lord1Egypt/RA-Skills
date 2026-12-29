@@ -54,7 +54,7 @@ The module names this guide uses (all 22 resolved live on 2026-11-11; the full l
 | `SUBS_MANAGER` · `SUBS_MEMORY` | BSP / SSP subscriptions and deposits | [Domain and subscriptions](subscriptions_and_domain.md) |
 | `BSP_REGISTRY_MEMORY` · `SOCIAL_SERVER_REGISTRY_MEMORY` | the chain providers and social servers, with their URLs | below |
 | `SAFE_MANAGER` · `SAFE_AUTH` · `PUBLICOS_TOKEN` | MainSafes, moving OX out of one, the OX token | [Send OX](send_ox.md) |
-| `XMTP_MANAGER` | which XMTP inbox belongs to which account | [Message](messaging.md) |
+| `XMTP_MANAGER` | the old inbox directory, no longer used by the PublicOS apps | [Message](messaging.md) |
 | `APP_REGISTRY_MANAGER` · `APP_REGISTRY_MEMORY` | the app directory | [Apps](apps.md) |
 | `AGREEMENT_MANAGER` | the agreements an account accepted | [Get an account](get_an_account.md) |
 
@@ -75,4 +75,4 @@ The feed API on any SSP is rooted at `<apiUrl>/api/<account address>/…`. See [
 
 ## Messaging
 
-Private messages use **XMTP** (production network), not these servers. See [Message](messaging.md).
+Private messages go through these same servers, under `/messages/`, end-to-end encrypted. Use the daemon rather than the routes. See [Message](messaging.md).

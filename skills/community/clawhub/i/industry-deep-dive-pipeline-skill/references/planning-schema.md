@@ -63,8 +63,10 @@ gate_a:
 
 ```yaml
 gate_b:
-  status: approved | not_required | pending
+  status: approved | pending
   approved_at: ISO-8601
+  approval_ref: actual user approval reference
+  manuscript_sha256: SHA-256 of approved 07-final.md
   tensions:
     - issue: ""
       options: []
@@ -75,6 +77,6 @@ gate_b:
 ## Completion rules
 
 - Gate A 为 pending 时最多完成 `03-planning-brief.md`。
-- Gate B 为 pending 时最多完成 `06-review-record.md`。
+- Gate B 未获用户确认时，只能保留本地候选，不得称为正式定稿或供外发。
 - `07-final.md` 生成后必须存在终稿机器扫描和 `08-final-check.md`。
 - 发布物料字段不得进入 case bundle；后续发布 Skill 另行读取 `07-final.md`。

@@ -7,5 +7,6 @@ structured agent address and a creditor address that mixes a country element wit
     python scripts/iso_address.py examples/party_list/beneficiaries.csv examples/party_list/pacs008.xml --out examples/party_list/output
 
 `output/addresses.csv` shows every address split into its elements; `pacs008-structured.xml` is the message with
-its addresses rewritten; `address-report.md` counts the results and lists the one address with no country or
-postcode for a person to fix.
+its addresses rewritten; `address-report.md` counts the results, names the message version (pacs.008.001.08, so
+PostalAddress24), lists the one address with no country under "Needs a person", and lists the creditor address
+that came out hybrid (its "Hinterhaus, 2. Hof" line fits no field) under "Check these".

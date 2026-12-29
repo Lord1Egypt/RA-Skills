@@ -1,0 +1,10 @@
+{
+  "name": "tt-caption",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TikTok 视频口播文案提取 Skill CLI（插件取直链 + 服务端 ASR）",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

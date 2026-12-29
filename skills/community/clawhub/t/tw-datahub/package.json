@@ -1,0 +1,10 @@
+{
+  "name": "tw-datahub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Twitter/X 数据助手 Skill CLI (tweet/user/search/comments/trends/overview 六配方编排, 本地适配层免费)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

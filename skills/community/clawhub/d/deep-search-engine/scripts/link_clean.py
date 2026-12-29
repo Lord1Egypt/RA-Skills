@@ -12,34 +12,29 @@
    （跳转由签名串服务端解析；query 还泄漏检索动作，属元信息）
    ⚠️ 注意：截断后的搜狗链仍是双层临时签名（微信 src=11 签名数小时过期），
    只可用于核验期内容读取，不得写入交付物（见 SKILL.md Hard Rule 4/6）
-2. 通用追踪参数：utm_*、from、spm、share_token、isappinstalled、src、source_id 等整组删除
-3. token=null 等空值参数一律删除
-4. 其余参数保留（可能参与跳转，不赌）
+2. Only known UTM campaign keys are removed from generic URLs.
+3. Other values, zeroes, empty parameters and bare flags remain unchanged.
+4. Recheck that the proposed URL still addresses the same public article.
 """
 import argparse
 import json
 import sys
 import urllib.parse
 
-TRACK_KEYS = {
-    "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
-    "from", "spm", "share_token", "isappinstalled", "src", "source_id",
-    "share_medium", "chksm", "scene", "subscene", "clicktime",
-    "sessionid", "enterid", "pos", "abtest", "x5referer",
-}
-
-EMPTY_VALUES = {"", "null", "none", "0"}
+CAMPAIGN_KEYS = {'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'}
 
 
 def clean(url: str) -> str:
-    url = url.strip().strip("<>").rstrip('.,;，。；)')
+    url = url.strip()
+    if url.startswith('<') and url.endswith('>'):
+        url = url[1:-1]
     p = urllib.parse.urlsplit(url)
 
     # 搜狗微信特例：只保留 url= 签名串
-    if "sogou.com/link" in (p.netloc + p.path):
-        m = urllib.parse.parse_qs(p.query, keep_blank_values=True)
-        if "url" in m:
-            return f"{p.scheme}://{p.netloc}{p.path}?url={m['url'][0]}"
+    if p.hostname in {'weixin.sogou.com', 'www.sogou.com'} and p.path == '/link':
+        signed = [part for part in p.query.split('&') if part.startswith('url=')]
+        if len(signed) == 1:
+            return urllib.parse.urlunsplit((p.scheme, p.netloc, p.path, signed[0], p.fragment))
         return url
 
     if not p.query:
@@ -47,14 +42,9 @@ def clean(url: str) -> str:
 
     kept = []
     for kv in p.query.split("&"):
-        if not kv or "=" not in kv:
-            continue
-        k, _, v = kv.partition("=")
-        if k.lower() in TRACK_KEYS:
-            continue
-        if v.lower() in EMPTY_VALUES:
-            continue
-        kept.append(kv)
+        k, _, _ = kv.partition('=')
+        if k.lower() not in CAMPAIGN_KEYS and kv:
+            kept.append(kv)
 
     query = "&".join(kept)
     return urllib.parse.urlunsplit((p.scheme, p.netloc, p.path, query, p.fragment))

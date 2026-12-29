@@ -22,7 +22,7 @@ targets:
     user: "root@pam!claude"   # API token form: user@realm!tokenid
     node: pve1                 # default node for this target
     auth_kind: token           # 'token' or 'password'
-    verify_ssl: false          # self-signed lab certs only; true in prod
+    verify_ssl: true           # validate the server certificate
 ```
 
 `~/.proxmox-aiops/.env` (chmod 600 — secrets only):
@@ -74,3 +74,14 @@ the package over the network at startup.
 
 Create a dedicated Proxmox API token with only the roles your workflows need
 (e.g. `PVEVMAdmin` on the relevant pool) rather than `root@pam`.
+
+
+### Credential input without command-line values
+
+Use `proxmox-aiops secret set <target>` for a hidden terminal prompt, or add `--stdin`
+for redirected credential input. Supply the store master password through the
+existing runtime environment mechanism for noninteractive use. The stdin value
+is limited to 65,536 characters; one final LF/CRLF is removed, while other
+whitespace and embedded newlines are preserved. Protect any source file and
+manage its cleanup separately; the encrypted store does not erase other copies.
+Python text-stream decoding can normalize source line endings.

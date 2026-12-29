@@ -720,11 +720,20 @@ def _schema_path() -> Path:
     return SCHEMA_PATH
 
 
+def _schema_error(message: str, json_output: bool) -> int:
+    """Emit a ``config schema`` failure honouring the ``--json`` contract."""
+    if json_output:
+        print(json.dumps({"error": message}, ensure_ascii=False))
+    tui.error(message)
+    return 1
+
+
 def run_config_schema(
     *,
     out: str | None = None,
     compact: bool = False,
     force: bool = False,
+    json_output: bool = False,
 ) -> int:
     """Emit the canonical JSON Schema for ``iterate.config.yaml``.
 
@@ -739,6 +748,9 @@ def run_config_schema(
         compact: When True, emit single-line JSON instead of pretty-printed.
         force: When True, overwrite an existing ``out`` file (refused by
             default, matching ``report --force`` / ``export --force``).
+        json_output: When True, every failure prints one ``{"error": ...}``
+            document on stdout and a ``--out`` success prints a confirmation
+            document instead of leaving stdout empty.
 
     Returns:
         Exit code: 0 on success, 1 when the schema file is missing/malformed
@@ -746,16 +758,18 @@ def run_config_schema(
     """
     path = _schema_path()
     if not path.is_file():
-        tui.error(f"config schema not found at {path}")
-        return 1
+        return _schema_error(f"config schema not found at {path}", json_output)
     try:
         schema = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        tui.error(f"cannot read config schema at {path}: {exc}")
-        return 1
+        return _schema_error(
+            f"cannot read config schema at {path}: {exc}", json_output
+        )
     if not isinstance(schema, dict):
-        tui.error("config schema is not a JSON object; refusing to emit it")
-        return 1
+        return _schema_error(
+            "config schema is not a JSON object; refusing to emit it",
+            json_output,
+        )
 
     payload = (
         json.dumps(schema, ensure_ascii=False, separators=(",", ":"))
@@ -766,16 +780,23 @@ def run_config_schema(
     if out:
         out_path = Path(out)
         if out_path.exists() and not force:
-            tui.error(f"{out_path} already exists (use --force to overwrite)")
-            return 1
+            return _schema_error(
+                f"{out_path} already exists (use --force to overwrite)",
+                json_output,
+            )
         try:
-            out_path.write_text(payload, encoding="utf-8")
+            atomic_write(out_path, payload)
         except OSError as exc:
-            tui.error(f"cannot write {out_path}: {exc}")
-            return 1
-        # Confirmation goes to stderr so stdout stays clean for scripts that
-        # only care about the file artifact.
-        print(f"Config schema written to {out_path}", file=sys.stderr)
+            return _schema_error(f"cannot write {out_path}: {exc}", json_output)
+        if json_output:
+            # --json promises one document on stdout; with --out the file is
+            # the artifact and this confirmation is the machine-readable
+            # receipt (matching `iterate export --json`).
+            print(json.dumps({"written": str(out_path)}, ensure_ascii=False))
+        else:
+            # Confirmation goes to stderr so stdout stays clean for scripts
+            # that only care about the file artifact.
+            print(f"Config schema written to {out_path}", file=sys.stderr)
         return 0
 
     # Schema JSON is the stdout document; emit it verbatim with no decoration.

@@ -1,68 +1,7 @@
-# Publishing to SkillHub (stage 5b)
+# SkillHub approval and verification
 
-> Loaded by stage 5 of the pipeline. Kept out of the skill file on purpose — the skill file stays a routing surface; operational detail lives here.
+The release package contains no upload client. When SkillHub is applicable, hand the exact approved bytes and registry name, slug, version, description and file hashes to a separately authorized publisher. The publisher, not the audit package, manages credentials. Do not request or print secrets, and do not attempt to discover credential files.
 
-SkillHub is the third platform in the unified-version rule. **There is no maintained CLI for it.** A helper named `skills_store_cli.py` used to exist and no longer ships anywhere on a typical machine — do not spend time searching for it. Build the request directly.
+Check ownership, stable version occupation, any existing submission and the public file index using the platform's supported read surfaces. The public skill detail, version history and file index answer different questions. A submission acceptance is not approval and does not prove the release is public. Require the author-side approved state, public default version, version history, expected file hashes, and exact bytes from the versioned and default downloads.
 
----
-
-## Endpoint
-
-```
-POST https://api.skillhub.cn/api/v1/community/skills/publish
-```
-
-## Auth
-
-Bearer token from `~/.skillhub/credentials.json` → **`user.token`**.
-The file has no top-level `token` key; reading `d["token"]` yields null and produces a misleading 401/403.
-
-## Request — multipart/form-data
-
-**Part 1** — field `payload`, `Content-Type: application/json`:
-
-```json
-{
-  "slug": "my-skill",
-  "displayName": "My Skill",
-  "version": "1.2.3",
-  "description": "one-line English summary",
-  "changelog": "what changed",
-  "category": "",
-  "subCategories": [],
-  "source": "community",
-  "tags": ["tag-a", "tag-b"]
-}
-```
-
-**Parts 2..n** — one per file:
-
-- field name **must be `files`** (`file` and `files[]` are wrong)
-- `filename` = repo-relative path with forward slashes, e.g. `references/guardian-patterns.md`
-- `Content-Type: text/markdown`
-
-## Response
-
-| Code | Meaning |
-|---|---|
-| **201** | accepted — body carries `ok:true`, `version`, `fileCount`, `skillId`, `fingerprint`, and `pending` review/scan statuses |
-| 400 | frontmatter or payload validation failed |
-| 409 | slug tombstoned, or version already exists → bump and retry. **Never delete a `source=community` skill to force a republish** — the slug becomes an unrecoverable tombstone |
-| 429 | consecutive publishes rate-limited → wait ~90s (a single 90 s backoff has been the reliable fix in practice; 20 s retries can fail repeatedly) |
-| 503 | transient → wait ~20s and retry once |
-
-## Constraints
-
-- **Separate read routes.** Use `GET /api/v1/skills/{slug}` for ownership and the latest tag, then `GET /api/v1/skills/{slug}/versions` for public release history. A 201 or a tag without a matching public entry is not publication verification.
-- **Stricter frontmatter than ClawHub.** Required: leading `---` delimiter, `slug`, `displayName`, `version`. Files retrieved via `clawhub install` often lose the leading `---` in ClawHub storage — backfill it before publishing.
-- **`LICENSE` is rejected.** Publish from a staging copy that excludes it.
-- **Version must match ClawHub and GitHub exactly.** No platform-local version numbers.
-
-## Ordering inside stage 5
-
-1. ClawHub publish (async — settle with `inspect --json` → `latestVersion.version`)
-2. **SkillHub publish (this file)**
-3. GitHub sync from the staging dir (never from an install dir)
-4. Install-check against ClawHub
-
-Skipping step 2 is the most common way the three-platform version rule breaks: the skill lands on two platforms, the version registry drifts apart, and the next publish has to guess which number is authoritative.
+A missing or tombstoned existing route stays absent. On collision, pending review or an unknown response, reconcile read-only; do not automatically increment a version or resubmit. Only a verified result may proceed to the next applicable platform.

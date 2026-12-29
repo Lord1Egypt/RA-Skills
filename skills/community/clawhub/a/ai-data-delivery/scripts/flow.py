@@ -216,7 +216,8 @@ def select(db, sql, catalog_, earlier, params):
         rows = cur.fetchall()
         return columns, rows, sorted(physical | upstream | {":" + k for k in bind.used})
     finally:
-        db.set_authorizer(None)
+        # Clearing the callback with None requires Python 3.11.
+        db.set_authorizer(None if sys.version_info >= (3,11) else lambda *_: sqlite3.SQLITE_OK)
         db.set_progress_handler(None, 0)
 
 

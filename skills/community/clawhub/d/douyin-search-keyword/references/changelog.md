@@ -1,5 +1,17 @@
 ﻿# 抖音关键词搜索 (Douyin Search & Analytics) 更新日志
 
+## 2.0.0
+
+- 单次命令默认最多等待 120 秒，新增 `--max-wait`（10–900 秒）调整；到时返回 `TIMEOUT` 与任务 id，可用 `--id` 续查。轮询间隔最长 10 秒。
+- 文档并入低粉爆款剧本 `references/low-follower-viral.md`：作品搜索 → 互动初筛 → 博主粉丝（`--limit 0`）；可选把 `play_addr` 交给 `video2text-ai` 转文案。阈值由用户给出。
+- 大版本：代码目录改为 `scripts/`，六个命令走公共任务流水线。不考虑与 1.x 入口兼容。
+- Create 必须返回任务 uuid；缺失则立即失败。查询只按 `id` 取数，不再按业务字段回落。
+- 新增 `--id`：可单独续查；与业务参数互斥。`--dry-run` 只校验格式（含 uuid）。
+- stdout 信封在拿到任务 id 后回传 `request.id`。`TIMEOUT` 后续查用 `--id`。
+- 上游 12 按文案拆分：「获取失败」→ `TASK_FAILED`；「任务id错误」/「请提供…」→ `INVALID_ARGS`。无包月文案的 14 映射为 `API_ERROR`，不再误判 `PLAN_LIMIT`。
+- 文档改写时间窗：开放窗、去重窗、无 id 取数窗、CLI 等待不是同一个数；按 id 取数不走 60 分钟窗。
+- `--help` 中 `--json-args` 示例保留反斜杠转义。
+
 ## 1.5.4
 
 - 热榜切换到实时接口：`POST /api/douyin/hot/category` + `GET /api/douyin/hot/info`（废弃同步 `GET /api/douyin/hot-search`）。
@@ -25,7 +37,7 @@
 - Create 成功读取出参 `id`（任务 uuid）：有 `id` 时查询 `/info` **只传 `id`**（不带 keyword/url 等业务字段，避免 uuid 未命中时静默回落他单）；无 `id` 或形态不符时仍只按业务字段查。
 - `pickTaskId` 校验标准 36 字符 uuid 形态，脏值视为缺失。
 - `contract.md` 写入「上游异步任务」约定；明确 CLI 入参/出参 schema 与 stdout 信封**不含**任务 uuid。
-- 执行示例改为 `node "<SKILL_ROOT>/src/douyin/…"`；faq 去掉宿主写死路径，统一用 `<SKILL_ROOT>` 占位。
+- 执行示例改为 `node "<SKILL_ROOT>/scripts/douyin/…"`；faq 去掉宿主写死路径，统一用 `<SKILL_ROOT>` 占位。
 - 搜索/用户搜索结果 enrich 与评论对齐：非对象元素原样跳过，避免 `null` 解引用 TypeError。
 - 布尔 flag（如 `--save`）：裸 flag 为 true；`--save=false`/`0` 为 false；非法赋值报错（与 `--json-args` 布尔语义对齐）。
 - 业务码映射：`410`（TOKEN 停用 Gone）/`405`（未开通）/`77`（过期）→ `AUTH_ERROR`；未知数字码兜底 `API_ERROR`（不再裸透出 `"410"`）；传输层补 `HTTP_404`/`HTTP_410` 中文说明。
@@ -71,7 +83,7 @@
 ## 1.4.0
 - 写明搜索大约 9 分钟、作品和评论大约 20 分钟的任务复用窗口。热榜不走这组复用。
 - 创建阶段最后一次失败不再打成「还要重试」。stderr 时间与信封一样用北京时间。
-- 支持 `--` 结束选项。以 `-` 开头的关键词用 `--keyword=-AI` 或 `node src/douyin/search-cli.js -- -AI`。
+- 支持 `--` 结束选项。以 `-` 开头的关键词用 `--keyword=-AI` 或 `node scripts/douyin/search-cli.js -- -AI`。
 - 日志文件名加上进程号。
 - 查询在任务处理中继续等待，间隔从 2 秒起翻倍，单次最长 60 秒；未完成不再当成空结果。
 - 显式给出的非法筛选直接失败，不再改成默认值后继续请求。

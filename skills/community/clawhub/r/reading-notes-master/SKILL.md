@@ -1,7 +1,7 @@
 ---
 name: reading-notes-master
 description: |
-  一图解千言的出版级可视化读书笔记生成器（Chart-First 图表驱动 v2.14）。
+  一图解千言的出版级可视化读书笔记生成器（Chart-First 图表驱动 v2.16）。
   31 份语料双透镜实测（排版美学 + 视觉密度）；6 大叙事原型、9 大模块、10+6 类组件、
   12 类文字→图表映射；v2.2 咨询级页面工艺、v2.3 图形资产管线、v2.4 设计智能前置检索、
   v2.5 思维模型库+文生图、v2.6 NG 竖版杂志、v2.7 HBR 横版杂志、
@@ -19,7 +19,13 @@ description: |
   v2.14 实战反哺·零偏差内容工程与细节门禁（弃用 apply_redactions 改覆盖式替换 + 采样中位色精确覆盖
   + WCAG 对比度择优 + CJK 行高静默失败防护 + 漂移页分级局部降级；内容流剥离版权/附录并按全书
   N 等分取完整语义短语；右脑优势构图量化、多刊合璧选页配额、细节体检八门门禁、构建报告契约、
-  SKILL 版本治理 SOP；配套 semantic_stream.py / detail_audit.py / templates/quad-exact/）。
+  SKILL 版本治理 SOP；配套 semantic_stream.py / detail_audit.py / templates/quad-exact/）；
+  v2.15 三型判型与 NG 数字孪生（矢量型/烘焙底图型/图片型三型判据 + 两条探针误判教训 +
+  NG_DIGITAL 数字版档案卡 + reverse_engineer_dna.py 逆向工程→DNA 卡自动建档 +
+  烘焙型 J3 豁免与 J4 superres 前置 + 4K 资产管线 + 型态配额复核）；
+  v2.16 全量逐页数字孪生与完全复刻（解除 12 页采样约束：reverse_engineer_dna.py 默认全量逐页
+  + NG 三期 406 页/13569 行槽全量实测回哺 NG_DIGITAL 卡 + ng_digital_twin.py 逐页建模
+  → 1:1 底版 → 覆盖式替换 → 槽位外零偏差验收 + CJK 行高容量预判 + DPI 同源公式）。
   输入一本书的要点/金句/结构，输出图表主导、少文字、出版级排版笔记（HTML/PDF/PPTX/长图）。
   触发词：读书笔记、生成笔记、可视化读书笔记、一图解千言、图表化笔记、读书分享、书摘卡片、
   reading notes、读书笔记PPT、读书报告、精华笔记、营销笔记、情绪开关、咨询级笔记、论证型笔记、
@@ -35,14 +41,17 @@ description: |
   exact replication、exact-replication、版式全复刻、版式 1:1、
   内容槽位替换、零偏差验收、其他杂志也一样、四刊合璧、多刊选页、右脑优势、构图量化、
   覆盖式替换、中位色精确覆盖、对比度择优、语义片段、全书覆盖采样、细节体检、细节门禁、
-  分级降级、内容工程、版本治理、技能升级反哺、同一把尺量三次、进一步优化细节。
+  分级降级、内容工程、版本治理、技能升级反哺、同一把尺量三次、进一步优化细节、
+  烘焙底图型、三型判型、数字孪生、DNA 档案卡、NG数字版、NG_DIGITAL、逆向工程、期刊判型、
+  型态配额、文字可见性探针、整页位图、出版级数字孪生、全量逐页、不受12页采样约束、
+  零采样、数字孪生完全复刻、逐页建模、页面地图、槽位外零偏差、twin_manifest。
 metadata:
   author: wdj
-  version: 2.14.0
+  version: 2.16.0
   license: MIT-0
 ---
 
-# 一图解千言 · 出版级读书笔记生成器（reading-notes-master v2.14.0）
+# 一图解千言 · 出版级读书笔记生成器（reading-notes-master v2.16.0）
 
 将任何一本书的精华内容，转化为**图表主导、少文字、一图解千言**的出版级读书笔记。
 双透镜实证：排版美学来自 31 份样本的程序化实测（字体/字号/色板/结构）；
@@ -490,7 +499,9 @@ J1/J2 转 WARN 不 FAIL，J3/J4 仍硬门；④14 张档案卡内嵌于脚本（
 - MCP 工具链：`mcp__ima-mcp__search_knowledge`（query 检索，中文关键词即可命中 31 刊设计要素）→
   `get_knowledge_list`（kb `ima_kb_rDzPwmRH`；limit ≤50；子文件夹 `10月热点英语期刊` 31 PDFs）→
   `get_media_info`（取原文）。
-- 本地镜像：`magcorpus/`（analyze_mags.py + mags_metrics.json + summary.md）——离线优先用本地，云端用于语义检索与原文回看。
+- 本地镜像：早期外部目录 `magcorpus/` 已不再依赖——判型与建档现用技能内自包含的
+  `scripts/reverse_engineer_dna.py`（v2.15，三型判型 + DNA 档案卡，对任意 PDF 直接跑）；
+  云端仅用于语义检索与原文回看。
 - 新语料归档：五步上传链（preflight-check.cjs → check_repeated_names → create_media → cos-upload.cjs → add_knowledge），详见 ima-skills。
 
 **② 七维设计知识库**（`references/journal-design-seven-dimensions.md`）——选型时按维取规则：
@@ -701,6 +712,78 @@ cp -r templates/quad-exact/ <project>/scripts/
 该页可无中文；含透明层页面插大图可能触发亚像素合成抖动，走分级降级而非扩大 mask。
 J3 栅格/拼贴流口径与「全画幅 4K 一图一世界」天然冲突时按 v2.11 规则披露为口径不适用。
 
+## 三型判型与 NG 数字孪生（v2.15 新增）——Tri-Type Typing & Digital Twin
+
+> **动机**：期刊语料不止「矢量型/图片型」两型——NG 数字版（2026-08/09/10 三期实测）为
+> 第三型**烘焙底图型**：整页位图 + 少量文本层。用旧两型判据会误判 image 而丢弃排版参数。
+> 本版引入 `reverse_engineer_dna.py` 三型判型 + DNA 档案卡自动建档——判型、建档、验收同一把尺。
+
+**三型判据**（判型顺序 image → baked → vector，`scripts/reverse_engineer_dna.py`）：
+
+| 型 | 判据（实测阈值） | 排版参数策略 |
+|---|---|---|
+| **image 图片型** | 字符中位 <20 或文字可见性探针 <0.3% | 不提取，只作视觉参考 |
+| **baked 烘焙底图型** | 图/页 0.5–3 且整页位图页占比 ≥0.6 且字符中位 ≥20 | 提取文本层字体/字号/边距/色板；位图 DPI 即源刊上限 |
+| **vector 矢量型** | 填充 ≥30 或图/页 >3 或字符中位 ≥100 | 全量提取（旧口径） |
+
+**两条探针教训**（单页探针会误降级，均已内置脚本）：①对字符最多的 3 页探针取 max
+（10 期单页 p34 照片页差异仅 0.8%，多页取 max 后 14.0%）；②chars 阈值不能设 100——
+满版照片页拉低采样中位数（08 期 12 页采样中位 42.5、全书逐页实为 349），baked 判据用 20。
+
+**NG_DIGITAL 档案卡**（三期中位数口径）：page_pt=(495,720)、dpi=150、serif GrosvenorBook、
+sans 6 族（Geograph/GeographEdit/NatGeoBumstead/NatGeoCaption/NatGeoRiddiford/NGTutWedge）、
+签名色 #FFD201/#FFD800/#231F20/#006DA6/#CAD9C7、边距 44.9/46.0、cols=None（baked 无栏可测）、
+density="baked"、cov_ref=1.0。**与旧 NG 卡的区别**：NG 卡面向 v2.6 竖版复刻输出；
+NG_DIGITAL 卡面向数字版源刊逆向——两者不得混用（数字版套 NG 卡验收必 FAIL）。
+
+**四门行为变化**（baked 型，`journal_4k_check.py` 已内置豁免）：J3 栏数门豁免
+（cols None vs None）+ 图密度门改型态配额复核（photo_fullbleed+photo_caption 页占比 69–80%）；
+J4 原刊位图 DPI 即上限，FAIL 属设计内——打印 `[note]` 提示先跑 `superres.sh 4x`
+（150→600DPI 等效）再入版。
+
+**逆向工程工作流**：`python3 scripts/reverse_engineer_dna.py <magazine.pdf> --out dna_card/ --name "MY_MAG"`
+→ 产出 dna_card.json + dna_card.md（判型 + 档案卡 + 型态配额 + 字号角色分桶 + 双源色板）
+→ 人工核对后并入 `journal_4k_check.py` PROFILES → 四门验收闭环。
+完整方法论与三期实测见 `references/ng-digital-twin-2026.md`（含 38 科研图型映射表）。
+
+## 全量逐页数字孪生与完全复刻（v2.16 新增）——Full-Page Digital Twin
+
+> **最高优先级升级**：解除 12 页采样约束。v2.15 的档案卡与型态配额来自 12 页采样；
+> 对 NG 2026-08/09/10 三期 **406 页（136+132+138）、13,569 个文字行槽**全量逐页实测后，
+> 证实采样口径在型态配额、字符中位、边距、字体栈上均产生实质性偏差，不能用于完全复刻定稿。
+
+**两处默认行为变更**：`reverse_engineer_dna.py` 默认 `ids = range(doc.page_count)`（全量逐页），
+`--sample N` 仅显式快速预览（meta 标 `sampling="sample"`，不落盘 `dna_pages.json`）；
+全量另落盘 `dna_pages.json` 逐页明细。`NG_DIGITAL` 卡边距已回哺为三期中位 **46.4 / 43.5**
+（旧采样值 44.9 / 46.0 废止），sans 栈补 `NatGeoMolinari`。
+
+**406 页全量不变量（NG 数字孪生基准）**：型态 mix **46.1%**（187 页）/ photo_caption
+**30.3%**（123）/ photo_fullbleed **23.6%**（96）；字符中位 **469.0**、均值 970.3、
+行槽 33.4 行/页；字体按字符量 `GrosvenorBook` 276,912 / `GeographEdit` 102,508 /
+`Geograph` 5,353 / `NatGeoRiddiford` 2,396 / `NGTutWedgeSmall` 1,633 / `Earle` 1,551；
+字号 9.0pt 绝对主力；文字色 `#231F20` 333,343 / `#FFFFFF` 49,730 / `#FFD201` 999。
+J3 型态配额基准带由旧 `photo+caption 69–80%` 修正为
+`mix 40–48% / photo_caption 28–34% / photo_fullbleed 20–27%`。
+
+**三动作闭环（`scripts/ng_digital_twin.py`）**：
+```bash
+python3 scripts/ng_digital_twin.py --scan <magazine.pdf> --out <dir>
+# → twin_manifest.json（全量逐页行槽/位图/边距/4K 需求）+ twin_map.md（页面地图）
+python3 scripts/ng_digital_twin.py --replicate <magazine.pdf> --demo-pages 1,10,47 --out <dir>
+# → base_1to1.pdf（1:1 Form XObject 底版）+ replicated.pdf（覆盖式替换）+ verify.json
+```
+10 期 3 页中文槽位实测：应用 3 槽、`verdict=PASS`、`worst_outside=0.0`、未改动 135 页 100% 相同。
+
+**三条新增硬教训（已内置脚本）**：① CJK `insert_textbox` 实际行高约 **1.6×字号**，
+`fit_size()` 对 `china-s` 用 **1.7×保守系数**（Latin 1.25×），且**容量预判先于覆盖矩形**——
+先画覆盖再试排失败会留下「覆盖已落、文字未落、mask 未登记」的槽位外漂移；
+② 4K 目标 DPI 与 J4 同源 `max(min_long/长边in, 2160/短边in)`，NG 495×720pt 得
+**384dpi**（×2.56 超分），误按页宽达 3840 会算成 559dpi，破坏「同一把尺量三次」；
+③ `replicate_1to1` 零差异不代表覆盖安全，`verify` 的 `untouched_pages_identical` 是
+覆盖式替换最灵敏的哨兵。科研图表级映射：406 页中 `mix` 占 46.1%，信息图/图表盒主要嵌于
+mix 页，按 §五 映射到 38 科研图型后用 `figure-bridge.py --resolution 4k --verify` 出矢量真图，
+再以槽位注入，禁止超分烘焙位图充数。详见 `references/ng-digital-twin-2026.md` §八。
+
 ## 质量核对清单（Chart-First 出版级标准）
 
 - [ ] **图表主导页（一个器型占版面 ≥60%）占内容页 ≥60%**（对齐冠军语料下沿 73%×0.8）
@@ -763,6 +846,17 @@ J3 栅格/拼贴流口径与「全画幅 4K 一图一世界」天然冲突时按
       三份报告（验收/构建/体检）口径已同步
 - [ ] **版本治理通过**（v2.14）：本项目新增铁律、可复用脚本、门禁指标各 ≥1 项已回哺技能；
       SKILL.md frontmatter 版本 / README 徽章 / 参考索引 / 触发词四处一致；工作日志已追加
+- [ ] **三型判型与数字孪生通过**（v2.15，仅期刊逆向建档时）：新语料先跑
+      `reverse_engineer_dna.py` 判型（image/baked/vector 三型不误判，判型顺序 image→baked→vector）；
+      baked 型用新 DNA 卡（不套旧 NG 卡）；字体家族名已剥样式后缀（GrosvenorBook 而非
+      GrosvenorBook-Regular）；baked 型 J3 豁免与 J4 superres 前置 note 已知悉；
+      DNA 卡经人工核对后并入 PROFILES，`--list` 确认注册
+- [ ] **全量逐页数字孪生通过**（v2.16，不受 12 页采样约束）：`reverse_engineer_dna.py`
+      以全量模式跑完（meta `sampling="full"`、`dna_pages.json` 落盘）；档案卡定稿与
+      型态配额来自全量分位数而非 `--sample` 预览；`ng_digital_twin.py --scan` 产出
+      `twin_manifest.json` + `twin_map.md`；完全复刻走 `fit_size()` CJK 1.7× 容量预判
+      （先预判再覆盖）、4K 目标 DPI 与 J4 同源、`verify` 报告 `verdict=PASS` 且
+      `worst_outside_change_ratio=0.0`、`untouched_pages_identical=True`
 - [ ] 思维导图收尾 + 封底 Thank You；HTML 逐页无溢出无滚动条
 
 ## 参考文件索引
@@ -804,7 +898,10 @@ J3 栅格/拼贴流口径与「全画幅 4K 一图一世界」天然冲突时按
 | `templates/academic-charts.css` | **v2.8 新增：科研图表设计令牌 CSS**（9 色板 `[data-af-theme]` + 9 期刊 `[data-af-journal]` + `.af-legend-band`/`.af-end-label`/`.af-panels` A/B/C 角标/灰度自检/打印白底层） | Step 4 排页、Step 5 打印导出 |
 | `scripts/figure-bridge.py` | **v2.8 新增 / v2.9 升级：38 图型桥接器**（`--check`/`--list`/单图/JSON 流水线；自动探测带依赖的系统 python；渲染前数据契约闸门；自动 CJK；`--verify` 五门；**默认 4K**：DPI 反推 + PNG IHDR 实测 + 一次自愈；旁车 audit 与批量报告） | Step 3.5 出真图时 |
 | `references/journal-4k-replication.md` | **v2.11 新增：期刊 4K 复刻闭环手册——四门验收 J1–J4 判定/量法/容差 + 4K DPI 反推公式与 14 卡速查表 + 两条渲染路径（PNG scale / PDF 矢量+superres）+ 14 profile 档案表（字体 DNA/签名色/栅格锚点/降级卡）+ 六步复刻工作流 + 8 条陷阱库** | **期刊风格复刻项目 Step 4–5 必读；用户要求「高保真模仿/4K 复刻」时** |
-| `scripts/journal_4k_check.py` | **v2.11 新增：四门验收脚本**（14 profile 内嵌档案卡与语料同源同参数度量；J1 字体 DNA/J2 色板签名/J3 栅格边距/J4 4K 像素；`--json` 报告 + `--min-long/--min-short` 阈值覆盖 + `--list` 档案卡一览；exit 0/1/2） | 期刊复刻渲染完成后跑门禁 |
+| `scripts/journal_4k_check.py` | **v2.11 新增 / v2.15 升级：四门验收脚本**（17 profile 内嵌档案卡与语料同源同参数度量，含 NG_DIGITAL 烘焙底图型卡；J1 字体 DNA/J2 色板签名/J3 栅格边距（baked 栏数/密度豁免改型态配额复核）/J4 4K 像素（baked 附 superres 前置 note）；`--json` 报告 + `--min-long/--min-short` 阈值覆盖 + `--list` 档案卡一览；exit 0/1/2） | 期刊复刻渲染完成后跑门禁 |
+| `scripts/reverse_engineer_dna.py` | **v2.15 新增 / v2.16 升级为默认全量逐页**：三型判型与 DNA 档案卡逆向工程脚本——image/baked/vector 三型判据（判型顺序 image→baked→vector）/ 字体家族名规约（样式后缀剥离 family_of）/ 页面型态五分型 / 字号角色分桶 / 双源色板（文字色 top + 多页聚合像素板）/ 文字可见性多页探针（3 页取 max）/ 全量分位数与 `dna_pages.json`（`--sample N` 仅显式预览）；输出 dna_card.json + dna_card.md（PROFILES 同 schema，可直接并入四门验收） | **新期刊语料逆向建档第一步；判型先行再提参数** |
+| `scripts/ng_digital_twin.py` | **v2.16 新增：烘焙底图型全量逐页数字孪生与完全复刻引擎**——`--scan` 全量逐页建模（行槽/位图/边距/4K 需求 → `twin_manifest.json` + `twin_map.md`）/ `--replicate` 1:1 Form XObject 底版 + 覆盖式文字槽替换（精确中位色 + WCAG 择优 + `fit_size()` CJK 1.7× 容量预判先于覆盖 + CJK 返回值检查）/ 内置 `exact_replication.verify` 槽位外零偏差验收；4K 目标 DPI 与 J4 同源 | **烘焙底图型完全复刻、数字孪生逐页建模主控脚本** |
+| `references/ng-digital-twin-2026.md` | **v2.15 新增 / v2.16 全量口径修订**：NG 数字孪生手册（406 页全量实证）——三型判型学（判据表 + 两条探针教训）/ NG_DIGITAL 档案卡与三期全量 vs 采样偏差表 / 406 页不变量与 13,569 行槽分布 / 四门验收行为（J1–J3 PASS + J4 设计内 FAIL）/ 4K 资产管线 / 信息图型态→38 科研图型映射 / 逆向工程工作流 / 三条新增硬教训 / 已知边界 | **期刊数字版逆向建档、烘焙底图型处理与完全复刻时必读** |
 | `references/journal-design-seven-dimensions.md` | **v2.12 新增：期刊设计七维知识库——IMA KB 全量吸收（版式哲学五型论/栅格·密度·色彩·字号四模型/图表三范式/边距三律/照片四级采摄/财经三范式路由/封面 masthead 类型学+压图规则 + 60 秒定型快速路由）** | **期刊语言选型时先读（Step 0/2）；财经/摄影/封面类材料定型必查** |
 | `references/universal-ebook-pipeline.md` | **v2.12 新增：任意格式电子书→期刊复刻通用管线——格式矩阵（epub/docx/pdf/扫描OCR/html/md/txt/mobi）+ 双源分离 + 自动/自定义/混合三模式 + 五步管线（解析归一→风格定型→结构映射→渲染→四门验收）+ 批量模式 + 6 条错误处理** | **非 PDF 直读输入时必读；用户要求"任何电子书生成期刊复刻版"时** |
 
@@ -899,8 +996,10 @@ J3 栅格/拼贴流口径与「全画幅 4K 一图一世界」天然冲突时按
   "建议 + 报告"，用户一句话即可改型；探测信号冲突（财经+科研双高）按密度更高者定型并标注。
 - **电子书解析失败/图丢失**（v2.12）：epub 图在 zip `EPUB/images/` 需解包重链；扫描 pdf 无
   文本层走 OCR 分支并声明"仅内容复刻，风格需另给参照"；mobi/azw3 先 `ebook-convert` 转 epub。
-- **IMA 云端不可用**（v2.12）：MCP 工具超时/未连接时全部降级本地镜像 `magcorpus/`
-  （mags_metrics.json + summary.md 与云端同源）；不要为云端检索阻塞交付。
+- **IMA 云端不可用**（v2.12 / v2.16 修订）：MCP 工具超时/未连接时不得阻塞交付——
+  本地判型与建档走技能内自包含的 `scripts/reverse_engineer_dna.py`（默认全量逐页）与
+  `scripts/ng_digital_twin.py`；设计参数查 `references/magazine-design-corpus-2026-10.md`
+  档案卡。早期外部 `magcorpus/` 目录已不作为依赖。
 - **完全复刻套错档案卡**（v2.13）：同品牌常规周刊与特辑是两条契约——先比对画布 pt 与图像覆盖，
   `567.03×756 / 全量 med_cover≈0.35` 走 `TIME_WEEKLY`、`576×783 / 1.00` 走 `TIME_SPECIAL_EDITION`；
   此处覆盖率是**原刊 DNA 全量中位口径，只用于判线**，不是档案卡值——`TIME_WEEKLY` 的
@@ -931,3 +1030,23 @@ J3 栅格/拼贴流口径与「全画幅 4K 一图一世界」天然冲突时按
   语义连续性以 `semantic_char_pct` 为准；口径说明必须写进 `细节体检.json` 与交付说明。
 - **三份报告口径不一致**（v2.14）：每轮优化后必须重跑 `verify` + `detail_audit` 并同步
   `全复刻构建报告.json.content_audit`；禁止只替换 PDF/PPTX 而沿用旧报告。
+- **数字版语料误判为图片型**（v2.15，探针教训 ×2）：①单页探针会误降级——照片页文字可见性
+  差异仅 0.8%，必须对字符最多的 3 页探针取 max（阈值 ≥0.3%）；②chars 阈值不能设 100——
+  满版照片页拉低采样中位（08 期 12 页采样中位 42.5、全书逐页实为 349），baked 判据用 20。
+  两条均已内置 `reverse_engineer_dna.py`，自行改阈值前先读 ng-digital-twin-2026.md。
+- **数字版套旧 NG 卡验收必 FAIL**（v2.15）：NG 卡面向 v2.6 竖版复刻输出，
+  NG_DIGITAL 卡面向数字版源刊逆向（495×720、dpi 150、baked 豁免）——先判型再选卡，
+  两卡不得混用；baked 型 J3 栏数/密度豁免、J4 设计内 FAIL 带 superres 前置 note 均属预期。
+- **档案卡字体名带样式后缀**（v2.15）：J1 门是前缀匹配，卡内必须放家族名（GrosvenorBook）
+  而非完整字体名（GrosvenorBook-Regular）——`reverse_engineer_dna.py` 已用
+  `family_of()` 剥离 `-Regular/-MediumItal` 等后缀（正则 `-[A-Z][A-Za-z]{1,14}$`）；
+  手工建档时同样先规约再入库，否则产物字体（如 GrosvenorBook-Semibold）无法命中。
+- **12 页采样扭曲型态配额**（v2.16）：NG 08 期采样 photo_fullbleed 50% vs 全量 26%，
+  09 期字符中位采样 221.5 vs 全量 967.0，边距/字体栈亦偏。档案卡定稿与完全复刻必须
+  全量逐页（`reverse_engineer_dna.py` 默认全量）；`--sample N` 仅预览，不得交付。
+- **CJK 覆盖式替换先画覆盖后试排致槽位外漂移**（v2.16）：`china-s` 在 `insert_textbox`
+  中实际行高约 1.6×字号（非 1.2×），空间不足时静默返回负值；若已画覆盖矩形而未入 mask，
+  `verify` 报 `untouched_pages_identical=False`。修正：`fit_size()` 用 1.7× 保守系数且
+  **容量预判先于覆盖**，写入后检查 `spare>=0`。
+- **4K 目标 DPI 口径与 J4 不一致**（v2.16）：按页宽达 3840 会算成 559dpi，与 J4 的
+  384dpi 冲突；统一用 `max(min_long/长边in, 2160/短边in)`，守住「同一把尺量三次」。

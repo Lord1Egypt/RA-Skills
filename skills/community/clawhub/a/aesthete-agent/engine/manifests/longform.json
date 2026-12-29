@@ -1,0 +1,78 @@
+{
+  "schema": "aesthete.manifest/1",
+  "world": "longform",
+  "name": "长文 / 杂志",
+  "status": "built",
+  "source": "docs/demo/w-longform.html",
+  "sha256": "ad78e0c697231e06b272a94f5a1dddafea1d7e068235ad1ab98960b7d1ff6297",
+  "palette": {
+    "bg": "#F3EFE6",
+    "ink": "#1A1816",
+    "accent": "#A63A2B",
+    "roles": [
+      "#F3EFE6",
+      "#1A1816",
+      "#A63A2B"
+    ]
+  },
+  "arch": "paper-ink",
+  "type_voice": "serif-editorial",
+  "type": {
+    "serif": true,
+    "sans": true,
+    "mono": true,
+    "swiss": false,
+    "dark": false
+  },
+  "layout": [
+    "masthead",
+    "lead",
+    "columns",
+    "pullquote",
+    "footnotes",
+    "toc-rail",
+    "related"
+  ],
+  "components": [
+    "figure",
+    "footnote",
+    "toc",
+    "related",
+    "pullquote",
+    "byline"
+  ],
+  "motion": "reveal+toc",
+  "density": "very-high",
+  "hero": "type",
+  "content": {
+    "title": "LONGFORM — 慢下来，读一页",
+    "h1": "慢下来，读一页",
+    "sections": [
+      {
+        "id": "lead",
+        "h2": "留白不是空的",
+        "kind": "section"
+      },
+      {
+        "id": "body",
+        "h2": "三条边距",
+        "kind": "section"
+      },
+      {
+        "id": "chronology",
+        "h2": "年表",
+        "kind": "section"
+      }
+    ],
+    "chars": 911,
+    "figures": 0,
+    "tables": 1,
+    "images": 0,
+    "svgs": 0,
+    "forms": 0,
+    "inputs": 0,
+    "lightbox": false
+  },
+  "assets": [],
+  "credit": "LONGFORM / 慢读 · 2026 · 演示文本"
+}

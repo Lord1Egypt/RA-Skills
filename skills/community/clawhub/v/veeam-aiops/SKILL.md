@@ -240,3 +240,14 @@ Read the preserved payload to distinguish a confirmed error from an unknown
 outcome; an unknown write is not safe to blindly retry. Nested per-item error
 observations do not fail an otherwise successful envelope. The intermittent
 upstream empty-catalog cause remains unconfirmed.
+
+
+### Sensitive credential input
+
+Prefer `veeam-aiops secret set <target>` on a terminal or
+`veeam-aiops secret set <target> --stdin` with an approved redirected source.
+Inject the existing master-password environment variable at runtime; do not
+embed credential values in shell commands or client configuration. Legacy
+`--value` remains documented for compatibility and warns on stderr. Encryption
+protects `secrets.enc`; legacy files, client configuration and backups need
+separate access control and retention handling.

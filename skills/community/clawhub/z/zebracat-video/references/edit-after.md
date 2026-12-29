@@ -6,6 +6,8 @@ The editor's AI assistant edits, over the API. Paid plans only (a free plan answ
 | Step | MCP | REST (`/api/v1/public`) |
 |------|-----|-------------------------|
 | Read the video and the edits it takes | `get_video_edits(task_id)` | `GET /videos/{task_id}/edits` |
+| What is said and shown when | `get_timeline(project_id)`: scenes, caption lines, voice and music in seconds; free | — |
+| Look at the pictures | `get_video_frames(project_id, at=[…])`: one still per scene, or the frame at a time; free | — |
 | Price the edits | `edit_video(task_id, ops, dry_run=true)` | `POST /videos/{task_id}/edits {"ops", "dry_run": true}` |
 | Apply (after yes) | `edit_video(task_id, ops, base_rev=<rev>)` | the same body with `"base_rev"` |
 | The new link | `get_edited_video(task_id)` once it is rendered | the edit's answer (`render`, `editor_url`) |

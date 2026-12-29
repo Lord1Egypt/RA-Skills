@@ -47,7 +47,7 @@ Subscribe to Google Business notifications. Enables Google Business Profile push
 Get Google Business location analytics. Returns performance metrics for a single Google Business location over a date range.
 
 - Scope: `google-business:read`
-- REST: `GET /api/v1/google-business/analytics/location`
+- REST: `POST /api/v1/google-business/analytics/location`
 - Params: `channelId` (Required), `locationResourceName` (Required), `startDate` (Required), `endDate` (Required)
 ### `google_business_analytics_multi`
 

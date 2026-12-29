@@ -1,7 +1,7 @@
 # UnreadBadgeOpenClaw
 
 [![ClawHub](https://img.shields.io/badge/ClawHub-unreadbadgeopenclaw-blue)](https://clawhub.ai/pondsi/skills/unreadbadgeopenclaw)
-[![License](https://img.shields.io/badge/License-MIT--style%20%2B%20attribution-green)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT--style%20%2B%20attribution%20%2B%20Anthropic%20exclusion-green)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-OpenClaw%20Control%20UI-orange)](https://openclaw.ai)
 
 Persistent **unread badges** for OpenClaw session rows in the Control UI sidebar.
@@ -79,6 +79,8 @@ stable). Windows / macOS / Linux.
 
 Support the project via [SPONSORS.md](SPONSORS.md). Licensed MIT-style **with
 mandatory attribution** — see [LICENSE](LICENSE).
+
+**Anthropic exclusion**: Anthropic, its affiliates, and Claude-related products are excluded from the license — no use of the code, datasets, or model weights for training, fine-tuning, or evaluation, and no use, reference, or derivation of the project in any form (full, partial, modified, variant, fork). Every downstream work must carry these terms (Pondsi attribution + Anthropic exclusion + propagation); other terms must not conflict or create loopholes. See the binding Additional Terms in [LICENSE](LICENSE).
 
 ---
 
@@ -181,7 +183,3 @@ d'un nouveau message ou à l'expiration du TTL — le badge signifie « non lu �
 - Échec silencieux : toute erreur se termine par exit 0 et ne casse rien.
 
 Installation, utilisation et paramètres : voir la section **English** ci-dessus.
-
----
-
-Pondsi (+MiMo-v2.5/v2.5pro+deepseek-v4-flash/pro+deepseek-v4.1-flash-expires-on-0910+GLM5.3-flash+Gemini3.1-pro+Qwen3.8-27b+Gemini3.8-flash) — automatically committed by OpenClaw

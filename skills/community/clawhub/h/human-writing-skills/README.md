@@ -1,14 +1,26 @@
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/logo.png" width="300" alt="Human Writing: fountain-pen handwriting with terminal code on a milk-white background">
+
 # Advanced Human Writing & AI Humanizer
 
-<p align="center"><img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/logo.png" width="320" alt="Human Writing: fountain-pen handwriting with terminal code on a milk-white background"></p>
+*Make AI-assisted writing more natural with multilingual editing, chunked long-form collaboration, and continuity review — available as lean Agent Skills, Python CLI/MCP, and native host plugins.*
 
-> Make AI-assisted writing more natural with multilingual editing, chunked long-form collaboration, and continuity review, available as Skills and a DSH plugin.
+[![Test](https://github.com/whh110112/human-writing-skills/actions/workflows/test.yml/badge.svg)](https://github.com/whh110112/human-writing-skills/actions/workflows/test.yml)
+[![Test DSH Plugin](https://github.com/whh110112/human-writing-skills/actions/workflows/test-dsh.yml/badge.svg)](https://github.com/whh110112/human-writing-skills/actions/workflows/test-dsh.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](pyproject.toml)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen.svg)](pyproject.toml)
 
-**Advanced AI humanizer and de-AI writing toolkit** for natural rewriting,
-AI text cleanup, fiction editing, novel continuation, chunked long-form audit,
-writing style unification, character consistency review, and the **Frosted Mineral Glass Human Writing Studio**.
+[中文说明](README.zh-CN.md) · **English** · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md)
 
-### Human Writing Studio · Frosted Glass UI Showcase
+</div>
+
+---
+
+**Advanced AI humanizer and de-AI writing toolkit** for natural rewriting, AI text cleanup, fiction editing, novel continuation, chunked long-form audit, writing style unification, character consistency review, and the **Frosted Mineral Glass Human Writing Studio**.
+
+## Human Writing Studio · Frosted Glass UI Showcase
 
 Built with a **Glacial Ink & Frosted Mineral Glass** design system (automatic Light Frost & Dark Obsidian modes, **8-language UI switcher (`EN / 中文 / ES / FR / PT / JA / KO / TR`)**, **8 interactive Genre Sector Cards** showcasing Literary Fiction with native localized examples & free-paste diagnostics, zero external CDN links, strict MCP App CSP compliance):
 
@@ -33,7 +45,7 @@ Built with a **Glacial Ink & Frosted Mineral Glass** design system (automatic Li
   <img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/screenshots/en/studio-ledger-ab.png" width="920" alt="Continuity Ledger Viewer and Blind A/B Evaluation">
 </p>
 
-### Narrative Anchoring & Anti-Montage Diagnostics
+## Narrative Anchoring & Anti-Montage Diagnostics
 
 Aggressive de-AI editing can accidentally strip grammatical subjects and turn chapter openings into disconnected sketch cards. Both [opening-anchoring.md](skills/fiction-craft/references/opening-anchoring.md), the linter, and the `check_narrative_anchors` MCP tool now enforce:
 
@@ -42,15 +54,7 @@ Aggressive de-AI editing can accidentally strip grammatical subjects and turn ch
 - `ANCHOR003` (Ungrounded event jump): flags bare event openers (`"At the annual banquet..."`) lacking temporal coordinates (`"Last winter's..."`) or explanation for why key companions are present.
 - `FLOW001` (Montage chapter opening): flags multiple stacked anchoring gaps across opening beats before they flatten narrative flow.
 
-[![Test](https://github.com/whh110112/human-writing-skills/actions/workflows/test.yml/badge.svg)](https://github.com/whh110112/human-writing-skills/actions/workflows/test.yml)
-[![Test DSH Plugin](https://github.com/whh110112/human-writing-skills/actions/workflows/test-dsh.yml/badge.svg)](https://github.com/whh110112/human-writing-skills/actions/workflows/test-dsh.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](pyproject.toml)
-[![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen.svg)](pyproject.toml)
-
-[中文说明](README.zh-CN.md) | English | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md)
-
-### Choose Your Installation Mode: Skills vs Plugin vs CLI
+## Choose Your Installation Mode: Skills vs Plugin vs CLI
 
 > [!IMPORTANT]
 > **Installation Rules for AI Agents**:
@@ -63,7 +67,7 @@ Aggressive de-AI editing can accidentally strip grammatical subjects and turn ch
 | **B. Native Host Plugin / MCP** | Deterministic lint/fidelity tools, multi-agent long-form queues, **Human Writing Studio UI** | Python 3.10+ (zero external deps) | Complete writing rules (`ctx.skills` or `get_writing_guide` fallback — **no separate skills install needed**) + `--profile agent` MCP + Host UI |
 | **C. Python CLI** | CI / pre-commit / scripted audits | Python 3.10+ | `human-writing-skills` CLI and `human-writing-mcp` server |
 
-#### Plugin Host & UI Support Matrix
+### Plugin Host & UI Support Matrix
 
 | Host Client | Install Entrypoint | Works Without Separate Skills? | Runtime UI Support |
 | :--- | :--- | :--- | :--- |
@@ -72,7 +76,7 @@ Aggressive de-AI editing can accidentally strip grammatical subjects and turn ch
 | **OpenCode** | [`plugins/opencode/opencode.json`](plugins/opencode/README.md) | **Yes** (uses `get_writing_guide` + `--profile agent`) | **No TUI iframe**: TUI/CLI calls MCP tools (`lint_text`, `check_narrative_anchors`); run `--http --open` to launch browser Studio |
 | **Claude Code** | [`plugins/claude-code`](plugins/claude-code/README.md) | **Yes** (plugin skills + `get_writing_guide`) | **No CLI iframe**: CLI calls MCP tools directly; run `--http --open` to launch `http://127.0.0.1:8765/studio` |
 
-#### A. Install as Standalone Skills (Zero Dependencies)
+### A. Install as Standalone Skills (Zero Dependencies)
 
 `skills/` follows the standard `skills/<name>/SKILL.md` layout and works without Python or background MCP processes:
 
@@ -82,7 +86,7 @@ Aggressive de-AI editing can accidentally strip grammatical subjects and turn ch
   ```
   `skills add` discovers strictly the 3 focused skills (`human-writing`, `fiction-craft`, `longform-studio`). Or copy those 3 folders into `~/.gemini/config/skills/` (Antigravity), `.agents/skills/`, or `.claude/skills/`.
 
-#### B. Install as a Native Plugin (Self-Contained, No Separate Skills Required)
+### B. Install as a Native Plugin (Self-Contained, No Separate Skills Required)
 
 - **Antigravity Plugin (with native MCP App `Human Writing Studio`)**:
   ```powershell
@@ -90,9 +94,9 @@ Aggressive de-AI editing can accidentally strip grammatical subjects and turn ch
   ```
   Installs into `~/.gemini/config/plugins/human-writing/` and adds **Human Writing Studio** to the side-pane `+` menu and left sidebar (workspace defaults, long-form task board, lint highlighter, ledger viewer, blind A/B ballots). See [Antigravity plugin guide](plugins/antigravity/README.md).
 
-- **DeepSeek Harness Plugin (DSH `0.3.0-rc.2` / Cordis `4.2.0`)**:
+- **DeepSeek Harness Plugin (DSH `0.4.0-rc.1` / Cordis `4.3.0`)**:
   ```powershell
-  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.0/dsh-advanced-human-writing.tgz
+  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.2/dsh-advanced-human-writing.tgz
   ```
   Use `desktop` for the desktop profile. Enables `toolLoading: 'on-demand'`, `--profile agent`, registers all 3 skills in `ctx.skills` (with `get_writing_guide` fallback for DSH 0.2.x), and serves `/plugins/human-writing` in DSH Web. See [DSH compatibility and usage](plugins/deepseek-harness/README.md).
 
@@ -106,7 +110,7 @@ Aggressive de-AI editing can accidentally strip grammatical subjects and turn ch
   uvx --from human-writing-skills human-writing-mcp --http --open --root .
   ```
 
-#### C. Install as Python CLI
+### C. Install as Python CLI
 
 ```powershell
 uv tool install human-writing-skills   # or pip install -e .
@@ -126,7 +130,7 @@ DSH agent mode can inspect its actual, scope-visible delegation schema through
 Discovery is on demand and does not start agents or override model/preset settings.
 Native children receive full role assignments; oversized assignments use paged files.
 Claims expose their lease and can be renewed by the same identity before expiry.
-Official DSH `0.3.0-rc.2` and Cordis `4.2.0` integration is tested; live-model child execution
+Official DSH `0.4.0-rc.1` and Cordis `4.3.0` integration is tested; live-model child execution
 still depends on the host's provider, driver, permissions and available capacity.
 
 ### Outline-To-Manuscript Multi-Agent Writing

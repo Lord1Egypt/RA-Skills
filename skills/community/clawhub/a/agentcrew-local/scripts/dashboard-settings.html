@@ -1,0 +1,78 @@
+<style>
+#deskSettings{width:min(740px,calc(100vw - 30px));max-height:84vh;box-sizing:border-box;overflow:auto;color:var(--text);background:var(--panel,var(--bg));border:1px solid var(--line);border-radius:18px;padding:0}
+#deskSettings::backdrop{background:rgba(7,11,18,.58)}#deskSettings form,#deskSettings .set-section{padding:14px 22px;border-top:1px solid var(--line)}
+#deskSettings h2,#deskSettings h3{margin:0}#deskSettings p{color:var(--sub);font-size:13px}#deskSettings label{font-size:13px;display:grid;gap:4px;margin:6px 0}
+.set-title,.set-row,.set-actions{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.set-title{padding:17px 22px}.set-actions{justify-content:flex-start}.set-row>label{flex:1 1 195px}
+#deskSettings input,#deskSettings select{color:var(--text);background:var(--bg-soft);border:1px solid var(--line);padding:7px 9px;border-radius:8px;min-width:0}
+.set-card{border-top:1px solid var(--line);padding:12px 0}.set-card small{display:block;overflow-wrap:anywhere;color:var(--sub);margin:5px 0}
+#apiStatus{padding:0 22px;min-height:1.5em}#settingsOpen{flex-shrink:0}
+</style>
+<dialog id="deskSettings" aria-labelledby="setTitle">
+<div class="set-title"><h2 id="setTitle" data-c="设置" data-e="Settings"></h2><button type="button" class="btn soft" id="setClose" data-c="关闭" data-e="Close"></button></div>
+<section class="set-section"><h3 data-c="看板偏好" data-e="Dashboard preferences"></h3><div class="set-row">
+<label><span data-c="界面语言" data-e="Interface language"></span><select id="setLang"><option value="zh">简体中文</option><option value="en">English</option></select></label>
+<label><span data-c="外观" data-e="Appearance"></span><select id="setTheme"><option value="dark" data-c="深色" data-e="Dark"></option><option value="light" data-c="浅色" data-e="Light"></option></select></label></div></section>
+<section class="set-section"><h3 data-c="我的 API 连接" data-e="My API connections"></h3><p data-c="只在你点击时连接服务商。读取模型列表不生成内容。只有支持余额查询的服务才显示真实余额；它与订阅额度不同。" data-e="Connections are checked only on request. Listing models does not generate content. A reported API balance is separate from subscription quota."></p>
+<p data-c="手动 API 群聊仍受本地启动预算约束；当总闸或当日/成员次数用尽时，必须由你重新授权次数。启用连接不会修改原预算。" data-e="Manual API chat obeys the existing local launch budget. If the total, daily, or member cap is reached, you must authorize additional launches yourself. Enabling a connection does not change that budget."></p>
+<div id="apiList"></div></section>
+<form id="setForm" autocomplete="off"><h3 id="setFormTitle"></h3><div class="set-row"><label><span data-c="名称" data-e="Display name"></span><input id="setName" required maxlength="64" placeholder="Studio API"></label><label><span data-c="服务类型" data-e="Provider"></span><select id="setKind"><option value="deepseek">DeepSeek</option><option value="openai">OpenAI</option><option value="custom" data-c="自定义（OpenAI 兼容）" data-e="Custom (OpenAI-compatible)"></option></select></label></div>
+<label><span data-c="API 基础地址" data-e="API base URL"></span><input id="setBase" type="url" required maxlength="300" placeholder="https://…/v1"></label>
+<div class="set-row"><label><span data-c="首选模型（可选）" data-e="Preferred model (optional)"></span><input id="setModel" maxlength="128"></label><label><span data-c="API 密钥" data-e="API key"></span><input id="setKey" type="password" maxlength="4096" autocomplete="new-password" spellcheck="false"></label></div>
+<p data-c="密钥由当前 Windows 用户加密保存，不会回显。编辑时留空保留原密钥；更换服务地址必须重新输入。保存不会启用自动派工；API 群聊还需手动启用和逐次确认。" data-e="Keys are protected by your Windows account and never returned. Leave blank to keep a key; re-enter it if the address changes. Saving does not enable dispatch. API chat requires manual enablement and consent for each call."></p>
+<div class="set-actions"><button class="btn pri" id="setSubmit" type="submit" data-c="保存连接" data-e="Save connection"></button><button class="btn soft" id="setReset" type="button" data-c="取消编辑" data-e="Cancel edit"></button></div></form><p role="status" aria-live="polite" id="apiStatus"></p>
+</dialog>
+<script>
+(()=>{
+const $id=id=>document.getElementById(id), D=$id('deskSettings'), en=document.documentElement.lang==='en', t=(c,e)=>en?e:c;
+const presets={deepseek:'https://api.deepseek.com',openai:'https://api.openai.com/v1'};
+const msg=(c,e)=>{$id('apiStatus').textContent=t(c,e);};
+let current='',state={language:en?'en':'zh',connections:[]},busy=false;
+const errors={url:['地址无效：请使用 HTTPS，或明确的本机回环地址。','Use HTTPS or an explicit loopback address.'],key:['请输入这项连接自己的密钥。','Enter a key for this connection.'],rekey:['更换地址时必须重新输入密钥。','Supply a new key when changing hosts.'],input:['请检查输入内容。','Check the input fields.'],unsupported:['此服务没有受支持的余额查询接口。','No supported balance endpoint for this provider.'],network:['服务暂时不可达；请检查网络或地址。','Provider unreachable; check the network and address.'],vault:['本机安全凭据存储不可用。','The local secure key store is unavailable.'],reply:['服务返回了无法验证的数据。','The provider returned unverifiable data.'],address:['该地址不符合连接范围。','That network address is not allowed.'],changed:['连接同时发生变更，请重试。','Connection changed; try again.'],model_unverified:['先读取模型列表，并配置其中一个首选模型。','List models first and select a verified preferred model.']};
+async function call(action,payload={}){
+ const r=await fetch('action',{method:'POST',headers:{'Content-Type':'application/json','X-AgentCrew-Action':'1'},body:JSON.stringify({action,...payload})});let j;try{j=await r.json()}catch{throw Error(t('本页不能保存，请使用本机实时看板。','Open the live local dashboard to save changes.'))}
+ if(!r.ok||!j.ok){
+ let c=String(j.error||'').replace(/^settings:/,'');throw Error(errors[c]?t(...errors[c]):/^http_\d+$/.test(c)?t('服务商返回 HTTP ','Provider returned HTTP ')+c.slice(5):t('请求未完成。','Request not completed.'))}return j.result
+}
+const txt=(tag,value,cls)=>{const x=document.createElement(tag);x.textContent=value;if(cls)x.className=cls;return x};
+function setKind(){const p=presets[$id('setKind').value];$id('setBase').readOnly=!!p;if(p)$id('setBase').value=p;}
+function form(x){current=x?.id||'';$id('setName').value=x?.name||'';$id('setKind').value=x?.kind||'deepseek';$id('setBase').value=x?.base||'';setKind();$id('setModel').value=x?.model||'';$id('setKey').value='';$id('setReset').hidden=!x;$id('setFormTitle').textContent=x?t('编辑连接','Edit connection'):t('添加连接','Add connection');}
+function render(s){
+ state=s;$id('setLang').value=s.language;$id('setTheme').value=document.documentElement.dataset.theme||'dark';
+ const overview=$id('apiOverview');overview.replaceChildren();overview.hidden=!s.connections.length;
+ if(s.connections.length){const row=txt('div','','set-title');row.append(txt('strong',t('我的 API 连接','My API connections')));const edit=txt('button',t('管理连接','Manage connections'),'btn soft');edit.type='button';edit.onclick=open;row.append(edit);overview.append(row);
+ for(const x of s.connections){const val=x.quota?.map(z=>z.amount+' '+z.currency).join(' / ');overview.append(txt('p',x.name+' · '+(x.model||x.kind)+' · '+t('上次查询余额：','Last reported balance: ')+(val||t('未知','Unknown'))));}}
+ const list=$id('apiList');list.replaceChildren();
+ if(!s.connections.length)list.append(txt('small',t('还没有连接。先在下方添加一个服务。','No connections yet. Add your first provider below.')));
+ for(const x of s.connections){
+ const card=document.createElement('div');card.className='set-card';card.append(txt('strong',x.name),txt('small',x.base+' · '+(x.has_key?t('已保存密钥','Key stored'):t('无密钥','No key'))));
+ const q=x.quota?.map(i=>i.amount+' '+i.currency).join(' / '), qt=x.checked?new Date(x.checked*1000).toLocaleString(en?'en':'zh-CN'):'';
+ card.append(txt('small',t('API 余额：','API balance: ')+(q?q+' · '+t('查询时间 ','Checked ')+qt:x.kind==='deepseek'?t('未知（尚无有效查询）','Unknown (no confirmed reading)'):t('未知（服务未提供已接入的余额接口）','Unknown (no supported balance endpoint)'))));
+ card.append(txt('small',t('首选模型：','Preferred model: ')+(x.model||'—')+(x.models&&x.model?(x.models.includes(x.model)?t(' · 已在服务商目录验证',' · verified in model list'):t(' · 服务商目录未列出',' · not listed by provider')):'')));
+ card.append(txt('small',x.chat_enabled?t('已启用手动群聊（不自动派工）','Manual chat enabled (no automatic dispatch)'):t('群聊通道未启用','Chat route disabled')));
+ if(x.models){const details=document.createElement('details');details.append(txt('summary',t('可用模型 ','Reported models ')+x.models.length),txt('small',x.models.join(', ')||'—'));card.append(details);}
+ const buttons=document.createElement('div');buttons.className='set-actions';
+ const add=(label,fn)=>{const b=txt('button',label,'btn soft');b.type='button';b.onclick=fn;buttons.append(b);};
+ add(t('读取模型列表','List models'),()=>run('api_connection_models',{id:x.id}));
+ if(x.kind==='deepseek')add(t('查询 API 余额','Check API balance'),()=>run('api_connection_quota',{id:x.id}));
+ add(x.chat_enabled?t('停用群聊','Disable chat'):t('启用手动群聊','Enable manual chat'),()=>{
+ const enable=!x.chat_enabled;
+ if(enable&&!x.models?.includes(x.model)){msg('请先读取模型并填写目录中的首选模型。','List models and set a preferred model from that list first.');return;}
+ if(enable&&!confirm(t('启用后可加入原 AI 群聊；每次仅手动选择、确认后发送当前文本，不自动派工。调用可能消耗你自行配置的 API 余额。','Enable as a chat-only assistant? Each selected turn requires confirmation. Only the current text is sent. Calls may use the configured API balance.')))return;
+ run('api_connection_chat',{id:x.id,enabled:enable,confirmed:true},()=>{if(enable)msg('已启用。关闭设置，在 AI 群聊中点击「添加 AI」→「API」，然后选择该连接。','Enabled. Close Settings, open AI Chat → Add AI → API, and select this connection.');});
+ });
+ add(t('编辑','Edit'),()=>{form(x);$id('setName').focus();});add(t('移除','Remove'),()=>{if(confirm(t('只移除这项本机连接？','Remove this local connection?')))run('api_connection_remove',{id:x.id,confirmed:true},()=>form());});card.append(buttons);list.append(card);
+ }
+}
+function markBusy(v){busy=v;D.setAttribute('aria-busy',String(v));D.querySelectorAll('button:not(#setClose),input,select').forEach(el=>el.disabled=v)}
+async function run(a,p,after){if(busy)return;markBusy(true);msg('处理中…','Working…');try{render(await call(a,p));msg('已完成。','Done.');after?.();}catch(e){$id('apiStatus').textContent=e.message;if(a==='api_connection_quota')try{render(await call('api_settings_read'))}catch{}}finally{markBusy(false)}}
+D.querySelectorAll('[data-c]').forEach(x=>x.textContent=en?x.dataset.e:x.dataset.c);
+function open(){form();D.showModal();run('api_settings_read',{});}
+$id('settingsOpen').onclick=open;$id('setClose').onclick=()=>D.close();D.addEventListener('close',()=>{$id('setKey').value='';$id('settingsOpen').focus()});
+$id('setKind').onchange=()=>{$id('setBase').value='';setKind()};$id('setReset').onclick=()=>form();
+$id('setTheme').onchange=()=>{if($id('setTheme').value!==document.documentElement.dataset.theme)$id('themeBtn').click()};
+$id('setLang').onchange=()=>{const lang=$id('setLang').value;run('api_language',{language:lang},()=>{sessionStorage.setItem('acOpenSettings','1');sessionStorage.setItem('acReturnTab',document.querySelector('.seg button.on')?.dataset.tab||'quota');location.reload();});};
+$id('setForm').onsubmit=e=>{e.preventDefault();const key=$id('setKey').value;$id('setKey').value='';run('api_connection_save',{id:current||('api-'+crypto.randomUUID().slice(0,12)),name:$id('setName').value,kind:$id('setKind').value,base:$id('setBase').value,model:$id('setModel').value,key},()=>form())};
+if(location.protocol!=='file:')call('api_settings_read').then(s=>{if(!D.open)render(s)}).catch(()=>{});
+if(sessionStorage.getItem('acOpenSettings')==='1'){sessionStorage.removeItem('acOpenSettings');const tab=sessionStorage.getItem('acReturnTab');if(['quota','tasks','chat','memory'].includes(tab))switchTab(tab);sessionStorage.removeItem('acReturnTab');open();}
+})();
+</script>

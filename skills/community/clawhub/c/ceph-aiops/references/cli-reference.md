@@ -15,7 +15,7 @@ ceph-aiops mcp                       # start the MCP server (stdio transport)
 ## Secrets (encrypted store ~/.ceph-aiops/secrets.enc)
 
 ```bash
-ceph-aiops secret set <target> [--value <password>]  # store Dashboard password (hidden prompt if no --value)
+ceph-aiops secret set <target> [--stdin] [--value <password>]  # store Dashboard password (hidden prompt if no --value)
 ceph-aiops secret list                               # names only — values never shown
 ceph-aiops secret rm <target>
 ceph-aiops secret migrate                            # import legacy plaintext .env (CEPH_<T>_PASSWORD)
@@ -57,3 +57,13 @@ through the **MCP server**, not the CLI.
 export CEPH_AUDIT_APPROVED_BY='you@example.com'
 export CEPH_AUDIT_RATIONALE='draining failed OSD 7 per ticket OPS-123'
 ```
+
+
+## Sensitive credential input
+
+Use `ceph-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `ceph-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

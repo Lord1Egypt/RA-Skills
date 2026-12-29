@@ -22,12 +22,17 @@ Never keep in agent state what one of the other tools holds: two copies drift.
 | `run:<YYYY-MM-DD>:<mode>:<HHmm>` | `{ "startedAt": "...", "status": "done", "spend": 1.84 }`. Claim each scheduled local time as `running` with `expectedVersion: 0`: the write that succeeds owns the run, a refused one means another run already has it |
 | `cursor` | the `list_events` cursor of the last run |
 | `needs-you` | `{ "reportDate": "...", "items": [{ "n": "LB1", "reportDate": "...", "kind": "reply", "site": "...", "contact": "...", "engagementId": "...", "conversationId": "...", "attemptId": null, "proposedAction": "...", "draft": { "subject": "...", "body": "..." }, "status": "open" }] }` |
+| `run-mode` | `{ "mode": "run", "reason": null }` or `{ "mode": "drafts", "reason": "..." }`. Only the switch-on in `backlinkgpt-onboarding` → `references/run-mode.md` writes `run` |
+| `run-mode-failures` | how many scheduled runs in a row did not finish, a number |
 | `next-up` | a short list of what the next run must do first |
+| `guest-slots` | the user's answer about podcasts and interviews: `{ "asked": "...", "appear": true, "speaker": "...", "topics": ["..."] }`. Asked and written only in a chat with the user (`find-link-targets` → `references/sources.md`, section 8) |
 | `verdicts` | park and close decisions with one-line reasons ("parked: only swaps with DR 60+"), so later runs don't argue them again |
 
 Always write with the version you read (`expectedVersion`). If a write conflicts, read again, merge and retry. Each value holds at most 64 KB. Split large lists by month (for example `verdicts:2026-12`). Inspect keys with `list_agent_state_keys` and remove one with `delete_agent_state`.
 
 For sourcing, use the rationale tags described in `find-link-targets`. The `manual` total in `get_source_report` combines several methods. Ignore legacy source totals in agent state.
+
+For a valid approval held by a draft-only job, retain the original item and add `"status": "held", "approval": { "by": "<user ID>", "at": "<ISO time>", "reportDate": "<original report date>", "text": "LB1 yes" }`. Preserve linked disclosure items and recheck before execution.
 
 For a reply containing billing data, store both items together under `needs-you`. Keep the actual draft in the reply and the linked disclosure snapshot immutable for that revision. For example:
 
@@ -44,4 +49,4 @@ Persist each approval independently as `approved`. Keep pending pairs together a
 
 - `get_engagement` (real send times, touch count, conversation ids) and `get_conversation` beat any note. A held draft may already have gone out through the app.
 - A "waiting on them" item is never carried forward from state: read the newest message date on the thread every run.
-- A thread the user answered from their own mailbox only exists in BacklinkGPT once logged (`log_manual_touch`), or pulled with `sync_mailbox_thread` when that mailbox is connected.
+- A message sent or received in the user's own mailbox only exists in BacklinkGPT once logged (`log_manual_touch`), or pulled with `sync_mailbox_thread` when that mailbox is connected. A pitch logged this way has a conversation but no engagement: find it with `list_message_threads` or in `list_inbox_items` with `mailbox: "sent"`, never in `list_engagements`.

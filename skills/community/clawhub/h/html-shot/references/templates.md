@@ -1,6 +1,6 @@
 # Choosing artwork
 
-Copy a template into a dedicated directory. [Gallery](template-gallery.png)
+Copy a template into a dedicated directory. [Live gallery](template-gallery.html) previews the five installed examples offline. Open it in a browser from the installed folder.
 
 ## Social card templates
 

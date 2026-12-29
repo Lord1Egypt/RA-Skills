@@ -175,7 +175,9 @@ def check_trend_break(df, params=None):
     ma_period = p["trend_break_ma"]
     confirm_days = p["trend_break_confirm_days"]
 
-    if df is None or len(df) < ma_period + 5:
+    if type(ma_period) is not int or ma_period < 2 or type(confirm_days) is not int or confirm_days < 1:
+        return False, 'invalid trend-break windows'
+    if df is None or len(df) < max(ma_period + 5, ma_period + confirm_days):
         return False, f"数据不足(需要{ma_period + 5}日以上数据)"
 
     df = df.copy()
@@ -208,12 +210,15 @@ def check_trend_break(df, params=None):
     else:
         ma_turning_down = False
 
+    if not ma_turning_down:
+        return False, 'moving average does not confirm a downward trend'
+
     # 检查是否有承接信号（如果要求的话）
     has_support = False
     if p.get("trend_break_no_support", True):
         for i in range(-confirm_days, 0):
             row = df.iloc[i]
-            prev_row = df.iloc[i - 1] if abs(i - 1) < len(df) else None
+            prev_row = df.iloc[i - 1] if abs(i - 1) <= len(df) else None
             # 承接信号：下影线 + 收涨 + 放量
             lower_shadow = (row["Close"] - row["Low"]) > (row["High"] - row["Close"]) * 1.5
             closed_up = row["Close"] > row["Open"]
@@ -383,10 +388,10 @@ def check_systemic_risk_exit(market_data, params=None):
         details.append(f"✅ VIX={latest_vix:.1f} (<{panic_th})")
 
     # QQQ 连续暴跌检查
-    if qqq_df is not None and len(qqq_df) >= drop_days + 1:
-        qqq_returns = qqq_df["Close"].pct_change().dropna() * 100
-        recent_qqq = qqq_returns.tail(drop_days)
-        qqq_consecutive_drop = all(r <= drop_mag for r in recent_qqq)
+    if type(drop_days) is int and drop_days > 0 and qqq_df is not None and len(qqq_df) >= drop_days + 1:
+        close = qqq_df['Close'].tail(drop_days + 1)
+        recent_qqq = close.pct_change(fill_method=None).iloc[1:] * 100
+        qqq_consecutive_drop = len(recent_qqq) == drop_days and close.map(lambda n: pd.notna(n) and 0 < n < float('inf')).all() and all(r <= drop_mag for r in recent_qqq)
         if qqq_consecutive_drop:
             if level in ("none", "warning"):
                 level = "panic"
@@ -397,10 +402,10 @@ def check_systemic_risk_exit(market_data, params=None):
             details.append("✅ QQQ未连续暴跌")
 
     # SPX 连续暴跌检查
-    if spx_df is not None and len(spx_df) >= drop_days + 1:
-        spx_returns = spx_df["Close"].pct_change().dropna() * 100
-        recent_spx = spx_returns.tail(drop_days)
-        spx_consecutive_drop = all(r <= drop_mag for r in recent_spx)
+    if type(drop_days) is int and drop_days > 0 and spx_df is not None and len(spx_df) >= drop_days + 1:
+        close = spx_df['Close'].tail(drop_days + 1)
+        recent_spx = close.pct_change(fill_method=None).iloc[1:] * 100
+        spx_consecutive_drop = len(recent_spx) == drop_days and close.map(lambda n: pd.notna(n) and 0 < n < float('inf')).all() and all(r <= drop_mag for r in recent_spx)
         if spx_consecutive_drop:
             if level in ("none", "warning"):
                 level = "panic"

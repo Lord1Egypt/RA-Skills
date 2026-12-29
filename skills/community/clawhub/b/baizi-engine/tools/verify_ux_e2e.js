@@ -13,9 +13,10 @@ function _getEl(id){
   if(globalThis._inp[id]!==undefined) globalThis._els[id].value=globalThis._inp[id];
   return globalThis._els[id];
 }
-var document={getElementById:_getEl,querySelectorAll:()=>[],querySelector:()=>null};
-var alert=(msg)=>{globalThis._alerts.push(String(msg));};`;
-const expose = ';globalThis.matchRules=matchRules;globalThis.paipan=paipan;globalThis.RULES=RULES;globalThis.SHENSHA=SHENSHA;globalThis.yearGZ=yearGZ;globalThis.monthGZ=monthGZ;globalThis.dayGZ=dayGZ;globalThis.hourGZ=hourGZ;globalThis.matchDayun=matchDayun;globalThis.matchLiuYue=matchLiuYue;globalThis.generate=generate;globalThis.runHe=runHe;globalThis.runLiu=runLiu;globalThis.runLiuYue=runLiuYue;globalThis.runLiuDay=runLiuDay;globalThis.runLiuQin=runLiuQin;globalThis.__setLast=function(x){LAST=x;LIU_OPEN=false;LIU_YUE_OPEN=false;LIU_DAY_OPEN=false;LIU_QIN_OPEN=false;};globalThis.__resetPanels=function(){LIU_OPEN=false;LIU_YUE_OPEN=false;LIU_DAY_OPEN=false;LIU_QIN_OPEN=false;};globalThis.LAST=null;globalThis.analyzeHe=analyzeHe;';
+var document={getElementById:_getEl,querySelectorAll:()=>[],querySelector:()=>null,documentElement:{style:{}}};
+var alert=(msg)=>{globalThis._alerts.push(String(msg));};
+var getComputedStyle=()=>({getPropertyValue:()=>""});`;
+const expose = ';globalThis.matchRules=matchRules;globalThis.paipan=paipan;globalThis.RULES=RULES;globalThis.SHENSHA=SHENSHA;globalThis.yearGZ=yearGZ;globalThis.monthGZ=monthGZ;globalThis.dayGZ=dayGZ;globalThis.hourGZ=hourGZ;globalThis.matchDayun=matchDayun;globalThis.matchLiuYue=matchLiuYue;globalThis.generate=generate;globalThis.runHe=runHe;globalThis.runLiu=runLiu;globalThis.runLiuYue=runLiuYue;globalThis.runLiuDay=runLiuDay;globalThis.runLiuQin=runLiuQin;globalThis.renderTiaohou=renderTiaohou;globalThis.drawBalance=drawBalance;globalThis.drawDayunTrend=drawDayunTrend;globalThis.__setLast=function(x){LAST=x;LIU_OPEN=false;LIU_YUE_OPEN=false;LIU_DAY_OPEN=false;LIU_QIN_OPEN=false;};globalThis.__resetPanels=function(){LIU_OPEN=false;LIU_YUE_OPEN=false;LIU_DAY_OPEN=false;LIU_QIN_OPEN=false;};globalThis.LAST=null;globalThis.analyzeHe=analyzeHe;';
 eval(stub + code + expose);
 
 let fails = 0, warns = 0;
@@ -226,17 +227,27 @@ globalThis._alerts=[];
 globalThis.__setLast(null);
 globalThis.runLiuQin();
 assert('G6 未排盘拦截', globalThis._alerts.length>0, globalThis._alerts.slice(-1)[0]);
-// G7 多盘稳定性：5 盘无异常
+// G7 多盘稳定性：5 盘无异常（修复传参错位，且每次重置面板状态）
 const gCases=[[1970,3,8,8,30,'男','上海市'],[1988,12,25,23,45,'女','成都市'],[2001,7,1,6,15,'男','西安市'],[1965,9,18,20,0,'女','武汉市'],[1995,1,1,0,30,'男','广州市']];
 let gOk=0;
 for(const gc of gCases){
   try{
-    globalThis.__setLast(paipan('测',gc[4],gc[0],gc[1],gc[2],gc[3],0,gc[5],'yes'));
+    globalThis.__setLast(paipan('测',gc[5],gc[0],gc[1],gc[2],gc[3],gc[4],gc[6],'yes'));
+    globalThis._els['liuQinResult'].innerHTML='';
     globalThis.runLiuQin();
     if(globalThis._els['liuQinResult'].innerHTML.length>200) gOk++;
   }catch(e){ warn('G7 盘异常: '+gc.join('-')+' '+e.message); }
 }
 assert('G7 五盘六亲输出均正常', gOk===5, gOk+'/5');
+// G8 天干无真实比劫的盘（N02）不应出现「比肩现于日柱」或触发 qinq_28
+{
+  globalThis.__setLast(paipan('N02','男',1988,1,24,7,0,'','no'));
+  globalThis._els['liuQinResult'].innerHTML='';
+  globalThis.runLiuQin();
+  const lqN02 = globalThis._els['liuQinResult'].innerHTML;
+  assert('G8 无真实比劫盘不误现「比肩现于日柱」且不触发 qinq_28',
+    !lqN02.includes('比肩</b>现于日柱') && !lqN02.includes('兄弟互助，同辈情谊深厚'), 'len='+lqN02.length);
+}
 
 console.log('========== H. 合婚评分完整性（满分标定 + 百分制归一化） ==========');
 // 2026-10 修复：维度 1 声明满分 25，但六合与三合对同一对地支互斥（穷举 120×120 日柱同真 0 组），
@@ -271,6 +282,35 @@ for(const [ca,cb] of heCases){
 assert('H1 七维齐全 + 满分和 = 97', hDimOk===heCases.length && hMaxSum===97, '维数OK='+hDimOk+'/'+heCases.length+' 满分和='+hMaxSum);
 assert('H2 日柱关系满分 = 22（原声明 25 不可达）', hDim1Max===22, '实际='+hDim1Max);
 assert('H3 各维 sc≤max，总分按实际满分归一化到 0~100', hBad.length===0, hBad.slice(0,3).join('; '));
+// H4 对称性 + 假天地鸳鸯合拦截 + UI 判空/调候/SVG 回归
+{
+  let symBad = 0;
+  for(const [ca,cb] of heCases){
+    const A=paipan('甲',ca[5],ca[0],ca[1],ca[2],ca[3],ca[4],ca[6],'yes');
+    const B=paipan('乙',cb[5],cb[0],cb[1],cb[2],cb[3],cb[4],cb[6],'yes');
+    const sAB=+(globalThis.analyzeHe(A,B).match(/score-big">(\d+)</)||[])[1];
+    const sBA=+(globalThis.analyzeHe(B,A).match(/score-big">(\d+)</)||[])[1];
+    if(sAB!==sBA) symBad++;
+  }
+  assert('H4 analyzeHe(A,B) 与 analyzeHe(B,A) 得分完全对称', symBad===0, 'symBad='+symBad);
+  // 非天地鸳鸯合高分盘不得触发 hehun_吉象_天地鸳鸯合
+  const A0=paipan('甲','男',1990,5,15,10,0,'','no'), B0=paipan('乙','女',1990,5,15,10,0,'','no');
+  assert('H5 非天地鸳鸯合不误出天地鸳鸯合', !globalThis.analyzeHe(A0,B0).includes('天地鸳鸯合'));
+  // UI 判空：generate() 对 1895-01-01 喀什越界返回 null 不抛异常
+  let genThrew = false;
+  try{
+    globalThis._inp = { gender:'男', year:'1895', month:'1', day:'1', timeMode:'exact', hour:'1', minute:'0', truesun:'yes', birthplace:'喀什' };
+    globalThis.LAST = null;
+    globalThis.generate();
+  }catch(e){ genThrew=true; }
+  assert('H6 generate() 遇 paipan 返回 null 不抛 TypeError', !genThrew && globalThis.LAST===null);
+  // renderTiaohou 完整日主名 + SVG viewBox 高度
+  globalThis.renderTiaohou(paipan('测','男',1964,9,10,12,0,'北京市','no'));
+  assert('H7 renderTiaohou 显示完整日主名（壬水）', (globalThis._els['tiaohouBox'].innerHTML||'').includes('壬水'));
+  const vbBal = +(globalThis.drawBalance(A0).match(/viewBox="0 0 \d+ (\d+)"/)||[])[1];
+  const vbDy  = +(globalThis.drawDayunTrend(A0).match(/viewBox="0 0 \d+ (\d+)"/)||[])[1];
+  assert('H8 SVG viewBox 高度防裁切（balance≥230, dayunTrend≥280）', vbBal>=230 && vbDy>=280, `bal=${vbBal}, dy=${vbDy}`);
+}
 
 console.log('\n===== 汇总 =====');
 console.log('FAIL: '+fails+' | WARN: '+warns);

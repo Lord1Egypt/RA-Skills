@@ -1,0 +1,8 @@
+interface:
+  display_name: "Spare Me"
+  short_description: "Get a direct answer in the format you asked for"
+  default_prompt: "Use $spare-me to tell me what to do next and why."
+  icon_small: "./assets/icon.svg"
+  icon_large: "./assets/icon.svg"
+policy:
+  allow_implicit_invocation: true

@@ -1,24 +1,19 @@
 ---
-license: MIT
+displayName: 工具链静默失败诊断
+license: MIT-0
 name: silent-toolchain-failure-diagnosis
-version: "1.1.2"
-description: 诊断「工具明明装了，一跑就静默失败」——子进程 rc≠0 但 stdout/stderr 全空、命令看起来被系统拦了、误判成沙箱/权限/网络问题；也覆盖「命令跑成功了但宿主 shell 不回显输出」（bash 启动脚本挂掉、PowerShell 只回 exit code 0 而 stdout 全空）、「工具报找不到但其实在 IDE 扩展私有目录里（stm32cube bundles / platformio packages / Arduino15）」、以及「长测试跑到一半被宿主批量删除闸门掐死、红的用例与改动无关」。当用户说「gcc/pip/node 跑不了」「找不到编译器/烧录器」「板子连不上、下载不了」「沙箱阻止写盘」「环境不具备所以跳过了」「等有环境再验证」，或你准备把某项验证标记为"待环境"之前，先用本 skill 复核。含 Windows+msys2 的 cc1/PATH DLL 坑与 POSIX 负退出码判别（-9 OOM/−15 超时/−11 SIGSEGV/126 不可执行/127 找不到，macOS dyld 缺失文案）、pip 被墙时的既有解释器挖掘、宿主不回显时「写文件再读」的变通、批量删除闸门（50 个/次工具调用）的定性与授权处理，以及「等环境结论必须复核」的通用判据。只问某个报错时直接给判据；要排查环境时按证据矩阵取证，没换过两条路径不许下「环境不具备」的结论。不用于：有明确报错的编译失败（用 embedded-keil-build）、接线与硬件故障（用 embedded-wiring-diagnosis）、外设配置错误（用 embedded-peripheral-pitfalls）。
-display_name: "工具链静默失败诊断"
-display_name_en: "Silent Toolchain Failure Diagnosis"
-description_zh: "诊断工具装了却静默失败：子进程无输出、命令疑似被拦、编译器在 IDE 私有目录、等环境才验证等场景；含 Windows msys2 PATH/DLL 坑与宿主不回显的变通。"
-summary: "诊断工具装了却静默失败：子进程无输出、命令疑似被拦、编译器藏在集成开发环境私有目录、只在特定环境才验证。含 Windows 下的路径与动态库坑，以及宿主不回显时的变通取证。"
-description_en: "Diagnose tools that fail silently: empty subprocess output, blocked-looking commands, compilers hidden in IDE-private directories, and deferred 'wait for environment' conclusions."
-author: fangcun
-agent_created: true
-examples_zh:
-  - 编译显示成功，但烧进去的还是旧固件
-  - bin 文件大小和 map 对不上，像是少了一段
-  - 增量编译后行为变了，全量重编又正常
+version: 1.1.3
+description: "Diagnose silent toolchain failures before blaming the environment: distinguish real failures from exit-0 no-ops, stale cache hits and wrappers that swallow errors."
+allowed-tools: Read, Glob, Grep
 examples_en:
   - Build reports success but the board still runs the old firmware
   - The bin size does not match the map, as if a section is missing
   - Behavior changes after an incremental build, clean rebuild fixes it
 ---
+
+
+
+<!-- quickstart: prompt-only -->
 
 # 静默工具链失败诊断
 
@@ -121,10 +116,13 @@ Windows 加载器在进程启动阶段就失败，stderr 还没建立所以一�
 - ❌ 在验证清单里写「⏳ 待环境」，却不写明**具体缺什么**、**怎么确认**。含糊的待办会永久沉淀。
 - ❌ 真跑通之后不复盘——真跑的价值就在于暴露只有真跑才看得见的问题（编译警告、未初始化变量、测试互相踩端口）。
 
-## 版本记录
+## Gotchas（踩坑实录）
 
-| 版本 | 日期 | 变更 |
-|---|---|---|
-| 1.1.2 | 2026-12-16 | 分册 A 的 DLL 修法订正：1.1.1 误改为 `os.add_dll_directory()`——该注册只作用于当前进程、不跨进程继承，修不到 gcc 派生的后端子进程（skillspector 实扫 conf 0.99 指认）；改回 PATH 前置（环境被子进程继承），用 `os.environ \| {"PATH": …}` 单表达式构造，不再整表复制 |
-| 1.1.1 | 2026-12-16 | 上架合规改文：批量删除闸门一节由「拆块跑测规避」改为「停手走宿主确认/批准机制 + 删除限已确认的项目自有临时路径 + 禁止拆分调用/重置计数器规避」；证据矩阵「沙箱/权限拦截」行去掉「绕过路径尝试结果」，改为记录拒绝原文 + 授权方式诊断 + 受限即停请求批准；分册 A 的 DLL 修法由复制 `os.environ` 改为 `os.add_dll_directory()`（不再枚举环境变量） |
-| 1.1.0 | 2026-12-02 | 六个症状拆 3 个分册（A 无输出 / B 网络与镜像 / C 环境判断），SKILL.md 17.4KB → 10KB 入口，加「按症状进分册」路由与证据矩阵；分册 A 补 POSIX 分支（负退出码=被信号杀：−9 OOM / −15 超时 / −11 段错 / 126 / 127、Linux 缺库不静默、macOS dyld 三种修法、OOM 与超时取证表）；补上架平台字段 |
+> 以下条目来自本技能真实测试断言、报错分支与已记录踩坑（标注对应测试文件可追溯）；标「待积累」的条目为当前尚无现场失败样本记录的部分，不虚编。
+
+- **失效**：烧录/下载工具窗口一闪而过或显示「完成」，工程师就直接宣布固件已更新，没有核对读回校验或目标板实际行为（测试要求六大静默失败症状各自有实质判据）  
+  **绕法**：按核心判据区分「工具界面没报错」与「目标侧已生效」；必须用独立回读（flash readback、版本号查询或板载行为验证）确认写入结果（`tests/test_silent.py`）。
+- **失效**：没先确认工具链实际执行的工作目录、工程目标或连接的目标板探针标识，导致编译/烧写「成功」但作用在另一份工程或另一块板上  
+  **绕法**：先核对命令行回显中的路径、目标配置名与调试探针连接标识；多板环境显式指定探针序列号/端口。
+- **失效**：【待积累】测试目前只检查六个症状小节内容充实度与交付模板存在性，尚未收录各 IDE/烧录器具体的「假成功」日志样本库  
+  **绕法**：后续收集真实假成功构建/烧录日志片段（脱敏路径与序列号）后按工具链型号补充特征行对照，当前不编造日志文本。

@@ -1,0 +1,30 @@
+{
+  "analysis_status": "reviewed",
+  "nights": [
+    {
+      "date": "2026-12-01",
+      "logged_rest_min": 455.0,
+      "logged_awake_in_bed_min": 25.0,
+      "logged_awake_periods": 1
+    },
+    {
+      "date": "2026-12-02",
+      "logged_rest_min": 454.0,
+      "logged_awake_in_bed_min": 26.0,
+      "logged_awake_periods": 2
+    },
+    {
+      "date": "2026-12-03",
+      "logged_rest_min": 453.0,
+      "logged_awake_in_bed_min": 27.0,
+      "logged_awake_periods": 3
+    },
+    {
+      "date": "2026-12-04",
+      "logged_rest_min": 452.0,
+      "logged_awake_in_bed_min": 28.0,
+      "logged_awake_periods": 4
+    }
+  ],
+  "median_logged_rest_min": 453.5
+}

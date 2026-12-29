@@ -3,7 +3,7 @@ name: zebracat-video
 description: |
   Turn an idea, a script, an article link or a reference video into a finished Zebracat video:
   one plan (script, cast, places, shots, voices) with its exact price, generated on the user's
-  yes, then the MP4. Also: trending ideas, templates, music, motion graphics, 3D, ad variants
+  yes, then the MP4. Also: trending ideas, templates, music, motion graphics, ad variants
   from a product page, changes to a made video, posting it.
   Use when the user says "make a video about X", "create a video", "turn this blog into a
   video", "make a video from this script", "make a TikTok / Reel / YouTube short", wants an ad,
@@ -15,7 +15,7 @@ description: |
   video into clips (zebracat-repurpose).
 allowed-tools: Bash, WebFetch, Read, Write, mcp__zebracat__*, mcp__plugin_zebracat_zebracat__*, mcp__claude_ai_Zebracat__*
 metadata:
-  version: "1.4.2"
+  version: "1.4.3"
   homepage: https://zebracat.ai
   argument-hint: "[idea or topic]"
   openclaw:
@@ -157,7 +157,7 @@ Leave out what the user does not care about: the plan decides from the brief.
 |--------|--------|
 | `input_kind` | `idea` (default), `script` (their words, kept), `voiceover_script`, `script_with_scenes`, `url` |
 | `preset` | a format: `street_interview`, `video_podcast`, `ugc_ad`, `ai_movie`, `ai_debate`, `fruit_drama`, `pov_video`, `product_showcase`, `travel_video`, … (`list_presets` / `zebracat preset list`) |
-| `media_type` | which ones the user's plan can use and how each is priced: `list_video_types` / `zebracat video types` / `GET /video/types`. `ai_video` (default for most), `ai_image_video` (motion over AI stills), `stock`, `brainrot`, `motion_graphics` (animated type, charts, diagrams; paid plans), `animation_3d` (a 3D animation; paid plans) |
+| `media_type` | which ones the user's plan can use and how each is priced: `list_video_types` / `zebracat video types` / `GET /video/types`. `ai_video` (default for most), `ai_image_video` (motion over AI stills; not with an API key), `stock`, `brainrot`, `motion_graphics` (animated type, charts, diagrams; paid plans), `animation_3d` (made in the 2D motion graphics look for now; tell the user before planning it) |
 | `quality` | `quick`, `balanced`, `cinematic`, `auto` (`list_video_models` shows the price of each) |
 | `uploads` | up to 15 `{url, kind}`: `person` (cast them), `place`, `product`, `style` (copy a look), `other` |
 | `voice_id`, `style_id`, `brand_id` | from zebracat-voice, `list_visual_styles`, zebracat-brand |

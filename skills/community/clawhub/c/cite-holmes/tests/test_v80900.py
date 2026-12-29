@@ -106,7 +106,7 @@ class F99_Legacy(unittest.TestCase):
     def test_version_and_schema_continuity(self):
         # 十版收官：五态判定/错误码/schema 连续性抽检
         # 版本 pin：dev 期写当前版（release.py bump 链统一改写 8.8.0→8.9.0）
-        self.assertEqual(vr.VERSION, "9.8.0")
+        self.assertEqual(vr.VERSION, "10.2.0")
         g = vr.build_evidence_graph([{"index": 1, "title": "A",
                                       "verdict": "verified"}])
         self.assertEqual(g["schema"], "evidence-graph/1")

@@ -77,7 +77,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # --worktree 已指定时直接使用，不调用 prepare（支持测试和离线场景）
 if [ -z "$WORKTREE" ] && [ -n "$SESSION_ID" ] && [ -f "$CONFIG" ]; then
   # info 是只读操作，使用 --read 模式（可跳过网络同步）
-  WORKTREE=$("$SCRIPT_DIR/perstate-prepare.sh" --session-id "$SESSION_ID" --read 2>/dev/null || true)
+  WORKTREE=$(bash "$SCRIPT_DIR/perstate-prepare.sh" --session-id "$SESSION_ID" --read 2>/dev/null || true)
 fi
 
 # --- 4. 当前 state 统计 ---
@@ -118,7 +118,7 @@ else
       [ -n "$CURRENT_HEAD" ] && [ "$CURRENT_HEAD" = "$(cat "$INDEX_META" 2>/dev/null || echo "")" ] && [ -f "$INDEX_FILE" ]
     }
     if ! _info_index_fresh; then
-      "$SCRIPT_DIR/perstate-index.sh" --worktree "$WORKTREE" >/dev/null 2>&1 || true
+      bash "$SCRIPT_DIR/perstate-index.sh" --worktree "$WORKTREE" >/dev/null 2>&1 || true
     fi
     if _info_index_fresh; then
       USE_INDEX=true

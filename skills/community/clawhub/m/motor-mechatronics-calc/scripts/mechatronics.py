@@ -200,6 +200,163 @@ def pole_pairs_count(hall_edges=None, bemf_cycles=None):
     return res
 
 
+
+def _a7_all_actions(parser):
+    stack, seen, out = [parser], set(), []
+    while stack:
+        p = stack.pop()
+        for a in p._actions:
+            if id(a) in seen:
+                continue
+            seen.add(id(a))
+            if a.__class__.__name__ == "_SubParsersAction":
+                stack.extend(a.choices.values())
+            else:
+                out.append(a)
+    return out
+
+
+def _a7_register(parser):
+    """注册 opt-in A7/A15 参数；子解析器用 SUPPRESS 默认值避免覆盖主解析器已传值。"""
+    parser.add_argument("--input-spec", default=None, metavar="FILE",
+                        help="参数来源 JSON：{参数名: {value, unit, source}}，键名为选项 dest（- 换下划线）")
+    parser.add_argument("--strict-input", action="store_true", default=False,
+                        help="A7 严格档：拒绝一切未经 --input-spec 提供来源的裸数字 CLI 参数（退出码 2）")
+    parser.add_argument("--risk-label", action="store_true", default=False,
+                        help="A15 可选：在输出 JSON 附加 riskLabel（Read-Only / Local-File-Write）")
+    for sub in list(parser._actions):
+        if sub.__class__.__name__ == "_SubParsersAction":
+            for sp in sub.choices.values():
+                if any(a.dest == "input_spec" for a in sp._actions):
+                    continue
+                sp.add_argument("--input-spec", default=argparse.SUPPRESS, metavar="FILE")
+                sp.add_argument("--strict-input", action="store_true", default=argparse.SUPPRESS)
+                sp.add_argument("--risk-label", action="store_true", default=argparse.SUPPRESS)
+
+
+def _a7_err(msg):
+    return {"error": msg, "code": "E_INPUT_SOURCE"}
+
+
+def _a7_bad_const(tok):
+    raise ValueError("input-spec 禁止非有限常量 %s（NaN/Infinity）" % tok)
+
+
+def _a7_nonfinite_ns(ns):
+    for k, v in vars(ns).items():
+        if isinstance(v, float) and not math.isfinite(v):
+            return k
+        if isinstance(v, (list, tuple)) and any(
+                isinstance(x, float) and not math.isfinite(x) for x in v):
+            return k
+    return None
+
+
+def _a7_result_nonfinite(obj):
+    if isinstance(obj, float):
+        return not math.isfinite(obj)
+    if isinstance(obj, dict):
+        return any(_a7_result_nonfinite(v) for v in obj.values())
+    if isinstance(obj, (list, tuple)):
+        return any(_a7_result_nonfinite(v) for v in obj)
+    return False
+
+
+def _a7_apply(parser, ns, argv=None):
+    spec_path = getattr(ns, "input_spec", None)
+    strict = bool(getattr(ns, "strict_input", False))
+    inputs_used = {}
+    if spec_path or strict:
+        spec = {}
+        if spec_path:
+            try:
+                with open(spec_path, encoding="utf-8") as fh:
+                    spec = json.load(fh, parse_constant=_a7_bad_const)
+            except Exception as exc:
+                return _a7_err("--input-spec 读取失败：%s" % exc), {}
+            if not isinstance(spec, dict):
+                return _a7_err("--input-spec 顶层必须是对象"), {}
+        actions = {a.dest: a for a in _a7_all_actions(parser) if a.dest != "help"}
+        for raw_k, entry in spec.items():
+            k = str(raw_k).lstrip("-").replace("-", "_")
+            if not isinstance(entry, dict):
+                return _a7_err("参数 %s 必须是 {value,unit,source} 对象" % raw_k), {}
+            v = entry.get("value")
+            valid_num = (isinstance(v, (int, float)) and not isinstance(v, bool)
+                         and math.isfinite(v))
+            valid_list = (isinstance(v, list) and len(v) > 0 and all(
+                isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+                for x in v))
+            if not (valid_num or valid_list):
+                return _a7_err("参数 %s 的 value 必须是有限数值或数值数组（拒布尔与 NaN/Infinity）" % raw_k), {}
+            if not str(entry.get("unit") or "").strip() or not str(entry.get("source") or "").strip():
+                return _a7_err("参数 %s 的 unit 与 source 不能为空" % raw_k), {}
+            if k not in actions or not hasattr(ns, k):
+                return _a7_err("未知参数名 %s（须对应已声明的 CLI 选项 dest）" % raw_k), {}
+            if isinstance(v, list) and not (actions[k].nargs in ("+", "*") or
+                                            (isinstance(actions[k].nargs, int) and actions[k].nargs > 1)):
+                return _a7_err("参数 %s 是单值参数，不能传数组 value" % raw_k), {}
+            setattr(ns, k, v)
+            inputs_used[k] = {"value": v, "unit": str(entry["unit"]).strip(),
+                              "source": str(entry["source"]).strip()}
+        if strict:
+            num_acts = {}
+            for _a in _a7_all_actions(parser):
+                if _a.type in (int, float):
+                    for _o in _a.option_strings:
+                        num_acts[_o] = _a
+            toks = list(argv) if argv is not None else sys.argv[1:]
+            _i = 0
+            while _i < len(toks):
+                _opt = toks[_i].split("=", 1)[0]
+                if _opt in num_acts:
+                    _act = num_acts[_opt]
+                    _dest = _act.dest
+                    if not _act.required or _dest not in inputs_used:
+                        return _a7_err("严格模式拒绝裸数字参数 %s，请用 --input-spec 提供 {value,unit,source}" % _opt), {}
+                    _vals = []
+                    if "=" in toks[_i]:
+                        _vals = [toks[_i].split("=", 1)[1]]
+                    else:
+                        _j = _i + 1
+                        while _j < len(toks) and not toks[_j].startswith("--"):
+                            _vals.append(toks[_j])
+                            _j += 1
+                    _spec_val = inputs_used[_dest]["value"]
+                    try:
+                        if isinstance(_spec_val, list):
+                            _same = [float(x) for x in _vals] == [float(x) for x in _spec_val]
+                        else:
+                            _same = (len(_vals) == 1 and float(_vals[0]) == float(_spec_val))
+                    except Exception:
+                        _same = False
+                    if not _same:
+                        return _a7_err("严格模式参数 %s 的 CLI 占位值与 --input-spec 不一致，禁止静默忽略输入" % _opt), {}
+                _i += 1
+    _nf_key = _a7_nonfinite_ns(ns)
+    if _nf_key is not None:
+        return _a7_err("参数 %s 含非有限数值（NaN/Infinity），请输入有限实数" % _nf_key), {}
+    return None, inputs_used
+
+
+def _a7_risk_label(ns):
+    for attr in ("out", "output", "json_out", "out_file", "report_path", "html_out"):
+        if getattr(ns, attr, None):
+            return "Local-File-Write"
+    return "Read-Only / Headless"
+
+
+def _a7_echo_stderr(ns, inputs_used):
+    import sys as _s
+    payload = {}
+    if inputs_used:
+        payload["inputsWithSource"] = inputs_used
+    if getattr(ns, "risk_label", False):
+        payload["riskLabel"] = _a7_risk_label(ns)
+    if payload:
+        _s.stderr.write(json.dumps({"a7Provenance": payload}, ensure_ascii=False) + "\n")
+
+
 def main():
     p = argparse.ArgumentParser(description="电机机械与反馈侧计算 v1.0.0（谐振/陷波/编码器/霍尔/对齐/极对数）")
     p.add_argument("--calc", required=True,
@@ -222,7 +379,12 @@ def main():
     p.add_argument("--enc-now", type=float, help="align-offset：运行中编码器读数（给了出当前电角度）")
     p.add_argument("--hall-edges", type=int, help="pole-pairs：手转一圈霍尔跳变次数")
     p.add_argument("--bemf-cycles", type=int, help="pole-pairs：手转一圈反电动势周期数")
+    _a7_register(p)
     args = p.parse_args()
+    _a7_err_obj, _a7_inputs = _a7_apply(p, args, sys.argv[1:])
+    if _a7_err_obj is not None:
+        print(json.dumps(_a7_err_obj, ensure_ascii=False))
+        return 2
     try:
         c = args.calc
         if c == "resonance":
@@ -251,7 +413,16 @@ def main():
                 out["error"] = "霍尔跳变/6（%s）与反电动势周期数（%s）不一致，多半是没转满一圈或计数有误" % (
                     out.get("from_hall_edges"), out.get("from_bemf_cycles"))
         out["schema"] = 1
-        print(json.dumps(out, ensure_ascii=False, indent=2))
+        if isinstance(out, dict):
+            if _a7_inputs:
+                out["inputsWithSource"] = _a7_inputs
+            if getattr(args, "risk_label", False):
+                out["riskLabel"] = _a7_risk_label(args)
+        if _a7_result_nonfinite(out):
+            print(json.dumps({"error": "计算结果含非有限数值（NaN/Infinity），拒绝输出非标准 JSON",
+                              "code": "E_NONFINITE_RESULT"}, ensure_ascii=False, allow_nan=False))
+            return 2
+        print(json.dumps(out, ensure_ascii=False, indent=2, allow_nan=False))
         return 0 if "error" not in out else 1
     except (ValueError, TypeError) as e:
         print(json.dumps({"error": "参数校验未通过: %s" % e, "hint": "python mechatronics.py --help"},

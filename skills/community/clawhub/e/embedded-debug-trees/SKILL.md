@@ -1,7 +1,7 @@
 ---
 displayName: 嵌入式调试决策树
 name: embedded-debug-trees
-version: 1.4.5
+version: 1.4.6
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep
 description: "Eleven symptom-driven MCU debugging trees with 74 nodes: crashes, HardFault, resets, serial/bus failures, DMA data loss, RTOS deadlocks, boot failures, CAN bus-off, USB enumeration, flash errors, sleep wake-up. Evidence first, then verdict."
 license: MIT-0
@@ -109,6 +109,7 @@ python scripts/trees.py demo                          # 自检：知识库加载
 2. 每一步要有可观测证据：回读寄存器、示波器、逻辑分析仪。
 3. 一次只改一个变量。
 4. 区分"配置错"（查本库）与"行为错"（外部器件/电机域另查）。
+5. **A12 只给证据、不越权下最终结论**：决策树节点与脚本输出只提供排查动作、观测位置与预期读数；最终根因结论必须由实测证据链闭环后确认，未验证的节点只能标为「假设」并附下一步验证动作。
 
 详细路径见 `references/trees.md`（由 assets/trees.json 自动生成，与检索数据同源）。
 
@@ -127,3 +128,22 @@ python scripts/trees.py demo                          # 自检：知识库加载
 - `search` 文本输出按「取证步骤 → 判定 → 工具 → 对策」展开；`--format json` 带 `evidence/decision/tool/confidence`。
 - 没结构化的节点照旧走 `action`，不会因为升级丢内容。
 - 自检会检查结构化节点的字段完整性；字段缺了 `demo` 直接失败。
+
+## 报告导出回读与风险标签（A1 / A15）
+
+- **风险标签（A15）**：检索与输出决策树路径为 `Read-Only / Headless`；带 `--json-out`/`--md-out` 导出排障报告时为 `Local-File-Write`。
+- **A1 写后回读步骤**：导出 `--json-out`/`--md-out` 后独立重读文件，核对导出的节点路径与条目数和终端输出一致（防长路径被截断或写盘失败静默丢尾部），再发给现场执行取证。
+## Gotchas（踩坑实录）
+
+> 以下条目均来自本技能真实测试断言与既有规则行为，非推测；复现依据见对应测试文件。
+
+- **失效**：把检索不到（`E_NOT_FOUND`）或树外现象硬套进最近的一棵树上，编出不存在的节点路径  
+  **绕法**：本技能只给库内 11 棵树 74 个节点的真实路径；查不到就明说未命中并转通用取证动作（`test_search_no_hit_is_explicit` 锁定）。
+- **失效**：跳过节点里的 evidence 取证动作直接按「高频根因排序」换件或改代码  
+  **绕法**：高频排序只是经验先验不是本机根因概率；必须先做节点给的回读/测量动作，满足 decision 条件后再下判断。
+
+## 能力边界
+
+- **明确不做**：不提供库外树路径或编造不存在的节点，不替代真机在线测量与示波器/逻辑分析仪取证；不直接修改固件或执行烧录操作。
+- **已知限制**：覆盖范围限于内置 11 棵树 74 个节点，未收录的新芯片/新外设故障现象只能给通用取证建议；高频根因排序是经验先验而非本机故障概率，须按节点 evidence 动作实测确认。
+- **证据强度**：树规模、检索未命中与路径存在性经本地测试验证 [实测]；各节点根因排序为经验整理 [自述]，未经第三方审核，不宣称已审核。

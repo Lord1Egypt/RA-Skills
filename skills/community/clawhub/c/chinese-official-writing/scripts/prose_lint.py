@@ -24,7 +24,7 @@ from typing import Iterable
 from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _cli_errors import format_cli_error  # noqa: E402
+from _cli_errors import diagnose_ooxml_file, format_cli_error  # noqa: E402
 
 
 @dataclass
@@ -546,12 +546,12 @@ FORMAT_PATTERNS: list[PatternSpec] = [
     ("medium", "non-hex-docno-brackets", r"[\u4e00-\u9fff]{1,6}\s*[\[(【（]20\d{2}[\])】）]\s*第?0?\d+号|〔20\d{2}〕(?:第\d+|0\d+)号", "发文字号年份应使用六角括号“〔〕”，序号不加“第”且不补零（如“××发〔2026〕5号”）。"),
     ("low", "ascii-ellipsis-dash", r"[\u4e00-\u9fff]\s*(?:\.{3,}|-{3,})\s*[\u4e00-\u9fff]", "中文正文中省略号应使用“……”，破折号应使用“——”，避免使用半角“...”或“---”。"),
     ("medium", "jiezhi-date-misuse", r"截止(?=(?:20\d{2}年|\d{1,2}月|\d{1,2}日|目前|当前|年底|月底|今日))", "“截止”后一般不直接接时间点；表截至某时点改用“截至”，或改为“××日截止”。"),
-    ("medium", "jiezhi-redundancy", r"截至到", "“截至”已含“到”义，请改用“截至……”或“截止到……”。"),
+    ("medium", "jiezhi-redundancy", r"截至到|截止至", "“截至”已含“到”义，“截止”不宜直接接“至”；请改用“截至……”或“截止到……”。"),
     ("medium", "approx-number-stack", r"(?:(?<![节签预履违])约|大约|近|将近|超过|不足|多达)[ \t]{0,2}[一二三四五六七八九十百千万亿\d]{1,16}(?:\.\d{1,4})?[ \t]{0,2}(?:(?:人次|个|项|名|人|家|户|件|次|处|台|套|年|月|日|天|小时|万|亿|万元|亿元|元|公里|平方米|吨|%|％)[ \t]{0,2})?(?:左右|上下(?!游|级|限|午|文|半|班|车|岗|船|楼|梯|台|山|坡|水|岸|道)|余(?!额|款|量|热|粮|地|缺|震|波|党|毒|生|力|隙|温|威|音|韵|暇|存|留))", "概数词“约/近/超过”与“左右/上下/余”不宜叠用（如忌“约100万元左右”），请保留其一。"),
     ("medium", "multiple-decrease", r"(?:减少|下降|降低|缩减|压缩|回落|减幅|降幅)(?:了|达|超|约|近)?[ \t]{0,2}[一二三四五六七八九十\d]{1,12}(?:\.\d{1,4})?[ \t]{0,2}倍", "公文中倍数只能用于增加，下降或减少应改用百分数或分数（如“下降50%”或“减半”）。"),
     ("low", "reversed-doc-citation", r"[\u4e00-\u9fff]{1,8}〔\d{4}〕\d{1,6}号[）)]?[ \t]{0,2}《[^》\n]{2,40}》", "正式公文援引文件通常先引标题全称再括注发文字号（如“《……》（××〔2026〕×号）”）。"),
     ("medium", "confusable-bushu", r"布署", "公文规范用词为“部署”，请将“布署”改为“部署”。"),
-    ("medium", "confusable-official-typo", r"担误|(?:维护|保障|保护|侵害|侵犯|损害)(?:(?!(?:机关|部门|政府|行政(?:机关|部门|主体|执法)|国家|法院|检察院))[\u4e00-\u9fff]){0,14}合法权力(?!(?:机关|范围|边界|清单|运行))|(?:公民|人民(?!法院|检察院|政府|代表大会|银行|警察|武装|军队|解放军)|群众|职工|员工|劳动者|消费者|商户|个体户|经营者|企业|当事人|个人)(?:(?!(?:机关|部门|政府|行政(?:机关|部门|主体|执法)|国家|法院|检察院))[\u4e00-\u9fff]){0,12}合法权力(?!(?:机关|范围|边界|清单|运行))|一如即往|再接再励|迫不急待|不径而走|按步就班|走头无路|融汇贯通|穿流不息|(?:招聘|招募|征集|寻物|寻人|遗失|征稿|搬迁|迁址)启示(?!录|了|着|我|人们|大家|出)|度过难关|渡过(?:节日|假期|春节|国庆|中秋|周末)|(?:生活|日常|基本)必须品|权利寻租", "疑似常见公文错别字或固定词混用，请按语境核改。"),
+    ("medium", "confusable-official-typo", r"担误|(?:维护|保障|保护|侵害|侵犯|损害)(?:(?!(?:机关|部门|政府|行政(?:机关|部门|主体|执法)|国家|法院|检察院))[\u4e00-\u9fff]){0,14}合法权力(?!(?:机关|范围|边界|清单|运行))|(?:公民|人民(?!法院|检察院|政府|代表大会|银行|警察|武装|军队|解放军)|群众|职工|员工|劳动者|消费者|商户|个体户|经营者|企业|当事人|个人)(?:(?!(?:机关|部门|政府|行政(?:机关|部门|主体|执法)|国家|法院|检察院))[\u4e00-\u9fff]){0,12}合法权力(?!(?:机关|范围|边界|清单|运行))|一如即往|再接再励|迫不急待|不径而走|按步就班|走头无路|融汇贯通|穿流不息|(?:招聘|招募|征集|寻物|寻人|遗失|征稿|搬迁|迁址)启示(?!录|了|着|我|人们|大家|出)|度过难关|渡过(?:节日|假期|春节|国庆|中秋|周末)|(?:生活|日常|基本)必须品|权利寻租|峻工|防讯|振灾|签暑|部暑|必竟|即然|汇萃|默守成规|一愁莫展|名符其实|甘败下风|变本加利|直接了当|竭泽而鱼|循规蹈距|提纲挈冷|滥芋充数|金榜提名|松驰|震憾|气慨|登陆(?:系统|平台|网站|官网|账号|后台|门户|政务服务|小程序|APP)|(?:来函|来文|请示|报告|函件|建议|提案)收息|享受权力|权力(?:与|和|、)?义务|(?:招标|投标|公开|政府|参与)竟(?:标|争|聘|拍|价)|(?:岗位|人员|内部|公开)竟聘|(?:不公平|公平)竟争", "疑似常见公文错别字或固定词混用，请按语境核改。"),
     ("low", "date-leading-zero", r"(?:20\d{2}年0[1-9]月|(?:20\d{2}年\d{1,2}月|\d{1,2}月)0[1-9]日)", "正式公文日期的月、日一般不补零（如“2026年9月5日”）。"),
     ("low", "missing-subject-through-make", r"(?:^|[。！？；;，,])\s*(?:通过|经过|随着)[^。！？；;\n]{2,28}[，,]\s*(?:使|让)(?=[\u4e00-\u9fff])", "核对“通过/经过……，使……”是否缺少主语；删去“通过”或“使”通常更通顺。"),
     ("low", "number-grouping-comma", r"\d{1,3}(?:,\d{3})+(?:\.\d+)?", "确认正式中文材料中是否应取消千位分隔符。"),
@@ -962,7 +962,8 @@ def read_docx(
                             continue
                         pieces.append("\t")
     except (zipfile.BadZipFile, zlib.error, RuntimeError, EOFError) as exc:
-        raise InputReadError(f"文件损坏或不是有效 DOCX: {path}") from exc
+        diag = diagnose_ooxml_file(path, expected="docx")
+        raise InputReadError(diag or f"文件损坏或不是有效 DOCX: {path}") from exc
     except ElementTree.ParseError as exc:
         raise InputReadError(f"DOCX 内部 XML 无法解析: {path}") from exc
     if count_residue and any(residue.values()):
@@ -1199,6 +1200,10 @@ def read_text(
                 format_findings=docx_format_findings,
                 skip_hidden=docx_skip_hidden,
             )
+        if path.suffix.lower() in {".doc", ".wps", ".rtf", ".pdf", ".xls", ".xlsx", ".ppt", ".pptx"}:
+            diag = diagnose_ooxml_file(path, expected="docx")
+            if diag:
+                raise InputReadError(diag)
         raw = path.read_bytes()
     except InputReadError:
         raise
@@ -1219,6 +1224,9 @@ def read_text(
             continue
         except LookupError as exc:
             raise InputReadError(f"不支持的文本编码: {enc}: {path}") from exc
+    diag = diagnose_ooxml_file(path, expected="docx")
+    if diag:
+        raise InputReadError(diag)
     raise InputReadError(f"无法按文本编码解码文件（{', '.join(encodings)}）: {path}")
 
 
@@ -3428,7 +3436,7 @@ def title_and_signoff_findings(path_label: str, source: ScanSource) -> list[Find
                     excerpt="标题存在语意重复（如“请求批准……的请示”或“报告的请示”）；请精简为规范文种标题。",
                 )
             )
-        if len(s) <= 64 and re.search(r"关于[^。\n]{0,60}(?:召开|开展|征集|公开|招募|举办|印发|报送|调整)[^。\n]{0,60}的启示$", s):
+        if len(s) <= 64 and re.search(r"关于[^。\n]{0,60}(?:召开|开展|征集|公开|招募|招聘|举办|印发|报送|调整|寻物|寻人|迁址|搬迁|遴选|比选|注销|更正|放假|暂停)[^。\n]{0,60}的启示$", s):
             findings.append(
                 Finding(
                     path=path_label,
@@ -3564,7 +3572,7 @@ def title_and_signoff_findings(path_label: str, source: ScanSource) -> list[Find
                         severity="medium",
                         label="leader-approval-not-institutional-auth",
                         match=m_la.group(0),
-                        excerpt="正式印发通知/方案向下级政府或跨部门部署须依《条例》第16条经集体会议研究或本级党委/政府正式授权（如“经××政府同意”“已经××政府常务会议研究同意”），个人“领导同意”不构成法定发文权限，请核实决策程序并改由政府办印发或按组织授权行文。",
+                        excerpt="正式印发通知/方案向下级政府或跨部门部署须依《条例》第16条经集体会议研究或本级组织/政府正式授权（如“经××政府同意”“已经××政府常务会议研究同意”），个人“领导同意”不构成法定发文权限，请核实决策程序并改由政府办印发或按组织授权行文。",
                     )
                 )
 
@@ -3715,8 +3723,8 @@ def title_and_signoff_findings(path_label: str, source: ScanSource) -> list[Find
                 )
             )
 
-    # 1l. 行政机关/政府报告向同级纪委派定常态核查或督查任务（府纪权责越位）
-    if not re.search(r"(?:纪委|监委|纪检监察)", first_title):
+    # 1l. 行政机关或政府报告不宜向同级监督机构派定常态核查或督查任务
+    if not re.search(r"(?:纪委|监委|监察)", first_title):
         jw_task_re = re.compile(r"(?:由)?[省市县区乡镇]纪委(?:定期|每月|每季度|每周|负责|牵头|按月|按季)(?:对|开展|实施|督查|核查|检查)")
         for idx, line in enumerate(lines):
             m_jw = jw_task_re.search(line)
@@ -3728,11 +3736,11 @@ def title_and_signoff_findings(path_label: str, source: ScanSource) -> list[Find
                         severity="medium",
                         label="gov-assigns-jiwei-task",
                         match=m_jw.group(0),
-                        excerpt="人民政府或行政部门无权向同级纪检监察机关派定常态化核查/督查任务，宜改为“主动接受同级纪委监督”或仅据实写明既往核查事实。",
+                        excerpt="人民政府或行政部门无权向同级监督执纪机关派定常态化核查或督查任务，宜改为“主动接受同级监督”或仅据实写明既往核查事实。",
                     )
                 )
 
-    # 1g. 高精度零误报权责与合规红线确定性机检（平级责成/对外部企业处分/国企党委替董事会批准/前置审核默示同意/基层加码/地方保护税收返还）
+    # 1g. 高精度零误报权责与合规红线确定性机检（平级责成/对外部企业处分/国企前置研究替董事会批准/前置审核默示同意/基层加码/地方保护税收返还）
     has_review_dept_consult_hdr = bool(
         "征求" in full_txt[:400]
         and re.search(r"司法局|司法厅|财政局|财政厅|合法性审查|财政(?:资金)?评估", full_txt[:400])
@@ -3756,7 +3764,7 @@ def title_and_signoff_findings(path_label: str, source: ScanSource) -> list[Find
             "medium",
             "soe-party-approve-board-decision",
             re.compile(r"经(?:集团|公司)?党委(?:会)?批准(?:实施|执行|投资|收购|担保|立项)"),
-            "国有企业重大经营管理事项须分清治理三主体：党委（党组）会履行“前置研究讨论”，董事会行使重大决策权，不宜写成“经党委会批准实施”。",
+            "国有企业重大经营管理事项须分清治理三主体：前置研究讨论与董事会重大决策权各司其职，不宜写成由前置研究会议直接批准实施。",
             True,
         ),
         (
@@ -5962,7 +5970,7 @@ _CONCRETE_DELIVERABLE_RE = re.compile(
     r"建档|留痕|值守|巡检|监测|预警|方案|机制建立|前完成|月底|月中旬|日前|工作日)"
 )
 _CLICHE_HEADING_ATOM = (
-    r"(?:提高(?:政治)?站位|提高思想认识|统一思想认识|强化组织领导|加强组织领导|周密安排部署|周密部署|"
+    r"(?:提高[\u4e00-\u9fff]{0,2}站位|提高思想认识|统一思想认识|强化组织领导|加强组织领导|周密安排部署|周密部署|"
     r"压实(?:工作|主体)?责任|强化(?:担当作为|责任担当|保障措施|宣传引导|统筹协调|督促检查)|"
     r"突出重点|精准施策|多措并举|综合施策|狠抓(?:工作)?落实|营造良好氛围)"
 )
@@ -6244,6 +6252,192 @@ def cold_audit_precision_findings(path_label: str, source: ScanSource) -> list[F
                 excerpt="正文多处用括号夹注占比、单价、增幅或补充说明（真实公文极少如此用括号）；请改用逗号自然融入句内，括号仅留层级序号、文号简称、附件引注、行政区划并写及法定联系人。",
             )
         )
+
+    # 个人年度总结/个人述职：无主语分项 & 明年打算无头无尾清单（零误报校准）
+    _ps_title_re = re.compile(
+        r"(?:个人(?:年度|年终|年度工作|工作)?总结|个人述职|年度考核个人总结|员工(?:年度|年终)?(?:工作)?总结)"
+    )
+    _ps_org_excl_re = re.compile(
+        r"(?:人民政府|市政府|省政府|区政府|县政府|委员会|领导班子|班子|(?:公司|部门|科室)(?:20\d{2})?年度(?:工作)?总结)"
+    )
+    nonempty_head = " ".join(ln.strip() for ln in lines[:12] if ln.strip())[:160]
+    first_title_ln = next((ln.strip() for ln in lines if ln.strip()), "")
+    if _ps_title_re.search(first_title_ln) and not _ps_org_excl_re.search(nonempty_head):
+        _h1_re = re.compile(r"^[一二三四五六七八九十]+、\s*(.+?)\s*$")
+        _h2_re = re.compile(r"^（[一二三四五六七八九十]+）")
+        _item_re = re.compile(r"^(?:(?:一是|二是|三是|四是|五是|六是)|（[一二三四五六七八九十]+）|[1-9][0-9]?[.、])")
+        _date_line_re = re.compile(r"^\d{4}年\d{1,2}月\d{1,2}日$")
+
+        # Locate top-level sections
+        h1_positions: list[tuple[int, str]] = []
+        for idx_l, raw_l in enumerate(lines):
+            m_h1 = _h1_re.match(raw_l.strip())
+            if m_h1:
+                h1_positions.append((idx_l, m_h1.group(1)))
+
+        def _trim_signoff(block: list[tuple[int, str]]) -> list[tuple[int, str]]:
+            b = list(block)
+            if b and _date_line_re.match(b[-1][1]):
+                b.pop()
+                for _ in range(2):
+                    if b and len(b[-1][1]) <= 20 and not re.search(r"[。！？!?；;]", b[-1][1]):
+                        b.pop()
+                    else:
+                        break
+            return b
+
+        has_shortcoming = any(re.search(r"(?:不足|问题|短板|差距)", ht) for _, ht in h1_positions)
+        work_idx = next(
+            (i for i, (_, ht) in enumerate(h1_positions) if re.search(r"(?:工作情况|工作成效|履职情况|主要业绩|主要成绩|工作完成情况)", ht)),
+            None,
+        )
+        plan_idx = next(
+            (i for i, (_, ht) in enumerate(h1_positions) if re.search(r"(?:打算|计划|下一步|下步|努力方向|安排)", ht)),
+            None,
+        )
+
+        # (1) personal-summary-headless-items
+        if work_idx is not None:
+            start_i = h1_positions[work_idx][0] + 1
+            end_i = h1_positions[work_idx + 1][0] if work_idx + 1 < len(h1_positions) else len(lines)
+            sub_items: list[tuple[int, str]] = []
+            cur_ln = -1
+            cur_parts: list[str] = []
+            for idx_l in range(start_i, end_i):
+                s_l = lines[idx_l].strip()
+                if not s_l:
+                    continue
+                if _h2_re.match(s_l):
+                    if cur_parts:
+                        sub_items.append((cur_ln, "".join(cur_parts)))
+                    cur_ln = idx_l + 1
+                    cur_parts = [s_l]
+                elif cur_parts:
+                    cur_parts.append(s_l)
+            if cur_parts:
+                sub_items.append((cur_ln, "".join(cur_parts)))
+
+            consec_headless: list[tuple[int, str]] = []
+            for s_ln, s_txt in sub_items:
+                body_len = len(_h2_re.sub("", s_txt).strip())
+                if body_len < 30:
+                    continue
+                if not re.search(r"(?:我|本人|自己)", s_txt):
+                    consec_headless.append((s_ln, s_txt))
+                    if len(consec_headless) >= 2:
+                        findings.append(
+                            Finding(
+                                path=path_label,
+                                line=consec_headless[0][0],
+                                severity="medium",
+                                label="personal-summary-headless-items",
+                                match=consec_headless[0][1][:36],
+                                excerpt="个人总结主要工作分项连续缺少第一人称主语（我/本人），疑似照搬单位宏观汇报无主句式；请逐项明确落到“我”或“本人”主语。",
+                            )
+                        )
+                        break
+                else:
+                    consec_headless.clear()
+
+        # (2) personal-plan-headless-list
+        if has_shortcoming and plan_idx is not None:
+            start_p = h1_positions[plan_idx][0] + 1
+            end_p = h1_positions[plan_idx + 1][0] if plan_idx + 1 < len(h1_positions) else len(lines)
+            raw_plan_block = [(idx_l + 1, lines[idx_l].strip()) for idx_l in range(start_p, end_p) if lines[idx_l].strip()]
+            plan_block = _trim_signoff(raw_plan_block)
+            item_count = 0
+            for _, p_txt in plan_block:
+                if _item_re.match(p_txt):
+                    inline_hits = re.findall(r"[一二三四五六]是", p_txt)
+                    item_count += max(1, len(inline_hits))
+            if plan_block and item_count >= 2:
+                first_ln_no, first_txt = plan_block[0]
+                last_ln_no, last_txt = plan_block[-1]
+                missing_lead = bool(_item_re.match(first_txt))
+                has_inline_closer = bool(
+                    re.search(r"。[ \t]*(?:新的一年|展望|今后|未来|下一步[，,]?我将(?:继续)?|总体来看|总之)", last_txt)
+                )
+                missing_tail = bool(_item_re.match(last_txt)) and not has_inline_closer
+                if missing_lead or missing_tail:
+                    reasons: list[str] = []
+                    if missing_lead:
+                        reasons.append("缺基于岗位现状与前文不足归因的领起句")
+                    if missing_tail:
+                        reasons.append("末条直接收场缺简明总结性收束语")
+                    findings.append(
+                        Finding(
+                            path=path_label,
+                            line=first_ln_no if missing_lead else last_ln_no,
+                            severity="medium",
+                            label="personal-plan-headless-list",
+                            match=(first_txt if missing_lead else last_txt)[:36],
+                            excerpt=f"个人总结下步打算清单{'且'.join(reasons)}；请在大标题下补 1 句领起句总起，并在全篇末补 1 段平实扎实的总结性收束语。",
+                        )
+                    )
+
+    # 三级标题下挂四级子项（1）（2）时不得同行混排正文（真实权威公文 100% 独立成行）
+    nonempty_lines = [(idx_l + 1, raw_l.strip()) for idx_l, raw_l in enumerate(lines) if raw_l.strip()]
+    for i_h3 in range(len(nonempty_lines) - 1):
+        lno_h3, t_h3 = nonempty_lines[i_h3]
+        if not re.match(r"^\d+[\.．]\s*[^。！？；;\n]{2,28}。\s*\S.+$", t_h3):
+            continue
+        _, t_nxt1 = nonempty_lines[i_h3 + 1]
+        if re.match(r"^（1）", t_nxt1):
+            findings.append(
+                Finding(
+                    path=path_label,
+                    line=lno_h3,
+                    severity="medium",
+                    label="nonleaf-h3-inline-body",
+                    match=t_h3[:28],
+                    excerpt="该三级标题（1.）下挂有四级子项“（1）”，不宜与正文混排在同一行；请将三级小标题独立成行（末尾不加句号），再另起段或下挂“（1）（2）”。",
+                )
+            )
+            break
+
+    # 默认共享信息冗余自介/机构科普拦截（内部总结/述职首句“我是××部门的一名××”或向上/内部件开篇科普“我单位作为……主管部门”）
+    _ext_intro_excl_re = re.compile(r"(?:评优|先进|事迹|推荐|公开|交流|竞聘|演讲|致辞|介绍|简介|手册|指南|新闻|解读|通报|公告|通告)")
+    _role_change_exempt_re = re.compile(r"(?:入职|调入|调至|调任|借调|轮岗|挂职|兼任|分管|分工|试用期)")
+    _self_intro_re = re.compile(
+        r"^(?:我|本人)(?:是|系|为)[^，。！？；;\n]{0,20}"
+        r"(?:一名|一位|(?:部|科|处|室|中心|院|社|局|司|组|团队)的(?:一名|一位)?"
+        r"[^，。！？；;\n]{0,8}(?:编辑|科员|干事|职员|员工|工程师|专员|会计|出纳|教师|老师|医生|护士|记者|主管|经理|助理|文员|技师|研究员|工作人员|负责人))"
+    )
+    _unit_role_lecturing_re = re.compile(
+        r"^(?:我局|我委|我厅|我部|我院|我中心|我单位|本公司|本部门|本社)作为"
+        r"[^，。！？；;\n]{2,26}(?:主管|职能|核心|负责)[^，。！？；;\n]{0,12}(?:部门|机关|单位|机构)"
+    )
+    _internal_doc_title_re = re.compile(r"(?:请示|报告|总结|情况|说明|签报|函复|复函|批复|纪要)")
+    if nonempty_lines and not _ext_intro_excl_re.search(first_title_ln):
+        head_body_lines = nonempty_lines[1:4] if len(nonempty_lines) > 1 else nonempty_lines[:2]
+        if _ps_title_re.search(first_title_ln) and not _ps_org_excl_re.search(nonempty_head):
+            for lno_si, txt_si in head_body_lines:
+                if _self_intro_re.match(txt_si) and not _role_change_exempt_re.search(txt_si[:48]):
+                    findings.append(
+                        Finding(
+                            path=path_label,
+                            line=lno_si,
+                            severity="medium",
+                            label="redundant-recipient-known-intro",
+                            match=txt_si[:32],
+                            excerpt="内部个人总结或述职面向本单位提交，收稿人已知你的部门与岗位，首句不宜作“我是××部门的一名××”陌生人式自介；请直接从年度履职与本职工作起笔（如涉及调岗、借调或分管分工，可简要说明变动节点或分管范围）。",
+                        )
+                    )
+                    break
+        elif _internal_doc_title_re.search(first_title_ln):
+            for lno_ur, txt_ur in head_body_lines:
+                if _unit_role_lecturing_re.match(txt_ur):
+                    findings.append(
+                        Finding(
+                            path=path_label,
+                            line=lno_ur,
+                            severity="medium",
+                            label="redundant-recipient-known-intro",
+                            match=txt_ur[:32],
+                            excerpt="收文方系本系统上级或内部单位，已知本单位职能定位，开篇无需科普“我单位作为……主管部门”式默认已知信息；请删去定义垫话直切正事。",
+                        )
+                    )
+                    break
 
     return findings
 

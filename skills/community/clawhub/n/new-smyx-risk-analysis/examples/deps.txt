@@ -1,0 +1,6 @@
+Pillow==12.3.0
+Pillow>=11,<13
+imageio-ffmpeg==0.6.0
+imageio-ffmpeg>=0.6,<1
+mediapipe==0.10.32
+numpy>=1.26,<3

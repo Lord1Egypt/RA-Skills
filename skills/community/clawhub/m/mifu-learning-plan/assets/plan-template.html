@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>林晴初 · 数学20课时学习方案 · 米赋启学</title>
+<style>
+  @page { size: A4; margin: 15mm 15mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: #2b2f36; font-size: 10.5pt; line-height: 1.7; margin: 0; background: #fff;
+  }
+  .brand-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2px 9px; margin-bottom: 12px; border-bottom: 2px solid #60238a;
+  }
+  .brand-bar img.logo { height: 48px; display: block; }
+  .brand-right { text-align: right; }
+  .brand-right .slogan { font-size: 10.5pt; font-weight: 600; color: #60238a; letter-spacing: 2px; }
+  .brand-right .slogan-en { font-size: 8.5pt; color: #9a8fa8; letter-spacing: 1px; margin-top: 2px; }
+  .banner {
+    background: linear-gradient(120deg, #60238a 0%, #7c3aed 62%, #4f46e5 100%);
+    color: #fff; border-radius: 12px; padding: 20px 30px 17px; margin-bottom: 14px;
+    position: relative; overflow: hidden;
+  }
+  .banner .wm { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); height: 96px; opacity: .16; }
+  .banner .report-tag {
+    display: inline-block; font-size: 8.5pt; letter-spacing: 2px; color: #f3e8ff;
+    border: 1px solid rgba(243,232,255,.6); border-radius: 3px; padding: 1px 10px; margin-bottom: 8px;
+  }
+  .banner h1 { margin: 0 0 6px; font-size: 19pt; letter-spacing: 1.5px; position: relative; }
+  .banner .sub { font-size: 10pt; opacity: .88; position: relative; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 14px; font-size: 9.5pt; }
+  th {
+    background: #f5f1fa; color: #60238a; font-weight: 600; text-align: left;
+    padding: 6px 9px; border: 1px solid #e2d5ee;
+  }
+  td { padding: 6px 9px; border: 1px solid #e4dcec; vertical-align: top; }
+  tr:nth-child(even) td { background: #faf7fd; }
+  h2 {
+    font-size: 12.5pt; color: #60238a; margin: 22px 0 10px;
+    display: flex; align-items: center; gap: 9px;
+  }
+  h2 .num {
+    flex: none; width: 23px; height: 23px; line-height: 23px; text-align: center;
+    background: linear-gradient(135deg, #7c3aed, #4f46e5); color: #fff;
+    border-radius: 6px; font-size: 10.5pt;
+  }
+  h2::after { content: ""; flex: 1; height: 2px; background: linear-gradient(90deg, #e2d5ee, transparent); }
+  h4 { font-size: 11pt; color: #60238a; margin: 12px 0 4px; }
+  p.body { text-indent: 2em; margin: 6px 0; }
+  .note { background: #f7f8fa; border: 1px solid #e2e6ec; border-radius: 8px; padding: 9px 15px; margin: 10px 0; font-size: 9.5pt; color: #555b64; }
+  table.klass td:first-child { width: 14%; background: #f5f1fa; color: #60238a; font-weight: 600; }
+  tr:nth-child(even) table.klass td { background: inherit; }
+  /* 目录 */
+  .doc-toc { border: 1px solid #e2d5ee; border-radius: 10px; padding: 14px 26px 14px 20px; margin: 6px 0 10px; background: #fdfbff; }
+  .doc-toc .toc-title { font-size: 13pt; font-weight: 700; color: #60238a; letter-spacing: 6px; margin-bottom: 8px; }
+  .doc-toc ul { margin: 0; padding-left: 0; list-style: none; }
+  .doc-toc li { margin: 5px 0; font-size: 10.5pt; }
+  .doc-toc a { color: #2b2f36; text-decoration: none; }
+  .brand-footer {
+    margin-top: 22px; background: linear-gradient(120deg, #4a1d6e, #60238a 70%, #6d28a8);
+    color: #fff; border-radius: 10px; padding: 13px 22px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand-footer .lf { display: flex; align-items: center; gap: 12px; }
+  .brand-footer img.logo-w { height: 42px; display: block; }
+  .brand-footer .bn { font-size: 10.5pt; font-weight: 700; letter-spacing: 1.5px; }
+  .brand-footer .sl { font-size: 9pt; opacity: .85; letter-spacing: 1px; margin-top: 2px; }
+  .brand-footer .rt { font-size: 8.5pt; opacity: .82; text-align: right; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<div class="brand-bar">
+  <img class="logo" src="{{LOGO1}}">
+  <div class="brand-right">
+    <div class="slogan">为不教而教，为自学而学</div>
+    <div class="slogan-en">家长版 · 数学学习方案</div>
+  </div>
+</div>
+
+<div class="banner">
+  <img class="wm" src="{{LOGO2}}">
+  <div class="report-tag">数学学习方案</div>
+  <h1>林晴初 · 数学20课时学习方案</h1>
+  <div class="sub">人教版八年级上册 · 每课时60分钟</div>
+</div>
+
+<table>
+  <tr>
+    <th style="width:14%">学生姓名</th><td style="width:36%">林晴初</td>
+    <th style="width:14%">科目</th><td style="width:36%">数学</td>
+  </tr>
+  <tr>
+    <th>年级</th><td>初二</td>
+    <th>学校</th><td>北京汇文中学（教育集团）</td>
+  </tr>
+  <tr>
+    <th>方案课时</th><td>20课时</td>
+    <th>每课时时长</th><td>60分钟</td>
+  </tr>
+  <tr>
+    <th>依据试卷</th><td>2026-2027学年度第一学期期中考试卷</td>
+    <th>方案日期</th><td>2026年11月10日</td>
+  </tr>
+</table>
+
+<nav class="doc-toc">
+  <div class="toc-title">目 录</div>
+  <ul>
+    <li><a href="#sec1">一、学情诊断</a></li>
+    <li><a href="#sec2">二、四个加强方向</a></li>
+    <li><a href="#sec3">三、教学实施方式</a></li>
+    <li><a href="#sec4">四、20课时方案总览</a></li>
+    <li><a href="#sec5">五、分课时详细计划</a></li>
+  </ul>
+</nav>
+
+<h2 id="sec1"><span class="num">1</span>学情诊断</h2>
+<p class="body">本方案依据林晴初的期中考试卷（人教版八年级上册第11至14章范围）制定，掌握度按卷面书写过程推断，建议结合学校成绩单核验。整体看，基本概念清楚，整体代换、设参、作差等代数手段有基础，倍长中线等入门辅助线已经会用；主要断点集中在三处：推理链条推进到一半缺少收口、因式分解不彻底、独立书写完整证明的能力不足。</p>
+<table>
+<tr><th style="width:16%">掌握层次</th><th style="width:56%">具体表现</th><th style="width:28%">典型例证</th></tr>
+<tr><td>掌握较好</td><td>概念与代数手段扎实，过程完整、结果正确</td><td>坐标两次对称、公式几何验证、倍长中线求范围、完全平方求面积、整体代换、面积计数</td></tr>
+<tr><td>半掌握</td><td>模型已识别，推理链条中段断裂，多题"有思路、无结论"</td><td>旋转最值、手拉手多结论判断、等积变换、角平分线综合导角</td></tr>
+<tr><td>薄弱或空白</td><td>知识点缺失或整题未作答</td><td>因式分解不彻底（中间项识别错、十字相乘未完成）、全等证明书写空白、折叠与重心、三道压轴空白</td></tr>
+</table>
+
+<h2 id="sec2"><span class="num">2</span>四个加强方向</h2>
+<table>
+<tr><th style="width:28%">加强方向</th><th style="width:48%">问题表现</th><th style="width:24%">教材对应（人教八上）</th></tr>
+<tr><td>① 因式分解的完整性与准确性</td><td>完全平方中间项识别错、十字相乘不做完、分解不彻底；整除与配方应用不稳</td><td>14.3及P121阅读材料</td></tr>
+<tr><td>② 全等判定选择与证明书写</td><td>能识别图形但独立书写能力弱，证明题空白；开放补条件未落实</td><td>12.1、12.2、12.3</td></tr>
+<tr><td>③ 轴对称下的等腰与经典模型</td><td>折叠、旋转最值、手拉手、等腰直角综合等模型体系未建立</td><td>13.1至13.4</td></tr>
+<tr><td>④ 新定义审题迁移与压轴得分策略</td><td>新定义题不会入手；需建立"翻译定义、先算一例、再迁移"流程与按问得分策略</td><td>14.1、14.2与13.1、13.2综合</td></tr>
+</table>
+
+<h2 id="sec3"><span class="num">3</span>教学实施方式</h2>
+<p class="body">每课时60分钟，按米赋"核心知识、得分技巧、答题规范"三段式组织。课堂五段节奏固定：学情回顾与任务发布5分钟，核心知识精讲12分钟，例题与得分技巧18分钟，变式实战18分钟，总结与当堂检测7分钟。每个知识点配"原题、挖空变式、升维变式"三级递进练习；每课时设一道"我来讲"，学生把题讲给教师听，教师只追问不代答，课末填写ORID总结表。错题当天按六分类归档，按第1、2、4、7、15天周期滚动重做；阶段小测共四次，分别在第3、10、14、19课时的课堂检测段完成，第20课时总验收。</p>
+
+<h2 id="sec4"><span class="num">4</span>20课时方案总览</h2>
+<table>
+<tr><th style="width:8%">课时</th><th style="width:19%">模块</th><th style="width:30%">课题</th><th style="width:31%">核心知识点</th><th style="width:12%">教材</th></tr>
+<tr><td>1</td><td rowspan="3">模块一<br>因式分解</td><td>提公因式法与平方差公式法</td><td>提公因式三步；平方差识别；分解要彻底</td><td>14.3</td></tr>
+<tr><td>2</td><td>完全平方公式法与十字相乘</td><td>中间项识别；先提后套；十字相乘</td><td>14.3</td></tr>
+<tr><td>3</td><td>因式分解综合应用</td><td>面积验证公式；整除分析；配方求值；模块小测</td><td>14.2/14.3</td></tr>
+<tr><td>4</td><td rowspan="2">模块二<br>三角形基础</td><td>三边关系、内角外角与三线</td><td>三边不等式；内外角定理；中线、高、角平分线</td><td>11.1/11.2</td></tr>
+<tr><td>5</td><td>面积模型与等积变换（含重心）</td><td>中点减半；角平分线面积比；重心性质与坐标</td><td>11.1/12.3</td></tr>
+<tr><td>6</td><td rowspan="5">模块三<br>全等三角形</td><td>全等概念与五大判定</td><td>SSS/SAS/ASA/AAS/HL；开放补条件</td><td>12.1/12.2</td></tr>
+<tr><td>7</td><td>证明书写规范专项</td><td>证明三步曲；拆角构造；辅助线表述</td><td>12.2</td></tr>
+<tr><td>8</td><td>角的平分线的性质与作图</td><td>性质判定互逆；见角平分线作垂线</td><td>12.3</td></tr>
+<tr><td>9</td><td>倍长中线与截长补短</td><td>倍长构造全等；线段和差结构识别</td><td>11.1/12.2</td></tr>
+<tr><td>10</td><td>手拉手与旋转全等</td><td>旋转全等；最值转化；夹角公式；模块小测</td><td>12.2/13.3</td></tr>
+<tr><td>11</td><td rowspan="4">模块四<br>轴对称与等腰</td><td>轴对称与坐标变换</td><td>四类对称坐标规律；新定义迁移</td><td>13.1/13.2</td></tr>
+<tr><td>12</td><td>等腰与等边三角形</td><td>等边对等角；三线合一；分类讨论</td><td>13.3</td></tr>
+<tr><td>13</td><td>折叠问题专项</td><td>折叠即轴对称；设角列方程</td><td>13.1</td></tr>
+<tr><td>14</td><td>最短路径问题</td><td>垂线段最短；将军饮马；网格构造；模块小测</td><td>13.4</td></tr>
+<tr><td>15</td><td rowspan="3">模块五<br>压轴与新定义</td><td>代数新定义：完美数</td><td>定义三步法；配方法；平方和恒等式</td><td>14.1/14.2</td></tr>
+<tr><td>16</td><td>坐标新定义：反射点</td><td>变换复合规律；对称转化；端点约束</td><td>13.1/13.2</td></tr>
+<tr><td>17</td><td>几何压轴综合</td><td>手拉手；对角互补；截长补短求线段</td><td>12.2/13.3</td></tr>
+<tr><td>18</td><td rowspan="3">模块六<br>复盘与验收</td><td>综合复盘（选择填空）</td><td>错因六分类；选择填空技巧</td><td>第11至14章</td></tr>
+<tr><td>19</td><td>综合复盘（解答题）＋综合小测</td><td>得分点自查；综合限时小测</td><td>第11至14章</td></tr>
+<tr><td>20</td><td>ORID总结与期末衔接</td><td>知识图谱；费曼验收；分式衔接</td><td>第11至14章</td></tr>
+</table>
+
+<h2 id="sec5"><span class="num">5</span>分课时详细计划</h2>
+
+<h4>课时1　提公因式法与平方差公式法</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>因式分解与整式乘法的互逆关系；提公因式三步（定系数、定字母、定次数）；平方差a²-b²=(a+b)(a-b)的两项平方异号识别；分解要彻底</td></tr>
+<tr><td>课堂安排</td><td>精讲提公因式与平方差的识别流程，例题4道覆盖单项式、多项式公因式与两项平方差，配挖空变式4道逐步放手；"我来讲"由学生对比两种解法并说明取舍理由</td></tr>
+</table>
+
+<h4>课时2　完全平方公式法与十字相乘</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>a²±2ab+b²=(a±b)²，中间项等于首尾积的2倍；先提后套、提完再查；十字相乘分解x²+(p+q)x+pq</td></tr>
+<tr><td>课堂安排</td><td>先纠正中间项识别的典型错误（漏掉2倍），再完整示范"提、套、查"三步；例题4道、变式5道，含二次三项式十字相乘专练；"我来讲"由学生指出每道题的易错步骤</td></tr>
+</table>
+
+<h4>课时3　因式分解综合应用（含模块一小测）</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>乘法公式与图形面积互化；整除问题先分解再定因数；配方法2x²-4xy+2y²-25=2(x-y)²-25；整体代换思想</td></tr>
+<tr><td>课堂安排</td><td>例题4道串联面积验证、整除分析、配方求值三类综合应用，变式4道巩固整体代换；最后10分钟模块一限时小测，检验分解的彻底性与准确率</td></tr>
+</table>
+
+<h4>课时4　三边关系、内角外角与三线</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>三边关系|a-b|&lt;c&lt;a+b；内角和180°；外角定理；中线、高、角平分线的定义与画法；钝角三角形高在形外的两种情形</td></tr>
+<tr><td>课堂安排</td><td>例题4道覆盖三边取值、内外角导角与三条重要线段；变式4道重点练"高在形内、形外"的分类讨论；"我来讲"由学生画高并讲解不同位置图形</td></tr>
+</table>
+
+<h4>课时5　面积模型与等积变换（含重心）</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>等底等高面积相等；中点减半；角平分线上的点到两边距离相等、面积比等于底边比；重心分中线2:1、坐标为三顶点平均</td></tr>
+<tr><td>课堂安排</td><td>例题4道建立"同高等底、中点减半、重心三分之一"的面积链条；变式4道练等积转移与重心坐标计算；规范书写面积关系依据</td></tr>
+</table>
+
+<h4>课时6　全等概念与五大判定</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>全等性质；SSS、SAS、ASA、AAS、HL（限直角三角形）；AAA与SSA不能判定；开放补条件的枚举方法</td></tr>
+<tr><td>课堂安排</td><td>例题4道逐一体验五种判定的条件组合；开放补条件专练"已知两边补夹角或第三边、已知两角补夹边或对边"；变式4道含SSA错用辨析</td></tr>
+</table>
+
+<h4>课时7　证明书写规范专项</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>证明三步曲"要什么、找什么、差什么"；拆角构造：延长构造外角或作平行线转移角度；辅助线单独成句的表述规范</td></tr>
+<tr><td>课堂安排</td><td>一道双全等综合题全程重写，逐句批注依据；同构变式2道巩固"延长构造外角"与"平行转移角"两条路径；"我来讲"由学生说明辅助线为什么这样作</td></tr>
+</table>
+
+<h4>课时8　角的平分线的性质与作图</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>角平分线性质与判定互逆；尺规作角平分线并保留痕迹；见角平分线就作垂线找距离</td></tr>
+<tr><td>课堂安排</td><td>例题3道练"作垂线、得距离、证全等"链条；尺规与网格作图各1道；变式4道含"角平分线加平行线出等腰"结构</td></tr>
+</table>
+
+<h4>课时9　倍长中线与截长补短</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>倍长中线构造SAS全等；截长补短的适用特征：结论为线段和差；辅助线完整表述</td></tr>
+<tr><td>课堂安排</td><td>例题4道分两半：前半倍长中线专题，后半从"和差结构"识别引出截长补短；变式4道含中线中点与线段和差各2道</td></tr>
+</table>
+
+<h4>课时10　手拉手与旋转全等（含模块二、三小测）</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>共顶点双等腰必得旋转全等（SAS）；旋转把线段最值转化为垂线段；角平分线夹角公式∠BOC=90°+½∠A</td></tr>
+<tr><td>课堂安排</td><td>例题3道串讲手拉手模型"旋转找全等、最值找垂线"两步；多结论判断题练逐条编号验证；最后10分钟模块二、三综合小测</td></tr>
+</table>
+
+<h4>课时11　轴对称与坐标变换</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>点P(x,y)关于x轴得(x,-y)、关于y轴得(-x,y)、关于直线x=m得(2m-x,y)、关于y=x得(y,x)；新定义题"先翻译、再验算、后迁移"</td></tr>
+<tr><td>课堂安排</td><td>例题4道覆盖四类对称坐标与新定义迁移，先用具体点验算规律再推广；变式4道含坐标规律归纳题</td></tr>
+</table>
+
+<h4>课时12　等腰与等边三角形</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>等边对等角、三线合一；等边判定；等腰直角三角形；腰底不明、顶角不明的分类讨论</td></tr>
+<tr><td>课堂安排</td><td>例题4道练设角列方程与三线合一证垂直；分类讨论专练3道，每种情形单独成段书写；"我来讲"由学生讲解一道中点倍长结构题</td></tr>
+</table>
+
+<h4>课时13　折叠问题专项</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>折叠即轴对称，对应边、对应角相等；设未知角列方程；"重叠角等于两倍单角"模型</td></tr>
+<tr><td>课堂安排</td><td>例题3道从"直接读对应角"递进到"设角列方程"；变式4道重点练平角减折叠角的方程化解；规范书写"由折叠可知"</td></tr>
+</table>
+
+<h4>课时14　最短路径问题（含模块四小测）</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>垂线段最短；将军饮马对称化折为直；网格中画垂线与构造直角三角形求距离</td></tr>
+<tr><td>课堂安排</td><td>例题3道覆盖垂线段比较、将军饮马与网格构造；变式3道巩固对称化直思路；最后10分钟模块四限时小测</td></tr>
+</table>
+
+<h4>课时15　代数新定义：完美数</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>新定义三步法：读懂定义并翻译、用定义验证一例、利用定义推理；配方法M=x²+4x+k=(x+2)²+(k-4)；平方和恒等式(a²+b²)(c²+d²)=(ac-bd)²+(ad+bc)²</td></tr>
+<tr><td>课堂安排</td><td>一道新定义综合题分三问推进：取特殊值、按定义展开凑平方和、写关键恒等式拿步骤分；变式2道巩固配方与恒等变形</td></tr>
+</table>
+
+<h4>课时16　坐标新定义：反射点</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>两次坐标变换的复合规律；图形对称转化为顶点对称；存在性问题转化为端点位置约束再解不等式</td></tr>
+<tr><td>课堂安排</td><td>例题3道按"直接计算、倒推、分情况列不等式"递进；重点练端点能否取到的判断；变式2道含直线与图形位置约束</td></tr>
+</table>
+
+<h4>课时17　几何压轴综合</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>等腰直角手拉手；对角互补模型；导角工具箱（8字模型、飞镖模型、角平分线夹角）；截长补短求线段</td></tr>
+<tr><td>课堂安排</td><td>例题3道整合全部几何模型，训练"识别结构、选模型、按问书写"；强调按问得分：第(1)问拿满、第(2)问规范、第(3)问至少写出辅助线与关键全等</td></tr>
+</table>
+
+<h4>课时18　综合复盘（选择填空）</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>错因六分类归档：概念不清、审题失误、模型不熟、计算失误、方法未选对、书写丢分；选择填空技巧：代入排除、特殊值、估算</td></tr>
+<tr><td>课堂安排</td><td>按错题卡逐类归因，学生主讲、教师追问补漏；完成"题干、正解、错因、同类变式"四栏错题卡；制定个人艾宾浩斯复习周期表</td></tr>
+</table>
+
+<h4>课时19　综合复盘（解答题）＋综合小测</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>解答题得分点自查清单：辅助线句式、判定依据、结论回扣、单位与符号；压轴题时间分配策略</td></tr>
+<tr><td>课堂安排</td><td>前40分钟重做此前的空白与错解解答题，对照步骤分自查补漏、规范誊写；后20分钟覆盖第11至14章的综合限时小测</td></tr>
+</table>
+
+<h4>课时20　ORID总结与期末衔接</h4>
+<table class="klass">
+<tr><td>核心知识</td><td>20课时知识图谱：四大模块、各章模型与易错点的对应关系；费曼讲题的完整性、逻辑性评估标准</td></tr>
+<tr><td>课堂安排</td><td>知识图谱梳理20分钟、费曼讲题20分钟（学生讲两道自己曾经的错题）、ORID总结表当堂填写20分钟；布置期末衔接：预习分式与勾股定理</td></tr>
+</table>
+
+<div class="brand-footer">
+  <div class="lf">
+    <img class="logo-w" src="{{LOGO3}}">
+    <div>
+      <div class="bn">米赋AI</div>
+      <div class="sl">赋能未来的自主学习型青少年</div>
+    </div>
+  </div>
+  <div class="rt">让每一节课都充满成就感<br>为不教而教，为自学而学</div>
+</div>
+
+</body>
+</html>

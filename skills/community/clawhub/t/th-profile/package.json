@@ -1,0 +1,10 @@
+{
+  "name": "th-profile",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Threads 用户主页作品查看 Skill CLI（用户指定主页按需查看）",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

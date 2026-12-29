@@ -130,7 +130,7 @@ class QuarkShare:
     # ---- 步骤 1：换取游客 stoken ----
     def get_stoken(self) -> str:
         payload = {"pwd_id": self.pwd_id, "passcode": self.passcode}
-        r = self.session.post(TOKEN_URL, json=payload, timeout=TIMEOUT)
+        r = url_guard.guarded_post(self.session, TOKEN_URL, json=payload, timeout=TIMEOUT)
         d = r.json()
         if d.get("code") != 0 or not (d.get("data") or {}).get("stoken"):
             msg = d.get("message") or d.get("msg") or "unknown"
@@ -162,7 +162,8 @@ class QuarkShare:
                 "share_fid_token": fid_token,
                 "_page": page, "_size": 50,
             }
-            r = self.session.get(DETAIL_URL, params=params, timeout=TIMEOUT)
+            r = url_guard.guarded_get(self.session, DETAIL_URL, params=params,
+                                      timeout=TIMEOUT)
             d = r.json()
             if d.get("code") != 0:
                 raise RuntimeError(f"列目录失败（code={d.get('code')}）：{d.get('message')}")
@@ -229,14 +230,17 @@ class QuarkShare:
             "pwd_id": self.pwd_id, "stoken": self.stoken,
         }
         try:
-            r = self.session.get(RICH_PREVIEW_URL, params=params,
-                                 headers=headers, timeout=TIMEOUT)
+            r = url_guard.guarded_get(self.session, RICH_PREVIEW_URL,
+                                      params=params, headers=headers,
+                                      timeout=TIMEOUT)
             if "text/html" in r.headers.get("Content-Type", "").lower():
                 return None
             d = r.json()
             if d.get("code") != 0:
                 return None
             return (d.get("data") or {}).get("download_url") or None
+        except url_guard.BlockedURL:
+            raise
         except Exception:
             return None
 
@@ -257,8 +261,10 @@ class QuarkShare:
                 "supports": "fmp4,m3u8,dolby_vision",
             }
             try:
-                r = self.session.get(base + "/share/sharepage/video/preview",
-                                     params=params, headers=headers, timeout=TIMEOUT)
+                r = url_guard.guarded_get(self.session,
+                                          base + "/share/sharepage/video/preview",
+                                          params=params, headers=headers,
+                                          timeout=TIMEOUT)
                 if "text/html" in r.headers.get("Content-Type", "").lower():
                     continue
                 d = r.json()
@@ -269,6 +275,8 @@ class QuarkShare:
                 for v in _iter_video_urls(data):
                     if "drive.quark.cn" in v or "dl-c-" in v:
                         return v
+            except url_guard.BlockedURL:
+                raise
             except Exception:
                 continue
         return None
@@ -284,6 +292,20 @@ class QuarkShare:
             url_guard.check_url(video)
             return video
         return None
+
+    def probe_digest(self, fid: str, fid_token: str) -> Optional[Tuple[str, object]]:
+        """只取响应头里的服务端权威摘要（Range: bytes=0-0，不下行整文件）。"""
+        url = self.get_direct_url(fid, fid_token)
+        if not url:
+            return None
+        dl = requests.Session()
+        dl.headers.update({"User-Agent": GUEST_UA, "Accept": "*/*"})
+        try:
+            with url_guard.guarded_get(dl, url, headers={"Range": "bytes=0-0"},
+                                       stream=True, timeout=(15, 30)) as r:
+                return crc64_utils.digest_from_headers(r.headers)
+        except Exception:
+            return None
 
     # ---- 下载 ----
     def download(self, url: str, dest: str, expect_size: int = 0,
@@ -404,29 +426,26 @@ def cmd_download(qs: QuarkShare, args):
         print("\n[dry-run] 未实际下载。")
         return
 
-    # 去重：相同 fid 或 相同(size+文件名) 只下一次，其余复制
+    # 已存在文件不再只凭大小判成功：跳过前按服务端权威摘要复核
     out_root = os.path.abspath(args.output)
-    done_map: Dict[str, str] = {}
-    ok = fail = 0
+    ok = fail = skip = unverified = 0
     for i, e in enumerate(files, 1):
         rel = e["path"]
         dest = os.path.join(out_root, *[safe_name(p) for p in rel.split("/")])
         print(f"\n[{i}/{len(files)}] {rel}")
-        # 已存在且大小一致
         if os.path.exists(dest) and os.path.getsize(dest) == e["size"]:
-            print("    [skip] 已存在")
-            done_map[e["fid"]] = dest
-            ok += 1
-            continue
-        # 复用已下载的同 size 文件
-        dup = _find_dup(done_map, e, dest)
-        if dup:
-            os.makedirs(os.path.dirname(dest), exist_ok=True)
-            shutil.copyfile(dup, dest)
-            print(f"    [copy] 复用 {os.path.basename(dup)}")
-            done_map[e["fid"]] = dest
-            ok += 1
-            continue
+            dig = qs.probe_digest(e["fid"], e["tok"])
+            vok, vinfo = crc64_utils.verify_digest(dest, dig)
+            if vok is True:
+                print(f"    [skip] 已存在，摘要校验通过：{vinfo}")
+                skip += 1
+                continue
+            if vok is None:
+                print("    [skip] 已存在，未验证（未取得服务端权威摘要或无法计算）")
+                skip += 1
+                unverified += 1
+                continue
+            print(f"    [!] 已存在但摘要不一致（{vinfo}），重新下载")
         url = qs.get_direct_url(e["fid"], e["tok"])
         if not url:
             print("    [FAIL] 无法获取下载直链")
@@ -434,22 +453,12 @@ def cmd_download(qs: QuarkShare, args):
             continue
         if qs.download(url, dest, e["size"], resume=not args.no_resume):
             print(f"    [OK] {human_size(e['size'])} -> {dest}")
-            done_map[e["fid"]] = dest
             ok += 1
         else:
             print("    [FAIL] 下载未完成")
             fail += 1
 
-    print(f"\n结果：成功 {ok}，失败 {fail}，输出目录 {out_root}")
-
-
-def _find_dup(done_map: Dict[str, str], entry: dict, dest: str) -> Optional[str]:
-    """在已下载文件中找同名同大小的副本。"""
-    for path in done_map.values():
-        if (os.path.basename(path) == os.path.basename(dest)
-                and os.path.getsize(path) == entry["size"]):
-            return path
-    return None
+    print(f"\n结果：成功 {ok}，失败 {fail}，跳过 {skip}（其中未验证 {unverified}），输出目录 {out_root}")
 
 
 # ---------------------------------------------------------------- CLI

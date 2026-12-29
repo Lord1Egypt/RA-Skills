@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>在线渲染</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #071018; }
+    #stage { position: relative; width: 100%; height: 100%; }
+    #map { width: 100%; height: 100%; }
+    #map canvas {
+      image-rendering: auto;
+    }
+    #hud {
+      position: absolute; z-index: 20; left: 16px; top: 16px;
+      color: #fff; font: 600 15px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      text-shadow: 0 1px 10px rgba(0,0,0,.7);
+      pointer-events: none; max-width: min(560px, 72vw);
+    }
+    #hud .route { font-size: 22px; }
+    #hud .sub { opacity: .9; font-weight: 500; margin-top: 4px; }
+    #hud .tip { opacity: .75; font-size: 12px; margin-top: 6px; font-weight: 500; }
+    #hud .skin { opacity: .85; font-size: 12px; margin-top: 4px; font-weight: 600; color: #9fe9ff; }
+    #bar {
+      position: absolute; z-index: 20; left: 16px; right: 16px; bottom: 18px;
+      height: 4px; background: rgba(255,255,255,.2); border-radius: 999px;
+      overflow: hidden; pointer-events: none;
+    }
+    #bar > i {
+      display: block; height: 100%; width: 0%;
+      background: linear-gradient(90deg, #35d0ff, #7cffb2);
+    }
+    #controls {
+      position: absolute; z-index: 21; right: 16px; top: 16px;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    }
+    #controls .row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 460px; }
+    #controls button {
+      border: 0; border-radius: 8px; padding: 8px 12px; cursor: pointer;
+      background: rgba(12,18,32,.8); color: #fff; font-size: 13px;
+    }
+    #controls button.active { outline: 2px solid #35d0ff; background: rgba(24,48,72,.92); }
+    #compass {
+      position: absolute; z-index: 22; left: 16px; bottom: 28px;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: rgba(12,18,32,.78); color: #fff;
+      font: 700 14px/36px "Segoe UI", sans-serif; text-align: center;
+      pointer-events: none; box-shadow: 0 0 0 1px rgba(255,255,255,.2);
+    }
+    #compass b { color: #ff6b6b; }
+    body.clean #hud, body.clean #controls, body.clean #bar, body.clean #compass { display: none; }
+    /* 纯净出片时控件全藏，留一个出口否则无法切回 */
+    #btnCleanFloat {
+      display: none; position: absolute; z-index: 25; right: 16px; top: 16px;
+      border: 0; border-radius: 8px; padding: 8px 12px; cursor: pointer;
+      background: rgba(12,18,32,.8); color: #fff; font-size: 13px;
+    }
+    body.clean #btnCleanFloat { display: inline-block; }
+    #err {
+      position: absolute; inset: 0; z-index: 30; display: none;
+      place-items: center; background: rgba(8,10,16,.84); color: #fff;
+      font: 16px/1.5 system-ui, sans-serif; padding: 24px; text-align: center;
+    }
+  </style>
+  <script>
+    // 锁定：原生 setZoom 必须走 WebGL。DOM 渲染器会把浮点 zoom 吸成整数 → 来回跳。
+    window.forceWebGL = true;
+    window.forceWebGLBaseRender = true;
+    window.__zoomMode = "nativeLive";
+  </script>
+  <script>
+    (function () {
+      const raw = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+        if (type === "webgl" || type === "experimental-webgl" || type === "webgl2") {
+          attrs = Object.assign(
+            { failIfMajorPerformanceCaveat: false, antialias: true },
+            attrs || {}
+          );
+          // 录制依赖读回缓冲；高德传入的 attrs 不得关掉
+          attrs.preserveDrawingBuffer = true;
+        }
+        return raw.call(this, type, attrs);
+      };
+    })();
+  </script>
+  <script src="./runtime/config.js"></script>
+</head>
+<body>
+  <div id="stage">
+    <div id="hud">
+      <div class="route" id="title">在线渲染</div>
+      <div class="sub" id="sub">准备中…</div>
+      <div class="skin" id="skinLabel">底图待定</div>
+      <div class="tip" id="tip">正式底片：npm run record（关键帧时间轴 · setZoomAndCenter 逐帧截图）</div>
+    </div>
+    <div id="bar"><i id="progress"></i></div>
+    <div id="controls">
+      <div class="row">
+        <button type="button" id="btnReplay">重播</button>
+        <button type="button" id="btnClean">纯净出片</button>
+        <button type="button" id="btnSkinAuto">自动切底图</button>
+      </div>
+    <div class="row" id="skinBtns">
+      <button type="button" data-skin="plane">平面</button>
+      <button type="button" data-skin="satellite">卫星</button>
+      <button type="button" data-skin="satellite3d">卫星3D</button>
+      <button type="button" data-skin="building3d">楼块2.5D</button>
+      <button type="button" data-skin="street">街景感</button>
+      <button type="button" data-overlay="traffic">路况</button>
+    </div>
+    </div>
+    <div id="compass" title="指北：红 N 朝上为北">N</div>
+    <button type="button" id="btnCleanFloat" title="退出纯净出片">显示控件</button>
+    <div id="map"></div>
+    <div id="err"></div>
+  </div>
+  <script src="./route-bake.js"></script>
+  <script src="./player.js"></script>
+</body>
+</html>

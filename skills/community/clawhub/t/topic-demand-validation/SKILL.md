@@ -1,6 +1,7 @@
 ---
 name: topic-demand-validation
 description: Validate broad topic, problem, audience, or content demand by comparing autocomplete, Google Trends, search results, and sampled discussion. For a physical product launch hypothesis that needs marketplace listings, prices, and review evidence, use consumer-product-opportunity; use brand-mention-research for a known entity's mentions.
+allowed-tools: Bash(scripts/crawlora.sh:*)
 ---
 
 # Topic demand validation
@@ -13,6 +14,24 @@ Ask for or infer the topic, product/content decision, target market and language
 
 Use this workflow for category, problem, audience, or content-topic discovery. For one query’s autocomplete or SERP, use the focused SERP workflow. For a named brand’s mentions and reputation, use brand-mention-research.
 For a physical consumer-product launch decision that needs visible competitor listings, price ranges, and product-review evidence, use consumer-product-opportunity instead.
+
+## Query privacy and tool scope
+
+The bundled `scripts/crawlora.sh` command is the shell helper for this workflow.
+It permits only the documented, allowlisted Crawlora routes and methods.
+Before collecting evidence, tell the user that seed phrases, derived queries,
+filters, and selected content identifiers used in requests are sent to Crawlora
+and may be forwarded to the selected sources, such as Google, Bing, Brave,
+Reddit, TikTok, or YouTube. Use public-safe terms. When a query contains private
+plans, unpublished names, or personal data, ask the user to approve a public-safe
+substitute and send only that substitute. Skip the lookup if no suitable query
+is available.
+
+The helper reads `CRAWLORA_API_KEY` and sends it as an `x-api-key` header over
+HTTPS to `api.crawlora.net`. It briefly writes a mode-600 curl config under
+`TMPDIR` and removes it when the command exits. It does not inspect other
+environment variables, enumerate files, install software, or run with elevated
+privileges.
 
 ## Collect comparable evidence
 
@@ -58,4 +77,4 @@ scripts/crawlora.sh /tiktok/search keyword="meal prep for shift workers" count=1
 scripts/crawlora.sh /youtube/search q="meal prep for shift workers" type=video sort_by=relevance
 ~~~
 
-Read reference/endpoints.md for the selected endpoints, exact methods, parameters, and request shapes. Use the bundled scripts/crawlora.sh helper; it sends CRAWLORA_API_KEY as a header and does not put the key in the URL.
+Read reference/endpoints.md for the selected endpoints, exact methods, parameters, and request shapes.

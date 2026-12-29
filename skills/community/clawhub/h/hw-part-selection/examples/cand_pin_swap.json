@@ -1,0 +1,23 @@
+{
+  "mpn": "CAND-PIN-SWAP",
+  "package": "SOT-23",
+  "lifecycle": "active",
+  "stock": 50000,
+  "pin_map": {
+    "1": "B",
+    "2": "C",
+    "3": "E"
+  },
+  "params": {
+    "vceo": {
+      "value": 45,
+      "unit": "V",
+      "direction": "min"
+    },
+    "vcesat": {
+      "value": 200,
+      "unit": "mV",
+      "direction": "max"
+    }
+  }
+}

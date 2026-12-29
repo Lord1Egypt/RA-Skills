@@ -172,7 +172,7 @@ class PackageValidation(unittest.TestCase):
         self.assertTrue(ap._PKG_RE.fullmatch("com.pickle.client"))
 
     def test_rejects_injection(self):
-        for bad in ("x;reboot", "$(rm -rf)", "a b", "../x"):
+        for bad in ("x;reboot", "$(id)", "a b", "../x"):
             self.assertIsNone(ap._PKG_RE.fullmatch(bad))
 
 
@@ -185,6 +185,22 @@ class DeviceLine(unittest.TestCase):
     def test_ignores_daemon_noise(self):
         self.assertIsNone(ap._DEVICE_LINE.match("* daemon not running; starting now"))
         self.assertIsNone(ap._DEVICE_LINE.match("List of devices attached"))
+
+
+class ImeValidation(unittest.TestCase):
+    def test_rejects_shell_metacharacters_before_any_adb_call(self):
+        d = fake_device()
+        with mock.patch.object(ap, "ADB_IME", "com.x/.Ime; id"), \
+                mock.patch.object(d, "_run") as run:
+            with self.assertRaises(ap.AdbError):
+                d.ime_set()
+            run.assert_not_called()
+
+    def test_accepts_plain_component(self):
+        d = fake_device()
+        with mock.patch.object(ap, "ADB_IME", "com.android.adbkeyboard/.AdbIME"), \
+                mock.patch.object(d, "_run", return_value=cp(out=b"package:com.android.adbkeyboard\n")):
+            self.assertTrue(d.ime_installed())
 
 
 class CliParsing(unittest.TestCase):

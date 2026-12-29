@@ -1,0 +1,10 @@
+{
+  "name": "ig-profile",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Instagram 博主主页作品采集 Skill CLI (支持 posts/reels/reposts/tagged，1 点/30 条，按实采退差)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

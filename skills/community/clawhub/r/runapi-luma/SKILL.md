@@ -29,8 +29,7 @@ This model family is retired. Authenticate with environment auth or saved CLI co
 
 ```shell
 runapi auth status
-runapi luma --help
-runapi luma <operation> --help
+runapi wait --help
 curl --fail --location https://runapi.ai/docs/api/luma/<operation>.md --output contract.md
 runapi wait <existing-task-id> --service luma --action modify-video > result.json
 ```

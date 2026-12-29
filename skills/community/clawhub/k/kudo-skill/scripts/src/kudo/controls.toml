@@ -1,0 +1,474 @@
+# Every check that kudo knows: what it asks, when it applies, and what counts as an issue.
+#
+# applies   address, name, domain: once for each. tls, ssh, web, service: once for each such port of an address or name
+# vector    suggested CVSS 3.1 vector of an issue. The AI and the engineer decide the final severity
+# warning   the vector if something only expires soon
+# at_most   the best state without an issue, because the check never covers everything
+# limit     what it does not cover, for the reader of a result
+# Change a rule here only together with its tests.
+
+warning_days = 30       # certificates and domains that expire sooner are an issue. The client may give another number
+
+# --- network
+
+[[check]]
+id = "NET.TCP"
+question = "Is every open TCP port on the approved list?"
+applies = "address"
+tools = ["nmap", "bbot", "naabu"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N"
+pass = "All ports were assessed, and every open one is on the list that the client approved"
+fail = "A port is open that is not on the list. Without a list, open ports are only recorded"
+
+[[check]]
+id = "NET.UDP"
+question = "Is every open UDP port on the approved list?"
+applies = "address"
+tools = ["nmap"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N"
+at_most = "partial"
+limit = "Only the usual UDP ports are asked, not all 65,535."
+pass = "Never complete, because only 41 UDP ports are tested"
+fail = "A port answers that is not on the list"
+
+# --- services
+
+[[check]]
+id = "SVC.NAME"
+question = "Is the service behind every open port known?"
+applies = "address"
+tools = ["nmap", "nerva"]
+vector = "AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N"
+pass = "Every open TCP port answered with a service that a tool recognised"
+fail = "Never. An unknown service is a gap, not an issue"
+
+[[check]]
+id = "SVC.CLEARTEXT"
+question = "Is there a login or mail service without encryption?"
+applies = "address"
+tools = ["nmap", "testssl"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N"
+pass = "Every open port has a known service, and none of them is on the list of clear-text services"
+fail = "A login or mail service without TLS, such as Telnet, rlogin, rsh, FTP, POP3, IMAP, LDAP, SMTP, IRC or VNC"
+
+[[check]]
+id = "SVC.SMB"
+question = "Is Windows file sharing set up safely?"
+applies = "address"
+tools = ["nmap"]
+vector = "AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N"
+pass = "SMB 1 is off and signing is required"
+fail = "SMB 1 is offered, or signing is not required"
+
+[[check]]
+id = "SVC.RDP"
+question = "Is Remote Desktop set up safely?"
+applies = "address"
+tools = ["nmap"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N"
+pass = "Only network level authentication is accepted"
+fail = "Native RDP security or a session without network level authentication is accepted"
+
+[[check]]
+id = "SVC.SHARE"
+question = "Are file shares visible to everybody?"
+applies = "address"
+tools = ["nmap"]
+vector = "AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N"
+pass = "No NFS export, rsync module or iSCSI target was listed"
+fail = "An NFS export, rsync module or iSCSI target is listed without a login"
+
+[[check]]
+id = "SVC.MGMT"
+question = "Are management services reachable?"
+applies = "address"
+tools = ["nmap"]
+vector = "AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N"
+pass = "The ports for SNMP and IPMI are closed, and no open port is VNC, Docker or a similar remote control"
+fail = "SNMP, IPMI, VNC, Docker, X11, Radmin, WinBox, a debug port or an open shell answers"
+
+[[check]]
+id = "SVC.SUPPORT"
+question = "Does the detected version still get updates?"
+applies = "address"
+tools = ["versions"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L"
+pass = "Every detected product is in the list of support dates and still supported"
+fail = "The support of a detected version has ended"
+
+# --- databases
+
+[[check]]
+id = "DB.REACHABLE"
+question = "Can a database be reached from here?"
+applies = "address"
+tools = ["nmap", "nerva"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N"
+pass = "Every open port has a known service, and none is a database, cache or message queue"
+fail = "A database, cache or message queue answers and is not on the approved list"
+
+[[check]]
+id = "DB.NOAUTH"
+question = "Does a database answer without a password?"
+applies = "address"
+tools = ["nmap", "nuclei"]
+vector = "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+pass = "Every database that was found asks for a login"
+fail = "A database gives out its status or data without a login"
+
+# --- administrative interfaces
+
+[[check]]
+id = "INF.PANEL"
+question = "Is an administration or monitoring page visible?"
+applies = "web"
+tools = ["nuclei"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N"
+pass = "All checks for such pages got an answer, and none matched"
+fail = "A login page of an administration or monitoring tool is visible"
+
+[[check]]
+id = "INF.FILES"
+question = "Can files or pages be read that should be protected?"
+applies = "web"
+tools = ["nuclei", "bbot"]
+vector = "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+pass = "All checks for such files and pages got an answer, and none matched"
+fail = "A configuration, backup or source file, or a page of a tool, can be read without a login"
+
+# --- cloud
+
+[[check]]
+id = "CLD.TAKEOVER"
+question = "Does the name point to a cloud resource that no longer exists?"
+applies = "name"
+tools = ["baddns", "nuclei"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:C/C:L/I:L/A:N"
+pass = "The name leads to a live address, and no takeover signature matched"
+fail = "A signature of an abandoned resource matched. Only the owner can confirm it"
+
+# --- known vulnerabilities
+
+[[check]]
+id = "CVE.KEV"
+question = "Does a check for a vulnerability that is known to be exploited match?"
+applies = "service"
+tools = ["nuclei"]
+vector = "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+at_most = "partial"
+limit = "The safe checks are only a part of all known ones."
+pass = "Never complete, because the safe profile runs 139 of the 635 checks"
+fail = "Such a check matched"
+
+[[check]]
+id = "CVE.CHECK"
+question = "Does another check for a known vulnerability match?"
+applies = "service"
+tools = ["nuclei", "bbot"]
+vector = "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+at_most = "partial"
+limit = "The safe checks are only a part of all known ones."
+pass = "Never complete, because the safe profile leaves out checks that could change something"
+fail = "Such a check matched"
+
+[[check]]
+id = "CVE.VERSION"
+question = "Does the detected version have known vulnerabilities?"
+applies = "address"
+tools = ["versions"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L"
+at_most = "partial"
+limit = "A version is only a hint, because vendors fix holes without changing it."
+pass = "Never complete, because a product ID can be unknown to the database"
+fail = "The version has known vulnerabilities. It needs evidence, because vendors fix flaws without a new version"
+
+# --- DNS
+
+[[check]]
+id = "DNS.NAME"
+question = "Does the listed name exist?"
+applies = "name"
+tools = ["baddns"]
+vector = "AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N"
+pass = "The name exists"
+fail = "The name does not exist. It can be a typing error in the target list"
+
+[[check]]
+id = "DNS.ALIAS"
+question = "Does the alias lead to a live address?"
+applies = "name"
+tools = ["baddns"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N"
+pass = "The alias leads to a live address, and no takeover signature matched"
+fail = "The alias leads nowhere, or a takeover signature matched"
+
+[[check]]
+id = "DNS.DELEGATION"
+question = "Does every name server answer for the domain?"
+applies = "domain"
+tools = ["baddns"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:L"
+pass = "Every name server that the parent zone lists answers for this domain"
+fail = "A listed name server refuses, does not answer for the domain, or has no address"
+
+[[check]]
+id = "DNS.TRANSFER"
+question = "Do all name servers refuse to give out the whole zone?"
+applies = "domain"
+tools = ["baddns"]
+vector = "AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N"
+pass = "Every name server clearly refused the transfer"
+fail = "A name server gave out the whole zone"
+
+[[check]]
+id = "DNS.LABELS"
+question = "Are the names for certificates and mail keys under control?"
+applies = "domain"
+tools = ["baddns"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N"
+pass = "No dead alias at _acme-challenge, _dmarc or common DKIM names"
+fail = "One of these names points to a resource that somebody else could claim"
+
+[[check]]
+id = "DNS.DNSSEC"
+question = "Is the domain signed, and is the signature valid?"
+applies = "domain"
+tools = ["baddns"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N"
+pass = "Signed and valid"
+fail = "Not signed, or the signature is wrong"
+
+[[check]]
+id = "DNS.WILDCARD"
+question = "Does a wildcard lead somewhere?"
+applies = "name"
+tools = ["baddns"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N"
+pass = "The wildcard leads to a live name"
+fail = "The wildcard leads nowhere, so every possible name is affected"
+
+[[check]]
+id = "DNS.LOOKUPS"
+question = "Did every DNS question get an answer?"
+applies = "name"
+tools = ["dnsrecon"]
+vector = "AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N"
+pass = "Every question got an answer, so the record list is complete for these types"
+fail = "Never. A question without an answer is a gap, not an issue"
+
+[[check]]
+id = "DNS.TARGETS"
+question = "Do the mail and service names in the records exist?"
+applies = "domain"
+tools = ["dnsrecon"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N"
+pass = "Every name in the MX and SRV records exists"
+fail = "A record points to a name that does not exist"
+
+[[check]]
+id = "DNS.CAA"
+question = "Is it limited which authorities may issue certificates?"
+applies = "domain"
+tools = ["dnsrecon"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N"
+pass = "The domain has CAA records"
+fail = "Any authority may issue a certificate"
+
+[[check]]
+id = "DNS.WALK"
+question = "Can outsiders read all names of the domain one by one?"
+applies = "domain"
+tools = ["dnsrecon"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N"
+pass = "The domain does not use NSEC"
+fail = "The domain uses NSEC, which lists every name"
+
+[[check]]
+id = "DNS.RECURSION"
+question = "Do the name servers refuse questions about other domains?"
+applies = "domain"
+tools = ["dnsrecon"]
+vector = "AV:N/AC:L/PR:N/UI:N/S:C/C:N/I:N/A:L"
+pass = "No name server answers for other domains"
+fail = "A name server answers for other domains and can be abused in attacks on others"
+
+[[check]]
+id = "DNS.SYNC"
+question = "Do all name servers have the same version of the zone?"
+applies = "domain"
+tools = ["dnsrecon"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L"
+pass = "All name servers have the same version"
+fail = "At least one name server has another version"
+
+[[check]]
+id = "DNS.PRIVATE"
+question = "Do public records show internal addresses?"
+applies = "name"
+tools = ["dnsrecon"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N"
+pass = "All questions got an answer, and no address is private"
+fail = "A public record shows an internal address"
+
+# --- domains
+
+[[check]]
+id = "DOM.REGISTERED"
+question = "Is the domain registered, and for long enough?"
+applies = "name"
+tools = ["baddns"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:H/A:H"
+warning = "AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L"
+pass = "The registry shows an expiry date behind the warning period"
+fail = "The domain is not registered, has expired, or expires within the warning period"
+
+# --- mail
+
+[[check]]
+id = "MAIL.SPF"
+question = "Is it defined which servers may send mail for the domain?"
+applies = "domain"
+tools = ["baddns"]
+vector = "AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:L/A:N"
+pass = "The SPF record has no weakness that BadDNS knows"
+fail = "There is no SPF record, or it allows too much"
+
+[[check]]
+id = "MAIL.DMARC"
+question = "Do receivers know what to do with fake mail?"
+applies = "domain"
+tools = ["baddns"]
+vector = "AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:L/A:N"
+pass = "The DMARC record has no weakness that BadDNS knows"
+fail = "There is no DMARC record, or its policy does nothing"
+
+# --- TLS, compared with config/tls-baseline.json
+
+[[check]]
+id = "TLS.PROTOCOL"
+question = "Are only approved TLS versions offered?"
+applies = "tls"
+tools = ["testssl"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N"
+pass = "All six versions were tested, and only approved ones are offered"
+fail = "A version is offered that the baseline does not allow"
+
+[[check]]
+id = "TLS.CIPHER"
+question = "Are only approved ciphers offered?"
+applies = "tls"
+tools = ["testssl"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N"
+pass = "Every cipher that was found is in the baseline"
+fail = "A cipher is offered that the baseline does not allow"
+
+[[check]]
+id = "TLS.NAME"
+question = "Does the certificate fit the name?"
+applies = "tls"
+tools = ["testssl"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N"
+pass = "The certificate is valid for the tested name"
+fail = "The certificate is for another name"
+
+[[check]]
+id = "TLS.CHAIN"
+question = "Is the certificate trusted?"
+applies = "tls"
+tools = ["testssl"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N"
+pass = "The chain leads to a trusted authority"
+fail = "The chain is not trusted, for example because the certificate is self-signed"
+
+[[check]]
+id = "TLS.EXPIRY"
+question = "Is the certificate valid, and for long enough?"
+applies = "tls"
+tools = ["testssl"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N"
+warning = "AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L"
+pass = "The certificate is valid today and expires after the warning period"
+fail = "The certificate has expired, is not valid yet, or expires within the warning period"
+
+[[check]]
+id = "TLS.KEY"
+question = "Is the key of the certificate long enough?"
+applies = "tls"
+tools = ["testssl"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N"
+pass = "The key has at least the size in the baseline"
+fail = "The key is shorter than the baseline allows"
+
+# --- SSH, compared with config/ssh-baseline.txt
+
+[[check]]
+id = "SSH.PROTOCOL"
+question = "Is SSH 1 refused?"
+applies = "ssh"
+tools = ["ssh-audit"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N"
+pass = "The server offers only SSH 2.0"
+fail = "The server still offers SSH 1"
+
+[[check]]
+id = "SSH.KEX"
+question = "Are only approved key exchanges offered?"
+applies = "ssh"
+tools = ["ssh-audit"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N"
+pass = "Every key exchange is in the baseline"
+fail = "A key exchange is offered that the baseline does not allow"
+
+[[check]]
+id = "SSH.HOSTKEY"
+question = "Are only approved types of host keys offered?"
+applies = "ssh"
+tools = ["ssh-audit"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N"
+pass = "Every host key type is in the baseline"
+fail = "A host key type is offered that the baseline does not allow"
+
+[[check]]
+id = "SSH.CIPHER"
+question = "Are only approved ciphers offered?"
+applies = "ssh"
+tools = ["ssh-audit"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N"
+pass = "Every cipher is in the baseline, in both directions"
+fail = "A cipher is offered that the baseline does not allow"
+
+[[check]]
+id = "SSH.MAC"
+question = "Are only approved integrity checks offered?"
+applies = "ssh"
+tools = ["ssh-audit"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N"
+pass = "Every MAC is in the baseline, in both directions"
+fail = "A MAC is offered that the baseline does not allow"
+
+[[check]]
+id = "SSH.KEYSIZE"
+question = "Are RSA keys long enough?"
+applies = "ssh"
+tools = ["ssh-audit"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N"
+pass = "Every RSA host key and CA key has at least the size in the baseline, or there is none"
+fail = "An RSA key is shorter than the baseline allows"
+
+[[check]]
+id = "SSH.DHSIZE"
+question = "Are the groups of the key exchange large enough?"
+applies = "ssh"
+tools = ["ssh-audit"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N"
+pass = "The server refuses groups below the size in the baseline, or does not offer group exchange"
+fail = "The server accepts a smaller group"
+
+[[check]]
+id = "SSH.TERRAPIN"
+question = "Is the server protected against the Terrapin attack?"
+applies = "ssh"
+tools = ["ssh-audit"]
+vector = "AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N"
+pass = "Strict key exchange is offered, or no affected cipher is"
+fail = "An affected cipher is offered without strict key exchange (CVE-2023-48795)"

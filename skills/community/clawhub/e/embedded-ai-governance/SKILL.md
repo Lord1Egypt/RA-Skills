@@ -2,8 +2,9 @@
 displayName: 嵌入式AI协作治理器
 name: embedded-ai-governance
 description: "Team-level AI coding governance for embedded projects: rule derivation, component catalog, header contracts, layer-dependency CI gates and review checklist."
-version: 1.0.6
+version: 1.0.7
 license: MIT-0
+allowed-tools: Read, Write, Edit, Glob, Grep
 examples_en:
   - How to keep embedded code consistent when the team uses different AI models
   - Generate one AI rule source and sync it to Claude and Cursor
@@ -38,6 +39,25 @@ AI 输出 ≈ 你给的上下文 + 模型自己的默认习惯；压缩模型"�
 | 3 · 架构与接口 | 越层耦合、接口被改坏 | `templates/header-contract.h` + `scripts/check_layers.py` |
 | 4 · 工具关卡 | 写错了进仓库 | `scripts/check_layers.py check` + `scripts/gen_rules.py check`（CI 门禁） |
 | 5 · 人工评审 | 看似合理实则不适合的嵌入式代码 | `references/review-checklist.md` |
+
+**横切纪律 · 工具结果验收**：上面五道防线都建立在「工具报的结果可信」这个前提上，而**报 success ≠ 生效**。
+凡影响后续步骤的设置/写入/生成，做完必须独立回读确认。详见 `references/tool-result-verification.md`，
+含 15 条已实测的失效形态（可直接当负面用例）、四级验收链、退出码纪律、超时与回滚、禁止兜底绕过、分级验收不互相替代。
+**这条比五道防线里的任何一条都更该先落**——它是所有工具型工作的共同失效模式，不属于某个具体环节。
+
+## 快速开始（离线 30 秒跑通，不动你的工程文件）
+
+不想一上来就改自己项目？先在**当前目录**建一个独立演示目录 `demo_project/` 试完整流程（3 条单行命令依次执行）：
+
+```bash
+python scripts/gen_rules.py init --root demo_project
+python scripts/gen_rules.py check --root demo_project
+python scripts/check_layers.py sample --out demo_project/layers.json
+```
+
+预期结果：第一条从随包模板生成 `demo_project/docs/ai-rules.md` 并派生 5 个工具规则文件（退出码 0）；第二条检查派生文件零漂移输出 `[PASS]`（退出码 0）；第三条生成图层检查配置样例（退出码 0）。看完演示后手动删除 `demo_project/` 即可，全程不影响当前目录其它文件。
+
+正式接入自己的项目时，把 `--root` 换成你的项目根路径（纯路径、不带尖括号），例如 `python scripts/gen_rules.py init --root .`。
 
 ## 落地顺序（ newcomer 照着走）
 
@@ -136,6 +156,19 @@ python <embedded-register-verify>/verify.py check <file> --chip <型号>  # 寄�
 
 三条提交纪律：**标注 AI 参与程度**、**谁提交谁负责**、**看不懂的代码不允许提交**。
 
+### 第七步：把「工具结果验收」写进规则文件
+
+前六步解决「AI 写什么」，这一步解决「AI 凭什么相信工具给的结果」。
+把下面四句加进主规则文件（`templates/rules-master.md` 已含骨架）：
+
+1. **凡设置/写入/生成类动作，做完必须用独立方式读回确认**——写入接口的返回值不算确认。
+2. **工具结果过四级验收**：求解成功 → 数据有效 → 物理合理 → 工程达标，任何一步不能跳。
+3. **退出码不能替代未覆盖项**：工具输出里的「未覆盖/跳过」清单必须读，读不到参数就不能宣称合格。
+4. **只标疑点不给通过/不通过**：输出疑点 + 位置 + 依据 + 还缺什么资料，判断权留给人。
+
+配套的两条硬规矩：**超时返回 unknown 禁止盲目重试**、**缺接口标 planned/unsupported 不许用别的方式凑**。
+完整判据与 15 条实测失效形态见 `references/tool-result-verification.md`。
+
 ## 常见误区（对照自查）
 
 1. **"统一用一个模型就好了"** —— 同一个模型面对不同人的不同提问方式，照样写出风格各异的代码。
@@ -143,6 +176,14 @@ python <embedded-register-verify>/verify.py check <file> --chip <型号>  # 寄�
 3. **"AI 写的代码很规范，不用细看"** —— "规范感"最容易让人放松警惕；看着整齐不代表在你的硬件/RTOS/实时性要求下正确。
 4. **"让 AI 评审 AI 就够了"** —— 生成和评审用同一套思路，硬件时序和项目历史约定它发现不了，最终靠人。
 5. **"项目已经乱了只能推倒重来"** —— 不必。先让新增代码统一，存量分批整改。
+6. **"工具返回成功就是成功了"** —— 这是最贵的一个误区。已实测的失效形态包括：静默丢字段但退出码 0、
+   静默返回空 ID、写入返回 false 而读回旧值、报写入成功但文件已损坏、工具自述成功而外部检查检出 13 处短路、
+   布线器认为已布通但 DRC 报断连、超时把文件写成 0 字节。**凡影响后续步骤的动作，必须独立回读确认。**
+7. **"测试全绿就说明覆盖到位"** —— 曾有贯穿孔内层接入漏判，28/28 既有测试全过仍未发现，
+   补 13 项专项后两版板分别 10/14、9/14 误判断开。测试全绿只证明「测过的没坏」，不证明「没测的没问题」。
+8. **"仿真/计算工具不会错"** —— 工具自己会错：激励参数标 4 档但网表里全同、单位换算差 100 万倍、
+   未激励端口 NaN 参与平均仍判成功、稳压器被建成理想源（输入跌到 1.8 V 仍输出 3.2 V）。
+   结果必须过四级验收，第二级「数据有效」最容易被跳过。
 
 ## 资源
 
@@ -153,3 +194,26 @@ python <embedded-register-verify>/verify.py check <file> --chip <型号>  # 寄�
 - `templates/prompt-template.md`：提问模板
 - `templates/header-contract.h`：头文件契约模板
 - `references/review-checklist.md`：人工评审检查表
+- `references/tool-result-verification.md`：**工具结果验收纪律**（写后回读 15 条实测失效形态、四级验收链、退出码纪律、超时与回滚、禁止兜底绕过、分级验收、只标疑点不给结论、触发词清单）
+
+## 生成配置回读与风险标签（A1 / A15）
+
+- **风险标签（A15）**：`check` 与规则校验类命令为 `Read-Only / Headless`；`sample --out` 生成层配置或 `gen_rules.py` 生成规则文件属 `Local-File-Write`。
+- **A1 写后回读步骤**：用 `--out` 写出配置或规则文件后，立即用 Python `json.load` 回读确认 JSON 合法、非空 `layers` 数组存在；再拿一个已知合规样例和一个已知越层样例各跑一次 `check`，确认回读后的配置文件实际生效（合规 rc=0、越层 rc=1）后才投入使用。
+## Gotchas（踩坑实录）
+
+> 以下条目来自本技能真实测试断言、报错分支与已记录踩坑（标注对应测试文件可追溯）；标「待积累」的条目为当前尚无现场失败样本记录的部分，不虚编。
+
+- **失效**：层配置里把内部层前缀写进 `external_ok` 白名单（例如含 `hal`/`driver` 的目录），结果内部越层 include 被白名单吞掉漏报（`test_external_shadow_bug` 专门回归此缺陷）  
+  **绕法**：内部层与外部头文件白名单严格分离，配置后用一个已知的跨层 include 做一次负向验证，确认能报出 `Driver -> HAL` 越层（`tests/test_governance.py`）。
+- **失效**：配置文件里 `layers` 传空数组或写坏 JSON，以为工具会按默认规则跑，或者只看到非零退出码分不清是配置错还是发现越层  
+  **绕法**：空 `layers` 与非法 JSON 一律拒绝假绿并返回用法错误码 rc=2（区别于发现越层的 rc=1 与全过的 rc=0）；先跑 `sample` 生成合法配置模板再改（`test_config_validation`）。
+- **失效**：生成基线文件后把后续所有新越层也当存量豁免，或者改了层配置不重建基线  
+  **绕法**：基线只豁免生成基线那一刻已存在的越层；新增越层文件仍必须返回 rc=1 报错，层规则或目录结构变更后显式评审并重建基线（`test_baseline`）。
+
+## 能力边界
+
+- **明确不做**：不替代 CI/CD 完整流水线门禁与代码评审签字，不保证未配置目录的依赖关系正确；不直接执行跨平台硬件烧写或修改用户源代码。
+- **已知限制**：层越界检查依赖 layers.json 配置准确反映工程分层，层配置错误或 external_ok 白名单过宽会导致漏报；存量基线机制只按生成基线时的快照豁免，跨文件动态调用与运行时依赖不在静态 include 检查范围内。
+- **证据强度**：层检查、配置拒绝假绿、基线豁免与工具结果回读规则经本地测试验证 [实测]；治理方法本身为工程流程规范，未经第三方审核，不宣称已审核。
+

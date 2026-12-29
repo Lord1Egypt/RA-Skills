@@ -1,7 +1,7 @@
 ---
 name: x-poster
-description: Post to X (Twitter), Bluesky and LinkedIn using the OpenTweet API. Create posts, cross-post the same content to all three networks in one call, schedule posts at set times or let OpenTweet pick the timing, import a CSV and let AI write and schedule a post per row, publish threads, write long-form X Articles from markdown or import them from a PDF, upload media from a file or a link, run an evergreen queue, auto-retweet and auto-unretweet, manage link posts and the link rule, get webhooks when posts go out, work in team workspaces with approvals, search inspiration tweets, repurpose them with AI, run AI-qualified DM outreach campaigns with human-approved sending, and read top posts, follower growth, content gaps and engagement-weighted analytics, all autonomously.
-version: 1.8.0
+description: Post to X (Twitter), Bluesky, LinkedIn and Threads using the OpenTweet API. Create posts, cross-post the same content to all four networks in one call, schedule posts at set times or let OpenTweet pick the timing, import a CSV and let AI write and schedule a post per row, publish threads, write long-form X Articles from markdown or import them from a PDF, upload media from a file or a link, run an evergreen queue, auto-retweet and auto-unretweet, manage link posts and the link rule, get webhooks when posts go out, work in team workspaces with approvals, search inspiration tweets, repurpose them with AI, run AI-qualified DM outreach campaigns with human-approved sending, and read top posts, follower growth, content gaps and engagement-weighted analytics, all autonomously.
+version: 1.9.0
 homepage: https://opentweet.io/features/openclaw-twitter-posting
 user-invocable: true
 metadata: {"openclaw":{"requires":{"env":["OPENTWEET_API_KEY"]},"primaryEnv":"OPENTWEET_API_KEY"}}
@@ -9,7 +9,7 @@ metadata: {"openclaw":{"requires":{"env":["OPENTWEET_API_KEY"]},"primaryEnv":"OP
 
 # OpenTweet X Poster
 
-You can post to X (Twitter), Bluesky and LinkedIn using the OpenTweet REST API. All requests go to `https://opentweet.io` with the user's API key.
+You can post to X (Twitter), Bluesky, LinkedIn and Threads using the OpenTweet REST API. All requests go to `https://opentweet.io` with the user's API key.
 
 ## Authentication
 
@@ -79,9 +79,9 @@ Add `x_account_id` to any POST/PUT body or GET query parameter to target a speci
 
 When `x_account_id` is omitted, the primary account is used. Single-account users never need to specify it.
 
-## Cross-Posting (X, Bluesky and LinkedIn)
+## Cross-Posting (X, Bluesky, LinkedIn and Threads)
 
-OpenTweet can publish the same content to X, Bluesky and LinkedIn. Every post-creating endpoint takes an optional `platforms` array, and every post response carries a per-network `results` array.
+OpenTweet can publish the same content to X, Bluesky, LinkedIn and Threads. Every post-creating endpoint takes an optional `platforms` array, and every post response carries a per-network `results` array.
 
 ### Check cross-posting state first
 ```
@@ -101,7 +101,10 @@ Returns which networks are connected, which can actually publish right now, whet
       "accounts": [...], "limits": {...} },
     { "platform": "linkedin", "connected": true, "usable": true,
       "accounts": [...],
-      "limits": { "max_text_length": 3000, "text_unit": "codeunit", "max_images": 20, "max_videos": 0 } }
+      "limits": { "max_text_length": 3000, "text_unit": "codeunit", "max_images": 20, "max_videos": 0 } },
+    { "platform": "threads", "connected": true, "usable": true,
+      "accounts": [...],
+      "limits": { "max_text_length": 500, "text_unit": "threads", "max_images": 20, "max_videos": 0 } }
   ]
 }
 ```
@@ -120,9 +123,9 @@ A user whose Bluesky authorisation died is `connected: true, usable: false, need
 ### Targeting networks explicitly
 ```
 POST https://opentweet.io/api/v1/posts
-Body: { "text": "Shipped it.", "publish_now": true, "platforms": ["x", "bluesky", "linkedin"] }
+Body: { "text": "Shipped it.", "publish_now": true, "platforms": ["x", "bluesky", "linkedin", "threads"] }
 ```
-`platforms` accepts any non-empty subset of `"x"`, `"bluesky"` and `"linkedin"`, so `["bluesky"]` posts to Bluesky only and `["x", "linkedin"]` skips Bluesky. Unknown ids are dropped. An explicit list is ALWAYS honoured exactly, whatever the auto cross-post setting says.
+`platforms` accepts any non-empty subset of `"x"`, `"bluesky"`, `"linkedin"` and `"threads"` (the Threads network, not a multi-part thread), so `["bluesky"]` posts to Bluesky only and `["x", "linkedin"]` skips Bluesky. Unknown ids are dropped. An explicit list is ALWAYS honoured exactly, whatever the auto cross-post setting says.
 
 For bulk creates, `platforms` works per post inside the `posts` array and also at the top level as a default for the whole batch.
 
@@ -131,7 +134,7 @@ Leaving `platforms` out is NOT the same as sending `["x"]`. An unspecified post 
 - Auto cross-post ON: the post goes to EVERY connected network.
 - Auto cross-post OFF: the post goes to the single default network.
 
-If the user asked for X only, send `"platforms": ["x"]`. Do not rely on the omission, because on an account with auto cross-post on that also posts to Bluesky and LinkedIn.
+If the user asked for X only, send `"platforms": ["x"]`. Do not rely on the omission, because on an account with auto cross-post on that also posts to every other connected network.
 
 ### Reading per-network results
 Post responses include `results`, one entry per network the post was sent to:
@@ -140,7 +143,9 @@ Post responses include `results`, one entry per network the post was sent to:
   { "platform": "x", "status": "published", "url": "https://x.com/handle/status/123" },
   { "platform": "bluesky", "status": "skipped", "skip_reason": "No Bluesky account connected" },
   { "platform": "linkedin", "status": "published", "post_id": "urn:li:share:7300000000000000000",
-    "url": "https://www.linkedin.com/feed/update/urn:li:share:7300000000000000000/" }
+    "url": "https://www.linkedin.com/feed/update/urn:li:share:7300000000000000000/" },
+  { "platform": "threads", "status": "published", "post_id": "18000000000000000",
+    "url": "https://www.threads.com/@handle/post/ABC123" }
 ]
 ```
 `status` is `"published"`, `"failed"`, or `"skipped"`.
@@ -148,7 +153,7 @@ Post responses include `results`, one entry per network the post was sent to:
 - `failed` carries `error` with the network's rejection reason.
 - Report the outcome per network. A post that published on X and failed on Bluesky is a partial success, never a clean success. Give the user the `url` from each published entry.
 
-Character limits differ: X allows 280 (up to 25,000 with X Premium), Bluesky caps at 300 graphemes, LinkedIn allows 3,000 characters (an emoji counts as 2). Text that fits X can still be rejected by Bluesky, which comes back as a `failed` entry for Bluesky while X publishes fine.
+Character limits differ: X allows 280 (up to 25,000 with X Premium), Bluesky caps at 300 graphemes, LinkedIn allows 3,000 characters (an emoji counts as 2), Threads allows 500 (an emoji counts as several). Text that fits X can still be rejected by Bluesky, which comes back as a `failed` entry for Bluesky while X publishes fine.
 
 ### LinkedIn
 - Personal profile only. Company Pages are not supported.
@@ -160,6 +165,14 @@ Character limits differ: X allows 280 (up to 25,000 with X Premium), Bluesky cap
 - In `results`, LinkedIn's `post_id` is a URN like `urn:li:share:7300000000000000000` and `url` is `https://www.linkedin.com/feed/update/<urn>/`.
 - The account is connected in the web dashboard (Settings > Accounts > Connect LinkedIn), not through the API. The sign-in lasts 60 days, then needs a one-click reconnect; until then `GET /api/v1/cross-posting` shows LinkedIn as `usable: false, needs_reconnect: true`.
 
+### Threads
+- `"threads"` in `platforms` is the Threads network (Meta). `is_thread` is a multi-part post. They are unrelated, and a multi-part post can go to Threads.
+- 500 characters per post, where an emoji counts as its UTF-8 bytes, so one emoji costs several characters. Up to 5 links per post.
+- A multi-part thread goes out as a real reply chain, with 500 characters for each part.
+- Up to 20 images. Video is not supported: a post with video comes back as a `skipped` Threads entry with a `skip_reason`.
+- Use `threads_account_id` to pick a connected Threads account. Omit it to use the primary one.
+- The account is connected in the web dashboard (Settings > Accounts > Connect Threads), not through the API. The sign-in renews on its own.
+
 ## Post Management
 
 ### Create a tweet
@@ -167,14 +180,14 @@ Character limits differ: X allows 280 (up to 25,000 with X Premium), Bluesky cap
 POST https://opentweet.io/api/v1/posts
 Body: { "text": "Your tweet text" }
 ```
-Optionally add `"scheduled_date": "2026-05-01T10:00:00Z"` to schedule it (requires active subscription, date must be in the future). Add `"platforms": ["x", "bluesky", "linkedin"]` (or any subset) to pin which networks it goes to. See Cross-Posting above for what happens when you leave `platforms` out.
+Optionally add `"scheduled_date": "2026-05-01T10:00:00Z"` to schedule it (requires active subscription, date must be in the future). Add `"platforms": ["x", "bluesky", "linkedin", "threads"]` (or any subset) to pin which networks it goes to. See Cross-Posting above for what happens when you leave `platforms` out.
 
 ### Create and publish immediately (one step)
 ```
 POST https://opentweet.io/api/v1/posts
 Body: { "text": "Hello from the API!", "publish_now": true }
 ```
-Creates the post AND publishes in one request. Cannot combine with `scheduled_date` or bulk posts. Response includes `status: "posted"`, `x_post_id`, and `url` (the real X post URL) on success, plus a `results` array with the outcome for every network it went to. Add `"platforms": ["x", "bluesky", "linkedin"]` to publish to all three at once.
+Creates the post AND publishes in one request. Cannot combine with `scheduled_date` or bulk posts. Response includes `status: "posted"`, `x_post_id`, and `url` (the real X post URL) on success, plus a `results` array with the outcome for every network it went to. Add `"platforms": ["x", "bluesky", "linkedin", "threads"]` to publish to all four at once.
 
 ### Create a tweet with media
 ```
@@ -789,6 +802,7 @@ A key created by a team member acts as that member: same role and account access
 - On `GET /api/v1/cross-posting`, `connected` and `usable` are different. Never report a `connected: true, usable: false` network as working; it needs reconnecting first.
 - Bluesky caps posts at 300 characters, below X's 280-plus-Premium ceiling on longer text. Check the shortest limit among the targeted networks before sending.
 - LinkedIn allows 3,000 characters (an emoji counts as 2), takes a thread as ONE post, skips posts with video, and has no analytics. See the LinkedIn subsection under Cross-Posting.
+- Threads allows 500 characters (an emoji counts as several) and 5 links per post, and skips posts with video. See the Threads subsection under Cross-Posting.
 - To verify a post was published, check: `status` is "posted" AND `url` is present.
 - To verify a post was scheduled, check: `status` is "scheduled" AND `scheduled_date` is present in the response.
 - Tweet max length: 280 characters (per tweet in a thread).

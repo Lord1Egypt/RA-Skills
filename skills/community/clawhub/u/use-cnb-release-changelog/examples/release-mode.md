@@ -161,7 +161,7 @@ SHA256SUMS
 
 ## 场景六：开启 VirusTotal 图标列
 
-流水线先上传产物到 VirusTotal，再通过 `download_icons: virustotal` 在下载表格末尾显示 `VirusTotal` 列。图标链接由 `dist/SHA256SUMS` 中对应文件的 SHA-256 生成，无需传哈希参数。
+流水线先上传产物到 VirusTotal，再通过 `download_icons: virustotal` 在下载表格的「说明」列前显示 `安全扫描` 列（内容为 VirusTotal 徽章）。图标链接由 `dist/SHA256SUMS` 中对应文件的 SHA-256 生成，无需传哈希参数。
 
 ```yaml
 - name: 生成 Release 正文
@@ -176,9 +176,9 @@ SHA256SUMS
 `dist/SHA256SUMS` 含 `<64位SHA-256>  App-linux-amd64.tar.gz` 时，下载表格为：
 
 ```markdown
-| 平台 | 架构 | 文件 | 大小 | 说明 | VirusTotal |
+| 平台 | 架构 | 文件 | 大小 | 安全扫描 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| Linux | x86_64 | [App-1.1.0-linux-amd64.tar.gz](下载地址) | 16M | Linux 通用包（tar.gz，解压即用） | [![VirusTotal](https://www.virustotal.com/favicon.ico)](https://www.virustotal.com/gui/file/<SHA-256>) |
+| Linux | x86_64 | [App-1.1.0-linux-amd64.tar.gz](下载地址) | 16M | [![VirusTotal](https://img.shields.io/endpoint?url=https%3A%2F%2Fdl-stats.dtapp.net%2Fvt%2F<SHA-256>.json&style=flat-square&logo=virustotal&label=)](https://www.virustotal.com/gui/file/<SHA-256>) | Linux 通用包（tar.gz，解压即用） |
 ```
 
 未开启 `download_icons` 或 `SHA256SUMS` 中缺少该制品的有效哈希时，不渲染图标；后续新增图标也通过 `download_icons` 逗号列表开启，不新增参数。

@@ -1009,12 +1009,13 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     report_parser.add_argument(
         "--format",
-        choices=("markdown", "json", "sarif"),
+        choices=("markdown", "json", "sarif", "junit"),
         default="markdown",
         help="Output format (default: markdown). 'json' is equivalent to "
         "--json; 'sarif' emits a SARIF 2.1.0 document ready for "
-        "github/codeql-action/upload-sarif (Code scanning), honouring --out "
-        "and the same exit code as the Markdown report.",
+        "github/codeql-action/upload-sarif (Code scanning); 'junit' emits "
+        "JUnit XML for CI test dashboards (warn -> failure, error -> error). "
+        "All formats honour --out and the same exit code as the Markdown report.",
     )
     report_annotate = report_parser.add_mutually_exclusive_group()
     report_annotate.add_argument(
@@ -2462,7 +2463,7 @@ def _cmd_report(
     github_summary: bool | None = None,
     report_format: str = "markdown",
 ) -> int:
-    """Handle ``iterate report`` — aggregated Markdown/JSON/SARIF health report.
+    """Handle ``iterate report`` — aggregated Markdown/JSON/SARIF/JUnit report.
 
     The report itself is built by :mod:`iterate_cli.report`; this handler owns
     the CLI contract: protect iterate's own state files from ``--out``, write
@@ -2523,6 +2524,10 @@ def _cmd_report(
         from iterate_cli.sarif import render_sarif
 
         text = render_sarif(payload)
+    elif report_format == "junit":
+        from iterate_cli.junit import render_junit
+
+        text = render_junit(payload)
     else:
         text = report_json(payload) if json_output else render_markdown(payload)
     code = 1 if payload["summary"]["blocking"] else 0
@@ -3704,7 +3709,9 @@ def _cmd_config(
                 json_output,
             )
             return 2
-        return run_config_schema(out=out, compact=compact, force=force)
+        return run_config_schema(
+            out=out, compact=compact, force=force, json_output=json_output
+        )
 
     if action == "set":
         # Usage errors must be exit 2 everywhere (bare `iterate`, `--json` on

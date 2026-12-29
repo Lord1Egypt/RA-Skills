@@ -10,7 +10,7 @@ async def flat_pan(dt: datetime) -> dict:
     # Map to kinqimen flat format for frontend compatibility
     pan_data = {
         "排局": f"{'陰' if data['is_yin'] else '陽'}遁{data['qimeng_rounds']}局",
-        "節氣": data['lunar_date_detail']['下一節氣'][0] if data['lunar_date_detail'] else "",
+        "節氣": data['lunar_date_detail']['本節氣'] if data['lunar_date_detail'] else "",
         "下一12節氣": data['lunar_date_detail']['下一12節氣'] if data['lunar_date_detail'] else None,
         "日期": dt,
         "干支": data['bazi'],

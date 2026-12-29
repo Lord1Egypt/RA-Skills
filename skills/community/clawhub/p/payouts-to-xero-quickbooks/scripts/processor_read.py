@@ -116,12 +116,14 @@ def kind_of(proc, t, gross):
             return "conversion"
         if "withdraw" in t or "transfer to bank" in t or "bank deposit to pp account" in t or "general credit card withdrawal" in t:
             return "payout" if gross < 0 else "transfer"
+        if "hold" in t or "reserve" in t or "authorization" in t:
+            return "hold"  # includes "Hold on Balance for Dispute Investigation" and its cancellation
+        if "fee" in t and ("chargeback" in t or "dispute" in t):
+            return "fee"
         if "refund" in t or "reversal" in t:
             return "refund"
         if "chargeback" in t or "dispute" in t:
             return "dispute"
-        if "hold" in t or "reserve" in t or "authorization" in t:
-            return "hold"
         if "fee" in t:
             return "fee"
         if "payment" in t or "subscription" in t or "invoice" in t or "mobile" in t or "checkout" in t or "donation" in t:
@@ -129,8 +131,10 @@ def kind_of(proc, t, gross):
         if "transfer" in t or "add funds" in t:
             return "transfer"
         return "sale" if gross > 0 else "other"
-    if any(w in t for w in ("payout", "transfer")) and "reversal" not in t:
+    if any(w in t for w in ("payout", "transfer")) and not any(w in t for w in ("reversal", "fail", "cancel", "return")):
         return "payout"
+    if any(w in t for w in ("payout", "transfer")):
+        return "adjustment"  # a failed or returned payout puts the money back in the balance
     if "refund" in t:
         return "refund"
     if "dispute" in t or "chargeback" in t:

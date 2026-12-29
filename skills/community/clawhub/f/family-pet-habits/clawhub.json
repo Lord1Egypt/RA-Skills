@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "1.0",
+  "owner": "clip2md",
+  "slug": "family-pet-habits",
+  "name": "family-pet-habits",
+  "displayName": "积分宠物记 – 3–12 岁儿童习惯养成、A4 打卡板与电子宠物",
+  "displayNameEn": "Family Pet Habits – Kids 4:1 Habit Builder, Printable A4 Board & Virtual Pets",
+  "version": "1.3.0",
+  "description": "积分宠物记（Family Pet Habits）官方旗舰儿童习惯养成技能：面向 3–12 岁儿童与多孩家庭，基于 4:1 正向微习惯心理学、零儿童隐私（Zero-PII）设计与非物质亲子心愿体系，内置 6 套官方习惯方案包（作业自律、幼小早睡、二胎共养、寒暑假控屏、番茄钟专注、运动护眼）、21 天可打印 A4 冰箱打卡板（1240×1754 纯白底省墨彩绘版）及 96 只基础萌宠 + 59 只限定盲盒图鉴。内置零依赖 Python 3 CLI，同时支持原生 Streamable HTTP MCP（OAuth 2.1 / Bearer 连接码）及离线降级输出。",
+  "descriptionEn": "Official Family Pet Habits flagship skill for families with children aged 3–12. Grounded in 4:1 positive reinforcement, Zero-PII child privacy guardrails, and non-material parent-child wishes across 6 official habit packs, 21-day printable A4 fridge habit boards, and 96 base + 59 limited virtual pet companions. Ships with a zero-dependency Python 3 stdlib CLI plus native Streamable HTTP MCP and offline checklist fallback.",
+  "summary": "积分宠物记官方旗舰 Skill（内置零依赖 Python 3 CLI + 原生 Streamable HTTP MCP）：6 套 4:1 儿童习惯方案、21 天 A4 打卡板、电子萌宠预览、确认式轻打卡与周末 7 日周报复盘。",
+  "license": "MIT-0",
+  "category": "education-parenting",
+  "keywords": [
+    "family-pet-habits",
+    "kids-habit-builder",
+    "positive-parenting",
+    "printable-a4-board",
+    "homework-routine",
+    "screen-time-pact",
+    "pomodoro-kids",
+    "two-kids-harmony",
+    "zero-pii",
+    "mcp"
+  ],
+  "tags": [
+    "family-pet-habits",
+    "parenting",
+    "kids-habits",
+    "a4-habit-board",
+    "virtual-pet"
+  ],
+  "entrySkill": "SKILL.md",
+  "readme": "README.md",
+  "scripts": [
+    "scripts/family_pet_cli.py"
+  ],
+  "homepage": "https://pet.clip2md.cn",
+  "guideUrl": "https://pet.clip2md.cn/guides/ai-parenting-mcp-skill",
+  "mcpEndpoint": "https://pet.clip2md.cn/mcp",
+  "mcpDependency": {
+    "optional": true,
+    "server": "family-pet-habits",
+    "endpoint": "https://pet.clip2md.cn/mcp"
+  },
+  "publishCommand": "clawhub publish . --owner clip2md --slug family-pet-habits --version 1.3.0"
+}

@@ -13,17 +13,17 @@
 | 数据大屏（地图 + 指标面板） | 1 SVG 发光中国地图 + 飞线，KPI 计数、排行条、环形、趋势折线 | `DataDashboard` | DataV（示意图）+ 用户指标 | 减少面板，或拆成填色图 + 单独图表 |
 | 国家 → 省 → 市定位（中国） | 1 SVG，平滑推近，南海诸岛插图 | `ChinaLocator` | DataV GeoAtlas（示意图）或标准地图 | 只做省内镜头 |
 | 中国各省 / 某省各市比率对比 | 1 SVG 填色 + 南海诸岛小图 + 前 N 名引线 | `ChinaChoropleth` | 用户统计数据 + DataV（示意图） | 改排名条形 |
-| 同上，需要“立体感”的开场或强调 | 2 倾斜固定底板 + `fill-extrusion` 柱体逐帧长高 | `ChinaExtrude` | 同上 | 改 `ChinaChoropleth` |
+| 同上，需要“立体感”的强调或段内升高 | 2 倾斜固定底板 + `fill-extrusion` 柱体逐帧长高 | `ChinaExtrude` | 同上 | 改 `ChinaChoropleth` |
 | 其他国家的国家 → 地区定位 | 1 SVG，同 `ChinaLocator` 写法换边界数据 | 参考 `ChinaLocator` | Natural Earth / geoBoundaries | 拆成两个镜头 |
 | 城市/区域路线 | 2 固定底板 + 路线生长 | `RouteMap` | OSRM（`route.from/via/to`）；本地矢量瓦片。已有用户轨迹时用 `TrackMap` 的 `file` 模式 | 北朝上路线图 |
 | 城市天际线、楼群 | 2 倾斜底板 + `fill-extrusion` 逐帧长高 | `CityMassing` | 矢量瓦片里的 OSM 建筑高度 | 改平面街区图 |
 | 河流、流域 | 1 SVG；干流按帧生长，支流/湖泊随干流到达出现 | `RiverBasin` | Natural Earth 河流湖泊 + HydroBASINS | 只画干流 |
 | 山脉起伏（中远景） | 4a 地形倾斜底板缓推 | `TerrainPlate` | Mapterhorn DEM | 拉远或改晕渲平面 |
 | 航拍飞越 | 3 逐帧飞行相机 + 卫星影像 + 地形 | `TerrainFlyover` | Mapterhorn + Sentinel-2 cloudless 2016 | 改 4a 缓推 |
-| 具体地物近景（大坝、桥梁、港口、名山、峡谷） | 3 逐帧环绕相机，始终看向地物，影像贴真实地形 | `Landmark` | Mapterhorn + Sentinel-2 cloudless 2016（约 10 米，地物至少几百米大才看得清） | 拉远，或改 `SatelliteCompare` 单年份影像缓推 |
+| 具体地物近景（大坝、桥梁、港口、名山、峡谷） | 3 逐帧环绕相机，始终看向地物，影像贴真实地形 | `Landmark` | Mapterhorn + Sentinel-2 cloudless 2016（约 10 米，地物至少几百米大才看得清）；有 `tiandituTk` 且地物在中国时自动加深一级用天地图高清影像 | 拉远，或改 `SatelliteCompare` 单年份影像缓推 |
 | 电影级地形主镜头 | 4b Blender（Cycles）预渲 + 叠字 | `BlenderFlyover` | 同上，拼成高度图与贴图 | 改 `TerrainFlyover` |
 | 同一地点多年变化 | 0 同网格真彩影像 + 划变 + 缓推 | `SatelliteCompare` | Sentinel-2 L2A（2017 起，10 m）/ Landsat C2 L2（1982 起，30 m） | 放宽云量或换年份；变化太小时缩小范围 |
-| 太空 → 城市一镜到底 | 3 MapLibre 地球投影逐帧相机；Blue Marble → Sentinel-2 cloudless 交叉淡化 | `SpaceZoom` | NASA GIBS + EOX 2016 | 拆成“地球 → 国家”（`GlobeRoute`/`ChinaLocator`）+ 城市镜头 |
+| 太空 → 地点一镜到底 | 3 MapLibre 地球投影逐帧相机；Blue Marble → Sentinel-2 cloudless 交叉淡化 | `SpaceZoom` | NASA GIBS + EOX 2016 | 也可拆成“地球 → 国家”（`GlobeRoute`/`ChinaLocator`）+ 主题镜头 |
 | 点的疏密、分界线两侧对比 | 1 六边形聚合 / 核密度 / Canvas 逐点 | `PointDensity` | GeoNames / USGS / 用户 CSV | 聚合到行政区后用填色 |
 | 台风、飓风路径与强度 | 1 SVG；按强度分段着色，按时间生长，信息卡随路径更新 | `TrackMap` | NOAA IBTrACS | 只画路径 + 起止点 |
 | 迁徙、船只、车辆等轨迹 | 1 SVG，同上（`track.source: "file"`） | `TrackMap` | 用户 CSV（id,lng,lat,time） | 只画主轨迹 |

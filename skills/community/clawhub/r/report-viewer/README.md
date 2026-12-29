@@ -94,3 +94,18 @@ Update libraries via `/config/clawd/build/excalidraw && npm run build` → `stat
 ## License
 
 Apache-2.0
+
+## LAN-Zugriff und Token
+
+Standard ist `127.0.0.1` (nur lokal). Einstellungen in `~/.report_viewer/env` (liest `start.sh`):
+
+```bash
+REPORT_VIEWER_HOST=0.0.0.0
+REPORT_VIEWER_BASE_URL=http://<ip>:8765
+# REPORT_VIEWER_ALLOWED_HOSTS=<weitere Namen/IPs, kommagetrennt>
+# REPORT_VIEWER_AUTH=off
+```
+
+Außerhalb von localhost ist ein Token Pflicht (`REPORT_VIEWER_TOKEN` oder automatisch `~/.report_viewer/token`). Im Browser einmal `/?token=<token>` öffnen.
+
+- **Token abschalten:** `REPORT_VIEWER_AUTH=off` in `~/.report_viewer/env`, danach Server neu starten. Standard ist mit Token. Ohne Token kann jedes Gerät im Netz (Gäste, IoT, VPN) Reports lesen, ändern, löschen und Kommentare anlegen, die ein Agent als Änderungswünsche liest. Nur in Netzen nutzen, denen du vertraust. Host-/Origin-Check und Sandbox bleiben aktiv.

@@ -37,7 +37,7 @@ const target =
 const minRaw = cliFlag('min');
 const minScore = minRaw !== undefined ? Number(minRaw) : null;
 if (minScore !== null && (!Number.isFinite(minScore) || minScore < 0 || minScore > 100)) {
-  console.error(`❌ --min 需要 0-100 的数值，收到: ${minRaw}`);
+  console.error(("" + "❌ --min 需要 0-100 的数值，收到: " + (minRaw)));
   process.exit(2);
 }
 
@@ -58,24 +58,24 @@ if (!shouldRun) {
       const noSize = imgs.filter((tag) => !/\bwidth\s*=/.test(tag) || !/\bheight\s*=/.test(tag));
       if (noSize.length > 0) {
         issues++;
-        r.warn(`${rel}: ${imgs.length} 张图片中 ${noSize.length} 张缺 width/height（CLS 风险）`);
+        r.warn(("" + (rel) + ": " + (imgs.length) + " 张图片中 " + (noSize.length) + " 张缺 width/height（CLS 风险）"));
       }
       const lazyImgs = imgs.filter((tag) => /\bloading\s*=\s*["']lazy["']/i.test(tag));
       if (lazyImgs.length > 0 && /<h1|<main|hero/i.test(html)) {
         issues++;
-        r.warn(`${rel}: ${lazyImgs.length} 张图片用了 loading=lazy，首屏 LCP 图不应懒加载`);
+        r.warn(("" + (rel) + ": " + (lazyImgs.length) + " 张图片用了 loading=lazy，首屏 LCP 图不应懒加载"));
       }
       const scripts = html.match(/<script\b[^>]*\bsrc\s*=[^>]*>/gi) || [];
       const blocking = scripts.filter((tag) => !/\b(defer|async|type\s*=\s*["']module["'])/i.test(tag));
       if (blocking.length > 0) {
         issues++;
-        r.warn(`${rel}: ${scripts.length} 个外部脚本中 ${blocking.length} 个同步阻塞（TBT 风险）`);
+        r.warn(("" + (rel) + ": " + (scripts.length) + " 个外部脚本中 " + (blocking.length) + " 个同步阻塞（TBT 风险）"));
       }
     }
     if (issues === 0) r.ok('未发现 CLS/LCP/TBT 的常见静态反模式');
   }
-  r.note(`目标地址: ${target}`);
-  r.note(`真正跑分（首次会下载 lighthouse，约 1 分钟）: node lighthouse-basic.mjs --run ${target}`);
+  r.note(("" + "目标地址: " + (target)));
+  r.note(("" + "真正跑分（首次会下载 lighthouse，约 1 分钟）: node lighthouse-basic.mjs --run " + (target)));
   r.note('指标参考: LCP < 2.5s ｜ INP < 200ms ｜ CLS < 0.1 ｜ FCP < 1.8s ｜ TBT < 200ms');
   r.note('优化优先级: TTFB → 首屏关键资源 → 长任务/第三方脚本 → 图片尺寸与格式');
   r.done({ failExit: false, toolError: files.length === 0 });
@@ -89,11 +89,11 @@ let targetUrl;
 try {
   targetUrl = new URL(String(target));
 } catch {
-  console.error(`❌ 目标地址不是合法 URL: ${target}`);
+  console.error(("" + "❌ 目标地址不是合法 URL: " + (target)));
   process.exit(2);
 }
 if (!/^https?:$/.test(targetUrl.protocol)) {
-  console.error(`❌ 目标地址只支持 http/https，收到: ${targetUrl.protocol}`);
+  console.error(("" + "❌ 目标地址只支持 http/https，收到: " + (targetUrl.protocol)));
   process.exit(2);
 }
 
@@ -105,15 +105,15 @@ if (outRaw === true || String(outRaw).trim() === '') {
 const baseName = path.resolve(cwd, String(outRaw)).replace(/\.json$/i, '');
 const outRel = path.relative(cwd, baseName);
 if (outRel.startsWith('..') || path.isAbsolute(outRel)) {
-  console.error(`❌ --output 只能写到项目目录内，收到: ${outRaw}`);
+  console.error(("" + "❌ --output 只能写到项目目录内，收到: " + (outRaw)));
   process.exit(2);
 }
-const jsonFile = `${baseName}.report.json`;
-const htmlFile = `${baseName}.report.html`;
+const jsonFile = ("" + (baseName) + ".report.json");
+const htmlFile = ("" + (baseName) + ".report.html");
 
 const desktop = Boolean(args.flags.desktop);
-r.info(`目标: ${target}`);
-r.info(`设备: ${desktop ? 'desktop' : 'mobile'}`);
+r.info(("" + "目标: " + (target)));
+r.info(("" + "设备: " + (desktop ? 'desktop' : 'mobile')));
 r.info('正在运行（项目内未装 lighthouse 时首次会下载 lighthouse@12.2.1，请耐心等待）…');
 
 // 优先用项目本地的 lighthouse；没有时用 Node 自带 npm 的 npx-cli.js（固定 12.2.1）。
@@ -136,7 +136,7 @@ const cliArgs = [
   String(target),
   '--output=json',
   '--output=html',
-  `--output-path=${baseName}`,
+  ("" + "--output-path=" + (baseName)),
   '--chrome-flags=--headless=new --no-sandbox',
   ...(desktop ? ['--preset=desktop'] : []),
   '--quiet',
@@ -144,7 +144,7 @@ const cliArgs = [
 // 带上 cwd：报告路径虽已绝对化，但 npx 解析与缓存都跟着 cwd 走，不传会在别处解析
 const result = run(process.execPath, cliArgs, { cwd, timeout: 240_000 });
 
-const jsonPath = [jsonFile, `${baseName}.json`].find((file) => fs.existsSync(file));
+const jsonPath = [jsonFile, ("" + (baseName) + ".json")].find((file) => fs.existsSync(file));
 if (!result.ok || !jsonPath) {
   r.fail('Lighthouse 运行失败');
   r.note((result.stderr || result.stdout || '').split('\n').slice(-6).join('\n   '));
@@ -157,27 +157,27 @@ let lhr;
 try {
   lhr = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
 } catch (error) {
-  r.fail(`报告解析失败: ${error.message}`);
+  r.fail(("" + "报告解析失败: " + (error.message)));
   r.done();
   process.exit(1);
 }
 
 for (const [, item] of Object.entries(lhr.categories || {})) {
   const score = Math.round((item.score || 0) * 100);
-  if (minScore !== null && score < minScore) r.fail(`${item.title}: ${score}（低于门槛 ${minScore}）`);
-  else if (score >= 90) r.ok(`${item.title}: ${score}`);
-  else if (score >= 50) r.warn(`${item.title}: ${score}`);
-  else r.fail(`${item.title}: ${score}`);
+  if (minScore !== null && score < minScore) r.fail(("" + (item.title) + ": " + (score) + "（低于门槛 " + (minScore) + "）"));
+  else if (score >= 90) r.ok(("" + (item.title) + ": " + (score)));
+  else if (score >= 50) r.warn(("" + (item.title) + ": " + (score)));
+  else r.fail(("" + (item.title) + ": " + (score)));
 }
 
 for (const key of ['largest-contentful-paint', 'first-contentful-paint', 'cumulative-layout-shift', 'total-blocking-time']) {
   const audit = (lhr.audits || {})[key];
-  if (audit && audit.displayValue) r.note(`${audit.title}: ${audit.displayValue}`);
+  if (audit && audit.displayValue) r.note(("" + (audit.title) + ": " + (audit.displayValue)));
 }
 
-r.info(`耗时 ${((Date.now() - started) / 1000).toFixed(0)}s`);
-r.note(`JSON: ${jsonPath}`);
-if (fs.existsSync(htmlFile)) r.note(`HTML: ${htmlFile}`);
+r.info(("" + "耗时 " + (((Date.now() - started) / 1000).toFixed(0)) + "s"));
+r.note(("" + "JSON: " + (jsonPath)));
+if (fs.existsSync(htmlFile)) r.note(("" + "HTML: " + (htmlFile)));
 
 r.done({
   extra: ['', c.gray('CI 中加 --min 80 做门禁；本地优先看 opportunities 里收益最大的项。')],

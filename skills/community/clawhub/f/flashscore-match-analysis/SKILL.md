@@ -26,13 +26,17 @@ event; a missing surface does not mean the event or statistic was absent.
 
 ## Choose a covered detail surface
 
-- **Football team statistics:** `/flashscore/match-stats` returns the provider's
-  delimited team-stat feed, which may include expected goals, possession, shots,
-  chances, corners, and passes. Read the returned labels and values as supplied;
-  keep home/away, units, groups, and any period markers attached. The available
-  fields vary by event. Empty or not-found coverage is unknown, not zero. Use this
-  when the user asks for team totals or when those totals add useful context to a
-  detailed report; it is separate from the per-player feed below.
+- **Football team statistics:** `/flashscore/match-stats` returns `periods`
+  (the whole match first, then each half or other period covered). Each period
+  has `groups` of `stats`, and each statistic has an `id`, a `name`, and `home`
+  and `away` values kept as the source's text, such as `54%` or `77% (294/380)`.
+  The same statistic can appear in more than one group, so match on `id` before
+  adding values up. Expected goals, possession, shots, chances, corners and
+  passes may be included; the available statistics vary by event. The unmodified
+  source feed is still returned in `data`. Empty or not-found coverage is
+  unknown, not zero. Use this when the user asks for team totals or when those
+  totals add useful context to a detailed report; it is separate from the
+  per-player feed below.
 - **Football player statistics:** `/flashscore/match-player-stats` is football
   only and exists only for matches with individual-stat coverage. Narrow large
   responses with `group` or `player_id`. Keep source labels, raw values,

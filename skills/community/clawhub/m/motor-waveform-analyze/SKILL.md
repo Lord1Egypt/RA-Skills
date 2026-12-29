@@ -2,8 +2,9 @@
 displayName: 电机相电流波形判读
 name: motor-waveform-analyze
 description: "Quantitative phase-current waveform analysis: harmonics, THD, current-loop response, dead-time distortion and sampling-timing anomalies."
-version: 1.0.0
+version: 1.0.1
 license: MIT-0
+allowed-tools: Read, Bash, Glob, Grep
 examples_en:
 - "What is the THD of this phase current, is dead-time compensation working?"
 - "Are 5th/7th harmonics too large?"
@@ -73,3 +74,35 @@ python scripts/waveform.py --csv tests/samples/known_harmonics.csv --fundamental
 ```
 
 变异测试：THD 公式去根号 → 2 项测试 FAIL（112.5 vs 33.54），md5 还原。
+
+## Gotchas（踩坑实录）
+
+> 以下条目来自本技能真实测试断言、报错分支与已记录踩坑（标注对应测试文件可追溯）；标「待积累」的条目为当前尚无现场失败样本记录的部分，不虚编。
+
+- **失效**：对非等时间间隔采样（例如中途采集卡顿跳了时间戳）的 CSV 强行做 DFT/FFT 求 THD，得到频谱假峰  
+  **绕法**：非等间隔采样会被脚本显式拒绝（退出码 1 并提示须等间隔，`test_non_uniform_sampling_rejected` 锁定）；先重采样到严格均匀时间轴或排查记录仪丢帧原因（`tests/test_waveform.py`）。
+- **失效**：采样率不够覆盖最高分析谐波的 Nyquist 频率（如要分析高次谐波但采样率太低）时，看到部分输出数值以为结果有效  
+  **绕法**：采样率不满足 Nyquist 判据时判定返回 `UNVERIFIED` 并写明采样率原因，绝不假报 PASS；须提高采样率或降低最高谐波次数参数。
+- **失效**：计算谐波幅值与 THD 前不注意直流偏置，把直流分量或探头零漂当成低频谐波  
+  **绕法**：脚本已内置直流偏置去除处理（`test_dc_offset_removed` 锁定）；测量前确认探头校零，并注意输出附带的边界声明（频谱分析不等于功率分析仪全工况计量精度认证）。
+
+## 能力边界
+
+- **明确不做**：只借 IEEE 519 的 THD 计算公式而不套用其电网 PCC 点 5%/8% 限值，不做模拟振铃/眼图/上升沿判读；无电流探头校准信息时不给绝对测量精度承诺，不做功率分析仪替代认证。
+- **已知限制**：非等间隔采样 CSV 直接拒绝，采样率低于最高谐波 Nyquist 判 UNVERIFIED；THD > 30% 判 FAIL 为经验警示须人工复核，过零偏差 10% 阈值属经验值；只分析输入数字序列的相对关系，探头带宽限制与相位延迟会改变谐波相位结果。
+- **证据强度**：DFT 幅值恢复、THD 手算、直流偏置去除、非均匀采样拒绝与低采样率 UNVERIFIED 经本地测试验证 [实测]；经验阈值已标明非标准限值，未经第三方审核，不宣称已审核。
+
+## A7 输入来源契约与 A15 风险标签（可选严格模式，默认用法不变）
+
+- **默认行为不变**：不传 `--input-spec`/`--strict-input`/`--risk-label` 时，CLI 参数、默认计算结果与 JSON 字段与此前完全一致（改造前后默认命令输出逐字节比对一致）。
+- **`--input-spec <json>`**：从 JSON 读取带来源参数，格式为 `{"参数名": {"value": 数值或数值数组, "unit": "单位", "source": "出处"}}`（参数名用选项 `--xxx-yy` 对应的下划线 dest 名 `xxx_yy`）；拒绝空单位、空出处、布尔冒充数字、单值参数塞数组和未知参数名。
+- **`--strict-input`**：开启严格档后，命令行里任何未经 `--input-spec` 提供来源的裸数值参数一律拒绝，输出 `{"error": ..., "code": "E_INPUT_SOURCE"}` 并以**退出码 2** 退出。
+- **严格档示例命令**（在本技能目录执行，读随包示例返回 0）：
+
+  ```bash
+  python scripts/waveform.py --csv examples/a7_waveform.csv --fundamental 50 --strict-input --input-spec examples/a7_input_spec.json
+  ```
+
+- **来源回显**：启用 `--input-spec` 时把实际采用的来源记录回显（本脚本写在结果 JSON 的 `inputsWithSource`；若脚本为多分支输出则输出到 stderr 的 `a7Provenance` JSON 行，不污染 stdout 原有 schema）。
+- **A15 风险标签 `--risk-label`**：传该可选开关时在结果 JSON 附加 `riskLabel`（只读计算输出为 `Read-Only / Headless`；若传入输出文件路径参数则为 `Local-File-Write`）；不传则不加键。
+- **注意**：来源字段非空只代表调用方填写了出处字符串，不代表该来源数值已被物理实测独立证实。

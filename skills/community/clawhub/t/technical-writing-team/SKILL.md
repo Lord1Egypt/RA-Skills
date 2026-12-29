@@ -2,7 +2,7 @@
 
 Turns a codebase into reference documentation, guides and runnable examples that are verified before they ship.
 
-Version 1.0.0 · 5 roles · fingerprint `04fc57a8477593c5`
+Version 1.0.0 · 5 roles · fingerprint `c296bf1b20d82b8c`
 
 ## Roles
 

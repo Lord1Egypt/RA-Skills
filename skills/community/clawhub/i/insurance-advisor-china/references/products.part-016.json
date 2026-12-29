@@ -3,7 +3,7 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 16,
   "count": 16,
-  "product_count": 258
+  "product_count": 259
  },
  "products": [
   {
@@ -4678,6 +4678,14 @@
      "险合同等待期和保证续保期间重新开始计算。 |"
     ]
    }
+  },
+  {
+   "name": "同方全球臻爱2026两全保险",
+   "type": "寿险",
+   "company": "同方全球人寿",
+   "is_active": true,
+   "id": "gen-b6040943b382",
+   "validity_status": "信息缺失"
   }
  ]
 }

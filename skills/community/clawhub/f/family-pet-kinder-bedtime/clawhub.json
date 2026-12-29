@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0",
+  "owner": "clip2md",
+  "slug": "family-pet-kinder-bedtime",
+  "name": "family-pet-kinder-bedtime",
+  "displayName": "幼小衔接早睡与自理养成 · 积分宠物记",
+  "displayNameEn": "Kindergarten Bedtime & Morning Self-Care Routine · Family Pet",
+  "version": "1.3.0",
+  "description": "面向 3–6 岁幼儿园与幼小衔接家庭，针对晚间哄睡难、抗拒刷牙洗漱、玩具扔满地不收、挑食与早起穿衣磨蹭等生活自理痛点，匹配积分宠物记官方 kinder_bedtime 零隐私方案与 21 天早睡自理 A4 打卡板，联动橘猫团子 21:00 同步盖被子晚安仪式，支持 CLI / Streamable HTTP MCP 与离线降级输出。",
+  "descriptionEn": "Kindergarten and preschool bedtime & self-care routine builder for ages 3–6. Built on the official kinder_bedtime pack (rt_8, rt_10, rt_15, rt_29, rt_17, plus rt_16), pairing a gentle 4-step wind-down ritual and 21:00 pet sleep curfew with CLI/MCP tracking and offline 21-day A4 checklist fallback.",
+  "summary": "3–6 岁幼小衔接早睡与生活自理方案：睡前 4 步可预期仪式、21:00 小宠物同步晚安与长辈仅正分协同。",
+  "license": "MIT-0",
+  "category": "education-parenting",
+  "keywords": [
+    "family-pet-kinder-bedtime",
+    "kindergarten-bedtime",
+    "preschool-self-care",
+    "brushing-teeth-routine",
+    "bedtime-ritual",
+    "4-to-1-positive-parenting",
+    "printable-a4-board",
+    "mcp"
+  ],
+  "tags": [
+    "kinder-bedtime",
+    "self-care-routine",
+    "preschool-habits",
+    "family-pet-habits",
+    "parenting"
+  ],
+  "entrySkill": "SKILL.md",
+  "readme": "README.md",
+  "homepage": "https://pet.clip2md.cn",
+  "guideUrl": "https://pet.clip2md.cn/guides/ai-parenting-mcp-skill",
+  "mcpEndpoint": "https://pet.clip2md.cn/mcp",
+  "mcpDependency": {
+    "optional": true,
+    "server": "family-pet-habits",
+    "endpoint": "https://pet.clip2md.cn/mcp"
+  },
+  "publishCommand": "clawhub publish . --owner clip2md --slug family-pet-kinder-bedtime --version 1.3.0"
+}

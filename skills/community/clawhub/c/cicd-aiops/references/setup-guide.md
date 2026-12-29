@@ -106,3 +106,14 @@ export CICD_AUDIT_RATIONALE='why this destructive op is justified'
 | self-signed cert errors | re-run `init` and answer No to TLS verify (lab only) |
 | `Resource ... not available on platform 'gitea'` | expected: runner admin / pipeline retry / artifact delete are GitLab surfaces in v0.1 |
 | a write fails with `403` | the token lacks the write scope — reissue with write access (or keep it read-only by design) |
+
+
+### Credential input without command-line values
+
+Use `cicd-aiops secret set <target>` for a hidden terminal prompt, or add `--stdin`
+for redirected credential input. Supply the store master password through the
+existing runtime environment mechanism for noninteractive use. The stdin value
+is limited to 65,536 characters; one final LF/CRLF is removed, while other
+whitespace and embedded newlines are preserved. Protect any source file and
+manage its cleanup separately; the encrypted store does not erase other copies.
+Python text-stream decoding can normalize source line endings.

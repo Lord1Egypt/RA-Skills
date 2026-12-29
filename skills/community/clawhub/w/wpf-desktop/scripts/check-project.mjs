@@ -1,140 +1,133 @@
 import {readFileSync, statSync} from 'node:fs';
 import {join} from 'node:path';
+import {checkReleaseTemplate} from './check-release-template.mjs';
 import {load} from './vendor/js-yaml.mjs';
 
-const commit = '${{ needs.build-release.outputs.commit }}';
-const artifactId = '${{ needs.build-release.outputs.artifact-id }}';
-const signing = "vars.AZURE_CLIENT_ID != ''";
-const script = step => String(step?.run ?? '').replace(/^\s*#.*$/gm, '').replaceAll('\\', '/');
-const action = (job, name) => job.steps.find(step => step.uses?.startsWith(name + '@'));
-const needs = (job, name) => [job.needs].flat().includes(name);
+// Inspect direct commands only. A YAML file cannot prove which tests ran or what was shipped.
+const disabled = value => /^(?:\$\{\{\s*)?false(?:\s*\}\})?$/i.test(String(value).trim());
+const optional = item => item['continue-on-error'] != null && !disabled(item['continue-on-error']);
+const object = value => value && typeof value === 'object' && !Array.isArray(value);
 
-function checkWorkflow(workflow) {
+// Follow direct cross-job artifact references without prescribing job or step IDs.
+function checkArtifactSource(step, jobs, needs, label, issues) {
+  const inputs = step.with ?? {};
+  const ids = inputs['artifact-ids'];
+  if (!ids) return;
+  if (inputs.name || inputs.pattern) issues.push(label + ': conflicting artifact selectors');
+  const ref = /^\s*\$\{\{\s*needs\.([\w-]+)\.outputs\.([\w-]+)\s*\}\}\s*$/.exec(ids);
+  if (!ref) return; // Literal IDs and custom expressions need separate evidence.
+  const [, jobId, key] = ref;
+  const source = jobs[jobId];
+  if (!needs.includes(jobId) || !source || (!source.uses && !source.outputs?.[key])) {
+    issues.push(label + ': missing upstream artifact output');
+    return;
+  }
+  const output = /^\s*\$\{\{\s*steps\.([\w-]+)\.outputs\.([\w-]+)\s*\}\}\s*$/.exec(source.outputs?.[key]);
+  if (!output) return;
+  const upload = source.steps?.find(item => item?.id === output[1]);
+  if (!upload || disabled(upload.if) || optional(upload) ||
+      (/^actions\/upload-artifact@/i.test(upload.uses ?? '') && output[2] !== 'artifact-id')) {
+    issues.push(label + ': invalid upstream artifact ID');
+  }
+}
+
+function checkWorkflow(workflow, requireTests) {
   const jobs = workflow?.jobs;
+  if (!object(jobs) || !Object.keys(jobs).length) return ['expected a nonempty jobs mapping'];
   const issues = [];
-  function require(ok, message) {
-    if (!ok) issues.push(message);
-  }
-  function gate(step, name, condition = undefined) {
-    require(step && step.if === condition && (step['continue-on-error'] ?? false) === false,
-      name + ': missing gate, unexpected condition or continue-on-error');
-  }
-  for (const id of ['test', 'build-release', 'verify-arm64', 'release']) {
-    const job = jobs?.[id];
-    gate(job, id, id === 'build-release' ? "github.ref_type == 'tag'" : undefined);
-    if (!Array.isArray(job?.steps) || !job.steps.length) return [...issues, id + ': expected template steps'];
-  }
-  const {test, 'build-release': build, 'verify-arm64': arm, release} = jobs;
-  for (const [id,job] of Object.entries(jobs)) {
+  const builds = new Set(), implicitBuilds = new Set(), tests = new Set(), releases = [];
+  const dependencies = new Map();
+  for (const [id, job] of Object.entries(jobs)) {
+    if (!object(job)) { issues.push(id + ': invalid job'); continue; }
+    const needs = [job.needs ?? []].flat();
+    dependencies.set(id, needs);
+    for (const parent of needs) {
+      if (typeof parent !== 'string' || !Object.hasOwn(jobs, parent)) issues.push(id + ': unknown dependency ' + parent);
+    }
+    if (job.uses) continue;
+    if (!job['runs-on'] || !Array.isArray(job.steps) || !job.steps.length) {
+      issues.push(id + ': expected runs-on and steps');
+      continue;
+    }
+    if (disabled(job.if)) continue;
     const permissions = job.permissions ?? workflow.permissions;
-    if (id === 'release') require(permissions?.contents === 'write', 'release: contents write required');
-    else require(permissions === 'read-all' || (permissions && typeof permissions === 'object' &&
-      Object.entries(permissions).every(([key,value]) => ['read','none'].includes(value) ||
-        (id === 'build-release' && key === 'id-token' && value === 'write'))), id + ': require read-only permissions outside publication');
-  }
-  for (const job of [test, build, arm]) {
-    const sdk = action(job, 'actions/setup-dotnet');
-    gate(sdk, 'setup-dotnet');
-    require(sdk?.with?.['global-json-file'] === 'global.json' && !sdk.with['dotnet-version'], 'setup-dotnet: use global.json');
-  }
-  for (const job of [build, arm, release])
-    require(job.env?.TAG === '${{ github.ref_name }}', 'release: derive TAG from current ref');
-  const profiles = build.steps.find(step => /^\s*dotnet publish /m.test(script(step)));
-  gate(profiles, 'publish profiles');
-  require(/\$v\s*=\s*\$env:TAG\.Substring\(1\)/.test(script(profiles)) &&
-    /^\s*dotnet publish [^\n]* -p:Version=\$v(?:\s|$)/m.test(script(profiles)), 'publish: inject tag version');
-  const installed = build.steps.find(step => /-File "\.\/test-installed-release\.ps1"/.test(script(step)));
-  gate(installed, 'installed smoke');
-  require(/\.ExitCode\)\s*\{\s*throw/.test(script(installed)), 'installed smoke: propagate failure');
-  const native = arm.steps.find(step => /test-release-smoke\.ps1 -Executable/.test(script(step)));
-  require(/Get-FileHash .* -Algorithm SHA256/.test(script(native)) &&
-    /\$checksums -cnotcontains [^\n]*throw/.test(script(native)) &&
-    /foreach \(\$form in '', '-needs-dotnet10'\)/.test(script(native)), 'verify-arm64: hash both packages');
-  const tests = test.steps.find(step => /^\s*dotnet test\s/.test(script(step)));
-  gate(tests, 'test: dotnet test');
-  require(/\s--minimum-expected-tests\s+[1-9]\d*(?:\s|$)/.test(script(tests).split('#')[0]),
-    'test: require --minimum-expected-tests >= 1');
-  for (const job of [test, arm]) {
-    const smoke = job.steps.find(step => /^\s*\S*\/test-release-smoke\.ps1\s+-Executable\s/m.test(script(step)));
-    gate(smoke, job === test ? 'test: smoke' : 'verify-arm64: smoke');
-  }
-  require(needs(build, 'test') && needs(arm, 'build-release') && needs(release, 'build-release') &&
-    needs(release, 'verify-arm64'), 'needs: require test → build-release → verify-arm64 and both release dependencies');
-  require(arm['runs-on'] === 'windows-11-arm', 'verify-arm64: require native windows-11-arm runner');
-
-  const signs = build.steps.filter(step => step.uses?.startsWith('azure/artifact-signing-action@'));
-  const [app, setup] = signs;
-  const installer = build.steps.find(step => step.id === 'installer');
-  const pack = build.steps.find(step => step.id === 'package');
-  const upload = action(build, 'actions/upload-artifact');
-  gate(app, 'build-release: application signing', signing);
-  gate(installer, 'build-release: installer');
-  gate(setup, 'build-release: installer signing', signing + " && steps.installer.outputs.asset != ''");
-  gate(pack, 'build-release: package');
-  gate(upload, 'build-release: upload');
-  require(/\$appVersion\s*=\s*\$env:TAG\.Substring\(1\)/.test(script(installer)) &&
-    script(installer).includes('/DAppVersion=$appVersion'), 'installer: inject tag version');
-  const order = [profiles, app, installer, setup, installed, pack, upload].map(step => build.steps.indexOf(step));
-  require(signs.length === 2 && order.every((index, i) => index >= 0 && (!i || index > order[i - 1])),
-    'build-release: sign apps, build installer, sign installer, package, then upload');
-  const name = script(pack).match(/\/package-release\.ps1\s+-AppName\s+(?:"([^"]+)"|'([^']+)'|(\S+))/)?.slice(1).find(Boolean);
-  require(name && /-RequireSigning:\(\$env:REQUIRE_SIGNING -eq 'true'\)/.test(script(pack)) &&
-    pack.env?.REQUIRE_SIGNING === '${{ ' + signing + ' }}', 'package: pass configured -RequireSigning to package-release.ps1');
-  const paths = String(app?.with?.files ?? '').replaceAll('\\', '/').split(/\r?\n/);
-  for (const arch of ['x64', 'arm64']) {
-    for (const form of ['', '-needs-dotnet10']) {
-      const expected = '/publish-' + arch + form + '/' + name + '.exe';
-      require(paths.some(file => file.trim().endsWith(expected)), 'application signing: missing ' + expected);
+    for (const [i, step] of job.steps.entries()) {
+      const label = id + ' step ' + (i + 1);
+      if (!object(step) || (!step.uses && !step.run)) { issues.push(label + ': invalid step'); continue; }
+      if (disabled(step.if)) continue;
+      if (/^actions\/download-artifact@/i.test(step.uses ?? ''))
+        checkArtifactSource(step, jobs, needs, label, issues);
+      const lines = String(step.run ?? '').split(/\r?\n/).map(line => line.trim());
+      const publishes = /^(?:softprops\/action-gh-release|ncipollo\/release-action)@/i.test(step.uses ?? '') ||
+        lines.some(line => /^gh\s+release\s+(?:create|upload|edit)\b/i.test(line) ||
+          /^(?:&\s+)?[^\s#]*publish-release\.ps1\s+.*-Phase\s+Publish\b/i.test(line));
+      if (publishes) {
+        const bypass = [job.if, step.if].some(condition => /\b(?:always|failure)\s*\(/i.test(condition));
+        if (bypass || optional(job) || optional(step)) issues.push(label + ': release can bypass failure checks');
+        if (/^softprops\/action-gh-release@/i.test(step.uses ?? '') && step.with?.files &&
+            [false, 'false'].includes(step.with.fail_on_unmatched_files))
+          issues.push(label + ': release ignores unmatched files');
+        releases.push({id, label, built: builds.has(id), implicit: implicitBuilds.has(id), tested: tests.has(id)});
+        if (permissions != null && permissions !== 'write-all' && permissions.contents !== 'write' &&
+            !step.with?.token && !step.env?.GH_TOKEN && !job.env?.GH_TOKEN && !workflow.env?.GH_TOKEN)
+          issues.push(label + ': release lacks contents write or an explicit token');
+      }
+      if (/^actions\/upload-artifact@/i.test(step.uses ?? '') && !step.with?.path)
+        issues.push(label + ': artifact upload missing path');
+      for (const line of lines) {
+        const command = /^(?:&\s+)?(?:dotnet(?:\.exe)?\s+(build|publish|test|msbuild)|msbuild(?:\.exe)?)(?:\s|$)/i.exec(line);
+        if (!command) continue;
+        const verb = command[1]?.toLowerCase() ?? 'msbuild';
+        if (optional(job) || optional(step) || /\|\|\s*(?:true|exit\s+0)\s*$/i.test(line)) {
+          issues.push(label + ': ' + verb + ' can ignore failure');
+          continue;
+        }
+        if (/(?:^|\s)(?:--help|--version|--list-tests|--list-tests:.*|-h)(?:\s|$)/i.test(line)) continue;
+        if (verb === 'test') {
+          tests.add(id);
+          if (/--minimum-expected-tests(?:\s+|=)0(?:\s|$)/.test(line))
+            issues.push(label + ': minimum expected tests must be positive');
+        }
+        if (verb === 'msbuild' && /(?:^|\s)[/-](?:getProperty:|getItem:|(?:t|target):(?:Clean|Restore)(?:\s|$))/i.test(line)) continue;
+        if (!/--no-build\b/i.test(line)) {
+          if (verb === 'test') implicitBuilds.add(id);
+          else builds.add(id);
+        }
+      }
     }
   }
-  const asset = '${{ steps.installer.outputs.asset }}';
-  require(setup?.with?.files?.endsWith(asset) && pack?.env?.INSTALLER === asset,
-    'package: sign and package the same installer');
-  require(upload?.id === 'artifact' && upload.with?.path === '${{ steps.package.outputs.files }}' &&
-    upload.with?.['if-no-files-found'] === 'error' && build.outputs?.['artifact-id'] === '${{ steps.artifact.outputs.artifact-id }}',
-    'build-release: upload package files and expose artifact-id');
-  require(action(build, 'actions/checkout')?.id === 'source' && build.outputs?.commit === '${{ steps.source.outputs.commit }}',
-    'build-release: expose checked-out source commit');
-  for (const job of [arm, release]) {
-    const label = job === arm ? 'verify-arm64' : 'release';
-    const checkout = action(job, 'actions/checkout');
-    const download = action(job, 'actions/download-artifact');
-    gate(checkout, label + ': checkout');
-    gate(download, label + ': download');
-    require(checkout?.with?.ref === commit && download?.with?.['artifact-ids'] === artifactId,
-      label + ': reuse build-release commit and artifact-id');
+  const requiredBuilds = builds.size ? builds : implicitBuilds;
+  if (!requiredBuilds.size) issues.push('no direct .NET build found; inspect wrappers or reusable workflows separately');
+  if (requireTests && !tests.size) issues.push('no direct dotnet test found');
+  for (const {id, label, built, implicit, tested} of releases) {
+    const upstream = new Set(dependencies.get(id));
+    for (const parent of upstream) for (const next of dependencies.get(parent) ?? []) upstream.add(next);
+    const linked = gates => [...upstream].some(parent => parent !== id && gates.has(parent));
+    const localBuild = builds.size ? built : implicit;
+    if (!localBuild && !linked(requiredBuilds)) issues.push(label + ': release must follow a build');
+    if (tests.size && !tested && !linked(tests)) issues.push(label + ': release must follow tests');
   }
-
-  require(release.concurrency?.group === 'desktop-release-publication' && release.concurrency.queue === 'max',
-    'release: serialize publication with queue max');
-  const draft = action(release, 'softprops/action-gh-release');
-  const index = release.steps.indexOf(draft);
-  const guard = release.steps[index - 1], publish = release.steps[index + 1];
-  gate(guard, 'release: guard');
-  gate(draft, 'release: draft');
-  gate(publish, 'release: publish');
-  require(/\/publish-release\.ps1 -Phase Guard\b/.test(script(guard)) &&
-    /\/publish-release\.ps1 -Phase Publish\b/.test(script(publish)) &&
-    draft?.id === 'upload' && publish.env?.RELEASE_ID === '${{ steps.upload.outputs.id }}',
-    'release: guard before draft and publish the verified draft ID');
-  const options = draft?.with;
-  require(release.env?.SOURCE_COMMIT === commit && options?.target_commitish === '${{ env.SOURCE_COMMIT }}' &&
-    options.files === 'release-assets/*' && options.draft === true && options.overwrite_files === false &&
-    options.fail_on_unmatched_files === true, 'release: require non-overwriting draft for the build commit and matched assets');
   return issues;
 }
 
-let file = process.argv[2];
-if (process.argv.length !== 3 || file === '--help') {
-  console.error('Usage: node check-project.mjs <project-root | workflow.yml>');
+const args = process.argv.slice(2);
+const requireTests = args.includes('--require-tests');
+const strict = args.includes('--release-template');
+const paths = args.filter(arg => !['--require-tests','--release-template'].includes(arg));
+let file = paths[0];
+if (paths.length !== 1 || file.startsWith('--')) {
+  console.error('Usage: node check-project.mjs [--require-tests] [--release-template] <project-root | workflow.yml>');
   process.exitCode = file === '--help' ? 0 : 2;
 } else {
   try {
     if (statSync(file).isDirectory()) file = join(file, '.github', 'workflows', 'ci.yml');
-    const issues = checkWorkflow(load(readFileSync(file, 'utf8')));
+    const workflow = load(readFileSync(file, 'utf8'));
+    const issues = checkWorkflow(workflow, requireTests);
+    if (strict || String(workflow?.env?.WPF_RELEASE_TEMPLATE) === 'true')
+      issues.push(...checkReleaseTemplate(workflow));
     for (const issue of issues) console.error(file + ': ' + issue);
     if (issues.length) process.exitCode = 1;
-    else console.log(file + ': WPF workflow checks passed');
+    else console.log(file + ': static .NET workflow checks passed');
   } catch (error) {
     console.error(file + ': ' + error.message);
     process.exitCode = 2;

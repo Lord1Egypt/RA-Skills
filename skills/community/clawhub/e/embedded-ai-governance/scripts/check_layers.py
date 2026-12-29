@@ -298,9 +298,21 @@ def main():
     p2.add_argument("--out", required=True)
     args = ap.parse_args()
     if args.cmd == "sample":
-        write = io.open(args.out, "w", encoding="utf-8", newline="\n")
-        json.dump(SAMPLE, write, ensure_ascii=False, indent=2)
-        write.close()
+        try:
+            parent = os.path.dirname(os.path.abspath(args.out))
+            os.makedirs(parent, exist_ok=True)
+            with io.open(args.out, "w", encoding="utf-8", newline="\n") as write:
+                json.dump(SAMPLE, write, ensure_ascii=False, indent=2, allow_nan=False)
+                write.write("\n")
+            with io.open(args.out, encoding="utf-8") as rb:
+                readback = json.load(rb)
+            rb_errs = validate_config(readback)
+            if rb_errs:
+                print("[error] 写入后回读配置校验失败: %s" % rb_errs)
+                return 2
+        except (OSError, ValueError) as e:
+            print("[error] 样例写出或回读失败: %s" % e)
+            return 2
         print("[ok] 配置样例已写入 %s" % args.out)
         return 0
     if not os.path.isdir(args.root) or not os.path.isfile(args.config):

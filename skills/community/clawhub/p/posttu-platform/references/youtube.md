@@ -62,10 +62,10 @@ Delete a YouTube comment. Deletes a comment thread by ID.
 - Params: `channelId` (Required), `externalCommentId` (Required), `idempotencyKey` (Optional)
 ### `youtube_posts_comments_get`
 
-List YouTube video comments. Lists comments for a video; additional parameters are forwarded to the YouTube API.
+List YouTube comment threads. Supply exactly one of videoId, allThreadsRelatedToChannelId or id. When looking up thread IDs, omit searchTerms, maxResults and pageToken.
 
 - Scope: `youtube:read`
-- REST: `GET /api/v1/youtube/posts/comments`
+- REST: `POST /api/v1/youtube/posts/comments/get`
 - Params: `channelId` (Required), `videoId` (Optional), `allThreadsRelatedToChannelId` (Optional), `id` (Optional), `maxResults` (Optional), `order` (Optional), `searchTerms` (Optional), `pageToken` (Optional), `textFormat` (Optional)
 
 ## Media

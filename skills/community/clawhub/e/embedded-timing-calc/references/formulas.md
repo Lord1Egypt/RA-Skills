@@ -1,5 +1,32 @@
 # 时序计算公式与阈值依据
 
+<!-- TOC -->
+## 目录
+
+- [时序计算公式与阈值依据](#时序计算公式与阈值依据)
+  - [UART（uart）](#uartuart)
+  - [定时器 PWM（timer）](#定时器-pwmtimer)
+  - [I2C 上拉（i2c-rp）](#i2c-上拉i2c-rp)
+  - [I2C 耗时（i2c-time）](#i2c-耗时i2c-time)
+  - [CAN 位时序（can-bit）](#can-位时序can-bit)
+  - [ADC 源阻抗（adc-rad）](#adc-源阻抗adc-rad)
+  - [RC（rc）](#rcrc)
+  - [SPI（spi）](#spispi)
+  - [采样定理（nyquist）](#采样定理nyquist)
+  - [死区占比（deadtime）](#死区占比deadtime)
+  - [FPGA（fpga-uart / fpga-slack / fpga-pwm）](#fpgafpga-uart-fpga-slack-fpga-pwm)
+  - [看门狗（wdg）](#看门狗wdg)
+  - [PLL（pll）](#pllpll)
+  - [分压电阻（divider）](#分压电阻divider)
+  - [NTC 测温（ntc）](#ntc-测温ntc)
+  - [RC 建立时间（rc-settle）](#rc-建立时间rc-settle)
+  - [晶振 ppm 漂移（ppm）](#晶振-ppm-漂移ppm)
+  - [FPGA 扩展（fpga-i2c / fpga-debounce / fpga-cdc / fpga-fifo）](#fpga-扩展fpga-i2c-fpga-debounce-fpga-cdc-fpga-fifo)
+  - [维护纪律](#维护纪律)
+  - [常用平台扩展 II（rtc-drift / usb-clk / battery / modbus-silence / flash-wear / spi-time / sensor-lsb）](#常用平台扩展-iirtc-drift-usb-clk-battery-modbus-silence-flash-wear-spi-time-sensor-lsb)
+
+<!-- /TOC -->
+
 > 本文档是各计算器的公式推导与判定阈值出处。**阈值权威源是 assets/thresholds.json**（带 source 字段），本文档是推导说明，两者不一致时以 thresholds.json 为准。
 
 ## UART（uart）

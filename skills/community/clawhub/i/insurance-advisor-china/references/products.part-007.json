@@ -3,7 +3,7 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 7,
   "count": 16,
-  "product_count": 162
+  "product_count": 161
  },
  "products": [
   {
@@ -5680,39 +5680,6 @@
    "highlights": "120种重疾保障、60种轻症保障",
    "coverage_unit": "万元",
    "coverage_period_duration_value": 20,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "NEW_790",
-   "name": "新华寿稳盈年金保险",
-   "company": "新华人寿保险",
-   "type": "储蓄险",
-   "subtype": "年金险",
-   "premium_per_10k": 998,
-   "min_coverage": 5,
-   "max_coverage": 100,
-   "coverage_period": "15年",
-   "waiting_period": "0天",
-   "key_benefits": [
-    "增额终身寿",
-    "现金价值高"
-   ],
-   "notes": "养老年金险，补充社保养老金",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "10年",
-   "payment_choices": [
-    "趸交",
-    "3年",
-    "5年",
-    "10年"
-   ],
-   "highlights": "增额终身寿、现金价值高",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 15,
    "coverage_period_duration_unit": "year",
    "coverage_period_is_lifetime": false,
    "coverage_period_guaranteed_renewable": false,

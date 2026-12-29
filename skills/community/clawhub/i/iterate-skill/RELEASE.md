@@ -2123,6 +2123,40 @@ stamp 不匹配会自动重装到新 tag。
       > 资产、npm latest=2.25.0；临时前缀安装后 `ih --version` = `iterate_harness 2.25.0`，
       > `ih iterate control --help` 可见 status/nudge/pause/stop/clear。
 
+      > **2.36.0 发布记录（2026-12-23）**：例行审查 + 修复 + 新能力发版（minor）。主要变更：
+      > ① **沙箱工作台（P24）**——新增 `ih sandbox [status|check|validate|export]`
+      > （`sandbox/inventory.py` 共用只读模型）：只读探测 `srt` 与 Docker 后端
+      > （`--no-probe` 绝不运行 `docker info`，Docker 如实报 `unknown`），输出后端可用性
+      > /原因/remedy/安装提示、网络策略（含 Docker 始终断网因而域名规则不生效的警告）、
+      > 文件系统 allow/deny、脱敏 Docker 配置（`extra_env` 只暴露键名、值永不输出）
+      > 与带 remedy 的配置问题（无效后端、按 `fail_if_unavailable` 区分 error/warning 的
+      > 后端不可用、Docker 域名规则无效、allow/deny 冲突、未知平台、非法 cpu/memory/
+      > mount/env 键）；`evaluate_sandbox_path` 按运行时语义预演 read/write（相对路径与
+      > 相对规则按 `--project-root` 解析、显式 deny 优先、`allow_write` 默认 `["."]`
+      > 留空即失败关闭、Docker 附执行说明）。新增只读路由 `GET /api/v1/sandbox`
+      > （`probe`/`project_root`）与 `GET /api/v1/sandbox/check`（`path`/`mode`/
+      > `project_root`，非法 mode 或空路径 422），以及 WebUI **沙箱**页（`g z`，后端表、
+      > 问题优先列表、配置摘要、路径边界预演与可复制等价命令）。只读取
+      > `settings.json` 的 `sandbox` 段（损坏 JSON 降级为问题），不创建目录、不隔离/
+      > 改写文件；支持 `ITERATE_SANDBOX_*` 四个覆盖变量且只回显变量名。② **修复**：
+      > `doctor._sandbox_check()` 改用共享清单（`probe=True`），`srt` 可用时不再被误报
+      > 为「未启用」，Docker/无效后端/警告正确呈现；`validate_sandbox_path` 的相对
+      > `extra_allowed` 条目按传入 `cwd` 而非进程 cwd 解析。③ 文档同步中英 README、
+      > `DESIGN-iterate-harness.md` §17.3/§17.4/历史与 `CHANGELOG.md`；版本号在
+      > `__init__.py` / `npm/package.json` / `frontend/web/package.json` 与 lock 同步至
+      > 2.36.0。校验 **3854 pytest + 6 skip**、ruff clean、mypy clean（311 源文件）、
+      > 前端 vitest 28 files/304 tests + typecheck + build（106 modules）、React 终端
+      > 6 tests、npm 包装器 89 tests（bootstrap 68）；真实 CLI + TestClient HTTP 端到端
+      > 验证 `status/check/validate/export`、退出码 0/1/2、422、Docker env 不泄露与
+      > `settings.json` 哈希不变。主仓库 push 提交 `e95bf62d`；独立仓走
+      > `.release/iterate-harness` 同步已提交树（26 文件，+7 新增）提交 `2cf7b71`
+      > 并推送（`f161862..2cf7b71`）；推 annotated tag `v2.36.0` 触发 release.yml
+      > （run 51247496340，success 35s，幂等建 Release + 构建 wheel/.asc/.sha256）与
+      > npm publish 工作流（run 51247496387，success 22s，带 provenance）；已验证 PyPI
+      > latest=2.36.0、GitHub Release v2.36.0 非 draft/prerelease 且含三件资产、npm
+      > latest=2.36.0；`npm install -g iterate-harness@latest` 后全局 `ih --version` =
+      > `iterate_harness 2.36.0`，`ih sandbox --help` 可见 status/check/validate/export。
+
 ---
 
 ## 项目 3：iterate-plugin（dsh 插件）

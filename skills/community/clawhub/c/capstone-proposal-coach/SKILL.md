@@ -4,7 +4,7 @@ examples_en:
 - My capstone topic is an automatic plant-watering system, proposal due Dec 20 - help me build the framework
 - How do I structure the literature review section?
 - What will the panel ask in my proposal defense?
-version: 1.4.0
+version: 1.4.1
 displayName: Capstone Proposal Coach
 description: "Capstone & FYP proposal coach: scope baseline, brief coverage checker, milestones, zero-fake refs and AI disclosure."
 license: MIT-0

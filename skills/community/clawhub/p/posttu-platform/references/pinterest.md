@@ -69,7 +69,7 @@ Delete a Pinterest board
 List pins on a Pinterest board
 
 - Scope: `pinterest:read`
-- REST: `GET /api/v1/pinterest/boards/pins`
+- REST: `POST /api/v1/pinterest/boards/pins`
 - Params: `channelId` (Required), `board_id` (Required), `pin_filter` (Optional), `ad_account_id` (Optional), `bookmark` (Optional), `page_size` (Optional)
 ### `pinterest_boards_sections_create`
 
@@ -142,7 +142,7 @@ Save a Pinterest pin to a board
 List the Pinterest account's pins
 
 - Scope: `pinterest:read`
-- REST: `GET /api/v1/pinterest/posts/pins`
+- REST: `POST /api/v1/pinterest/posts/pins`
 - Params: `channelId` (Required), `pin_filter` (Optional), `pin_metrics` (Optional), `include_protected_pins` (Optional), `pin_type` (Optional), `creative_types` (Optional), `ad_account_id` (Optional), `bookmark` (Optional), `page_size` (Optional)
 
 ## Analytics

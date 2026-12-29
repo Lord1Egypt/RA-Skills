@@ -2,7 +2,10 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Installer,
-    [Parameter(Mandatory)][string]$ExpectedHash
+    [Parameter(Mandatory)][string]$ExpectedHash,
+    [Parameter(Mandatory)][ValidatePattern('^[^\\/:*?"<>|]+\.exe$')][string]$ExecutableName,
+    [string]$SettingsRelativePath,
+    [ValidateSet('ApplicationData','LocalApplicationData')][string]$SettingsRoot = 'ApplicationData'
 )
 $ErrorActionPreference = 'Stop'
 # Run in a fresh standard-user profile. The real installer uses HKCU and the Start menu.
@@ -13,19 +16,26 @@ if ($identity.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) 
 $env:TEMP = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Temp'
 $env:TMP = $env:TEMP
 [IO.Directory]::CreateDirectory($env:TEMP) | Out-Null
-$root = [IO.Directory]::CreateTempSubdirectory('Xxx installer smoke ').FullName
+$root = [IO.Directory]::CreateTempSubdirectory('WPF installer smoke ').FullName
 $install = Join-Path $root 'Installed 测试'
-$settings = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'Xxx'
-$sentinel = Join-Path $settings 'settings.json'
-New-Item -ItemType Directory -Path $settings -Force | Out-Null
-New-Item -ItemType File -Path $sentinel -Value '{}' -ErrorAction Stop | Out-Null
+$base = [IO.Path]::GetFullPath([Environment]::GetFolderPath($SettingsRoot)) + [IO.Path]::DirectorySeparatorChar
+if (!$SettingsRelativePath) {
+    $SettingsRelativePath = Join-Path ([IO.Path]::GetFileNameWithoutExtension($ExecutableName)) 'settings.json'
+}
+$sentinel = [IO.Path]::GetFullPath($SettingsRelativePath, $base)
+if ($SettingsRelativePath.Contains(':') -or [IO.Path]::IsPathRooted($SettingsRelativePath) -or !$sentinel.StartsWith($base, [StringComparison]::OrdinalIgnoreCase)) {
+    throw 'Expected a settings file under the selected user data directory'
+}
+[IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($sentinel)) | Out-Null
+$stream = [IO.File]::Open($sentinel, [IO.FileMode]::CreateNew)
+try { $stream.Write([Text.Encoding]::UTF8.GetBytes('{}')) } finally { $stream.Dispose() }
 
 $flags = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
 $setup = Start-Process $Installer -ArgumentList ($flags + ' /SP- /DIR="' + $install + '"') -WindowStyle Hidden -Wait -PassThru
 $code = $setup.ExitCode
 if ($code) { throw ('Installer exited ' + $code) }
-$exe = Join-Path $install 'Xxx.exe'
-if ((Get-FileHash -LiteralPath $exe).Hash -ne $ExpectedHash) { throw 'Installed executable differs from the published x64 build' }
+$exe = Join-Path $install $ExecutableName
+if ((Get-FileHash -LiteralPath $exe).Hash -ne $ExpectedHash) { throw 'Installed executable differs from the published build' }
 & "$PSScriptRoot/test-release-smoke.ps1" -Executable $exe
 
 $registrations = @(Get-ItemProperty 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/*' |

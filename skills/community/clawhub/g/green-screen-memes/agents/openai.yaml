@@ -1,0 +1,8 @@
+interface:
+  display_name: "Green Screen Memes by SocialBu"
+  short_description: "Make meme videos from your own clip or screenshot. Free library of green screen memes and reactions for TikTok, Reels, and Shorts, plus captions and sound. No account needed."
+  brand_color: "#0557F0"
+  default_prompt: "Use $green-screen-memes to make a meme video from my screenshot."
+
+policy:
+  allow_implicit_invocation: true

@@ -4,7 +4,7 @@ description: Watches an online video - reads what is said and what is shown, sce
 compatibility: Needs a VidNavigator API key, and either the VidNavigator MCP server or Node.js 18+ with network access to api.vidnavigator.com.
 metadata:
   author: VidNavigator
-  version: "1.10.0"
+  version: "1.11.2"
   openclaw:
     primaryEnv: VIDNAVIGATOR_API_KEY
     requires:
@@ -16,7 +16,7 @@ metadata:
         description: VidNavigator API key (starts with vna_), created at https://vidnavigator.com/studio/api. The bundled CLI also reads it from ~/.config/vidnavigator/api_key and sends it only to api.vidnavigator.com.
       - name: VIDNAVIGATOR_MCP_URL
         required: false
-        description: Another VidNavigator MCP endpoint for the bundled CLI, https on a vidnavigator.com host or localhost for testing; any other address is refused. Defaults to https://api.vidnavigator.com/mcp/.
+        description: Another VidNavigator MCP endpoint for the bundled CLI, https on a vidnavigator.com host or localhost for testing; any other address is refused. The CLI calls the REST API on the same host. Defaults to https://api.vidnavigator.com/mcp/.
     emoji: "🎬"
     homepage: https://github.com/vidnavigator/skills
 ---
@@ -25,7 +25,7 @@ metadata:
 
 Usage: `/watch <link> [question]`. Without a question, summarize the video.
 
-Get what the video says and what it shows from VidNavigator, then answer from both. Nothing is downloaded and no local tool is needed: no yt-dlp, no ffmpeg, no speech-to-text or vision model.
+Get what the video says and what it shows from VidNavigator, then answer from both. Nothing is downloaded and no local tool is needed, no speech-to-text or vision model either.
 
 ## Calling VidNavigator
 
@@ -57,8 +57,7 @@ Each step names a VidNavigator tool and its arguments. Call it in whichever way 
 
 - It reads what is **said** (the platform's captions, or speech-to-text), what is **shown** (people, setting, action, objects) and the **text on screen** (captions, titles, signs), plus the video's details.
 - The picture is described scene by scene: something visible for an instant can be missed. When you answer that something is not in the video, say that it does not appear in the scenes, not that it is absent.
-- A description says what is visible. Do not give a person's name from the picture alone: take it from the speech, the text on screen or the video's details.
-- A live stream, or a clip of a few seconds, has no picture to read (`frames_not_available`), and a video longer than 2 hours is refused except on YouTube (`video_too_long`): read the transcript instead (step 3) and say that you could only read the speech.
+- A live stream, or a clip of a few seconds, has no picture to read (`frames_not_available`), and a video longer than 2 hours is refused except on YouTube (`video_too_long`): read the transcript instead (step 3) and say that you could only read the speech. A TikTok or YouTube live that is on air is watched as it goes with the `tiktok-live` and `youtube-live` skills.
 - A private, deleted, age-restricted or region-locked video returns an error. Report its message as it is, without guessing the content.
 - Quote the transcript and the text on screen exactly. Captions carry mistakes on names and numbers: when a figure matters, say where it comes from.
 

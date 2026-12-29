@@ -2,19 +2,20 @@
 
 The workspace profile is the routine's standing instructions, stored in BacklinkGPT so every run on every platform reads the same thing: `get_workspace_profile` at the start of each run, `update_workspace_profile` (admins and owners) when the user changes something. Keep it short; it is read every run.
 
-## Questions to ask
+## Inputs to collect as needed
 
-Ask these once, in this order, and write the answers back in the user's own words.
+Infer what the site and existing profile establish. Propose the missing defaults together. This is a lookup list, not an interview. Ask for the exact sender identity before sending. Defer billing until an invoice is due.
 
 1. **Who signs, and how?** The sender's name and their sign-off exactly as they write it. Translate a title literally in other languages, never invent one.
-2. **Voice.** Three to five emails the user wrote themselves (for tone only, never copied). If they have none, write two drafts, let them edit, and keep the edited versions' habits.
+2. **Voice.** Start with plain, concise language. If the user wants closer matching, offer to use examples they provide (for tone only, never copied). Learn from edits to the first draft.
 3. **Facts we may state.** Every first-person claim in outreach must come from this list: real numbers with what they measure and when ("4,000 paying freelancers, September"), customers the user allows naming, what the product does not do.
 4. **Language register.** Per language: German cold email usually "Sie" until the other side writes "du"; French "vous". Switch only when they do.
-5. **Money.** The most they pay for one link (0 means never), and whether to ask the publisher's price before naming one (recommended: yes). The walk-away ladder by page traffic (below). What they never pay for.
-6. **Limits.** New conversations per working day (start at 5 to 10), spend budget per run and per week for metered tools.
-7. **What always needs their yes.** Default: any money, any price reply, swaps, universities, schools, hospitals, government bodies and charities, ask-first competitors, anything legal or angry, anything outside the profile.
-8. **What they approve once.** Anything they say "just do it" to becomes a standing approval.
-9. **Billing details** for invoices: company, address, VAT id, invoice email, PayPal if used.
+5. **The first-pitch offer.** May first emails offer a link swap, and may they say the user is open to a paid inclusion? Save both answers. Recommend yes to both, with no price named. An offer agrees to nothing.
+6. **Money.** The most they pay for one link (0 means never), and whether to ask the publisher's price before naming one (recommended: yes). The walk-away ladder by page traffic (below). What they never pay for.
+7. **Limits.** Start with up to three drafts per working day, no automatic sends, spend budget per run and per week for metered tools.
+8. **What always needs their yes.** Default: any price, any payment, agreeing a swap, universities, schools, hospitals, government bodies and charities, ask-first competitors, anything legal or angry, anything outside the profile.
+9. **What they approve once.** Save only an explicit ongoing instruction with a clear scope and limits. A one-time yes or "just do it" is not standing approval.
+10. **Billing details** for invoices: company, address, VAT id, invoice email, PayPal if used.
 
 ## What goes where
 
@@ -24,8 +25,8 @@ Ask these once, in this order, and write the answers back in the user's own word
 | Who it serves | `brief.audience` |
 | Facts we may state | `brief.proofPoints` (up to 20, each with its meaning) |
 | Voice habits, register per language, sign-off | `brief.voice` |
-| Sender name, never-say list, limits, spend budget, where the report goes | `brief.notes` |
-| "Just do it" decisions | `standingApprovals.add: [{ text, scope }]` |
+| Sender name, never-say list, limits, spend budget, the first-pitch offer (swap yes or no, open to paid yes or no), where the report goes | `brief.notes` |
+| Explicit ongoing instructions with scope and limits | `standingApprovals.add: [{ text, scope }]` |
 | Money rules | `pricePolicy` |
 | The most the workspace pays for one link, as a band (`free_only`, `up_to_100`, `100_to_300`, `over_300`) | `linkBudget` |
 | The workspace's name and website | `workspace` |
@@ -46,10 +47,11 @@ Ask these once, in this order, and write the answers back in the user's own word
 
 ## Standing approvals
 
-Each is one sentence in the user's words, plus a scope. Good ones are narrow and checkable:
+Each is one sentence in the user's words, plus a scope. Good ones are narrow and checkable. The set for "Run it, ask me about money" is in `run-mode.md`. Others:
 
 - `outreach`: "New first pitches that pass every check go out without asking, up to the daily limit."
 - `outreach`: "Follow-up bumps and last touches on our own sequences go out without asking."
+- `outreach`: "In our chats, send first pitches that pass every check from my own Gmail without asking, up to three a day." Approvals that don't name the user's own mailbox cover connected senders only, and this one never applies to a scheduled run.
 - `replies`: "Answer link-detail requests (URL, anchor, snippet) on agreed deals without asking."
 - `deals`: "Accept a quote within the lower of the page walk-away and workspace maximum for a visible page."
 - `deals`: "Review invoices for all unpaid link deals in the daily routine."

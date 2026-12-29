@@ -31,19 +31,19 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `flashscore_match_h2h`
 
 - **HTTP:** `GET /flashscore/match-h2h`
-- **What:** Flashscore match head-to-head and recent results. Returns Flashscore's public head-to-head and recent-results feed for a match id copied from a Flashscore match URL. The raw upstream feed is preserved as text because its format is not JSON.
+- **What:** Flashscore match head-to-head and recent results. Returns head-to-head meetings and each side's recent results for a match id copied from a Flashscore match URL, with match ids, start times, teams, scores, competition and winner. The unmodified Flashscore feed is still returned in data.
 - **Params:** `id` (string, **required**) — Eight-character Flashscore match id
 
 ### `flashscore_match_highlights`
 
 - **HTTP:** `GET /flashscore/match-highlights`
-- **What:** Flashscore match highlights. Returns public highlight identifiers, metadata, and video links as the provider's raw delimited text. Video content is not fetched or included. Matches without available highlights return not found.
+- **What:** Flashscore match highlights. Returns public highlight identifiers, titles, images, and video links. Video content is not fetched or included. Matches without available highlights return not found. The unmodified Flashscore feed is still returned in data.
 - **Params:** `id` (string, **required**) — Eight-character Flashscore match id
 
 ### `flashscore_match_info`
 
 - **HTTP:** `GET /flashscore/match-info`
-- **What:** Flashscore match venue and broadcast information. Returns the public match information feed, including available venue, city, capacity, and broadcast listings, as the provider's raw delimited text.
+- **What:** Flashscore match venue and broadcast information. Returns the venue, city, capacity, attendance, referees, and score by period that Flashscore lists for a match. Every field is optional; a match with nothing listed returns not found. The unmodified Flashscore feed, which can also hold broadcast listings, is still returned in data.
 - **Params:** `id` (string, **required**) — Eight-character Flashscore match id
 
 ### `flashscore_match_lineups`
@@ -61,13 +61,13 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `flashscore_match_standings`
 
 - **HTTP:** `GET /flashscore/match-standings`
-- **What:** Flashscore match league standings. Returns the match-linked table feed. Select overall, home/away, form, over/under, half-time/full-time, live table, or top scorers; the raw provider format is preserved. Defaults to overall.
+- **What:** Flashscore match league standings. Returns the table linked to a match. Select overall, home/away, form, over/under, half-time/full-time, live table, or top scorers; defaults to overall. Rows hold rank, team, wins, draws, losses, scores, points and recent form. The unmodified Flashscore feed is still returned in data.
 - **Params:** `id` (string, **required**) — Eight-character Flashscore match id; `view` (string, optional) — Standings/table view; defaults to overall
 
 ### `flashscore_match_stats`
 
 - **HTTP:** `GET /flashscore/match-stats`
-- **What:** Flashscore match statistics. Returns Flashscore's public delimited statistics feed for a match id copied from a Flashscore match URL. The raw upstream feed is preserved as text because its format is not JSON.
+- **What:** Flashscore match statistics. Returns match statistics for a match id copied from a Flashscore match URL: each period, its statistic groups, and the home and away value of every statistic. Values keep Flashscore's own text, such as 54% or 12/20. The unmodified Flashscore feed is still returned in data.
 - **Params:** `id` (string, **required**) — Eight-character Flashscore match id
 
 ### `flashscore_navigation`
@@ -103,13 +103,13 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `flashscore_rankings`
 
 - **HTTP:** `GET /flashscore/rankings`
-- **What:** Flashscore rankings. Returns the first-party ranking feed pages for a supported ranking category. When page one is full, page two is included to cover the remaining rows.
+- **What:** Flashscore rankings. Returns the pages of one Flashscore ranking. Each entry holds rank, previous rank, players or team, country, points and, where listed, prize money and tournaments played. When page one is full, page two is included. The unmodified Flashscore feed of each page is still returned in data.
 - **Params:** `category` (string, **required**) — Ranking category from flashscore-ranking-categories
 
 ### `flashscore_scores`
 
 - **HTTP:** `GET /flashscore/scores`
-- **What:** Flashscore scores and fixtures by sport. Returns the public score feed for one sport and date-picker day offset. The upstream field-delimited text is preserved because field semantics vary by sport. Use flashscore-sports to discover sport keys, flashscore-navigation for the current category/country/competition directory, and flashscore-competitions for competitions on the selected date.
+- **What:** Flashscore scores and fixtures by sport. Returns every match of one sport on one date-picker day: match id, start time, status, teams, scores by period, winner and competition. The unmodified Flashscore feed is still returned in data. Use flashscore-sports to discover sport keys, flashscore-navigation for the current category/country/competition directory, and flashscore-competitions for competitions on the selected date.
 - **Params:** `day_offset` (integer, optional) — Days from today; -7 to 7; defaults to 0; `sport` (string, **required**) — Sport key
 
 ### `flashscore_search`
@@ -133,7 +133,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `flashscore_tournament_events`
 
 - **HTTP:** `GET /flashscore/tournament-events`
-- **What:** Flashscore tournament season results or fixtures. Returns a page of the public results or fixtures feed for any supported sport and competition path. Page 1 is embedded in the public tournament page; later pages follow its Show more feed sequence. Sum event_count from successive pages until total_events is reached.
+- **What:** Flashscore tournament season results or fixtures. Returns one page of a competition season's results or fixtures for any supported sport: match id, start time, status, teams, scores and winner. The unmodified Flashscore feed is still returned in data. Page 1 is embedded in the public tournament page; later pages follow its Show more feed sequence. Pages can repeat matches, so count distinct match ids until total_events is reached.
 - **Params:** `page` (integer, optional) — 1-based page; defaults to 1; `path` (string, **required**) — Relative Flashscore competition season results or fixtures path
 
 ### `flashscore_tournament_seasons`
@@ -145,7 +145,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `flashscore_tournament_standings`
 
 - **HTTP:** `GET /flashscore/tournament-standings`
-- **What:** Flashscore competition standings table. Returns a competition-level table feed independent of a match id. Discover the stage-specific view values with flashscore-tournament-standings-views. Data remains in Flashscore's raw delimited format.
+- **What:** Flashscore competition standings table. Returns a competition-level table feed independent of a match id. Discover the stage-specific view values with flashscore-tournament-standings-views. Rows hold rank, team, wins, draws, losses, scores, points and recent form. The unmodified Flashscore feed is still returned in data.
 - **Params:** `path` (string, **required**) — Relative Flashscore competition path from flashscore-navigation or flashscore-competitions; omit /standings/; `view` (string, optional) — View returned by flashscore-tournament-standings-views; defaults to overall
 
 ### `flashscore_tournament_standings_views`

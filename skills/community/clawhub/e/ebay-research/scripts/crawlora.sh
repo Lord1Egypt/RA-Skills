@@ -66,6 +66,12 @@ esac
 # segment; unlike a case '*', [^/]+ cannot consume another slash.
 route_allowed=false
 case "$path" in
+  /ebay/app/deals) route_allowed=true ;;
+  /ebay/app/item-media) route_allowed=true ;;
+  /ebay/app/search) route_allowed=true ;;
+  /ebay/app/status) route_allowed=true ;;
+  /ebay/app/taxonomy) route_allowed=true ;;
+  /ebay/autosuggest) route_allowed=true ;;
   /ebay/live/streams) route_allowed=true ;;
   /ebay/live/streams/batch) route_allowed=true ;;
   /ebay/search) route_allowed=true ;;
@@ -95,6 +101,12 @@ fi
 # Enforce the documented HTTP method for each route, not just the global method set.
 route_method_allowed=false
 route_method_regexes=(
+  '^GET:/ebay/app/deals$'
+  '^GET:/ebay/app/item-media$'
+  '^GET:/ebay/app/search$'
+  '^GET:/ebay/app/status$'
+  '^GET:/ebay/app/taxonomy$'
+  '^GET:/ebay/autosuggest$'
   '^GET:/ebay/item/[^/]+$'
   '^GET:/ebay/live/streams$'
   '^GET:/ebay/live/streams/[^/]+$'

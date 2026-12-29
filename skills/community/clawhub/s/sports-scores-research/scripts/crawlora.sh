@@ -176,6 +176,7 @@ case "$path" in
   /sofascore/categories) route_allowed=true ;;
   /sofascore/category-tournaments) route_allowed=true ;;
   /sofascore/daily-categories) route_allowed=true ;;
+  /sofascore/day-matches) route_allowed=true ;;
   /sofascore/default-tournaments) route_allowed=true ;;
   /sofascore/draft) route_allowed=true ;;
   /sofascore/draft-picks) route_allowed=true ;;
@@ -245,6 +246,7 @@ case "$path" in
   /sofascore/search) route_allowed=true ;;
   /sofascore/search-typed) route_allowed=true ;;
   /sofascore/season-events) route_allowed=true ;;
+  /sofascore/season-matches) route_allowed=true ;;
   /sofascore/sports) route_allowed=true ;;
   /sofascore/stage) route_allowed=true ;;
   /sofascore/stage-categories) route_allowed=true ;;
@@ -338,8 +340,6 @@ case "$path" in
   /sportskeeda/wiki-activity) route_allowed=true ;;
   /sportskeeda/wiki-article) route_allowed=true ;;
   /sportskeeda/wiki-categories) route_allowed=true ;;
-  /sportskeeda/wiki-contributors) route_allowed=true ;;
-  /sportskeeda/wiki-issues) route_allowed=true ;;
   /sportskeeda/wiki-options) route_allowed=true ;;
   /sportskeeda/wiki-pages) route_allowed=true ;;
   /sportskeeda/wiki-summary) route_allowed=true ;;

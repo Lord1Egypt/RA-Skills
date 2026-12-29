@@ -1,6 +1,6 @@
 ---
 name: todokan-review-loop
-version: 1.3.0
+version: 1.3.1
 description: Process Todokan task and thought boards with a review-loop workflow. Use when a task enters doing and the agent should pick it up, read latest comments, respond to the newest comment with a high-quality context-aware reply, add an execution update comment, and move the task back to done (Review). Use for recurring polling/cron automation with Todokan MCP.
 homepage: https://todokan.com
 metadata: {"category":"productivity","tags":["tasks","kanban","mcp","review-loop","automation"],"requires":{"env":["TODOKAN_API_KEY","TODOKAN_MCP_URL"],"mcp":true},"openclaw":{"homepage":"https://todokan.com","requires":{"env":["TODOKAN_API_KEY","TODOKAN_MCP_URL"]}}}
@@ -10,7 +10,7 @@ metadata: {"category":"productivity","tags":["tasks","kanban","mcp","review-loop
 
 Use this workflow for autonomous handling of `doing` items.
 
-**Note:** The MCP server only returns tasks where `aiEnabled: true` by default. Users send tasks to AI via a "Send to AI" button, which sets `aiEnabled: true`, `assignee: 'ai'`, and `status: 'doing'`. This skill will only see tasks that users have explicitly sent to AI.
+The MCP server returns all tasks in habitats where AI access is allowed. To find tasks assigned to the AI worker, filter explicitly with `assignee: "ai"` and `status: "doing"`. Users send tasks to AI via a "Send to AI" button, which sets `assignee: 'ai'` and `status: 'doing'`.
 
 ## Role Model
 

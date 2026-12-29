@@ -1,0 +1,10 @@
+{
+  "name": "ig-search",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Instagram 关键词/#话题搜索采集 Skill CLI (1 点/20 条，按实采退差)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -7,6 +7,40 @@
  },
  "products": [
   {
+   "id": "NEW_DX_0463",
+   "name": "太平洋保险守护者定期寿险",
+   "company": "太平洋人寿",
+   "type": "定期寿险",
+   "subtype": "定额定期寿险",
+   "premium_per_10k": 96,
+   "min_coverage": 10,
+   "max_coverage": 500,
+   "coverage_period": "20年",
+   "waiting_period": "90天",
+   "key_benefits": [
+    "投保人豁免可选",
+    "等待期90天",
+    "保单贷款功能"
+   ],
+   "notes": "保费低廉，杠杆率高",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "payment_term": "20年",
+   "payment_choices": [
+    "趸交",
+    "5年",
+    "10年",
+    "20年"
+   ],
+   "highlights": "投保人豁免可选、等待期90天、保单贷款功能",
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 20,
+   "coverage_period_duration_unit": "year",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
+  {
    "id": "NEW_DX_0464",
    "name": "天安人寿家庭保定期寿险",
    "company": "天安人寿",
@@ -5825,41 +5859,6 @@
    "highlights": "护理保险金按月给付、身故退还已交保费、护理器材费用报销",
    "coverage_unit": "万元",
    "coverage_period_duration_value": 80,
-   "coverage_period_duration_unit": "to_age",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "NEW_HL_0646",
-   "name": "工银安盛金色护理护理保险",
-   "company": "工银安盛人寿",
-   "type": "护理险",
-   "subtype": "综合护理险",
-   "premium_per_10k": 781,
-   "min_coverage": 5,
-   "max_coverage": 200,
-   "coverage_period": "至70周岁",
-   "waiting_period": "180天",
-   "key_benefits": [
-    "ADL失能评定给付",
-    "特定护理状态给付",
-    "等待期180天",
-    "居家护理服务"
-   ],
-   "notes": "可对接养老社区护理服务",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "10年",
-   "payment_choices": [
-    "趸交",
-    "5年",
-    "10年",
-    "20年"
-   ],
-   "highlights": "ADL失能评定给付、特定护理状态给付、等待期180天",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 70,
    "coverage_period_duration_unit": "to_age",
    "coverage_period_is_lifetime": false,
    "coverage_period_guaranteed_renewable": false,

@@ -1,7 +1,7 @@
 {
   "name": "douyin-search-keyword",
-  "version": "1.5.4",
-  "description": "抖音公开数据只读技能。关键词搜视频/图文、用户搜索、博主作品、作品详情、视频评论、热榜快照；适合公开内容研究、选题洞察、对标账号与评论区观点归纳；另含需求挖掘与公域获客剧本。输出结构化 JSON。",
+  "version": "2.0.0",
+  "description": "抖音公开数据只读技能。关键词搜视频/图文、用户搜索、博主作品、作品详情、视频评论、热榜快照；适合公开内容研究、选题洞察、对标账号与评论区观点归纳；另含需求挖掘、公域获客与低粉爆款剧本。输出结构化 JSON。",
   "keywords": [
     "douyin",
     "search",
@@ -11,7 +11,8 @@
     "content-analysis",
     "competitor-analysis",
     "customer-acquisition",
-    "lead-generation"
+    "lead-generation",
+    "low-follower-viral"
   ],
   "author": "um-why",
   "license": "MIT",
@@ -20,7 +21,7 @@
     "node": ">=16.14.0"
   },
   "files": [
-    "src",
+    "scripts",
     "assets",
     "references",
     "examples",
@@ -31,19 +32,19 @@
     "package.json"
   ],
   "scripts": {
-    "search": "node src/douyin/search-cli.js",
-    "user-search": "node src/douyin/user-search-cli.js",
-    "post": "node src/douyin/post-cli.js",
-    "comment": "node src/douyin/comment-cli.js",
-    "detail": "node src/douyin/detail-cli.js",
-    "hot": "node src/douyin/hot-cli.js",
-    "test": "node --test tests/args.test.js tests/validate-url-keyword.test.js tests/backendCodes.test.js tests/hot-category.test.js tests/output-cliGates.test.js",
-    "check-version": "node src/tools/check-version.js",
-    "validate": "node src/tools/pack-validate.js",
-    "check": "node src/tools/pack-validate.js"
+    "search": "node scripts/douyin/search-cli.js",
+    "user-search": "node scripts/douyin/user-search-cli.js",
+    "post": "node scripts/douyin/post-cli.js",
+    "comment": "node scripts/douyin/comment-cli.js",
+    "detail": "node scripts/douyin/detail-cli.js",
+    "hot": "node scripts/douyin/hot-cli.js",
+    "test": "node --test tests/args.test.js tests/validate-url-keyword.test.js tests/backendCodes.test.js tests/hot-category.test.js tests/output-cliGates.test.js tests/task-id.test.js tests/help-json-args.test.js tests/token.test.js tests/result-objects.test.js tests/max-wait.test.js",
+    "check-version": "node scripts/check-version.js",
+    "validate": "node scripts/pack-validate.js",
+    "check": "node scripts/pack-validate.js"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/um-why/douyin-search-openclaw.git"
+    "url": "git+https://github.com/um-why/douyin-search-claw.git"
   }
 }

@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "md-out-of-chat"
-version = "1.9.2"
+version = "1.9.3"
 description = "把 Markdown 从聊天里拿出来：.md → 手机可直接打开的网页"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -23,8 +23,8 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = [
-    "ruff>=0.6",
-    "mypy>=1.11",
+    "ruff==0.17.8",
+    "mypy==2.5.0",
 ]
 
 [project.urls]

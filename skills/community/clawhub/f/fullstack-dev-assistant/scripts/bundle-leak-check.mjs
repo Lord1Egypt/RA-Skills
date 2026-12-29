@@ -4,9 +4,9 @@
  *
  * 为什么单独做一个脚本：security-check 只扫源码。真实事故里更常见的是源码完全正常、
  * 产物里有问题——
- * 1) `VITE_*` / `NEXT_PUBLIC_*` 前缀把服务端密钥打进前端包（前缀在编译期决定可见性）；
- * 2) `.js.map` 随生产产物一起发布，`sourcesContent` 里就是完整源码；
- * 3) 构建时没替换环境变量，`process.env.X` 与 `http://localhost:8000` 一起上线，
+ * 1) VITE_* / NEXT_PUBLIC_* 前缀把服务端密钥打进前端包（前缀在编译期决定可见性）；
+ * 2) .js.map 随生产产物一起发布，sourcesContent 里就是完整源码；
+ * 3) 构建时没替换环境变量，process.env.X 与 http://localhost:8000 一起上线，
  *    浏览器里直接 ReferenceError 或连到开发者本机。
  * 这三类在源码层面都看不出来，只有产物能看见。
  *
@@ -109,12 +109,12 @@ if (seenEnvFile.length === 0) {
 } else {
   r.assert(
     leakedEnv.length === 0,
-    `${seenEnvFile.length} 个 .env 文件里没有「公开前缀 + 敏感名」的组合`,
-    `${leakedEnv.length} 个变量会打进前端包：` +
-      leakedEnv.slice(0, 3).map((x) => `${x.file}:${x.key}`).join('，') +
+    ("" + (seenEnvFile.length) + " 个 .env 文件里没有「公开前缀 + 敏感名」的组合"),
+    ("" + (leakedEnv.length) + " 个变量会打进前端包：") +
+      leakedEnv.slice(0, 3).map((x) => ("" + (x.file) + ":" + (x.key))).join('，') +
       '（公开前缀变量在编译期被内联，等于发给每个访客）',
   );
-  if (leakedEnv.length > 3) r.note(`  ... 另有 ${leakedEnv.length - 3} 个`);
+  if (leakedEnv.length > 3) r.note(("" + "  ... 另有 " + (leakedEnv.length - 3) + " 个"));
   if (leakedEnv.length) {
     r.note('  修法：去掉公开前缀，改由服务端读取；密钥不该出现在任何前端可见的变量里。');
   }
@@ -136,7 +136,7 @@ if (!outDir) {
 }
 
 const outRel = path.relative(root, outDir).replace(/\\/g, '/') || '.';
-r.info(`产物目录: ${outRel}`);
+r.info(("" + "产物目录: " + (outRel)));
 
 /* 只扫文本类，图片字体二进制跳过。单文件上限 2MB：压缩后的 chunk 一般远低于此，
  * 超限的多是内嵌 base64 的资源，扫它既慢又没有判据价值。 */
@@ -175,7 +175,7 @@ const SECRET_RES = [
 ];
 
 /* 报告里绝不回显密钥原文：只给前 6 位与长度，日志本身也会被贴到工单和聊天里。 */
-const mask = (s) => (s.length <= 10 ? `${s.slice(0, 3)}***` : `${s.slice(0, 6)}***（${s.length} 字符）`);
+const mask = (s) => (s.length <= 10 ? ("" + (s.slice(0, 3)) + "***") : ("" + (s.slice(0, 6)) + "***（" + (s.length) + " 字符）"));
 
 const found = { secret: [], sourcemap: [], localhost: [], envInline: [], debugger: [], envFile: [] };
 const stats = { bytes: 0, scanned: 0, skippedByBudget: 0 };
@@ -258,32 +258,32 @@ for (const mapFile of mapFiles) {
 
 const listCap = hasFlag('verbose') ? 50 : 3;
 const showList = (items, fmt) => {
-  items.slice(0, listCap).forEach((x) => r.note(`  ${fmt(x)}`));
-  if (items.length > listCap) r.note(`  ... 另有 ${items.length - listCap} 个文件`);
+  items.slice(0, listCap).forEach((x) => r.note(("" + "  " + (fmt(x)))));
+  if (items.length > listCap) r.note(("" + "  ... 另有 " + (items.length - listCap) + " 个文件"));
 };
 
 r.section('密钥');
 r.assert(
   found.secret.length === 0,
   '产物里没有命中高置信密钥模式',
-  `${found.secret.length} 处产物命中密钥模式：` +
-    found.secret.slice(0, 3).map((x) => `${x.file} ${x.name}`).join('，'),
+  ("" + (found.secret.length) + " 处产物命中密钥模式：") +
+    found.secret.slice(0, 3).map((x) => ("" + (x.file) + " " + (x.name))).join('，'),
 );
 if (found.secret.length) {
-  showList(found.secret, (x) => `${x.file}  ${x.name}  ${x.sample}`);
+  showList(found.secret, (x) => ("" + (x.file) + "  " + (x.name) + "  " + (x.sample)));
   r.note('  修法：密钥改由服务端代理，前端只拿短期票据；已泄漏的立即吊销。');
 }
-r.assert(found.envFile.length === 0, '.env 未被拷进产物', `${found.envFile.length} 个 .env 文件被打进了产物`);
+r.assert(found.envFile.length === 0, '.env 未被拷进产物', ("" + (found.envFile.length) + " 个 .env 文件被打进了产物"));
 if (found.envFile.length) showList(found.envFile, (x) => x.file);
 
 r.section('源码泄漏');
 r.assert(
   allowSourcemap || found.sourcemap.length === 0,
   allowSourcemap ? 'source map 已按 --allow-sourcemap 放过' : '没有随产物发布的 source map',
-  `${found.sourcemap.length} 个 .js.map 与同名 .js 一起发布，且含 sourcesContent（源码原文可还原）`,
+  ("" + (found.sourcemap.length) + " 个 .js.map 与同名 .js 一起发布，且含 sourcesContent（源码原文可还原）"),
 );
 if (found.sourcemap.length && !allowSourcemap) {
-  showList(found.sourcemap, (x) => `${x.file}`);
+  showList(found.sourcemap, (x) => ("" + (x.file)));
   r.note('  修法：生产构建关掉 sourcemap，或只上传到错误监控平台不外发。');
 }
 
@@ -291,29 +291,29 @@ r.section('运行时配置');
 r.assert(
   found.envInline.length === 0,
   '产物里没有被漏替换的 process.env 引用',
-  `${found.envInline.length} 个产物文件里 process.env 未被构建替换`,
+  ("" + (found.envInline.length) + " 个产物文件里 process.env 未被构建替换"),
   'warn',
 );
 if (found.envInline.length) {
-  showList(found.envInline, (x) => `${x.file}  ${x.keys.join(', ')}（${x.n} 处）`);
+  showList(found.envInline, (x) => ("" + (x.file) + "  " + (x.keys.join(', ')) + "（" + (x.n) + " 处）"));
   r.note('  浏览器里没有 process 对象，这些引用会抛 ReferenceError 导致白屏。');
 }
 
 r.assert(
   found.localhost.length === 0,
   '产物里没有写死的本地或内网地址',
-  `${found.localhost.length} 处写死的本地或内网地址`,
+  ("" + (found.localhost.length) + " 处写死的本地或内网地址"),
   'warn',
 );
 if (found.localhost.length) {
-  showList(found.localhost, (x) => `${x.file}  ${x.sample}${x.intranet ? '（内网）' : ''} ×${x.n}`);
+  showList(found.localhost, (x) => ("" + (x.file) + "  " + (x.sample) + (x.intranet ? '（内网）' : '') + " ×" + (x.n)));
   r.note('  构建时未注入生产 API 地址，用户浏览器会去连开发机或内网主机。');
 }
 
 r.assert(
   found.debugger.length === 0,
   '产物里没有 debugger 语句',
-  `${found.debugger.length} 个产物文件残留 debugger`,
+  ("" + (found.debugger.length) + " 个产物文件残留 debugger"),
   'warn',
 );
 if (found.debugger.length) showList(found.debugger, (x) => x.file);
@@ -336,8 +336,8 @@ r.done({
   extra: [
     '',
     c.gray(
-      `范围：扫描 ${stats.scanned} 个产物文件（${summary.scannedMB} MB）。` +
-        (stats.skippedByBudget ? ` 另有 ${stats.skippedByBudget} 个超出总量上限未扫。` : ''),
+      ("" + "范围：扫描 " + (stats.scanned) + " 个产物文件（" + (summary.scannedMB) + " MB）。") +
+        (stats.skippedByBudget ? ("" + " 另有 " + (stats.skippedByBudget) + " 个超出总量上限未扫。") : ''),
     ),
     c.gray('未命中不等于没有泄露：密钥可能被加密、分片或拼装，源码层面的密钥筛查见 security-check。'),
   ],

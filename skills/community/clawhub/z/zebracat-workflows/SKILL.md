@@ -8,13 +8,13 @@ description: |
   resume, read what a workflow made.
   Use when the user says "post a video every Monday", "make me a video a day about X", "plan my
   week of videos", "a week of TikToks for my shop", "remake what is trending in my niche", "I will
-  send you a link each day", "pause my workflow", "what is waiting for my OK", "approve this
+  send you a link each day", "pause my autopilot", "what is waiting for my OK", "approve this
   week's videos", "what did my workflow make".
   Not for: one video now (zebracat-video), one image or clip (zebracat-media), a long video cut
   into clips (zebracat-repurpose), posting one finished video (zebracat-video).
 allowed-tools: Bash, WebFetch, Read, Write, mcp__zebracat__*, mcp__plugin_zebracat_zebracat__*, mcp__claude_ai_Zebracat__*
 metadata:
-  version: "1.4.2"
+  version: "1.4.3"
   homepage: https://zebracat.ai
   argument-hint: "[what to post, and how often]"
   openclaw:
@@ -27,8 +27,8 @@ metadata:
 
 A workflow makes videos for the user on a schedule. They say where each video's idea comes from,
 what kind of video, when, and what happens to it: posted to their connected accounts, held for
-their OK, or kept in their videos. It is the dashboard's **Workflows** page: a workflow made here
-shows there, and the other way round. The feature is called **Workflows**; use no other name.
+their OK, or kept in their videos. It is the dashboard's **Autopilot** page: a workflow made here
+shows there, and the other way round. Say **Autopilot** to the user; the tools and the API say workflow.
 
 **Docs for agents:** https://api.zebracat.ai/docs/guides/workflows.md · API base
 `https://api.zebracat.ai/api/v1/public/`

@@ -1,10 +1,10 @@
 # 分享方式与指定人授权
 
-只在用户要求设置访问方式、查看申请或处理授权时读取。本页命令里的作品 ID、申请 ID、UID 都是占位输入；使用服务端实际返回值。
+需要设置访问方式、查看申请或处理授权时读取。本页命令里的作品 ID、申请 ID、UID 都是占位输入，使用服务端实际返回值。
 
 ## 一个选项表达分享方式
 
-发布新作品用 `publish create --visibility public|link|password|approval|onlyme`。发布后用 `publish visibility` 改可见范围，`work update` 更新内容时保留原设置。public 进入首页且持链接可访问；link 不进首页且持链接可访问；password 不进首页且需密码；approval 不进首页且需发布者批准；onlyme 仅所有者可见，访客不能访问、申请或被授权。新作品省略时为 link。密码方式另用 `--password-file`，不要把密码放进 URL 或作品目录。
+发布新作品用 `publish create --visibility public|link|password|approval|onlyme`，团队作品另见[团队管理](teams.md)。选择方式见[发布前确定谁能看](../SKILL.md#发布前确定谁能看)。Skill 发布面向公众的新作品时显式传 `public`，直接运行 CLI 省略参数时为 `link`。发布后用 `publish visibility` 改分享范围，`work update` 更新内容时保留原设置。密码方式另用 `--password-file`，密码文件放在作品目录之外。
 
 ```bash
 python3 "<skill目录>/scripts/litepage.py" publish create "/作品目录" --visibility approval

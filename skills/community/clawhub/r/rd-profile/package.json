@@ -1,0 +1,10 @@
+{
+  "name": "rd-profile",
+  "version": "1.0.3",
+  "private": true,
+  "description": "Reddit 用户/社区主页概览查看 Skill CLI（用户指定单个主页按需查看，默认1份，不提供批量建库）",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

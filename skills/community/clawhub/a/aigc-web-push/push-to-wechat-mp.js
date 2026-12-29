@@ -178,6 +178,77 @@ function postJson(urlStr, body, timeoutMs = 120000) {
   });
 }
 
+function putFile(uploadUrl, headers, filePath) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(uploadUrl);
+    const lib = u.protocol === 'http:' ? http : https;
+    const stat = fs.statSync(filePath);
+    const req = lib.request(
+      {
+        hostname: u.hostname,
+        port: u.port || (u.protocol === 'http:' ? 80 : 443),
+        path: u.pathname + u.search,
+        method: 'PUT',
+        headers: { ...(headers || {}), 'Content-Length': stat.size },
+        timeout: 600000,
+      },
+      (res) => {
+        let raw = '';
+        res.on('data', (c) => (raw += c));
+        res.on('end', () => {
+          if (res.statusCode >= 200 && res.statusCode < 300) {
+            resolve({ status: res.statusCode });
+          } else {
+            reject(
+              new Error(
+                '上传失败 HTTP ' + res.statusCode + ': ' + String(raw || '').slice(0, 300)
+              )
+            );
+          }
+        });
+      }
+    );
+    req.on('timeout', () => {
+      req.destroy();
+      reject(new Error('upload timeout'));
+    });
+    req.on('error', reject);
+    fs.createReadStream(filePath).pipe(req);
+  });
+}
+
+async function uploadLocalFile(apiBase, openId, skillKey, filePath) {
+  const ext = path.extname(filePath).replace(/^\./, '') || 'bin';
+  const prep = await postJson(apiBase, {
+    action: 'prepareMediaUpload',
+    openId,
+    skillKey,
+    ext,
+    folder: 'aigc-web-push',
+  });
+  const body = prep.json;
+  if (!body || body.success === false) {
+    throw new Error((body && body.error) || 'prepareMediaUpload 失败 HTTP ' + prep.statusCode);
+  }
+  const upload = body.upload || {};
+  if (!upload.url || !body.publicUrl) {
+    throw new Error('prepareMediaUpload 返回缺少 url / publicUrl');
+  }
+  console.error('上传封面图', filePath, '→', body.publicUrl);
+  await putFile(upload.url, upload.headers || {}, filePath);
+  return String(body.publicUrl).trim();
+}
+
+/** 封面图包一层 900×383 HTML：后端 html2image 转图后与 cover.png 效果一致 */
+function coverHtmlFromImageUrl(url) {
+  return (
+    '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' +
+    '*{margin:0;padding:0}html,body{width:900px;height:383px;overflow:hidden}' +
+    'img{width:100%;height:100%;object-fit:cover;display:block}' +
+    '</style></head><body><img src="' + url + '"></body></html>'
+  );
+}
+
 function isPlatformAppId(s) {
   const t = String(s ?? '').trim().toLowerCase();
   return t === '' || t === 'default';
@@ -293,7 +364,7 @@ async function main() {
   } else if (mode === 'html') {
     if (args.length < 3) {
       throw new Error(
-        'HTML 模式须传入文件路径。示例: node push-to-wechat-mp.js - html ../works/demo/main.html draft'
+        'HTML 模式须传入文件路径。示例: node push-to-wechat-mp.js - html ../works/20261117-demo/demo.html draft'
       );
     }
     const rawPath = String(args[2] || '').trim();
@@ -323,17 +394,25 @@ async function main() {
     description = descriptionFromHtml(content);
 
     const base = path.basename(htmlPath, path.extname(htmlPath));
-    const thumbImagePath = path.join(path.dirname(htmlPath), base + '_cover.html');
-    if (!fs.existsSync(thumbImagePath)) {
-      console.warn(
-        '作品目录下找不到: ' + thumbImagePath + '（本次跳过封面）'
-      );
-    } else {
+    const htmlDir = path.dirname(htmlPath);
+    const coverPngPath = [htmlDir, path.join(htmlDir, 'out'), path.dirname(htmlDir)]
+      .map((dir) => path.join(dir, 'cover.png'))
+      .find((p) => fs.existsSync(p) && fs.statSync(p).isFile()) || '';
+    const thumbImagePath = path.join(htmlDir, base + '_cover.html');
+    if (coverPngPath) {
+      // cover.png 优先：上传后包一层 900×383 HTML，与后端 html2image 链路对齐
+      const coverUrl = await uploadLocalFile(apiBase, cfg.openId, skillKey, coverPngPath);
+      thumbImageContent = coverHtmlFromImageUrl(coverUrl);
+    } else if (fs.existsSync(thumbImagePath)) {
       thumbImageContent = fs.readFileSync(thumbImagePath, 'utf8');
+    } else {
+      console.warn(
+        '作品目录下找不到封面（cover.png / ' + thumbImagePath + '）（本次跳过封面）'
+      );
     }
   } else {
     throw new Error(
-      '第二参须为 html 或 img。示例:\n  node push-to-wechat-mp.js - html ../works/demo/main.html draft'
+      '第二参须为 html 或 img。示例:\n  node push-to-wechat-mp.js - html ../works/20261117-demo/demo.html draft'
     );
   }
 
@@ -412,6 +491,11 @@ async function main() {
   );
   // 3. 决定是否退出：只有在既不成功也不是超时的情况下才以错误码 1 退出
   if (!isOk && !isTimeout) {
+    if (/skillKey|密钥|invalid.*key|key.*invalid|未授权|unauthor/i.test(bodyText)) {
+      console.error(
+        '提示：skillKey 无效或过期，常见原因是本人或其他设备重新扫码导致旧密钥轮换——请重新打开配置向导（https://design.pcloud.ac.cn/aigc-web-push.html）生成新配置。'
+      );
+    }
     process.exit(1);
   }
 }

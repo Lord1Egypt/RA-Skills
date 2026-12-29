@@ -1,0 +1,9 @@
+# Only these folders can get into the image. The folder with client data never can.
+*
+!docker/
+!src/
+!config/
+# The image makes this list from Nmap itself
+src/kudo/names.txt
+**/__pycache__
+**/.DS_Store

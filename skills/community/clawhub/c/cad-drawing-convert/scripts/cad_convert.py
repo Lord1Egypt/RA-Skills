@@ -18,7 +18,7 @@
 用法:
   python cad_convert.py dxf2pdf 图纸.dxf [-o 输出.pdf] [--monochrome] [--dpi 300]
   python cad_convert.py office2pdf 报告.docx
-  python cad_convert.py pdfmerge -d 图纸目录 -o 合并.pdf
+  python cad_convert.py pdfmerge 图纸目录 -o 合并.pdf
   python cad_convert.py pdfsplit 文件.pdf --pages-per-file 2
   python cad_convert.py pdfextract 文件.pdf --pages 1 3 5
 
@@ -150,10 +150,71 @@ def _run_quietly(fn, *args, **kwargs):
 
 _CJK_FONT_CANDIDATES = ["simsun.ttc", "simhei.ttf", "msyh.ttc", "simfang.ttf"]
 _CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+_CJK_FONT_CACHE: dict[str, Path | None] = {}
+
+
+def _cjk_font_candidates() -> list[Path]:
+    """跨平台中文字体候选路径（按优先级排序）。
+
+    优先级：环境变量 CAD_CJK_FONT 指定文件 > Windows 系统字体目录（跟随 WINDIR）>
+    Linux 常见 CJK 字体固定路径 > macOS 字体 > Linux 字体目录有界扫描。
+    """
+    cands: list[Path] = []
+    env_font = (os.environ.get("CAD_CJK_FONT") or "").strip()
+    if env_font:
+        cands.append(Path(env_font).expanduser())
+
+    windir = Path(os.environ.get("WINDIR") or r"C:\Windows")
+    for n in _CJK_FONT_CANDIDATES:
+        cands.append(windir / "Fonts" / n)
+
+    cands.extend([
+        Path("/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc"),
+        Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"),
+        Path("/usr/share/fonts/opentype/noto/NotoSansCJKsc-Regular.otf"),
+        Path("/usr/share/fonts/truetype/wqy/wqy-microhei.ttc"),
+        Path("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"),
+        Path("/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf"),
+        Path("/System/Library/Fonts/PingFang.ttc"),
+        Path("/System/Library/Fonts/STHeiti Medium.ttc"),
+        Path("/System/Library/Fonts/Hiragino Sans GB.ttc"),
+        Path("/Library/Fonts/Arial Unicode.ttf"),
+    ])
+    return cands
+
+
+def _find_cjk_font() -> Path | None:
+    """返回本机第一个存在的 CJK 字体文件；找不到返回 None（不绑定单一 OS 目录）。"""
+    key = (os.environ.get("CAD_CJK_FONT") or "").strip()
+    if key in _CJK_FONT_CACHE:
+        p = _CJK_FONT_CACHE[key]
+        if p is not None and p.is_file():
+            return p
+    for p in _cjk_font_candidates():
+        if p.is_file():
+            _CJK_FONT_CACHE[key] = p
+            return p
+    # 固定路径都没命中（常见于最小化 Linux 容器），做一次有界目录扫描兜底
+    for base in (Path("/usr/share/fonts"), Path("/usr/local/share/fonts")):
+        if not base.is_dir():
+            continue
+        try:
+            for root, _dirs, files in os.walk(base):
+                for fn in sorted(files):
+                    low = fn.lower()
+                    if low.endswith((".ttc", ".ttf", ".otf")) and any(
+                            k in low for k in ("cjk", "wqy", "droidsansfallback", "sourcehan")):
+                        fp = Path(root) / fn
+                        _CJK_FONT_CACHE[key] = fp
+                        return fp
+        except OSError:
+            continue
+    _CJK_FONT_CACHE[key] = None
+    return None
 
 
 def _fix_cjk_fonts(doc) -> None:
-    """文字样式缺中文字体时自动映射 simsun，防止中文渲染成方块。
+    """文字样式缺中文字体时自动映射本机 CJK 字体，防止中文渲染成方块。
 
     仅当样式 font/bigfont 都为空或纯西文、且图纸中存在中文文字时生效，
     不覆盖用户已显式配置的中文字体样式。
@@ -166,13 +227,14 @@ def _fix_cjk_fonts(doc) -> None:
     if not has_cjk:
         return
 
-    font_path = next(
-        (f for f in (Path(r"C:\Windows\Fonts") / n for n in _CJK_FONT_CANDIDATES)
-         if f.exists()), None)
+    font_path = _find_cjk_font()
     if font_path is None:
+        print("  [WARN] 未找到本机中文字体，中文可能显示为方块（可用环境变量 CAD_CJK_FONT 指定字体文件）")
         return
 
     patched = 0
+    # Windows 系统字体目录内 ezdxf 按文件名解析；非 Windows 字体目录给绝对路径更稳
+    ref = font_path.name if os.name == "nt" else str(font_path)
     for style in doc.styles:
         font = (style.dxf.font or "").lower()
         big = (style.dxf.get("bigfont", "") or "").lower()
@@ -181,7 +243,7 @@ def _fix_cjk_fonts(doc) -> None:
             continue
         if big and "gbcbig" in big:
             continue
-        style.dxf.font = font_path.name
+        style.dxf.font = ref
         patched += 1
     if patched:
         print(f"  [INFO] {patched} 个文字样式缺中文字体，已映射为 {font_path.name}")
@@ -472,9 +534,7 @@ def _add_watermark(fig, text: str) -> None:
     font_kwargs: dict = {}
     try:
         from matplotlib import font_manager
-        font_path = next(
-            (Path(r"C:\Windows\Fonts") / n for n in _CJK_FONT_CANDIDATES
-             if (Path(r"C:\Windows\Fonts") / n).exists()), None)
+        font_path = _find_cjk_font()
         if font_path:
             font_manager.fontManager.addfont(str(font_path))
             family = font_manager.FontProperties(fname=str(font_path)).get_name()
@@ -1483,23 +1543,31 @@ def txt_to_pdf(src: str, output: str | None = None,
     lines = text.splitlines()
 
     font_name = "Helvetica"
-    cn_font_paths = [
-        r"C:\Windows\Fonts\simsun.ttc",
-        r"C:\Windows\Fonts\simhei.ttf",
-        r"C:\Windows\Fonts\msyh.ttc",
-        "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
-        "/System/Library/Fonts/PingFang.ttc",
-    ]
-    for fp in cn_font_paths:
-        if Path(fp).exists():
+    font_candidates = _cjk_font_candidates() + [_find_cjk_font()]
+    seen_fp = set()
+    for fp in font_candidates:
+        if not fp or str(fp) in seen_fp or not Path(fp).is_file():
+            continue
+        seen_fp.add(str(fp))
+        for ttf_kwargs in ({}, {"subfontIndex": 0}):
             try:
-                pdfmetrics.registerFont(TTFont("CJK", fp))
+                pdfmetrics.registerFont(TTFont("CJK", str(fp), **ttf_kwargs))
                 font_name = "CJK"
                 break
             except Exception:
                 continue
+        if font_name == "CJK":
+            break
     if font_name == "Helvetica":
-        print("  [WARN] 未找到中文字体，中文可能显示为方块")
+        # 无字体文件的极简 Linux 环境兜底：reportlab 内置 CJK CID 字体（无需外部字体文件）
+        try:
+            from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+            pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
+            font_name = "STSong-Light"
+        except Exception:
+            font_name = "Helvetica"
+    if font_name == "Helvetica":
+        print("  [WARN] 未找到中文字体且 CID 兜底失败，中文可能显示为方块（可设 CAD_CJK_FONT 指定字体文件）")
 
     page_w, page_h = A4
     line_height = font_size * 1.5
@@ -1596,11 +1664,16 @@ def pdf_merge(pdf_paths: list[str], output: str, bookmarks: bool = True,
 def pdf_merge_dir(input_dir: str, output: str | None = None,
                   bookmarks: bool = True, password: str | None = None) -> str:
     input_dir = Path(input_dir)
-    files = sorted(input_dir.glob("*.pdf"))
-    if not files:
-        raise FileNotFoundError(f"目录下没有 PDF 文件: {input_dir}")
+    if not input_dir.is_dir():
+        raise NotADirectoryError(f"不是有效目录: {input_dir}")
     if output is None:
         output = str(input_dir / f"合并_{input_dir.name}.pdf")
+    # 排除当前输出文件与本目录默认产物名（合并_<目录名>.pdf），避免换输出名重跑时混入历史合并产物
+    default_out = (input_dir / f"合并_{input_dir.name}.pdf").resolve()
+    excluded = {default_out, Path(output).resolve()}
+    files = sorted(p for p in input_dir.glob("*.pdf") if p.resolve() not in excluded)
+    if not files:
+        raise FileNotFoundError(f"目录下没有可合并的源 PDF 文件（已排除合并产物）: {input_dir}")
     return pdf_merge([str(f) for f in files], output, bookmarks=bookmarks,
                      password=password)
 
@@ -1794,13 +1867,97 @@ COMMANDS = {
     "pdf2xlsx":   "PDF 原生表格 → Excel",
     "img2pdf":    "图片列表 → PDF",
     "txt2pdf":    "文本 → PDF",
-    "pdfmerge":   "多个 PDF 合并 (-i 文件... 或 -d 目录)",
+    "pdfmerge":   "多个 PDF 合并 (目录路径 或 -i 文件... 或 --directory 目录)",
     "pdfsplit":   "PDF 拆分 (--pages-per-file N，保留书签)",
     "pdfextract": "PDF 抽取指定页 (--pages 1 3 5，书签随页保留)",
     "pdfencrypt": "PDF 密码保护 (--user-pw 打开密码 / --owner-pw 权限密码)",
     "pack":       "图纸交付包一键流: 目录 DXF/DWG → 转单 PDF(书签/页脚/水印，--no-footer 关页脚)",
     "impose":     "多图拼版打印: 目录 DXF/DWG/PDF → A1/A2 拼版 (省纸，格上标图名，自动书签)",
+    "doctor":     "工具链就绪体检：逐项列已就绪项与未就绪项（含下一步动作），只读不写文件",
 }
+
+
+def _doctor_readiness() -> dict:
+    """A13 工具链就绪体检：readyItems 逐项列证据，notReady 每项给可直接执行的 nextStep。"""
+    import importlib.util
+    import shutil
+
+    ready_items = []
+    not_ready = []
+
+    def check_item(key, label, ok, evidence, next_step):
+        if ok:
+            ready_items.append({"item": key, "label": label, "evidence": evidence})
+        else:
+            not_ready.append({"item": key, "label": label, "evidence": evidence, "nextStep": next_step})
+
+    py_ok = sys.version_info >= (3, 10)
+    check_item("python", "Python 运行时 (>=3.10)", py_ok,
+               "Python %s (%s)" % (sys.version.split()[0], sys.executable),
+               "安装 Python 3.10 或更高版本后重跑 python scripts/cad_convert.py doctor")
+
+    deps_plan = [
+        ("ezdxf", "DXF 读取与图层解析（dxf2pdf/dxf2svg/dxfinfo）", "pip install -i https://pypi.org/simple ezdxf"),
+        ("matplotlib", "DXF 渲染后端（dxf2pdf/dxf2png/dxfdiff）", "pip install -i https://pypi.org/simple matplotlib"),
+        ("pypdf", "PDF 合并/拆分/抽页/加密（pdfmerge/pdfsplit 等）", "pip install -i https://pypi.org/simple pypdf"),
+        ("fitz", "PDF 渲染与文本层处理（PyMuPDF）", "pip install -i https://pypi.org/simple pymupdf"),
+        ("reportlab", "文本转 PDF 与页脚绘制（txt2pdf 等）", "pip install -i https://pypi.org/simple reportlab"),
+        ("PIL", "图片读写与转 PDF（Pillow：img2pdf 等）", "pip install -i https://pypi.org/simple Pillow"),
+        ("pdf2docx", "PDF 转 Word（pdf2word）", "pip install -i https://pypi.org/simple pdf2docx"),
+        ("pptx", "PPT 生成与读写（python-pptx）", "pip install -i https://pypi.org/simple python-pptx"),
+    ]
+    for mod, purpose, cmd in deps_plan:
+        ok = importlib.util.find_spec(mod) is not None
+        check_item("py:" + mod, purpose, ok, "importlib.util.find_spec(%r)=%s" % (mod, "found" if ok else "None"), cmd)
+
+    soffice = shutil.which("soffice") or shutil.which("libreoffice")
+    check_item("office:soffice", "LibreOffice 命令行兜底（office2pdf）", bool(soffice),
+               soffice or "PATH 中未找到 soffice/libreoffice（若装有 MS Office，其 COM 路径需实际运行 office2pdf 验证）",
+               "安装 LibreOffice 并加入 PATH，或在已装 MS Office 的桌面会话下实测 office2pdf")
+
+    oda_ok = _oda_installed()
+    check_item("oda", "DWG 支持（ODA File Converter）", oda_ok,
+               "_oda_installed()=%s" % oda_ok,
+               "下载安装免费 ODA File Converter（https://www.opendesign.com/guestfiles/oda_file_converter），或先将 DWG 另存为 DXF")
+
+    fp = _find_cjk_font()
+    check_item("cjk_font", "中文字体（PDF 中文不乱码）", bool(fp and fp.is_file()),
+               str(fp) if fp else "未找到候选中文字体",
+               "安装任一常用中文字体（如 Noto Sans CJK / 微软雅黑），或设环境变量 CAD_CJK_FONT 指向 .ttf/.ttc/.otf 字体文件")
+
+    return {
+        "mode": "doctor",
+        "riskLabel": "Read-Only / Headless",
+        "readyItems": ready_items,
+        "notReady": not_ready,
+        "readyCount": len(ready_items),
+        "notReadyCount": len(not_ready),
+        "note": "只读体检结果，不代表已执行转换；各命令就绪后再跑转换，输出页数/文件大小须实测核对。",
+    }
+
+
+def _run_selftest() -> int:
+    """纯标准库自检：不依赖 ezdxf/pypdf 等第三方包，验证命令表、字体解析与合并参数逻辑。"""
+    import importlib.util
+    checks = []
+    assert sys.version_info >= (3, 10), "需要 Python 3.10+"
+    checks.append("python>=3.10")
+    # 确认 COMMANDS 中的每个命令都在 main 分发源码里出现
+    import inspect
+    src = inspect.getsource(main)
+    missing = [c for c in COMMANDS if f'cmd == "{c}"' not in src]
+    assert not missing, f"命令未在 main 中分发: {missing}"
+    checks.append("all %d commands dispatched" % len(COMMANDS))
+    fp = _find_cjk_font()
+    assert fp is None or fp.is_file(), "字体解析返回了不存在的路径"
+    checks.append("cjk font resolution safe (found=%s)" % (fp.name if fp else "none"))
+    deps = {}
+    for mod in ("ezdxf", "matplotlib", "pypdf", "fitz", "reportlab", "PIL", "pdf2docx", "pptx"):
+        deps[mod] = importlib.util.find_spec(mod) is not None
+    print(json.dumps({"selftest": "ok", "checks_passed": len(checks), "checks": checks,
+                      "cjk_font": str(fp) if fp else None, "optional_deps": deps},
+                     ensure_ascii=False, indent=2))
+    return 0
 
 
 def main():
@@ -1811,13 +1968,17 @@ def main():
         for cmd, desc in COMMANDS.items():
             print(f"  {cmd:<12} {desc}")
         print("\n  用法: python cad_convert.py <命令> <文件> [选项]")
+        print("  自检: python cad_convert.py --selftest                  # 无需第三方依赖")
         print("  示例: python cad_convert.py dxf2pdf 图纸.dxf")
         print("        python cad_convert.py dxf2pdf 图纸目录 --batch          # 批量")
-        print("        python cad_convert.py pdfmerge -d 图纸目录 -o 合并.pdf\n")
+        print("        python cad_convert.py pdfmerge 图纸目录 -o 合并.pdf\n")
         sys.exit(0)
 
     _DEBUG = "--debug" in sys.argv
     argv = [a for a in sys.argv if a != "--debug"]
+
+    if "--selftest" in argv[1:] and (argv[1] == "--selftest" or argv[1] not in COMMANDS):
+        sys.exit(_run_selftest())
 
     cmd = argv[1]
     if cmd not in COMMANDS:
@@ -1825,9 +1986,22 @@ def main():
         print(f"  可用命令: {', '.join(COMMANDS)}")
         sys.exit(1)
 
+    # pdfmerge 兼容早期文档误写的 `-d 目录`：-d 是 --dpi 短选项，后接非整数时按目录处理并提示
+    if cmd == "pdfmerge" and "-d" in argv:
+        i = argv.index("-d")
+        if i + 1 < len(argv):
+            try:
+                int(argv[i + 1])
+            except ValueError:
+                dir_val = argv[i + 1]
+                argv[i] = "--directory"
+                print(f"  [INFO] -d 为 --dpi 短选项；本次将 '-d {dir_val}' 按目录处理，"
+                      f"后续建议写: pdfmerge {dir_val}")
+
     sys.argv = argv
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("command")
+    parser.add_argument("--selftest", action="store_true", help="纯标准库自检（不依赖第三方包）")
     parser.add_argument("files", nargs="*")
     parser.add_argument("-o", "--output", default=None)
     parser.add_argument("-i", "--input", nargs="*", default=None)
@@ -1875,6 +2049,10 @@ def main():
     args = parser.parse_args()
 
     files = args.files or args.input or []
+
+    if cmd == "doctor":
+        print(json.dumps(_doctor_readiness(), ensure_ascii=False, indent=2))
+        return
 
     def _need_file():
         if not files:
@@ -1932,14 +2110,21 @@ def main():
     elif cmd == "txt2pdf":
         _run_quietly(txt_to_pdf, _need_file(), args.output)
     elif cmd == "pdfmerge":
-        if args.directory:
-            _run_quietly(pdf_merge_dir, args.directory, args.output,
+        dir_arg = args.directory
+        if not dir_arg and len(files) == 1 and Path(files[0]).is_dir():
+            dir_arg = files[0]
+        if dir_arg:
+            _run_quietly(pdf_merge_dir, dir_arg, args.output,
                          bookmarks=not args.no_bookmarks, password=args.password)
         elif len(files) >= 2:
             _run_quietly(pdf_merge, files, args.output or "合并.pdf",
                          bookmarks=not args.no_bookmarks, password=args.password)
+        elif len(files) == 1 and Path(files[0]).is_file():
+            print("  只给了 1 个 PDF 文件：合并多个文件请至少给 2 个（或用 -i 指定），合并整个目录请直接传目录路径")
+            sys.exit(1)
         else:
-            print("  合并需要 -d 目录 或至少 2 个输入文件 (-i)"); sys.exit(1)
+            print("  合并需要输入目录路径（如 pdfmerge 图纸目录 或 --directory 图纸目录）或至少 2 个 PDF 文件 (-i)")
+            sys.exit(1)
     elif cmd == "pdfsplit":
         _run_quietly(pdf_split, _need_file(), args.output, args.pages_per_file,
                      password=args.password)

@@ -8,12 +8,14 @@ WooCommerce product CSVs, with variants, images, tags and SKUs, plus a check rep
 
 Options: --to shopify,woocommerce (default both), --vendor NAME, --type TEXT, --status draft|active (default draft:
 nothing goes on sale before you check it), --currency USD (your new store's currency; a mismatch is reported),
---materials-as-tags, --stock each|zero (variant stock when Etsy gives none per variant; default each).
+--materials-as-tags, --stock each|zero (variant stock when Etsy gives none per variant; default each),
+--digital TITLE-or-SKU / --physical TITLE-or-SKU (repeatable: overrule the digital-download guess for a listing).
 Standard library only; nothing is uploaded.
 """
 import argparse
 import csv
 import os
+from collections import Counter
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -35,36 +37,59 @@ def money(x):
 
 
 def unique_handles(prods):
-    seen = {}
+    seen = set()
     for p in prods:
-        h = p["handle"]
-        if h in seen:
-            seen[h] += 1
-            p["handle"] = f"{h}-{seen[h]}"
-        else:
-            seen[h] = 1
+        h, n = p["handle"], 1
+        while p["handle"] in seen:
+            n += 1
+            p["handle"] = f"{h}-{n}"
+        seen.add(p["handle"])
+
+
+def parent_skus(prods):
+    """WooCommerce links variations to their parent by the parent's SKU, which must not repeat a variation's. Use the
+    product's own SKU when it has one (Etsy's listing SKU), else its URL handle (Shopify products have no own SKU)."""
+    taken = {s for p in prods for s in [p["sku"]] + [v["sku"] for v in p["variants"]] if s}
+    for p in prods:
+        if not p["variants"]:
+            continue
+        own = p["sku"]
+        if own and own not in {v["sku"] for v in p["variants"]}:
+            p["woo_parent"] = own
+            continue
+        s, n = p["handle"], 1
+        while s in taken:
+            n += 1
+            s = f"{p['handle']}-parent" + (f"-{n - 1}" if n > 2 else "")
+        p["woo_parent"] = s
+        taken.add(s)
+
+
+def match(p, keys):
+    return p["title"].lower() in keys or any(s.lower() in keys for s in [p["sku"]] + [v["sku"] for v in p["variants"]] if s)
 
 
 def shopify_rows(p, a):
     status = a.status if p["source"] == "etsy" or not p["status"] else p["status"]
+    ship, track = ("FALSE", "") if p["digital"] else ("TRUE", "shopify")  # digital: no shipping, stock not tracked
     base = dict.fromkeys(SHOP_HEAD, "")
     base.update({"Title": p["title"], "URL handle": p["handle"], "Description": p["html"], "Vendor": a.vendor or p["vendor"],
                  "Type": a.type or p["type"], "Tags": ", ".join(p["tags"]), "Published on online store": "TRUE" if status == "active" else "FALSE",
-                 "Status": status, "Charge tax": "TRUE", "Inventory tracker": "shopify", "Continue selling when out of stock": "deny",
-                 "Requires shipping": "TRUE", "Fulfillment service": "manual", "Gift card": "FALSE", "Weight unit for display": "g"})
+                 "Status": status, "Charge tax": "TRUE", "Inventory tracker": track, "Continue selling when out of stock": "deny",
+                 "Requires shipping": ship, "Fulfillment service": "manual", "Gift card": "FALSE", "Weight unit for display": "g"})
     variants = p["variants"] or [{"values": [], "sku": p["sku"], "price": p["price"], "compare": p["compare"], "qty": p["qty"],
                                   "grams": None, "image": ""}]
     rows = []
     for i, v in enumerate(variants):
         r = dict(base) if i == 0 else dict.fromkeys(SHOP_HEAD, "")
         if i:
-            r.update({"URL handle": p["handle"], "Charge tax": "TRUE", "Inventory tracker": "shopify", "Requires shipping": "TRUE",
+            r.update({"URL handle": p["handle"], "Charge tax": "TRUE", "Inventory tracker": track, "Requires shipping": ship,
                       "Continue selling when out of stock": "deny", "Fulfillment service": "manual", "Weight unit for display": "g"})
         for k, (name, _) in enumerate(p["options"][:3]):
             if i == 0:
                 r[f"Option{k + 1} name"] = name
             r[f"Option{k + 1} value"] = v["values"][k] if k < len(v["values"]) else ""
-        qty = v["qty"] if not (p["variant_guess"] and a.stock == "zero") else 0
+        qty = None if p["digital"] else v["qty"] if not (p["variant_guess"] and a.stock == "zero") else 0
         r.update({"SKU": v["sku"], "Price": money(v["price"]), "Compare-at price": money(v["compare"]),
                   "Inventory quantity": "" if qty is None else str(qty),
                   "Weight value (grams)": "" if v["grams"] is None else f"{v['grams']:g}", "Variant image URL": v["image"]})
@@ -83,15 +108,17 @@ def woo_rows(p, a, nattr):
     head = WOO_BASE + [f"Attribute {k} {x}" for k in range(1, nattr + 1) for x in ("name", "value(s)", "visible", "global")]
     status = a.status if p["source"] == "etsy" or not p["status"] else p["status"]
     pub = "1" if status == "active" else "-1"
-    psku = p["sku"] or p["handle"]
     var = bool(p["variants"])
+    psku = p.get("woo_parent", "") if var else p["sku"]  # simple products without a SKU keep it blank
+    flags = ", virtual, downloadable" if p["digital"] else ""  # WooCommerce reads these from the Type column
     r = dict.fromkeys(head, "")
-    r.update({"Type": "variable" if var else "simple", "SKU": psku, "Name": p["title"], "Published": pub, "Is featured?": "0",
+    r.update({"Type": "variable" if var else "simple" + flags, "SKU": psku, "Name": p["title"], "Published": pub, "Is featured?": "0",
               "Visibility in catalog": "visible", "Description": p["html"], "Tax status": "taxable", "Backorders allowed?": "0",
               "Categories": a.type or p["type"], "Tags": ", ".join(p["tags"]), "Images": ", ".join(p["images"])})
     if not var:
-        r.update({"Regular price": money(p["price"]), "Sale price": "", "In stock?": "1" if (p["qty"] or 0) > 0 else "0",
-                  "Stock": "" if p["qty"] is None else str(p["qty"])})
+        qty = None if p["digital"] else p["qty"]
+        r.update({"Regular price": money(p["price"]), "Sale price": "", "In stock?": "1" if p["digital"] or (qty or 0) > 0 else "0",
+                  "Stock": "" if qty is None else str(qty)})
         if p["compare"] and p["price"] and p["compare"] > p["price"]:
             r.update({"Regular price": money(p["compare"]), "Sale price": money(p["price"])})
     for k, (name, vals) in enumerate(p["options"][:nattr], start=1):
@@ -100,9 +127,9 @@ def woo_rows(p, a, nattr):
     rows = [r]
     for n, v in enumerate(p["variants"], start=1):
         q = dict.fromkeys(head, "")
-        qty = v["qty"] if not (p["variant_guess"] and a.stock == "zero") else 0
-        q.update({"Type": "variation", "SKU": v["sku"], "Name": f"{p['title']} - {', '.join(v['values'])}", "Published": "1",
-                  "Tax status": "taxable", "In stock?": "1" if (qty or 0) > 0 else "0", "Stock": "" if qty is None else str(qty),
+        qty = None if p["digital"] else v["qty"] if not (p["variant_guess"] and a.stock == "zero") else 0
+        q.update({"Type": "variation" + flags, "SKU": v["sku"], "Name": f"{p['title']} - {', '.join(v['values'])}", "Published": "1",
+                  "Tax status": "taxable", "In stock?": "1" if p["digital"] or (qty or 0) > 0 else "0", "Stock": "" if qty is None else str(qty),
                   "Regular price": money(v["price"]), "Parent": psku, "Position": str(n), "Images": v["image"]})
         for k, (name, _) in enumerate(p["options"][:nattr], start=1):
             q.update({f"Attribute {k} name": name, f"Attribute {k} value(s)": v["values"][k - 1] if k <= len(v["values"]) else "",
@@ -112,7 +139,8 @@ def woo_rows(p, a, nattr):
 
 
 def checks(prods, a):
-    out, skus = [], {}
+    out, skus = [], Counter()
+    names = {}
     for p in prods:
         where = f"'{p['title'][:60]}' (row {p['row']})"
         if not p["title"]:
@@ -129,10 +157,12 @@ def checks(prods, a):
             out.append(f"{where}: priced in {p['currency']}, store currency is {a.currency}; prices were not converted.")
         for s in [p["sku"]] + [v["sku"] for v in p["variants"]]:
             if s:
-                skus.setdefault(s, []).append(p["title"][:40])
-    for s, who in skus.items():
-        if len(who) > 1 and len(set(who)) > 1:
-            out.append(f"SKU {s} is used by more than one product ({', '.join(sorted(set(who)))}); both stores need unique SKUs.")
+                skus[s] += 1
+                names.setdefault(s, []).append(f"'{p['title'][:40]}' row {p['row']}")
+    for s, n in skus.items():
+        if n > 1:
+            who = ", ".join(sorted(set(names[s]), key=names[s].index))
+            out.append(f"SKU {s} is used by more than one product or variant ({n} times: {who}); both stores need unique SKUs.")
     return out
 
 
@@ -147,6 +177,8 @@ def main(argv=None):
     ap.add_argument("--currency", default="")
     ap.add_argument("--materials-as-tags", action="store_true")
     ap.add_argument("--stock", default="each", choices=["each", "zero"])
+    ap.add_argument("--digital", action="append", default=[], metavar="TITLE_OR_SKU")
+    ap.add_argument("--physical", action="append", default=[], metavar="TITLE_OR_SKU")
     a = ap.parse_args(argv)
     for p in a.inputs:
         if not os.path.isfile(p):
@@ -161,7 +193,16 @@ def main(argv=None):
     if a.materials_as_tags:
         for p in prods:
             p["tags"] += [m for m in p["materials"] if m not in p["tags"]]
+    for flag, keys in (("--digital", a.digital), ("--physical", a.physical)):
+        keys = {k.strip().lower() for k in keys}
+        for p in prods:
+            if match(p, keys):
+                p["digital"] = "--digital" if flag == "--digital" else ""
+        for k in keys:
+            if not any(match(p, {k}) for p in prods):
+                problems.append(f"{flag} {k}: no listing has that title or SKU.")
     unique_handles(prods)
+    parent_skus(prods)
     os.makedirs(a.out, exist_ok=True)
     targets = {t.strip() for t in a.to.split(",")}
     written = []
@@ -186,7 +227,7 @@ def main(argv=None):
                     head = h
                 w.writerows(rows)
         written.append(path)
-    issues = checks(prods, a)
+    issues = problems + checks(prods, a)
     guessed = [p for p in prods if p["variant_guess"]]
     nvar = sum(len(p["variants"]) for p in prods)
     L = ["# Store import report", "", f"Products: {len(prods)}; variants: {nvar}; images: {sum(len(p['images']) for p in prods)}",
@@ -199,8 +240,14 @@ def main(argv=None):
               "Fix any that differ:", ""]
         L += [f"- {p['title'][:70]}: {', '.join(n + ' (' + ', '.join(v) + ')' for n, v in p['options'])}" for p in guessed[:50]]
         L.append("")
-    if issues:
-        L += ["## Problems", ""] + [f"- {i}" for i in issues] + [""]
+    L += ["## Problems", ""] + ([f"- {i}" for i in issues] or ["None found."]) + [""]
+    digital = [p for p in prods if p["digital"]]
+    if digital:
+        L += ["## Digital downloads", "",
+              "These were set up as digital: no shipping and no stock tracking (Shopify: Requires shipping FALSE; WooCommerce:"
+              " virtual and downloadable). The files themselves aren't in any CSV: attach them to each product in the new"
+              " store (Shopify needs a digital-downloads app for that). Use --physical TITLE to undo a wrong guess.", ""]
+        L += [f"- {p['title'][:70]} ({p['digital']})" for p in digital] + [""]
     L += ["## Not in the files", "",
           "- Weights, shipping profiles, reviews, sales history and personalisation settings aren't in a listings CSV; set"
           " them in the new store.",

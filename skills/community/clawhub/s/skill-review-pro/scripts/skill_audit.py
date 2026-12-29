@@ -13,6 +13,7 @@ README 收录 / 网络边界声明),供 skill-review-pro 全库轮检使用,也�
 """
 import re
 import sys
+import os
 from pathlib import Path
 
 
@@ -43,7 +44,7 @@ def extract_triggers(desc_block: str) -> list[str]:
     return [w for w in words if len(w) >= 2]
 
 
-def audit(root: Path) -> tuple[list[str], dict]:
+def audit(root: Path, links_mode: bool = False) -> tuple[list[str], dict]:
     issues: list[str] = []
     all_triggers: dict[str, list[str]] = {}
     meta: dict[str, dict] = {}
@@ -117,10 +118,16 @@ def audit(root: Path) -> tuple[list[str], dict]:
         # 脚本语法机械检查:py 可编译、sh 通过 bash -n(坏语法不该等安装后才发现)
         import py_compile, subprocess
         for sf in sorted(d.glob("**/*.py")):
+            cfile = str(sf.with_suffix(".pyc.tmp"))
             try:
-                py_compile.compile(str(sf), doraise=True, cfile=str(sf.with_suffix(".pyc.tmp")))
+                py_compile.compile(str(sf), doraise=True, cfile=cfile)
             except Exception as e:
                 issues.append(f"[{sid}] Python 语法错误: {sf.relative_to(root)} ({str(e).splitlines()[-1][:70]})")
+            finally:
+                try:
+                    os.remove(cfile)
+                except OSError:
+                    pass
         for sf in sorted(d.glob("**/*.sh")):
             r = subprocess.run(["bash", "-n", str(sf)], capture_output=True, text=True)
             if r.returncode != 0:
@@ -141,7 +148,46 @@ def audit(root: Path) -> tuple[list[str], dict]:
         if d.name not in readme:
             issues.append(f"[README] 未收录 {d.name}")
 
-    # 网络边界声明:声明性检查,声明的内容是否真实仍需人工确认
+    # 外链存活(可选 --links):SKILL.md 里的 http(s) 链接逐条探测
+    if links_mode:
+        urls = set()
+        for d in skills:
+            # 先剥掉行内代码段——`...` 里的 URL 是示例,不是真实链接
+            text = re.sub(r'`[^`]*`', ' ', (d / "SKILL.md").read_text(encoding="utf-8"))
+            for m in re.finditer(r'https?://[^\s)\]）】」』、，。；："\']+', text):
+                urls.add(m.group(0).rstrip(').,;'))
+        urls.discard("")
+        print(f"\n== 外链存活检查(--links, {len(urls)} 条)==")
+
+        import urllib.request, urllib.error, concurrent.futures as _cf
+
+        def _probe(u):
+            try:
+                req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=15) as r:
+                    return u, r.status
+            except urllib.error.HTTPError as e:
+                return u, e.code
+            except Exception as e:
+                return u, "ERR:" + type(e).__name__
+
+        soft, hard = [], []
+        with _cf.ThreadPoolExecutor(10) as ex:
+            for u, st in ex.map(_probe, sorted(urls)):
+                s = str(st)
+                if s in ("200", "301", "302", "303", "307", "308"):
+                    continue
+                if s in ("403", "418", "999"):
+                    soft.append((u, s))
+                else:
+                    hard.append((u, s))
+        for u, s in soft:
+            issues.append(f"[外链] 疑似反爬或受限(请人工复核): {u} ({s})")
+        for u, s in hard:
+            issues.append(f"[外链] 无法访问: {u} ({s})")
+        print(f"  共 {len(urls)} 条, 疑似反爬 {len(soft)}, 无法访问 {len(hard)}")
+
+    # 网络边界声明    # 网络边界声明:声明性检查,声明的内容是否真实仍需人工确认
     # (SkillSpector "Excessive Agency / Description-Behavior Mismatch" 审查标准)
     _NON_COMMAND = re.compile(
         r"(fetch 封装|原生 fetch|网络请求库|HTTP 客户端|日志上报|远程日志|"
@@ -200,17 +246,19 @@ def audit(root: Path) -> tuple[list[str], dict]:
 
 
 def main() -> int:
-    if len(sys.argv) > 2:
+    links_mode = "--links" in sys.argv[1:]
+    pos = [a for a in sys.argv[1:] if a != "--links"]
+    if len(pos) > 1:
         print(__doc__)
         return 2
-    if len(sys.argv) == 2:
-        root = Path(sys.argv[1]).resolve()
+    if pos:
+        root = Path(pos[0]).resolve()
     else:
         root = Path(__file__).resolve().parent.parent.parent
     if not (root / "README.md").exists():
         print(f"错误: {root} 不是 awesome-skills 仓库根(缺少 README.md)")
         return 2
-    issues, _ = audit(root)
+    issues, _ = audit(root, links_mode="--links" in sys.argv)
     return 1 if issues else 0
 
 

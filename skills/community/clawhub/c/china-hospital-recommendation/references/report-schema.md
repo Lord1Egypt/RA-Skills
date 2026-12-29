@@ -2,7 +2,7 @@
 
 ## `ReportRequest`
 
-Raw request and order context.
+De-identified planning request. The user explicitly selects language and export; no order, payment or patient identifier is needed. JSON examples use English because that is the supported renderer format; for other languages use a text draft.
 
 ```json
 {
@@ -10,7 +10,6 @@ Raw request and order context.
   "created_at": "YYYY-MM-DD",
   "output_language": "en",
   "patient": {
-    "name": "string?",
     "country": "string",
     "condition_summary": "string",
     "preferred_city": "string?",
@@ -26,7 +25,7 @@ Raw request and order context.
 
 Defaults:
 
-- `output_language = "en"`
+- `output_language = "en"` must be explicitly selected by the user for local render; a missing or other value is rejected.
 - `report_preferences.hospital_count = 3`
 - more than 3 hospitals requires `hospital_count_reason`
 
@@ -54,6 +53,8 @@ Internal working structure used before rendering.
 
 ## `RenderedReportModel`
 
+Minimize all fields, no names/contact identifiers/attachments/medical records. An opaque report ID is metadata, never a filename. Confirm user authorization before creating a local JSON artifact and export.
+
 Stable payload for `scripts/render_report.py`.
 
 ```json
@@ -78,7 +79,7 @@ Stable payload for `scripts/render_report.py`.
   "travel": {},
   "next_steps": [],
   "evidence_notes": [],
-  "disclaimer": "string"
+  "disclaimer": "optional additional caveat; neutral disclaimer is always present"
 }
 ```
 

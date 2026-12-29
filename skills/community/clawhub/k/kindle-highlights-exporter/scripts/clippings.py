@@ -52,32 +52,29 @@ def _num_range(s):
 
 
 def parse_date(s):
-    """Return ISO 'YYYY-MM-DDTHH:MM:SS' from an 'Added on ...' tail in any supported language, else ''."""
-    t = s.lower().replace(",", " ").replace(".", " ")
-    t = re.sub(r"\s+", " ", t)
-    words = t.split()
-    month = next((MONTHS[w] for w in words if w in MONTHS), None)
-    nums = [w for w in words if re.fullmatch(r"\d{1,4}", w)]
-    clock = re.search(r"(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm|a m|p m|午前|午後)?", t)
-    year = next((int(w) for w in nums if len(w) == 4), None)
-    if month is None:  # numeric date: 2024/03/05 or 05/03/2024
-        m = re.search(r"(\d{4})[/-](\d{1,2})[/-](\d{1,2})", s)
-        if not m:
-            return ""
-        year, month, day = int(m.group(1)), int(m.group(2)), int(m.group(3))
-    else:
-        days = [int(w) for w in nums if len(w) <= 2 and (not clock or w not in clock.group(0).split(":"))]
-        if not days or not year:
-            return ""
-        day = days[0]
+    """Return ISO 'YYYY-MM-DDTHH:MM:SS' from an 'Added on ...' tail in any supported language, else ''.
+    The clock is read and cut out first, so a day that equals the hour, minute or second isn't lost."""
+    t = re.sub(r"\s+", " ", s.lower().replace(",", " "))
+    clock = re.search(r"(午前|午後)?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(a\.?\s?m\.?|p\.?\s?m\.?|午前|午後))?", t)
     h = mi = se = 0
     if clock:
-        h, mi, se = int(clock.group(1)), int(clock.group(2)), int(clock.group(3) or 0)
-        ap = (clock.group(4) or "").replace(" ", "")
+        h, mi, se = int(clock.group(2)), int(clock.group(3)), int(clock.group(4) or 0)
+        ap = re.sub(r"[\s.]", "", clock.group(5) or clock.group(1) or "")
         if ap in ("pm", "午後") and h < 12:
             h += 12
         if ap in ("am", "午前") and h == 12:
             h = 0
+        t = t[:clock.start()] + " " + t[clock.end():]
+    m = re.search(r"(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})", t)
+    if m:  # numeric date: 2024/03/05
+        year, month, day = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    else:
+        words = t.replace(".", " ").split()
+        month = next((MONTHS[w] for w in words if w in MONTHS), None)
+        year = next((int(w) for w in words if re.fullmatch(r"\d{4}", w)), None)
+        day = next((int(w) for w in words if re.fullmatch(r"\d{1,2}", w)), None)
+        if month is None or not year or not day:
+            return ""
     try:
         return datetime(year, month, day, h, mi, se).isoformat()
     except ValueError:
@@ -132,7 +129,7 @@ def parse_clippings(text, source="My Clippings.txt"):
                       "loc_start": loc[0], "loc_end": loc[1], "added": parse_date(added_raw),
                       "added_raw": added_raw, "source": source, "color": ""})
         if kind == "unknown":
-            problems.append(f"entry {n} ({book[:40]}): couldn't tell highlight from note: {meta[:60]!r}")
+            problems.append(f"entry {n} ({book[:40]}): couldn't tell highlight from note, kept as a highlight: {meta[:60]!r}")
     return items, problems
 
 

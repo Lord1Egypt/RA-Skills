@@ -1,0 +1,17 @@
+{
+  "rs": {
+    "value": 0.5,
+    "unit": "ohm",
+    "source": " datasheet Rs"
+  },
+  "ls": {
+    "value": 0.001,
+    "unit": "H",
+    "source": "datasheet Ls"
+  },
+  "bw": {
+    "value": 500,
+    "unit": "Hz",
+    "source": "目标电流环带宽"
+  }
+}

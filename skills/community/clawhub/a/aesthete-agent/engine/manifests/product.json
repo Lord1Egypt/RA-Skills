@@ -1,0 +1,116 @@
+{
+  "schema": "aesthete.manifest/1",
+  "world": "product",
+  "name": "产品 / 电商",
+  "status": "built",
+  "source": "docs/demo/w-product.html",
+  "sha256": "58ac789ad9bef9b4e5cee4642d70f295d345d3828259d98a226fa789bb87ffdf",
+  "palette": {
+    "bg": "#F5F1EA",
+    "ink": "#1B1A18",
+    "accent": "#B4472F",
+    "roles": [
+      "#F5F1EA",
+      "#1B1A18",
+      "#B4472F"
+    ]
+  },
+  "arch": "paper-ink",
+  "type_voice": "sans-ui",
+  "type": {
+    "serif": false,
+    "sans": true,
+    "mono": true,
+    "swiss": false,
+    "dark": false
+  },
+  "layout": [
+    "header-cart",
+    "hero-product",
+    "gallery",
+    "variants",
+    "spec-table",
+    "reviews",
+    "sticky-buy"
+  ],
+  "components": [
+    "gallery",
+    "swatch",
+    "variant",
+    "table",
+    "review",
+    "sticky-bar",
+    "form"
+  ],
+  "motion": "gallery+sticky",
+  "density": "high",
+  "hero": "product",
+  "content": {
+    "title": "TEXTILE — 织物样本 01",
+    "h1": "经纬",
+    "sections": [
+      {
+        "id": "gallery",
+        "h2": "样本",
+        "kind": "section"
+      },
+      {
+        "id": "spec",
+        "h2": "规格",
+        "kind": "section"
+      },
+      {
+        "id": "visit",
+        "h2": "预约看样",
+        "kind": "section"
+      }
+    ],
+    "chars": 867,
+    "figures": 3,
+    "tables": 1,
+    "images": 4,
+    "svgs": 0,
+    "forms": 1,
+    "inputs": 2,
+    "lightbox": true
+  },
+  "assets": [
+    {
+      "src": "assets/textile/1.jpg",
+      "alt": "仿丝织纹挂帷",
+      "width": "1400",
+      "height": "1050",
+      "exists": true,
+      "credit": "Hanging with a Simulated Silk Textile Pattern, ca. 1475–1520. Linen warp;  wool and bast fiber wefts. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/textile/1.jpg",
+      "alt": "仿丝织纹挂帷",
+      "width": "1000",
+      "height": "1000",
+      "exists": true,
+      "credit": "Hanging with a Simulated Silk Textile Pattern, ca. 1475–1520. Linen warp;  wool and bast fiber wefts. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/textile/2.jpg",
+      "alt": "仿丝织纹残片",
+      "width": "1000",
+      "height": "1000",
+      "exists": true,
+      "credit": "Fragment with a Simulated Silk Textile Pattern, ca. 1450–1550. Linen warp, wool wefts. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/textile/4.jpg",
+      "alt": "几何纹样设计稿",
+      "width": "1000",
+      "height": "1000",
+      "exists": true,
+      "credit": "Liubov Popova. Design for a Geometric Pattern (likely for textile), 1923–24. Watercolor and gouache, pen and ink over a graphite underdrawing. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    }
+  ],
+  "credit": "TEXTILE / 样本 01 · 2026 · 图像：The Metropolitan Museum of Art, Open Access（公有领域）"
+}

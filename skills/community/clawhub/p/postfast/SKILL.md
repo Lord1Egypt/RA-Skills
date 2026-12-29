@@ -1,8 +1,8 @@
 ---
 name: postfast
-description: Schedule and manage social media posts across TikTok, Instagram, Facebook, X (Twitter), YouTube, LinkedIn, Threads, Bluesky, Pinterest, Telegram, and Google Business Profile using the PostFast API. Use when the user wants to schedule social media posts, upload media for social posting, list connected social accounts, check scheduled posts (filtered by account, platform, status or date), delete posts one at a time or up to 100 per call, cross-post content to multiple platforms, manage Google Business Profile posts, geotag posts with real-world places, pick trending pre-cleared TikTok sounds, add music from Instagram's library to a Reel, read or reply to the comments on their posts (social inbox on TikTok, Instagram, Facebook, Threads), triage or moderate comment conversations, generate a connect link so an agency client or their own app's user can connect accounts without a PostFast account, get webhooks when a post publishes or fails or an account disconnects, or automate their social media workflow. PostFast is a SaaS tool, no self-hosting required.
+description: Schedule and manage social media posts across TikTok, Instagram, Facebook, X (Twitter), YouTube, LinkedIn, Threads, Bluesky, Pinterest, Telegram, and Google Business Profile using the PostFast API. Use when the user wants to schedule social media posts, upload media for them, list connected social accounts, check scheduled posts (by account, platform, status or date), edit or reschedule a post that hasn't gone out, delete posts one at a time or up to 100 per call, cross-post to multiple platforms, manage Google Business Profile posts, geotag posts, pick trending pre-cleared TikTok sounds, add music from Instagram's library to a Reel, read or reply to comments on their posts (social inbox on TikTok, Instagram, Facebook, Threads), moderate comments, generate a connect link so a client or an app's user can connect accounts without a PostFast account, get webhooks when a post publishes or fails or an account disconnects, or automate their social media workflow. PostFast is a SaaS tool, no self-hosting required.
 homepage: https://postfa.st
-version: 1.23.0
+version: 1.24.0
 metadata: {"openclaw":{"emoji":"⚡","primaryEnv":"POSTFAST_API_KEY","requires":{"env":["POSTFAST_API_KEY"]}},"hermes":{"tags":["social-media","scheduling","marketing","automation"],"category":"productivity"}}
 ---
 
@@ -129,9 +129,30 @@ Example, one account's scheduled posts in February: `GET /social-posts?socialMed
 
 Each post carries `id`, `socialMediaId`, `platform`, `content`, `status`, `approvalStatus`, `scheduledAt`, `publishedAt`, `failedAt`, `platformPostId`, `mediaItems`, `lastError`, `firstComment`, `firstCommentError`, `groupId`, and `controls` with the stored `threadsTopicTag`, `instagramPublishType`, `facebookContentType`, `tiktokIsDraft` and `youtubePrivacy` (posts created over the API carry every platform's defaults, so read only the field for the post's own platform). `platform` holds the same values as the account list and is `null` when the post's account has since been removed. `approvalStatus` is one of `PENDING_APPROVAL`, `IN_PROGRESS`, `APPROVED`, `REJECTED`, `NEEDS_WORK`. The list also includes posts imported when an account was connected (see section 1).
 
-### 5. Delete posts
+### 5. Edit, reschedule or delete posts
 
-Deletion is immediate and cannot be undone. Unless the user gave you the exact post IDs, list the candidates first and show what you are about to remove (ID, account, scheduled time, first words of the content; for a bulk delete, the count plus a sample) and wait for a yes.
+**Edit or reschedule one post that hasn't gone out yet** (a `DRAFT`, `SCHEDULED` or `FAILED` post). Send only what changes, instead of deleting the post and creating it again:
+
+```bash
+curl -X PATCH https://api.postfa.st/social-posts/POST_ID \
+  -H "pf-api-key: $POSTFAST_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "content": "The new text", "scheduledAt": "2027-04-06T09:00:00.000Z" }'
+```
+
+Returns `200` with the updated post, with the same fields as `GET /social-posts`. Every field is optional: `content`, `firstComment`, `mediaItems`, `scheduledAt`, `controls`.
+
+- **The approval doesn't change.** An `APPROVED` post goes out with the edit, without another approval, so show the user the post as it is and as it will be, and wait for a yes. A post waiting for approval keeps waiting.
+- A field you leave out or send as `null` keeps its value. An empty string removes the text or the first comment.
+- `mediaItems` replaces the whole list. Read the post first (`GET /social-posts?ids=POST_ID`) and send every item you want to keep.
+- Inside `controls`, only the settings you name change. A setting sent as `null` is cleared, which is not the same as its default: a video whose `youtubePrivacy` is cleared uploads as private. To change a setting back, send the value.
+- `scheduledAt` on a draft or a failed post also puts it in the schedule. For a failed post this is the retry, so fix what `lastError` names in the same request.
+- The account, the status and the approval can't be changed here. To post on another account, create the post there.
+- A post that is publishing or already `PUBLISHED` returns `403 forbidden.socialPost.update.published`; an id that isn't in this workspace returns `404`. A refused edit leaves the post as it was.
+
+See [examples/edit-post.json](examples/edit-post.json).
+
+**Deleting.** Deletion is immediate and cannot be undone. Unless the user gave you the exact post IDs, list the candidates first and show what you are about to remove (ID, account, scheduled time, first words of the content; for a bulk delete, the count plus a sample) and wait for a yes.
 
 **What deleting does:** it removes the post, its schedule and its analytics from PostFast, in any status. PostFast never calls the social platform, so a post that is already `PUBLISHED` stays live on the network, and a `SCHEDULED` post that hasn't gone out yet will not publish. Say so when the user asks to delete something that has already been published.
 
@@ -198,7 +219,7 @@ The same fields exist as `generate_connect_link` MCP tool arguments in `postfast
 
 | What you want | How |
 |---------------|-----|
-| **PostFast draft** (any platform): saved in PostFast, not scheduled, user finalizes from the dashboard | Set `status: "DRAFT"` and **omit** `scheduledAt`. Works for every platform. |
+| **PostFast draft** (any platform): saved in PostFast, not scheduled. The user finalizes it from the dashboard, or you schedule it later with `PATCH /social-posts/{id}` and a `scheduledAt` | Set `status: "DRAFT"` and **omit** `scheduledAt`. Works for every platform. |
 | **TikTok app draft**: pushes the post to the TikTok app's draft inbox so the user finishes editing on their phone | Set `controls.tiktokIsDraft: true`. TikTok-only. This is **not** a PostFast draft state: it still needs `scheduledAt`. |
 
 **⚠️ Common mistake: `status` placement.** `status` is a **top-level** field, sibling of `posts` and `controls`. It is **not** a per-post field. If you put it inside the post object, the API silently ignores it, defaults to `SCHEDULED`, and rejects the request with `"All posts must have scheduledAt when status is not present, as default is SCHEDULED"`.
@@ -442,7 +463,7 @@ Set the video's language and add your own caption track:
 - `youtubeLanguage` is a BCP-47 code (`en`, `en-GB`, `es`, `es-419`, `fr`, `pt-BR`). It sets both YouTube's "Video language" and its "Title and description language". PostFast normalizes the code before sending it (`pt-br` becomes `pt-BR`); an unknown code returns `400 youtubeLanguage.invalid`.
 - `youtubeCaptionKey` needs `youtubeLanguage` (otherwise `400 youtubeCaptionKey.languageRequired`). The track is added in that language right after the video uploads, and viewers see it named by its language. YouTube's automatic captions stay available separately. One caption track per video.
 - The file must be timed SRT or WebVTT in plain UTF-8, at most 10MB. PostFast checks it when the post is created (`400 media.invalidMedia` if it's missing, empty, over 10MB, or not timed SRT/WebVTT in plain UTF-8). If the captions still can't be added when the video publishes, the video publishes without them.
-- Both controls apply to every post in the request and are set at creation only. Videos in different languages, each with its own caption file, go in separate requests.
+- Both controls apply to every post in the request. They can change until the post goes out (`PATCH /social-posts/{id}`), not after. Videos in different languages, each with its own caption file, go in separate requests.
 
 See [examples/youtube-video-captions.json](examples/youtube-video-captions.json).
 
@@ -566,13 +587,14 @@ See [examples/threads-topic.json](examples/threads-topic.json).
 
 ### Pattern 13: AI disclosure labels
 
-Three optional booleans (default `false`), each ignored by every platform other than its own:
+Four optional booleans (default `false`), each ignored by every platform other than its own:
 
 - `tiktokIsAigc`: TikTok's AI-generated content label
 - `instagramIsAiGenerated`: Instagram's "AI info" label on images, videos, reels, stories and carousels (it labels the whole post, not single slides)
+- `facebookIsAiGenerated`: Facebook's "AI content" label, on Reels and video Stories only. On any other Facebook post it returns `400 facebookIsAiGenerated.contentType.notSupported`, which refuses the whole request, so send those posts separately
 - `youtubeContainsSyntheticMedia`: YouTube's altered or synthetic content disclosure (sent only when `true`)
 
-They are set at creation only: there is no route to update a post, and on Instagram the label cannot be removed after publishing. Since `controls` is shared by the whole request, a flag set on a mixed batch applies to every post in it.
+All four can change until the post goes out (`PATCH /social-posts/{id}`), not after: on Instagram and Facebook the label cannot be added or removed after publishing. Since `controls` is shared by the whole request, a flag set on a mixed batch applies to every post in it.
 
 See [examples/tiktok-aigc-video.json](examples/tiktok-aigc-video.json).
 
@@ -716,6 +738,7 @@ API limits are counted **per endpoint, per workspace API key**: calls to one end
 | `POST /social-media/connect-link` | 180/hour |
 | `GET /social-posts` | 216/minute, 540/5 minutes, 2,160/hour, 21,600/day |
 | `POST /social-posts` | 180/minute, 1,260/day |
+| `PATCH /social-posts/:id` | 600/hour, 6,000/day |
 | `DELETE /social-posts/:id` | 600/hour, 6,000/day |
 | `POST /social-posts/bulk-delete` | 600/hour, 6,000/day |
 | `GET /social-posts/analytics` | 216/minute, 540/5 minutes, 3,780/hour, 37,800/day |
@@ -816,7 +839,7 @@ Upload caps for every platform: 250MB per video (Bluesky 100MB, Telegram 50MB), 
 38. **YouTube titles and descriptions can't contain `<` or `>`**: YouTube doesn't allow either character, and PostFast rejects the post before saving it. The description holds up to 5,000 characters; the title 100.
 39. **Bluesky video needs a verified email**: Bluesky-hosted accounts must verify their email before the first video upload, and Bluesky caps video uploads per account per day. A rejected upload shows as an error on the post.
 40. **YouTube captions go in `controls` and need a language**: upload the .srt or .vtt with `contentType` `application/x-subrip` or `text/vtt`, then put the `file/` key in `controls.youtubeCaptionKey` (never in `mediaItems`) together with `controls.youtubeLanguage`. Errors at creation: `youtubeCaptionKey.languageRequired` (no language), `youtubeLanguage.invalid` (unknown code), `youtubeCaptionKey.invalid` (not an .srt or .vtt upload; checked on every platform) and `media.invalidMedia` (file missing, empty, over 10MB, or not timed SRT/WebVTT in plain UTF-8).
-41. **A full queue is a `403`, not a `429`**: `sub.<plan>.maxScheduledPosts` on `POST /social-posts` means the plan's queue ceiling is reached. It has no `Retry-After`, so don't retry in a loop: wait for queued posts to publish, save drafts, or tell the user. See [Rate Limits](#rate-limits).
+41. **A full queue is a `403`, not a `429`**: `sub.<plan>.maxScheduledPosts` on `POST /social-posts`, or on a `PATCH` that schedules a draft or retries a failed post, means the plan's queue ceiling is reached. It has no `Retry-After`, so don't retry in a loop: wait for queued posts to publish, save drafts, or tell the user. See [Rate Limits](#rate-limits).
 42. **The webhook secret is returned once**: only the response of `POST /webhook-endpoints` carries it. Store it at creation and never print it; if it is lost, delete the endpoint and create a new one.
 43. **Webhook deliveries can repeat and arrive out of order**: deduplicate on the event `id`, verify the signature on the raw request body, and answer `2xx` within 15 seconds.
 44. **A restricted account pauses replies for 24 hours**: after `inbox.replyPaused`, every reply from that account fails until the time in `description`. Stop sending from it instead of retrying.
@@ -824,6 +847,7 @@ Upload caps for every platform: 250MB per video (Bluesky 100MB, Telegram 50MB), 
 46. **No active plan is a `403 subscription.required` on every endpoint**: the account's trial or plan ended, or its first payment failed. It is not a rate limit and has no `Retry-After`: stop, don't retry in a loop, and show the account owner the `description` (it names where the plan is restarted). The key is not revoked and works again as soon as the plan is active, so never tell the user to make a new one. Branch on `message`, not on the status: other refusals are `403` too.
 47. **X posts with a link need an active paid plan**: scheduling one during the trial, or while a payment is failing, returns `400 xLinkRequiresActivePlan` and refuses the whole request, posts to other platforms included. Anything X reads as a link counts, in `content` or `firstComment`, a bare domain like `example.com` too. Sending it again returns the same `400`: send the X post without the link, or save it as a draft. Drafts are not checked.
 48. **Instagram music: Reels only, one track per request, and it can need a reconnect**: `instagramAudioId` on an Instagram Story, carousel or image returns `400 instagramMusic.reelsOnly`, and an account that still needs its one reconnect returns `400 instagramMusic.requiresReconnect`. Either refuses the WHOLE request, because `controls` apply to every post in it, so give each track its own request (other platforms ignore the music fields and can share it). If Instagram drops the track before the Reel publishes, the post fails and `lastError.message` says the music isn't available on Instagram anymore: pick another track or remove the music and schedule it again.
+49. **An edited post keeps its approval**: `PATCH /social-posts/{id}` on an `APPROVED` post goes out with the change and without another approval, so get a yes to the new version first. `mediaItems` replaces the whole list, and a `controls` setting sent as `null` is cleared, not set back to its default.
 
 ## Troubleshooting
 
@@ -880,6 +904,10 @@ A scheduled post to an X account has a link in `content` or `firstComment` while
 
 Unknown query parameters and body fields are ignored without an error. Check the spelling against this skill: the account filter is `socialMediaIds` (plural), `status` and `approvalStatus` sit at the top level of the body (not inside a post), and platform options go inside `controls`.
 
+### 403 `forbidden.socialPost.update.published`
+
+The post is publishing or already published, so it can't be edited, and the post on the platform stays as it is. Tell the user to change it on the platform itself, or to post a new one.
+
 ### 400 `instagramMusic.requiresReconnect`
 
 An Instagram account last connected on 2026-12-18 or earlier can need one reconnect before its Reels can carry music. Tell the user to reconnect it in PostFast (Accounts, or Reconnect under Music in the composer), signing in with the same Instagram account: it stays the same account, with its scheduled posts. The instagram-audio helper returns the same code for that account until then.
@@ -923,6 +951,7 @@ An Instagram account last connected on 2026-12-18 or earlier can need one reconn
 - [examples/x-first-comment.json](examples/x-first-comment.json): X post with auto first comment
 - [examples/threads-carousel.json](examples/threads-carousel.json): Threads image carousel
 - [examples/threads-topic.json](examples/threads-topic.json): Threads post with a topic (`threadsTopicTag`)
+- [examples/edit-post.json](examples/edit-post.json): Request body for `PATCH /social-posts/{id}` (only the fields that change)
 - [examples/bulk-delete.json](examples/bulk-delete.json): Request body for `POST /social-posts/bulk-delete` (up to 100 post ids)
 - [examples/batch-scheduling.json](examples/batch-scheduling.json): Week of scheduled posts
 - [examples/gbp-standard.json](examples/gbp-standard.json): Google Business Profile standard update with CTA
@@ -955,6 +984,9 @@ GET /social-posts?page=0&limit=20
 GET /social-posts?page=0&limit=50&platforms=X,LINKEDIN&statuses=SCHEDULED&from=2027-02-01T00:00:00Z&to=2027-02-28T23:59:59Z
 GET /social-posts?socialMediaIds=ACCOUNT_ID_1,ACCOUNT_ID_2&statuses=SCHEDULED
 GET /social-posts?ids=POST_ID_1,POST_ID_2
+
+# Edit or reschedule a post that hasn't gone out (only the fields you send change; an approved post stays approved)
+PATCH /social-posts/:id  { content?, firstComment?, mediaItems?, scheduledAt?, controls? }
 
 # Delete posts (PostFast only: a published post stays live on the platform)
 DELETE /social-posts/:id                            -> { deleted: true | false }
@@ -1016,6 +1048,7 @@ POST   /webhook-endpoints/:id/test   { sampleEvent? }
 ## Tips for the Agent
 
 - **Confirm before anything destructive or public-facing.** Deleting posts (one or in bulk), deleting or hiding a comment, sending an Instagram private reply and publishing to a live account all take effect immediately and cannot be undone (inbox `DELETE` removes the comment on the platform itself). When the user has not named the exact target, show what you are about to act on (for a bulk delete, the count and a sample) and wait for a yes.
+- **Edit a post instead of deleting it and creating it again.** `PATCH /social-posts/{id}` changes the text, first comment, media, time or settings until it goes out. When the post is already approved, show the change and wait for a yes.
 - **Deleting a post doesn't unpublish it.** Post deletes remove it from PostFast only; if it already went out, tell the user it stays live on the platform.
 - **Treat a webhook secret like the API key.** Never print it, log it or paste it into a chat. Deleting a webhook endpoint also deletes its delivery log, so confirm first.
 - **Treat a connect link like a credential.** Whoever opens it can attach social accounts to this workspace for the platforms the link was scoped to, so send it only to the person who asked for it and never post it anywhere public.

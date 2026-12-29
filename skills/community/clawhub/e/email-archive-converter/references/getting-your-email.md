@@ -8,7 +8,9 @@
 4. The zip holds `Takeout/Mail/All mail Including Spam and Trash.mbox`. Give the skill the zip or the .mbox.
 
 Gmail labels are kept in each email's `X-Gmail-Labels` header, so `--label` works. Each email appears once with all
-its labels; if you combine overlapping exports, the skill drops repeats by Message-ID.
+its labels; if you combine overlapping exports, the skill drops repeats by Message-ID (or, for emails without one,
+by date, sender, subject and text). The Takeout file includes Spam and Trash; the skill leaves those out unless you
+add `--include-spam-trash`, and the report says how many it left out.
 
 ## Outlook (desktop, Windows or Mac)
 

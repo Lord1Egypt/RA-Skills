@@ -37,7 +37,7 @@ Open gates pass facts to the judgment instead of a verdict:
 
 list_or_roundup, comparison_or_alternatives, guide_or_howto, resource_page, statistics_page, directory, review, news_or_opinion, case_study_or_report, product_or_service_page, homepage_or_category, job_or_listing, forum_or_ugc, other.
 
-Judge the page, not the site. A hub, homepage, category index, product or pricing page has no place for a third party.
+Judge the page, not the site. A hub, homepage, category index, product or pricing page has no place for a third party. The page of a podcast or interview series does: its fit is how well its audience and topics match the target page's.
 
 ### Publisher types
 
@@ -93,7 +93,7 @@ A news story or opinion piece with no list or resource section is a one-off: low
 | add_to_list | the page, or a section of it, lists several third-party tools, platforms or places (a real list) |
 | resource_link | the page's job is to collect links: a resource page, links page, directory |
 | editorial_mention_link | an article or guide without a list where one sentence fits; a statistics page that would cite the user's data |
-| guest_contribution | only when the site visibly runs contributed posts and nothing else fits |
+| guest_contribution | a podcast or interview series that books outside guests, when the user agreed to appear; a written guest post only when the user asked for them, the site visibly runs contributed posts and nothing else fits |
 | follow_upgrade | the page already links to the user with nofollow, sponsored or ugc |
 | link_existing_mention | the page names the user without a link |
 | fix_indexing | a valuable page that is noindex (rare; a person decides) |
@@ -112,7 +112,7 @@ Corrections that always apply:
 3. Direct competitor not on the user's lists and not cleared: evaluate; ask the user to classify it.
 4. No target page fits: drop.
 5. forum_or_ugc: drop.
-6. product_or_service_page or homepage_or_category without a real list: drop.
+6. product_or_service_page or homepage_or_category without a real list: drop. Exception: the page of a podcast or interview series when `guest-slots` in agent state `routine` says `appear: true` and one of its topics fits the show.
 7. news_or_opinion, no real list, low odds: drop.
 8. Noindex: value 3 or more is evaluate with ask fix_indexing; else drop.
 9. Low odds, value 4 or more, authority 0.9 or more (about 250k visits a month): evaluate.

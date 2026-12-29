@@ -6,7 +6,7 @@
 > **回 INDEX**：SKILL.md「文件索引」。
 
 
-共 **126** 个案例（覆盖 46 种图型；随版本更新自动增长）。
+共 **130** 个案例（覆盖 48 种图型；随版本更新自动增长）。
 
 | 模板 | 图型 | 场景 | 解读（何时用 / 误用警示 / 要点） | 可运行命令 |
 |---|---|---|---|---|
@@ -136,3 +136,7 @@
 | `waterfall` | waterfall | — | 肿瘤缓解瀑布图（RECIST 逐例最佳缓解）。误用警示：change=每例最佳百分比变化（非时间序列）；PR/PD 阈值 ±20/30% 按 RECIST 设定；一例一柱不可重复。要点：CR/PR/SD/PD 着色+阈值线+计数事实框。 | `python3 scripts/gen_figure.py -t waterfall -d templates/waterfall.json -o waterfall.png --cjk` |
 | `110-dendrogram-iris` | dendrogram | — | 层次聚类树状图：Fisher Iris 四特征 Ward 聚类，三物种自然分簇。误用警示：树高=合并距离非相似度；样本 >500 行建议 cluster_heatmap 联动。要点：color_threshold 控分簇着色，orientation=left 适合长标签。 | `python3 scripts/gen_figure.py -t dendrogram -d templates/110-dendrogram-iris.json -o dendrogram_iris.pdf --cjk --verify` |
 | `111-dendrogram-gene` | dendrogram | — | 基因表达聚类树（横向）：RNA-seq DE 基因 Ward 聚类。误用警示：orientation=left 使基因名平铺可读，避免竖向叶标签重叠。要点：与 cluster_heatmap 并行使用（树+热图双联动）。 | `python3 scripts/gen_figure.py -t dendrogram -d templates/111-dendrogram-gene.json -o dendrogram_gene.pdf --cjk` |
+| `112-treemap-world-pop` | treemap | — | 矩形树图：2023 世界人口 Top12（UN WPP），面积=人口、色=大洲。误用警示：面积只编码占比，不能读绝对差；条目 ≤200（过多先聚合）。要点：格子内直标名称+数值+占比，label_min_area 小格免字防挤压。 | `python3 scripts/gen_figure.py -t treemap -d templates/112-treemap-world-pop.json -o treemap_world_pop.pdf --cjk` |
+| `113-treemap-china-pop` | treemap | — | 矩形树图：中国分省常住人口 Top12（2023 公报），色=四大区域。误用警示：广东一省≈13.8% 的视觉块不等于「广东是经济占比」。要点：分组着色把空间结构压进一张图；--theme atlas 冷调更稳。 | `python3 scripts/gen_figure.py -t treemap -d templates/113-treemap-china-pop.json -o treemap_china_pop.pdf --cjk --theme atlas` |
+| `114-hexbin-tips` | hexbin | — | 六边形密度箱图：餐厅小费（seaborn tips，244 单）。误用警示：色深=箱内单数不是小费金额；空箱留白（mincnt=1）。要点：散点云过度绘制时 hexbin 才有意义，<30 点请用 scatter。 | `python3 scripts/gen_figure.py -t hexbin -d templates/114-hexbin-tips.json -o hexbin_tips.pdf --cjk` |
+| `115-hexbin-penguins` | hexbin | — | 六边形密度箱图：Palmer 企鹅（342 只），鳍肢长 vs 体重。误用警示：密度脊不区分物种——物种分层请按 species 分面散点。要点：主带+次带双密度脊是混组数据的典型形态。 | `python3 scripts/gen_figure.py -t hexbin -d templates/115-hexbin-penguins.json -o hexbin_penguins.pdf --cjk` |

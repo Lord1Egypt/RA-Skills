@@ -4,6 +4,73 @@ All notable user-facing changes to the Postey skill and its CLI are documented h
 
 The format is based on Keep a Changelog.
 
+## 3.4.1
+
+**Security: your API key stays with Postey.** If the API answered with a redirect to another site, the
+CLI followed it and sent the `X-API-Key` header along. It now stops with an error instead. Sign-in
+requests follow the same rule.
+
+**Security: a downloaded project can no longer run commands or supply a login.** `video transcribe`
+started yt-dlp in the current folder, and yt-dlp obeys a `yt-dlp.conf` it finds there, including
+commands. It now starts in an empty folder. A `.postey/config.json` that gave its folder as `.` was
+trusted wherever it was copied. It must now name the exact folder, which `setup` writes for you. A
+planted `.numba_config.yaml` can no longer make Whisper overwrite one of your files.
+
+**Security: `setup --location local` stops where your key could leak.** It refuses a project where
+`.postey`, `.postey/config.json` or `.gitignore` is a symbolic link, or where git tracks the config.
+Following a link could save your login in the project, and a tracked config would be committed with
+your key in it.
+
+**Security: video downloads only reach public addresses.** `video transcribe`, and the cover step of
+`video post`, refuse loopback, link-local and private addresses in every form (such as
+`[::ffff:169.254.169.254]`), names that resolve to one, redirects to one, and links to one inside a
+page or playlist. Live streams and `rtmp://` or `rtsp://` links no longer download. If you set your
+own proxy (`HTTPS_PROXY`, `HTTP_PROXY` or `ALL_PROXY`), every download uses it, `NO_PROXY` is ignored
+and only the URL you pass is checked. ffmpeg cannot use a SOCKS proxy, so with one the cover step
+connects directly, to public addresses only.
+
+**Security: a video's title can no longer put a local file in its thumbnail.** ImageMagick reads text
+that starts with `@` as the name of a file to draw.
+
+**MCP keys stay out of the chat.** The setup guide asked you to send a new key back to the agent. It
+now asks you to save it as `POSTEY_API_KEY` where the agent runs, and lists how each client refers to
+that variable, so the key is not written into a config file.
+
+**`auth:login --local` is gone.** It saved the login where nothing read it, so the CLI kept using your
+other login. If you ran it, delete the `oauth` entry from `./.postey/config.json`. For a project's
+own credential, use `setup --key <key> --location local`.
+
+## 3.4.0
+
+**Uploads are checked before they start, and the CLI waits for processing.** `media:upload` now
+sends every file, of any size, straight to S3. Before it does, it reads the upload limits from the
+API, compares the file's first bytes with its extension, and for a PDF reads the encryption flag
+and page count, then refuses a file the server would refuse. A server that answers 202 from
+`complete` is polled on `/status` until the file is ready, and the final media (with its `url`) is
+printed. A timeout or server error from `complete` is retried, since that call is safe to repeat. If the limits cannot be fetched, the old local table is used; older servers that finish in
+one call work as before.
+
+**Large uploads go straight to S3.** `media:upload` for files over 50 MB now sends each chunk
+directly to S3 with a presigned URL and reports its ETag to the API, instead of streaming 16 MB
+chunks through the backend. Command usage and output are unchanged. Needs a backend that accepts
+`/media/chunked/init/direct` with `doc_id=0`.
+
+## 3.3.0 (postey-ops 1.1.0, Claude directory 1.1.0)
+
+**Draft TTL guidance.** Agents offer a TTL before creating many variants, once per session,
+and suggest it for unwanted open drafts. They set it only when asked, through MCP `expires_in`,
+or clear it with `keep: true`. They report the returned date, explain that app edits keep the
+draft, and state the plan's Trash window (Free 3 days, Creator 7, Team 14, Agency 30).
+Trash counts toward storage until emptied or purged. Scheduling, publishing and restoring
+clear the TTL. The ops pack and Claude directory carry the same guidance.
+
+## 3.2.4
+
+**Authentication guidance matches browser-session requirements.** API-key and agent-token
+creation require a signed-in browser session; headless clients must ask the user for an MCP
+key. Enforced MCP grant denials are documented as `PERMISSION_DENIED` tool errors inside
+HTTP 200 responses.
+
 ## 3.2.3
 
 **Muse Code support.** The plugin folder ships `.muse-plugin/plugin.json`, so Muse Code can install

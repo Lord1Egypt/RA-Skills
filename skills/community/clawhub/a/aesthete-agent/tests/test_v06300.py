@@ -17,8 +17,8 @@ from engine import manifest  # noqa: E402
 
 class TestEngine(unittest.TestCase):
     def test_registry(self):
-        self.assertEqual(len(BUILT), 6)
-        self.assertEqual(len(PLANNED), 6)
+        self.assertEqual(len(BUILT), 12)
+        self.assertEqual(len(PLANNED), 0)
         for k, w in WORLDS.items():
             self.assertTrue(w.palette and w.layout and w.components, k)
             self.assertIn(w.arch, {"paper-ink", "color-field", "swiss", "duotone",
@@ -50,11 +50,11 @@ class TestEngine(unittest.TestCase):
         keys = [x["world"] for x in r2]
         self.assertIn("cinematic", keys)
 
-    def test_planned_marked(self):
+    def test_all_built(self):
+        self.assertTrue(all(w.status == "built" for w in WORLDS.values()))
         r = rank({"goal": "产品电商页", "content": ["产品", "电商"]})
-        planned = [x for x in r if WORLDS[x["world"]].status == "planned"]
-        self.assertTrue(planned)
-        self.assertTrue(any("计划中" in " ".join(x["why"]) for x in planned))
+        self.assertTrue(r)
+        self.assertFalse(any("计划中" in " ".join(x["why"]) for x in r))
 
 
 class TestManifest(unittest.TestCase):

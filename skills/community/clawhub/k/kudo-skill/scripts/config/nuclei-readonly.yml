@@ -1,0 +1,77 @@
+# Default nuclei profile: detection only. Checked against nuclei-templates v10.5.4.
+# It drops templates that change something, run a command, send an exploit payload, log in, or involve a third party.
+# New templates of those kinds stay out until their ID is added to the reviewed list at the end.
+# Review the selected checks again after every template update.
+severity: [critical, high, medium, low, info, unknown]
+type: [http, tcp, ssl, javascript, dns]
+# application testing, brute force, credential guessing, DoS ('instrusive' is a typo that exists upstream)
+exclude-tags: [
+  dos, fuzz, fuzzing, intrusive, instrusive, bruteforce, default-login, creds-stuffing,
+  login-check, token-spray, authenticated, xss, sqli, time-based-sqli, csrf, idor, ssti, xxe,
+  crlf, cors, redirect, osint, phishing, malware, c2, honeypot, file-upload, fileupload, rfi,
+  mass-assignment, local
+]
+exclude-id: [
+  # application checks: response headers and cookie flags
+  http-missing-security-headers, cookies-without-secure, cookies-without-httponly,
+  missing-cookie-samesite-strict,
+  # requests that create, change or delete something through GET or PURGE
+  CVE-2022-25369, CVE-2025-0674, tamronos-user-creation, cacti-weathermap-file-write,
+  chanjet-tplus-unauth-passreset, yonyou-nc-info-leak, unauthenticated-varnish-cache-purge, CVE-2026-96652,
+  CVE-2026-96654,
+  # commands, code or injection without the rce, sqli or xss tag
+  CVE-2019-13372, CVE-2022-33891, CVE-2022-36804, CVE-2024-52433, CVE-2025-49596, CVE-2026-65761,
+  weaver-signaturedownload-lfi, CVE-2021-24275, CVE-2021-24276, CVE-2025-2127, CVE-2026-15094, CVE-2023-2986,
+  CVE-2024-45488, CVE-2021-21315, CVE-2022-22536, CVE-2022-3869, CVE-2025-8848, servicenow-title-injection,
+  # built-in, guessed or empty credentials, and user name guessing
+  CNVD-2020-23735, CNVD-2021-17369, CVE-2016-0957, CVE-2017-9833, CVE-2019-25246, CVE-2020-24285,
+  CVE-2020-29583, CVE-2021-26294, CVE-2021-28149, CVE-2021-28150, CVE-2021-42887, CVE-2021-44848,
+  CVE-2023-23063, CVE-2023-49105, CVE-2024-20439, CVE-2024-28987, CVE-2025-32815, CVE-2025-34023,
+  CVE-2026-8181, webdav-enabled, array-vpn-lfi, commax-biometric-auth-bypass, CVE-2024-3273, CVE-2026-52824,
+  sangfor-edr-auth-bypass, ms-exchange-user-enum, backdoored-zte, smb-signing, perforce-user-enumeration,
+  perforce-passwordless-users, perforce-remote-depot-unauth,
+  # sends a token found on the target to an outside service to test it
+  github-personal-access, gitlab-personal-token, mapbox-token-disclosure, npm-access-token, rubygems-api-key,
+  sonarqube-cloud-token, square-access, stackhawk-api, stripe-secret-key, telegram-bot-token,
+  zenscrape-api-key, zenserp-api-key, azure-domain-tenant,
+  # makes the target contact another system, or reads cloud metadata secrets
+  CVE-2021-28918, CVE-2021-45092, CVE-2024-25608, CVE-2026-22557, CVE-2026-33868, CVE-2026-40878,
+  CVE-2026-6203, metadata-service-alibaba, metadata-service-aws, metadata-service-azure,
+  metadata-service-digitalocean, metadata-service-gcp, metadata-service-hetzner, metadata-service-openstack,
+  metadata-service-oracle, CVE-2020-9314, open-proxy-external, open-socks-proxy, linkerd-service-detect,
+  # state-changing, outbound or credential-guessing templates that the tags above miss, and write methods nuclei cannot read
+  CVE-2021-45967, CVE-2021-36380, CVE-2021-33544, CVE-2021-32305, CVE-2021-31755, CVE-2021-28164,
+  CVE-2021-27931, CVE-2021-26855, CVE-2021-25052, CVE-2021-1498, CVE-2020-7796, CVE-2020-5775, CVE-2020-35713,
+  CVE-2020-26919, CVE-2020-25223, CVE-2020-24148, CVE-2020-10770, CVE-2019-9978, CVE-2019-8451, CVE-2019-3929,
+  CVE-2019-2767, CVE-2019-2616, CVE-2019-20224, CVE-2019-19824, CVE-2019-10758, CVE-2018-16167,
+  CVE-2018-15517, CVE-2018-1000600, CVE-2017-9506, CVE-2017-3506, CVE-2017-18638, CVE-2016-1555,
+  CVE-2015-8813, CVE-2014-3206, CVE-2009-4223, CNVD-2021-09650, generic-tokens, credentials-disclosure,
+  targa-camera-ssrf, cloudflare-external-image-resize, linkerd-ssrf-detection, ssrf-via-oauth-misconfig,
+  tls-sni-proxy, xmlrpc-pingback-ssrf, hashicorp-consul-rce, mirai-unknown-rce, optilink-ont1gew-gpon-rce,
+  sar2html-rce, zimbra-preauth-ssrf, wp-xmlrpc-pingback-detection, fastjson-1-2-41-rce, fastjson-1-2-42-rce,
+  fastjson-1-2-43-rce, fastjson-1-2-62-rce, fastjson-1-2-67-rce, fastjson-1-2-68-rce,
+  request-based-interaction, open-proxy-internal, open-proxy-localhost, open-proxy-portscan, CVE-2021-29203,
+  CVE-2024-2862, CVE-2022-1903, CVE-2020-13957, CVE-2020-6287, gestsup-account-takeover, nacos-create-user,
+  mysql-empty-password, pgsql-empty-password, mysql-user-enum, psql-user-enum, smtp-user-enum,
+  snmpv1-community-detect-string, pgsql-default-db, pgsql-list-password-hashes, pgsql-extensions-rce,
+  intercom-identity-misconfiguration, google-gemini-key-exposure, mysql-show-databases, mysql-show-variables,
+  smb-shares, CVE-2013-4982, CVE-2020-25200, CVE-2023-38433, CVE-2025-34509, CVE-2019-15642, CVE-2018-1000226,
+  CVE-2018-12296, CVE-2018-19276, CVE-2018-6530, CVE-2019-11253, CVE-2020-13851, CVE-2020-14750,
+  CVE-2020-1956, CVE-2020-8657, CVE-2021-21311, CVE-2021-24527, CVE-2021-28481, CVE-2021-29441,
+  CVE-2021-40323, CVE-2021-42013, CVE-2022-2487, CVE-2022-25485, CVE-2022-25486, CVE-2022-29303,
+  CVE-2022-37042, CVE-2023-22478, CVE-2023-43654, CVE-2023-43795, CVE-2023-6421, CVE-2023-6875,
+  CVE-2024-21650, CVE-2024-29059, CVE-2024-39205, CVE-2024-47308, CVE-2024-50334, CVE-2024-50477,
+  CVE-2024-57049, CVE-2025-34035, CVE-2025-37164, CVE-2025-47445, CVE-2025-50201, CVE-2025-52665,
+  CVE-2025-55182, CVE-2025-61757, CVE-2026-0769, CVE-2026-120201, CVE-2026-126752, CVE-2026-18963,
+  CVE-2026-20253, CVE-2026-27493, CVE-2026-30965, CVE-2026-33057, CVE-2026-42271, CVE-2026-42589,
+  CVE-2026-54917, CVE-2026-61560, CVE-2026-85706, CVE-2026-87902, afterlogic-path-disclosure,
+  cisco-cloudcenter-suite-log4j-rce, cisco-implant-detect, cisco-vmanage-log4j-rce, csrf-guard-detect,
+  jupyter-notebook-rce, laravel-debug-infoleak, pega-log4j-rce, slack-bot-token, slack-user-token,
+  smartbi-deserialization, topsec-topapplb-auth-bypass, tp-link-wr840n-auth-bypass, vmware-hcx-log4j-rce,
+  vmware-nsx-log4j-rce, xenmobile-server-log4j-rce, yonyou-u8-crm-lfi
+]
+template-condition:
+  # no write methods
+  - 'protocol!="http" || !contains_any(http_method,"POST","PUT","PATCH","DELETE","PURGE")'
+  # exploit-type tags, and CVE checks over raw TCP or JavaScript: only if the template is version-based ("passive") or reviewed
+  - '!(regex("(^|[^a-z0-9-])(rce|backdoor|oast|oob|ssrf|deserialization|log4j|jndi|cmdi)([^a-z0-9-]|$)",to_string(tags)) || (protocol in ("tcp","javascript") && regex("(^|[^a-z0-9-])(cve)([^a-z0-9-]|$)",to_string(tags)))) || regex("(^|[^a-z0-9-])(passive)([^a-z0-9-]|$)",to_string(tags)) || id in ("CVE-2010-1870","CVE-2017-7269","CVE-2018-8581","CVE-2019-10405","CVE-2020-0618","CVE-2020-0796","CVE-2020-11853","CVE-2020-11854","CVE-2020-16952","CVE-2020-1938","CVE-2020-2103","CVE-2020-2551","CVE-2020-9047","CVE-2021-21972","CVE-2021-22205","CVE-2021-24370","CVE-2021-32682","CVE-2021-35587","CVE-2021-44077","CVE-2022-24288","CVE-2024-28986","CVE-2026-102764","CVE-2026-111057","CVE-2026-20045","CVE-2026-21858","CVE-2026-24207","CVE-2026-67208","CVE-2026-76268","apache-nifi-rce","beego-admin-dashboard","detect-sentry","exposed-adb","freepbx-cleanup-backdoor","jenkins-detect","jenkins-script","jolokia-acceslogvalve-rce","jolokia-createstandardhost-rce","jolokia-logback-jndi-rce","laravel-terminal-exposure","log4-properties","node-red-unauth","reactapp-env-js","selenium-exposure","sharepoint-toolshell-backdoor","spip-install","unauth-mulesoft-dataweave")'

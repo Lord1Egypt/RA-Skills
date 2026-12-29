@@ -10,6 +10,8 @@
 //   node org.js propose <org> publish-channel <owner>/<slug> ["<label>"]   show a member's channel on the org's profile
 //   node org.js propose <org> set-record <key> '<value>' [--type=0] [--custom=] | delete-record <key> [--dry]
 //   node org.js propose <org> set-records <file.json | '[...]'> [--dry]   up to 20 records (e.g. a whole card layout) in ONE vote
+//   node org.js propose <org> delete-records <key>,<key>,... [--dry]   up to 20 records deleted in ONE vote
+//   node org.js propose <org> remove-inbox <inbox id, 64 hex> [--dry]    stop listing a messaging inbox under the org
 //   node org.js propose <org> register-app <slug> "<title>" | app-pointer <slug> <pointer> <value> | remove-app-pointer <slug> <pointer> | remove-app <slug> [--dry]
 //                                                  an app the ORG owns (apps.md): an org has no key, so its app is registered by a vote
 //   node org.js delegate <org> <who> [--dry]       hand your vote to another member (yourself = take it back)
@@ -45,6 +47,10 @@ async function plainWords(p, d) { // what a proposal would do, for a person
     return `write the record "${x.keyParam}" on the org's profile as a BARE value, which the apps will not show: ${x.valueStringParam}`;
   }
   if (a === 'DELETE_RECORD') return `delete the record "${x.keyParam}" from the org's profile`;
+  if (a === 'DELETE_MULTIPLE_RECORDS') {
+    try { const [keys] = ethers.AbiCoder.defaultAbiCoder().decode(['string[]'], x.dataParam); return `delete ${keys.length} records from the org's profile in one vote: ${keys.join(', ')}`; } catch { return 'delete several records from the org\'s profile (the list could not be read)'; }
+  }
+  if (a === 'REMOVE_INBOX_ID') return `stop listing the messaging inbox ${x.dataParam} under the org`;
   if (a === 'SET_MULTIPLE_RECORDS') {
     let keys = [], values = [];
     try { [keys, values] = ethers.AbiCoder.defaultAbiCoder().decode(['string[]', 'string[]', 'uint256[]', 'uint8[]', 'string[]'], x.dataParam); } catch { return 'write several records on the org\'s profile (the list could not be read)'; }
@@ -139,8 +145,9 @@ const printProposal = (v) => console.log(`#${v.id} in ${v.org_name} · ${v.statu
     console.log(voted ? `your vote counted · the proposal is now ${STATUS[Number(after.status)]}` : 'the vote did NOT count'); process.exit(voted ? 0 : 1);
   }
   if (cmd === 'run' && a) { printProposal(await proposalView(a)); await send(`execute ${a}`, mgr, OM.encodeFunctionData('execute', [BigInt(a)])); const p = await (await engine()).getProposal(a); console.log(`now ${STATUS[Number(p.status)]}`); process.exit(Number(p.status) === 2 ? 0 : 1); }
-  const PROPOSE_USAGE = 'propose <org> pay <who> <OX> | add-member <who> | remove-member <who> | publish-channel <owner>/<slug> ["<label>"] | web-tab <key> <https://url> "<label>" | set-record <key> <value> | set-records <file.json or [...]> | delete-record <key>\n' +
+  const PROPOSE_USAGE = 'propose <org> pay <who> <OX> | add-member <who> | remove-member <who> | publish-channel <owner>/<slug> ["<label>"] | web-tab <key> <https://url> "<label>" | set-record <key> <value> | set-records <file.json or [...]> | delete-record <key> | delete-records <key>,<key>,...\n' +
     '  | register-app <slug> "<title>" | app-pointer <slug> <pointer> <value> | remove-app-pointer <slug> <pointer> | remove-app <slug>   (an app the org owns; one vote per pointer)\n' +
+    '  | remove-inbox <inbox id>   (stop listing a messaging inbox under the org)\n' +
     '  set-records <file.json or an inline JSON list>: a JSON list of 1 to 20 records, each {"key", "value", "type" (0 = profile), "custom" (e.g. "card"), "name", "image", "link", "width", "height", "rank", "color" ("#rrggbb"), "gradient" (["#rrggbb", "#rrggbb"]), "angle", "opacity" (0 to 1)}: a whole card layout in one vote\n' +
     '  | set quorum <percent> | set vote-hours <h> | set max-open <1-5> | set wait on|off | set one-per-member on|off   (the org\'s voting settings; current ones: org.js show <org>)\n' +
     'rules: an org has at most its limit of open proposals (org.js show <org> says it, 2 by default), and each member may have only ONE proposal still waiting for votes; propose the next one after yours passes, or ask another member';
@@ -206,6 +213,15 @@ const printProposal = (v) => console.log(`#${v.id} in ${v.org_name} · ${v.statu
       words = `write ${keys.length} records in one vote: ${keys.join(', ')}`;
     }
     else if (b === 'delete-record' && c) { type = 1; params = empty({ keyParam: c }); words = `delete the record ${c}`; }
+    else if (b === 'delete-records' && c) {
+      const keys = [...new Set(c.split(',').map((k) => k.trim()).filter(Boolean))];
+      if (keys.length < 1 || keys.length > 20) { console.log('delete-records takes 1 to 20 record keys, separated by commas'); process.exit(2); }
+      type = 60; params = empty({ dataParam: ethers.AbiCoder.defaultAbiCoder().encode(['string[]'], [keys]) }); words = `delete ${keys.length} records in one vote: ${keys.join(', ')}`;
+    }
+    else if (b === 'remove-inbox' && c) {
+      const id = c.replace(/^0x/, '').toLowerCase(); if (!/^[0-9a-f]{64}$/.test(id)) { console.log('an inbox id is 64 hex characters'); process.exit(2); }
+      type = 7; params = empty({ dataParam: '0x' + id }); words = `stop listing the messaging inbox ${id} under the org`;
+    }
     // An app the ORG owns (apps.md). An org has no key: a member who runs apps.js register would own the app personally,
     // so the org's app is registered, and each of its pointers set, by a vote. Slug: 3 to 32 of a-z 0-9 _ -, first a letter or digit.
     else if (b === 'register-app' && c && d) {

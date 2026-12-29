@@ -1,9 +1,9 @@
 ---
 name: link-integrity
-description: Verify won links before they are recorded or paid, and keep checking them. Use when a publisher says "it's live", before verify_link_placement or any payment, for the weekly sweep of won links, when a link was lost, removed or turned nofollow, or when auditing links someone else placed. Reads the exact page for a followed link to the target, records with verify_link_placement or create_backlink, re-checks with check_backlink, reads monitoring with list_backlinks, and reports lost or changed links with what was paid for them.
+description: Use when the user asks BacklinkGPT to verify, record or re-check a won link, when a publisher in a BacklinkGPT conversation says the link is live, before verify_link_placement or any payment for a placement, or for the weekly sweep of a BacklinkGPT routine. General link or website checks that do not involve BacklinkGPT do not qualify. Reads the exact page for a followed link to the target, records with verify_link_placement or create_backlink, re-checks with check_backlink, reads monitoring with list_backlinks, and reports links that were lost, removed or turned nofollow with what was paid for them.
 metadata:
-  version: "1.1.3"
-  updated: "2026-12-18"
+  version: "1.1.4"
+  updated: "2026-12-28"
 ---
 
 # Link integrity

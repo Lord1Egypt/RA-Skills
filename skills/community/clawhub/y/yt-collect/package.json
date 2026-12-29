@@ -1,0 +1,10 @@
+{
+  "name": "yt-collect",
+  "version": "1.0.0",
+  "private": true,
+  "description": "YouTube 视频详情采集 Skill CLI (1 条链接 = 1 点数)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

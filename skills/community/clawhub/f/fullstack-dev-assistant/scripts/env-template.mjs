@@ -11,8 +11,8 @@
  * 退出码: 0=已生成/已存在/校验通过  1=自检发现泄漏拒绝写入 / --check 缺 key  2=没有 .env（不适用）
  *
  * 实测教训（旧实现会把真实密钥原样抄进 .env.example，还提示“已自动清空敏感值”）：
- *   - Windows 记事本存的 .env 是 CRLF，行尾 \r 让 `(.*)$` 整行失配，每行都走“原样保留” → 密钥逐字泄漏
- *   - `export KEY=...`、行首缩进、跨行引号值同样失配后原样保留
+ *   - Windows 记事本存的 .env 是 CRLF，行尾 \r 让 (.*)$ 整行失配，每行都走“原样保留” → 密钥逐字泄漏
+ *   - export KEY=...、行首缩进、跨行引号值同样失配后原样保留
  *   - 已有的 .env.example 被静默覆盖
  * 现在：解析不了的行整体清空；写盘前做泄漏自检，命中则拒写并 exit 1。
  */
@@ -28,13 +28,13 @@ const outFile = path.resolve(cwd, cliRawFlag('out', '.env.example'));
 for (const [label, file] of [['--in', inFile], ['--out', outFile]]) {
   const rel = path.relative(cwd, file);
   if (rel.startsWith('..') || path.isAbsolute(rel)) {
-    console.error(`❌ ${label} 必须位于目标项目目录内，拒绝: ${file}`);
+    console.error(("" + "❌ " + (label) + " 必须位于目标项目目录内，拒绝: " + (file)));
     process.exit(2);
   }
 }
 try {
   if (fs.lstatSync(outFile).isSymbolicLink()) {
-    console.error(`❌ --out 目标不能是符号链接，拒绝写入: ${outFile}`);
+    console.error(("" + "❌ --out 目标不能是符号链接，拒绝写入: " + (outFile)));
     process.exit(2);
   }
 } catch {
@@ -45,7 +45,7 @@ try {
   const realParent = fs.realpathSync(path.dirname(outFile));
   const relReal = path.relative(realCwd, realParent);
   if (relReal.startsWith('..') || path.isAbsolute(relReal)) {
-    console.error(`❌ --out 目录解析后位于目标项目外，拒绝: ${outFile}`);
+    console.error(("" + "❌ --out 目录解析后位于目标项目外，拒绝: " + (outFile)));
     process.exit(2);
   }
 } catch {
@@ -60,7 +60,7 @@ if (!fs.existsSync(inFile)) {
   // "没有 .env" 是“不适用”，不是失败：记 info 并 toolError 让退出码为 2。
   // 旧版用 r.fail()（counts.fail=1 → done() 算出 1）再 process.exit(2)，
   // 导致 --json 里 exitCode=1 而实际退 2，CI 读 JSON 会误判。
-  r.info(`未找到 ${path.basename(inFile)}：没有可生成的内容（不适用）`);
+  r.info(("" + "未找到 " + (path.basename(inFile)) + "：没有可生成的内容（不适用）"));
   jsonOut({ ok: false, reason: 'no-env', file: path.basename(inFile) });
   r.done({ failExit: false, toolError: true });
   process.exit(2);
@@ -101,7 +101,7 @@ const parseKeys = (text) => {
 
 if (checkOnly) {
   if (!fs.existsSync(outFile)) {
-    r.fail(`未找到 ${path.basename(outFile)}，先运行 node env-template.mjs`);
+    r.fail(("" + "未找到 " + (path.basename(outFile)) + "，先运行 node env-template.mjs"));
     jsonOut({ ok: false, reason: 'no-example', missing: parseKeys(rawText) });
     r.done();
     process.exit(1);
@@ -110,9 +110,9 @@ if (checkOnly) {
   const exampleKeys = new Set(parseKeys(fs.readFileSync(outFile, 'utf8')));
   const missing = envKeys.filter((key) => !exampleKeys.has(key));
   const extra = [...exampleKeys].filter((key) => !envKeys.includes(key));
-  if (missing.length > 0) r.fail(`${path.basename(outFile)} 缺少 key: ${missing.join(', ')}`);
-  else r.ok(`${path.basename(outFile)} 覆盖了 .env 的全部 ${envKeys.length} 个 key`);
-  if (extra.length > 0) r.warn(`${path.basename(outFile)} 有 .env 中不存在的 key: ${extra.join(', ')}`);
+  if (missing.length > 0) r.fail(("" + (path.basename(outFile)) + " 缺少 key: " + (missing.join(', '))));
+  else r.ok(("" + (path.basename(outFile)) + " 覆盖了 .env 的全部 " + (envKeys.length) + " 个 key"));
+  if (extra.length > 0) r.warn(("" + (path.basename(outFile)) + " 有 .env 中不存在的 key: " + (extra.join(', '))));
   jsonOut({ ok: missing.length === 0, missing, extra, total: envKeys.length });
   r.done();
   process.exit(r.counts.fail > 0 ? 1 : 0);
@@ -120,7 +120,7 @@ if (checkOnly) {
 
 /* 生成 ---------------------------------------------------------------- */
 if (fs.existsSync(outFile) && !force) {
-  r.ok(`${path.basename(outFile)} 已存在，未覆盖（确需重新生成加 --force）`);
+  r.ok(("" + (path.basename(outFile)) + " 已存在，未覆盖（确需重新生成加 --force）"));
   jsonOut({ ok: true, skipped: true, file: path.basename(outFile) });
   r.done({ failExit: false });
   process.exit(0);
@@ -176,7 +176,7 @@ for (const raw of lines) {
 
   let out;
   if (SECRETISH.test(key)) {
-    out = `your_${key.toLowerCase()}_here`;
+    out = ("" + "your_" + (key.toLowerCase()) + "_here");
   } else if (URLISH.test(key)) {
     const proto = (value.match(/^([a-z][a-z0-9+.-]*):\/\//i) || [])[1];
     out = (proto && KNOWN_PROTO[proto.toLowerCase()]) || (/:\/\//.test(value) ? 'http://localhost:xxxx' : 'localhost');
@@ -186,7 +186,7 @@ for (const raw of lines) {
     out = '';
   }
   emitted.add(out);
-  output.push(`${key}=${out}`);
+  output.push(("" + (key) + "=" + (out)));
   count++;
 }
 
@@ -194,15 +194,15 @@ for (const raw of lines) {
 const text = output.join('\n');
 const leaked = [...new Set(secrets)].filter((v) => v.length >= 6 && !emitted.has(v) && text.includes(v));
 if (leaked.length > 0) {
-  r.fail(`自检失败：有 ${leaked.length} 个原始值会泄漏进 ${path.basename(outFile)}，已拒绝写入`);
+  r.fail(("" + "自检失败：有 " + (leaked.length) + " 个原始值会泄漏进 " + (path.basename(outFile)) + "，已拒绝写入"));
   // 不打印任何原文片段（连前 4 个字符也不打），只报序号与长度，避免二次泄漏
-  leaked.slice(0, 5).forEach((v, i) => r.note(`   - 第 ${i + 1} 个原始值（长度 ${v.length}，内容不显示）`));
+  leaked.slice(0, 5).forEach((v, i) => r.note(("" + "   - 第 " + (i + 1) + " 个原始值（长度 " + (v.length) + "，内容不显示）")));
   r.note('   请手工整理 .env.example，不要从 .env 直接复制。');
   r.done();
   process.exit(1);
 }
 
-const finalText = text.endsWith('\n') ? text : `${text}\n`;
+const finalText = text.endsWith('\n') ? text : ("" + (text) + "\n");
 fs.writeFileSync(outFile, finalText, 'utf8');
 // 回读校验：确认落盘内容与预期一致
 if (fs.readFileSync(outFile, 'utf8') !== finalText) {
@@ -212,10 +212,10 @@ if (fs.readFileSync(outFile, 'utf8') !== finalText) {
 }
 
 const detail = [
-  redacted ? `，清空 ${redacted} 个无法解析的行` : '',
-  multilineSkipped ? `，丢弃 ${multilineSkipped} 行跨行值` : '',
+  redacted ? ("" + "，清空 " + (redacted) + " 个无法解析的行") : '',
+  multilineSkipped ? ("" + "，丢弃 " + (multilineSkipped) + " 行跨行值") : '',
 ].join('');
-r.ok(`已生成 ${path.basename(outFile)}（${count} 个变量${detail}）`);
+r.ok(("" + "已生成 " + (path.basename(outFile)) + "（" + (count) + " 个变量" + (detail) + "）"));
 jsonOut({ ok: true, file: path.basename(outFile), count, redacted, multilineSkipped, secretsCleared: true });
 
 r.done({

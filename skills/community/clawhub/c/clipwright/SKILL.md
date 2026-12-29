@@ -81,11 +81,12 @@ you run yourself.
      or Enterprise, the organization adds it first.
    - **Claude.ai or Claude Desktop:** Customize → Connectors → Add custom
      connector, paste `https://mcp.clipwright.io/mcp`, connect and sign in.
-   - **ChatGPT, on the web:** https://chatgpt.com/plugins → the plus button →
-     Add custom MCP server → Server URL `https://chatgpt.clipwright.io/mcp`
-     (ChatGPT's own address: each paid step is confirmed in the card ChatGPT
-     shows), authentication OAuth → "I understand and want to continue" → Create as a
-     plugin. Install the plugin, then in a new chat type `@`, pick it and
+   - **ChatGPT, on the web:** https://chatgpt.com/plugins → Add → Add custom
+     MCP server. Name it Clipwright, paste `https://chatgpt.clipwright.io/mcp`
+     as the Server URL (ChatGPT's own address: each paid step is confirmed in
+     the card ChatGPT shows) and leave Authentication on OAuth. Scroll down,
+     tick "I understand and want to continue" and press Create as a plugin.
+     Install it and sign in to Clipwright when ChatGPT asks, then in a new chat type `@`, pick it and
      repeat the request: a new chat does not carry the old one. ChatGPT
      asks the user to confirm each tool that is not marked read-only; quotes
      and reads are. That confirmation is not the go-ahead on a price: show
@@ -169,7 +170,7 @@ use the client opens a browser; the account holder signs in and approves the app
 | Claude Code | `claude mcp add --transport http clipwright https://mcp.clipwright.io/mcp`, then `/mcp` in a session to sign in | verified live 2026-10-18 |
 | Claude Code, as a claude.ai connector | `claude mcp add --web clipwright https://mcp.clipwright.io/mcp`, then connect it on claude.ai; it then works in Claude Code, claude.ai and Claude Desktop. Paid plan; on Team or Enterprise, the organization adds it first | from the client's docs |
 | Claude.ai, Claude Desktop | Customize → Connectors → Add custom connector, paste the URL | from the client's docs |
-| ChatGPT | on the web: chatgpt.com/plugins → + → Add custom MCP server, `https://chatgpt.clipwright.io/mcp` in place of the URL above, OAuth → Create as a plugin, then install it | from the client's docs, 2026-11-09 |
+| ChatGPT | on the web: chatgpt.com/plugins → Add → Add custom MCP server; name Clipwright, Server URL `https://chatgpt.clipwright.io/mcp` in place of the URL above, OAuth as set; scroll down, tick "I understand and want to continue" → Create as a plugin, then install it | form checked 2026-12-27; install steps from the client's docs, 2026-11-09 |
 | Cursor | `~/.cursor/mcp.json`: `{"mcpServers": {"clipwright": {"url": "https://mcp.clipwright.io/mcp"}}}` | from the client's docs |
 | VS Code | `.mcp.json`: `{"mcpServers": {"clipwright": {"type": "http", "url": "https://mcp.clipwright.io/mcp"}}}` | from the client's docs |
 | Gemini CLI | `gemini mcp add --transport http clipwright https://mcp.clipwright.io/mcp`, then `/mcp auth clipwright` | from the client's docs |

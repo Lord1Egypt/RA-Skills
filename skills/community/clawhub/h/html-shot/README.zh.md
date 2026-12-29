@@ -17,4 +17,6 @@ node "$SKILL_DIR/render.mjs" card.html preview.png --offline
 node "$SKILL_DIR/icons.mjs" mark.svg public --preset web
 ```
 
+对于逐尺寸设计的 Windows 图标，重复传入 `--ico-frame 尺寸=图稿` 即可生成指定 ICO 帧，无需在每个项目中维护独立生成脚本。
+
 按需求选择[版式模板](references/templates.md)、[截图模式](references/cli.md)或[图标预设](references/icons.md)。先创建输出目录，[检查成品](references/inspect.md)后再替换原件。交互操作和登录页面使用浏览器会话。

@@ -1,0 +1,72 @@
+{
+  "schema": "aesthete.doc/1",
+  "world": "docs",
+  "title": "DOCS — 世界引擎 API",
+  "kicker": "Docs / Engine API",
+  "h1": "世界引擎",
+  "lead": "一个 brief 进来，三张概念卡出去；选定世界后，内容模型交给渲染器。",
+  "sections": [
+    {
+      "id": "overview",
+      "title": "概览",
+      "type": "prose",
+      "paras": [
+        "引擎分为 Brief、Concept、Asset、Palette、Type、Layout、Components、Content、Motion、QA、Manifest 十一层。每层只做一件事，失败即停，不产半成品。",
+        "所有产物都是纯文本：JSON 文档、JSON manifest、HTML。没有数据库，没有服务端，可 diff、可回滚、可离线复算。",
+        "QA 分四层：L1 渲染不变量、L2 语义 diff、L3 成对竞技场、L4 智能体修复；每层只报事实，裁决留给用户。"
+      ]
+    },
+    {
+      "id": "api",
+      "title": "接口",
+      "type": "table",
+      "head": [
+        "函数",
+        "输入",
+        "输出",
+        "失败"
+      ],
+      "rows": [
+        [
+          "rank(brief)",
+          "goal/content/tone",
+          "≥3 候选世界",
+          "空 brief 返回默认序"
+        ],
+        [
+          "cards(brief)",
+          "brief",
+          "概念卡",
+          "未知世界跳过"
+        ],
+        [
+          "render(doc)",
+          "aesthete.doc/1",
+          "HTML",
+          "schema 错误即抛"
+        ],
+        [
+          "wow.check(doc)",
+          "内容模型",
+          "四闸结果",
+          "缺主视觉即 FAIL"
+        ]
+      ]
+    },
+    {
+      "id": "example",
+      "title": "最小示例",
+      "type": "code",
+      "lang": "bash",
+      "code": "python engine/concept.py --brief brief.json --out concepts.html\npython engine/render.py --doc doc.json --out page.html\npython engine/wow.py doc.json\npython scripts/visual_diff.py base.png current.png"
+    },
+    {
+      "id": "note",
+      "title": "注意",
+      "type": "callout",
+      "callout_title": "先内容，后版式",
+      "body": "不要先选模板再塞字。先写清楚这一页要说什么，再由世界决定怎么说；顺序反过来，页面就会长得一样。"
+    }
+  ],
+  "footer": "DOCS / 世界引擎 · 2026 · 演示文档"
+}

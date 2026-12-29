@@ -5,7 +5,9 @@ const {
   parseCliArgs,
   parseDecimalInteger,
   parseBooleanFlagValue,
-} = require("../src/utils/args");
+  buildHelp,
+  META_FLAGS,
+} = require("../scripts/utils/args");
 
 const schema = {
   flags: {
@@ -77,6 +79,30 @@ describe("parseArgs", () => {
     const parsed = parseArgs(["--keyword", "AI", "--save=false"], schema);
     assert.equal(parsed.save, false);
   });
+  it("treats tokens after -- as positional and rejects later flags", () => {
+    const parsed = parseArgs(["--dry-run", "--", "-AI"], {
+      ...schema,
+      positionalKey: "keyword",
+      flags: {
+        ...schema.flags,
+        "--keyword": { ...schema.flags["--keyword"], required: false },
+      },
+    });
+    assert.equal(parsed.keyword, "-AI");
+    assert.equal(parsed.dry_run, true);
+    assert.throws(
+      () =>
+        parseArgs(["--", "-AI", "--dry-run"], {
+          ...schema,
+          positionalKey: "keyword",
+          flags: {
+            ...schema.flags,
+            "--keyword": { ...schema.flags["--keyword"], required: false },
+          },
+        }),
+      /`--` 之后不能再写选项/,
+    );
+  });
 });
 
 describe("parseCliArgs json-args", () => {
@@ -101,5 +127,19 @@ describe("parseCliArgs json-args", () => {
     assert.throws(() =>
       parseCliArgs(["--keyword", "AI", "--json-args", '{"keyword":"B"}'], schema),
     );
+  });
+});
+
+describe("buildHelp", () => {
+  it("does not duplicate --dry-run when schema already has it", () => {
+    const text = buildHelp(schema, "node scripts/douyin/search-cli.js");
+    const matches = text.match(/--dry-run/g) || [];
+    assert.equal(matches.length, 1);
+  });
+  it("lists every meta flag", () => {
+    const text = buildHelp(schema, "node scripts/douyin/search-cli.js");
+    for (const flag of Object.values(META_FLAGS).flat()) {
+      assert.ok(text.includes(flag), flag);
+    }
   });
 });

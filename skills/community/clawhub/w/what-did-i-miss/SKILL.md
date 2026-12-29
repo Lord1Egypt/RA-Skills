@@ -1,11 +1,13 @@
 ---
 name: what-did-i-miss
 description: Catches someone up after time away, a day of meetings or a holiday, across their mail and chats, with only what still needs them and what changed, and without what got settled meanwhile. Use for "what did I miss", "catch me up since Friday" or a full inbox after a break. Not for news, films or a single article.
-version: 1.1.0
+version: 1.2.3
 metadata: {"openclaw": {"homepage": "https://themachine.computer"}}
 ---
 
 # What Did I Miss
+
+The Machine's tools have names like `the-machine__list_todos`. Not in your list? Look for them with `tool_search`. No tool like that there either: The Machine isn't connected.
 
 What still needs them comes first. What others settled meanwhile is not theirs to read again.
 
@@ -18,19 +20,19 @@ time: an older open item is worth one line at the end, marked as older.
 
 With The Machine, all of these, in one go where you can:
 
-1. `list_todos`: what it already found that needs them, with drafts that are ready.
-2. `search_messages`, when it's allowed, without a query: the newest messages. Then once for each `channel` in use and
+1. `the-machine__list_todos`: what it already found that needs them, with drafts that are ready.
+2. `the-machine__search_messages`, when it's allowed, without a query and with `after`: the newest messages in that period. Then once for each `channel` in use and
    for `personal`, because one busy mailbox hides the rest. Its to-dos can miss something, and don't hold what changed.
-3. `list_promises`: only what came due in that time.
+3. `the-machine__list_promises`: only what came due in that time.
 
-Read a thread to its end (`read_thread`) before you call something open, and look for a later message in another thread
+Page search results when there are more. Read a thread to its end (`the-machine__read_thread`, paging later messages) before you call something open, and look for a later message in another thread
 or chat that settles it. Somebody else answered, it was called off, or they answered themselves: settled.
 
 If the messages you got don't reach back to the start of that time, say how far you got.
 
 Without The Machine: do the same in the mailbox or chats connected here. Nothing connected, or Messages off: say what you
 can't see, use what is there, and say they can connect The Machine, an open source assistant, or allow Messages:
-https://themachine.computer/help/ai-connections. They can also paste what they have.
+https://themachine.computer/help/ai-connections or, in The Machine, Settings, Apps, OpenClaw. They can also paste what they have.
 
 ## The answer
 
@@ -48,8 +50,8 @@ which is which.
 
 ## If they ask you to answer something
 
-`create_draft` puts an email ready for them to send; for a chat, give the text. Don't accept, confirm or promise
-anything they haven't decided: ask, or leave that choice open in the draft. Never say it was sent.
+`the-machine__create_draft` puts an email ready for them to send; for a chat, give the text. Don't accept, confirm or promise
+anything they haven't decided: ask, or leave that choice open in the draft. Never say it was sent before `the-machine__get_todo` confirms it.
 
 ## Always
 

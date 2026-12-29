@@ -9,7 +9,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { extname, resolve } from "node:path";
+import { basename, extname, resolve } from "node:path";
 import { checkFilmAudio, renderVideos } from "./lib/remotion-run.mjs";
 import { FPS, assertFilmPlan, filmCreditFiles, filmCredits, filmTimeline, resolveScenes, sceneSections } from "./lib/film.mjs";
 import { resolveTheme } from "./lib/theme.mjs";
@@ -23,7 +23,7 @@ const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8")
 const cfg = read("../scenes.config.json");
 const sceneList = resolveScenes(read("../src/scene-list.json"), cfg);
 const timeline = filmTimeline(read("../film.json"), sceneList);
-assertFilmPlan(timeline, sceneList);
+assertFilmPlan(timeline, sceneList, cfg);
 checkFilmAudio(timeline, FPS);
 const args = process.argv.slice(2);
 const opt = (name) => args.find((a) => a.startsWith(`--${name}=`))?.split("=")[1];
@@ -62,6 +62,13 @@ if (shaded.length) copyFileSync(new URL("../node_modules/@hyperframes/shader-tra
 else rmSync(shaderLib, { force: true });
 
 const sec = (frames) => +(frames / FPS).toFixed(3);
+/** Duration of an audio file in seconds, via the bundled ffprobe. */
+const audioSeconds = (path, label) => {
+  const r = spawnSync("npx", ["remotion", "ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", String(path)], { encoding: "utf8" });
+  const seconds = Number((r.stdout || "").trim());
+  if (r.status !== 0 || !(seconds > 0)) throw new Error(`film.json "sfx": ffprobe could not read ${label}`);
+  return seconds;
+};
 const pad = (i) => String(i + 1).padStart(2, "0");
 const label = (s) => ("card" in s.shot ? "card" : s.shot.scene);
 
@@ -83,9 +90,17 @@ const bake = timeline.shots
   .map((s) => ({ id: `FilmShot-${format.id}`, out: `${root}/assets/geo/${media[s.index]}`, frames: s.duration, fps: FPS, args: [`--props=${JSON.stringify({ index: s.index })}`, "--crf=10"], name: media[s.index] }));
 await renderVideos(bake, (job, gl) => console.log(`assets/geo/${job.name} (gl=${gl})`));
 for (const f of readdirSync(`${root}/assets/geo`)) if (f.endsWith(".mp4") && !media.includes(f)) rmSync(`${root}/assets/geo/${f}`);
-for (const f of readdirSync(`${root}/assets/geo`)) if (f.startsWith("film-audio.")) rmSync(`${root}/assets/geo/${f}`);
+for (const f of readdirSync(`${root}/assets/geo`)) if (f.startsWith("film-audio.") || f.startsWith("sfx-")) rmSync(`${root}/assets/geo/${f}`);
 const audioFile = timeline.audio && `film-audio${extname(timeline.audio.file)}`;
 if (audioFile) copyFileSync(new URL(`../public/${timeline.audio.file}`, import.meta.url), `${root}/assets/geo/${audioFile}`);
+// Sound effects ride the HyperFrames audio tracks as timed clips, one <audio> per action point.
+const sfxEvents = timeline.sfx ?? [];
+const sfxFiles = [...new Set(sfxEvents.map((e) => e.file))];
+for (const f of sfxFiles) {
+  const src = new URL(`../public/${f}`, import.meta.url);
+  if (!existsSync(src)) throw new Error(`film.json "sfx": public/${f} not found. Download it by name from the Remotion sound library (list: https://www.remotion.dev/sfx): curl -o public/${f} https://remotion.media/${f.split("/").pop()} — before exporting.`);
+  copyFileSync(src, `${root}/assets/geo/sfx-${basename(f)}`);
+}
 const manifest = new URL("../public/geo/manifest.json", import.meta.url);
 if (existsSync(manifest)) copyFileSync(manifest, `${root}/assets/geo/manifest.json`);
 
@@ -182,9 +197,15 @@ ${flash ? overlay("flash", "#ffffff") : ""}${last && timeline.fadeOut > 1 ? over
 });
 
 let body = hosts.join("\n");
-const audio = audioFile
+const sfxAudio = sfxEvents
+  .map((e, k) => {
+    const dur = audioSeconds(new URL(`../public/${e.file}`, import.meta.url), e.file);
+    return `\n      <audio id="sfx-${k + 1}" class="clip" src="assets/geo/sfx-${basename(e.file)}" data-start="${sec(Math.round(e.at * FPS))}" data-duration="${dur.toFixed(2)}" data-track-index="${hosts.length + 1 + k + 1}" data-volume="${e.volume}"></audio>`;
+  })
+  .join("");
+const audio = (audioFile
   ? `\n      <audio id="film-audio" class="clip" src="assets/geo/${audioFile}" data-start="0" data-duration="${sec(timeline.durationInFrames)}" data-track-index="${hosts.length + 1}" data-volume="${timeline.audio.volume}" data-fade-out="${sec(timeline.audioFadeOut)}"></audio>`
-  : "";
+  : "") + sfxAudio;
 let script = `window.__timelines["main"] = gsap.timeline({ paused: true });`;
 if (shaded.length) {
   const groups = [[]];

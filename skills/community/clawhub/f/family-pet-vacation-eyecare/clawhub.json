@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0",
+  "owner": "clip2md",
+  "slug": "family-pet-vacation-eyecare",
+  "name": "family-pet-vacation-eyecare",
+  "displayName": "寒暑假控屏防沉迷与护眼作息表 · 积分宠物记",
+  "displayNameEn": "Vacation Screen-Time Balance & Eye-Care Planner · Family Pet",
+  "version": "1.3.0",
+  "description": "针对 6–12 岁儿童寒暑假沉迷手机平板刷短视频、赖床作息紊乱、缺乏户外运动与近视加深风险，基于「4:1 家庭屏幕契约 + 户外光照护眼替代」匹配积分宠物记官方 vacation_self_discipline 与 sports_eyecare 方案，联动 20-20-20 远眺、21:00–07:00 晚安宵禁与断签护盾，支持 CLI / MCP 与离线完整输出。",
+  "descriptionEn": "Holiday screen-time balance and myopia-prevention eye-care planner for ages 6–12. Replaces device confiscation fights with a 4:1 family screen pact, 20-20-20 far-gaze breaks, outdoor exercise (vacation_self_discipline & sports_eyecare), 21:00–07:00 bedtime curfew, CLI/MCP check-ins, and offline fallback.",
+  "summary": "6–12 岁寒暑假控屏防沉迷与近视防控作息方案：屏幕契约替代硬抢平板，联动 20-20-20 护眼与户外跳绳。",
+  "license": "MIT-0",
+  "category": "education-parenting",
+  "keywords": [
+    "family-pet-vacation-eyecare",
+    "screen-time-pact",
+    "eye-care-20-20-20",
+    "vacation-routine",
+    "outdoor-exercise-kids",
+    "anti-addiction",
+    "4-to-1-positive-parenting",
+    "mcp"
+  ],
+  "tags": [
+    "vacation-eyecare",
+    "screen-time-balance",
+    "kids-habits",
+    "family-pet-habits",
+    "parenting"
+  ],
+  "entrySkill": "SKILL.md",
+  "readme": "README.md",
+  "homepage": "https://pet.clip2md.cn",
+  "guideUrl": "https://pet.clip2md.cn/guides/ai-parenting-mcp-skill",
+  "mcpEndpoint": "https://pet.clip2md.cn/mcp",
+  "mcpDependency": {
+    "optional": true,
+    "server": "family-pet-habits",
+    "endpoint": "https://pet.clip2md.cn/mcp"
+  },
+  "publishCommand": "clawhub publish . --owner clip2md --slug family-pet-vacation-eyecare --version 1.3.0"
+}

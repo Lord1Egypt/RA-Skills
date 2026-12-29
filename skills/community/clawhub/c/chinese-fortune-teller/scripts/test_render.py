@@ -16,6 +16,7 @@ assert tone({"score": 95, "patterns": ["六儀擊刑: 極凶"]}) == "avoid", "se
 for note in ("三奇入墓: …", "青龍逃走: …", "騰蛇妖嬌: …"):
     assert tone({"score": 95, "patterns": [note]}) == "caution", note
 assert tone({"score": 95, "patterns": ["青龍逃走: …", "六儀擊刑: 極凶"]}) == "avoid", "avoid beats caution"
-assert tone({"score": 95, "patterns": ["門迫: …"]}) == "good" and tone({"score": 60, "patterns": []}) == ""
+assert tone({"score": 95, "patterns": [], "harms": ["空亡（申）"]}) == "caution" and tone({"score": 60, "patterns": []}) == ""
 assert "waiting" not in page(chart, {}, "zh") and "解讀撰寫中" in page(chart, {}, "zh"), "chart-only page"
+assert "丁丑" in html and "33-42" in html and "空亡（申）" in html, "luck pillars and harms on the page"
 print("ok")

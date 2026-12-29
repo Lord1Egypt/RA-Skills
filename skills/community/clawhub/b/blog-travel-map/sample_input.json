@@ -1,0 +1,20 @@
+{
+  "slug": "qingdao-blog-map",
+  "city": "青岛",
+  "title": "青岛一日：从栈桥到五四广场",
+  "excerpt": "老城到海边的一条线：栈桥看海、八大关压马路、五四广场收尾，全程步行可走。",
+  "points": [
+    "栈桥景区",
+    "八大关",
+    "五四广场"
+  ],
+  "mode": "walk",
+  "platforms": [
+    "astro",
+    "hugo",
+    "hexo",
+    "vitepress",
+    "notion",
+    "obsidian"
+  ]
+}

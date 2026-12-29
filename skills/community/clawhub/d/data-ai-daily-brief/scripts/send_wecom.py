@@ -1,89 +1,8 @@
-# -*- coding: utf-8 -*-
-"""
-Data+AI Daily Brief — 企业微信推送脚本
-自动识别日报文件，提取3层优先级摘要并推送到企业微信群。
-
-摘要提取策略（v3.6）:
-  层级1（必选）: 大标题 + 今日变化（精简版）+ 总判断（精简版）
-  层级2（必选）: 各板块标题 + 每条新闻标题行
-  层级3（可选）: 每条新闻的企微摘要（优先）或首句摘要，按剩余字节空间填充
-
-用法:
-  python send_wecom.py                        # 推送今天的日报
-  python send_wecom.py 2026-03-10             # 推送指定日期的日报
-  python send_wecom.py --webhook <url>        # 使用自定义 webhook
-  python send_wecom.py --force                # 强制重推（忽略防重复锁）
-  python send_wecom.py --md-only              # 仅推送摘要，不推送 HTML
-
-环境变量:
-  WECOM_WEBHOOK_URL  — 企业微信 Webhook 地址（优先级高于配置文件）
-"""
-import json
-import urllib.request
-import os
-import sys
-import re
+"""Local Markdown summary formatter. No delivery or credential access."""
 import argparse
-from datetime import datetime
+import json
+import re
 from pathlib import Path
-
-SCRIPT_DIR = Path(__file__).parent
-PROJECT_DIR = SCRIPT_DIR.parent
-CONFIG_FILE = PROJECT_DIR / "daily-brief-config.json"
-
-
-def load_config():
-    """加载配置文件。"""
-    if CONFIG_FILE.exists():
-        with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
-    return {}
-
-
-def get_webhook_url(args_webhook=None):
-    """获取 Webhook URL，优先级：命令行参数 > 环境变量 > 配置文件。"""
-    if args_webhook:
-        return args_webhook
-
-    env_url = os.environ.get("WECOM_WEBHOOK_URL")
-    if env_url:
-        return env_url
-
-    config = load_config()
-    wechat_config = config.get("adapters", {}).get("wechatwork", {})
-    url = wechat_config.get("webhook_url", "")
-    if url:
-        return url
-
-    print("[错误] 未配置企微 Webhook URL")
-    print("  方式 1: 设置环境变量 WECOM_WEBHOOK_URL")
-    print("  方式 2: 在 daily-brief-config.json 中配置")
-    print("  方式 3: 使用 --webhook 参数")
-    sys.exit(1)
-
-
-def find_file(date_str, ext, search_dirs=None):
-    """查找指定日期的日报文件。支持多种命名模式和搜索路径。"""
-    if search_dirs is None:
-        search_dirs = [PROJECT_DIR, Path(".")]
-
-    patterns = [
-        f"Data+AI全球日报_{date_str}.{ext}",
-        f"Data+AI全球日报_{date_str}_v3.{ext}",
-        f"Data+AI全球日报_{date_str}_v2.{ext}",
-    ]
-
-    for directory in search_dirs:
-        for name in patterns:
-            path = directory / name
-            if path.exists():
-                return path
-    return None
-
-
-# ─────────────────────────────────────────────────────────
-# 摘要提取核心算法（v3.6 三层优先级填充 + 企微摘要字段优先提取）
-# ─────────────────────────────────────────────────────────
 
 def _extract_first_complete_sentence(text, max_bytes=150):
     """从文本中提取第一个语义完整的句子。
@@ -149,7 +68,7 @@ def _smart_shorten(text, target_bytes):
     return best
 
 
-def extract_summary_from_md(md_path):
+def extract_summary_from_md(content):
     """从 Markdown 文件中提取精简摘要（不超过 4096 字节）。
 
     提取逻辑（v3.6）:
@@ -167,8 +86,6 @@ def extract_summary_from_md(md_path):
       - 每一行要么是完整句子，要么整行不出现
       - 不使用任何 "..." 省略号截断
     """
-    with open(md_path, "r", encoding="utf-8") as f:
-        content = f.read()
 
     lines = content.split("\n")
 
@@ -554,8 +471,7 @@ def extract_summary_from_md(md_path):
             while deficit > 0 and layer3_candidates:
                 m, t = layer3_candidates.pop()
                 deficit -= _desc_block_bytes(t)
-                print("  [budget] ⚠️ 4096B insufficient, dropped summary: %s | %s"
-                      % (m, (marker_to_text.get(m) or m)[:44]))
+                continue
         base_bytes = _recompute_base()
 
     # 有剩余空间，插入层级3
@@ -583,150 +499,29 @@ def extract_summary_from_md(md_path):
     return "\n".join(final_lines)
 
 
-# ─────────────────────────────────────────────────────────
-# 推送与防重复
-# ─────────────────────────────────────────────────────────
-
-def check_send_lock(date_str):
-    """检查是否已经推送过该日期的日报。"""
-    lock_dir = PROJECT_DIR / ".send_locks"
-    lock_file = lock_dir / f"{date_str}.lock"
-    return lock_file.exists()
-
-
-def create_send_lock(date_str):
-    """创建推送锁文件，记录推送时间。"""
-    lock_dir = PROJECT_DIR / ".send_locks"
-    lock_dir.mkdir(parents=True, exist_ok=True)
-    lock_file = lock_dir / f"{date_str}.lock"
-    with open(lock_file, "w", encoding="utf-8") as f:
-        f.write(datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-
-
-def send_markdown(webhook_url, content):
-    """推送 Markdown 消息到企微。"""
-    payload = {"msgtype": "markdown", "markdown": {"content": content}}
-    data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    print(f"  摘要长度: {len(content)} 字符 / {len(content.encode('utf-8'))} 字节")
-    req = urllib.request.Request(
-        webhook_url, data=data,
-        headers={"Content-Type": "application/json; charset=utf-8"},
-        method="POST"
-    )
-    with urllib.request.urlopen(req) as resp:
-        result = json.loads(resp.read().decode("utf-8"))
-        print(f"  [摘要] errcode: {result.get('errcode')}, errmsg: {result.get('errmsg')}")
-        return result
-
-
-def upload_and_send_file(webhook_url, filepath):
-    """上传文件并推送到企微。"""
-    upload_url = webhook_url.replace("/send?", "/upload_media?") + "&type=file"
-    filename = os.path.basename(filepath)
-    with open(filepath, "rb") as f:
-        file_data = f.read()
-
-    boundary = "----PythonBoundary7MA4YWxk"
-    body = (
-        f"--{boundary}\r\n"
-        f"Content-Disposition: form-data; name=\"media\"; filename=\"{filename}\"\r\n"
-        f"Content-Type: application/octet-stream\r\n\r\n"
-    ).encode("utf-8") + file_data + f"\r\n--{boundary}--\r\n".encode("utf-8")
-
-    req = urllib.request.Request(
-        upload_url, data=body,
-        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
-        method="POST"
-    )
-    with urllib.request.urlopen(req) as resp:
-        result = json.loads(resp.read().decode("utf-8"))
-        media_id = result.get("media_id")
-        print(f"  [上传] errcode: {result.get('errcode')}, media_id: {media_id}")
-
-    if media_id:
-        payload = {"msgtype": "file", "file": {"media_id": media_id}}
-        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        req = urllib.request.Request(
-            webhook_url, data=data,
-            headers={"Content-Type": "application/json; charset=utf-8"},
-            method="POST"
-        )
-        with urllib.request.urlopen(req) as resp:
-            result = json.loads(resp.read().decode("utf-8"))
-            print(f"  [文档] errcode: {result.get('errcode')}, errmsg: {result.get('errmsg')}")
-
 
 def main():
-    parser = argparse.ArgumentParser(description="Data+AI 日报企微推送")
-    parser.add_argument("date", nargs="?", default=None, help="日期 YYYY-MM-DD（默认今天）")
-    parser.add_argument("--webhook", help="企微 Webhook URL")
-    parser.add_argument("--md-only", action="store_true", help="仅推送摘要，不推送 HTML 文件")
-    parser.add_argument("--force", action="store_true", help="强制重推（忽略防重复锁）")
-    parser.add_argument("--search-dir", action="append", help="额外搜索日报文件的目录")
-    args = parser.parse_args()
-
-    # 确定日期
-    if args.date:
-        try:
-            dt = datetime.strptime(args.date, "%Y-%m-%d")
-            date_str = dt.strftime("%Y-%m-%d")
-        except ValueError:
-            print(f"[错误] 日期格式无效: {args.date}，应为 YYYY-MM-DD")
-            sys.exit(1)
-    else:
-        date_str = datetime.now().strftime("%Y-%m-%d")
-
-    webhook_url = get_webhook_url(args.webhook)
-
-    # 搜索目录
-    search_dirs = [PROJECT_DIR, Path(".")]
-    if args.search_dir:
-        search_dirs.extend(Path(d) for d in args.search_dir)
-
-    print("=" * 55)
-    print(f"  Data+AI Daily Brief — 企微推送")
-    print(f"  目标日期: {date_str}")
-    print("=" * 55)
-
-    # 防重复推送检查
-    if check_send_lock(date_str) and not args.force:
-        print(f"\n[跳过] {date_str} 的日报已推送过。")
-        print(f"  如需重新推送，请使用: python send_wecom.py {date_str} --force")
-        sys.exit(0)
-
-    # 查找 MD 文件
-    md_path = find_file(date_str, "md", search_dirs)
-    if not md_path:
-        print(f"\n[错误] 未找到 {date_str} 的 Markdown 日报文件")
-        sys.exit(1)
-    print(f"\n[MD] {md_path.name}")
-
-    # 查找 HTML 文件
-    html_path = find_file(date_str, "html", search_dirs) if not args.md_only else None
-    if html_path:
-        print(f"[HTML] {html_path.name}")
-
-    # 推送精简摘要
-    print(f"\n步骤 1/2: 从 MD 提取摘要并推送...")
-    summary = extract_summary_from_md(md_path)
-    send_markdown(webhook_url, summary)
-
-    # 推送 HTML 完整版
-    if html_path:
-        print(f"\n步骤 2/2: 推送完整版 HTML 文档...")
-        upload_and_send_file(webhook_url, str(html_path))
-    else:
-        print(f"\n步骤 2/2: 跳过（无 HTML 文件或 --md-only）")
-
-    # 记录推送锁
-    create_send_lock(date_str)
-    if args.force:
-        print(f"\n  (已使用 --force 强制重推)")
-
-    print("\n" + "=" * 55)
-    print("  推送完成!")
-    print("=" * 55)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--preview', required=True, type=Path, metavar='MARKDOWN')
+    a = parser.parse_args()
+    if not a.preview.is_file() or a.preview.suffix.lower() != '.md' or a.preview.stat().st_size > 2097152:
+        parser.error('provide a regular Markdown file up to 2 MiB')
+    with a.preview.open('rb') as f:
+        raw = f.read(2097153)
+    if len(raw) > 2097152:
+        parser.error('Markdown exceeds 2 MiB')
+    source = raw.decode('utf-8-sig')
+    text = extract_summary_from_md(source)
+    items = len(re.findall(r'^###\s+\d+\.\s+\S', source, re.M))
+    headlines = len(re.findall(r'^\*\*\d+\.\s+.+?\*\*$', text, re.M))
+    summaries = len(re.findall(r'^> (?!\u5b8c\u6574\u7248|\u672c\u671f).+', text, re.M))
+    size = len(text.encode('utf-8'))
+    valid = items > 0 and items == headlines == summaries and 0 < size <= 4096
+    print(json.dumps(dict(status='pass' if valid else 'failed', bytes=size, items=items,
+                          headlines=headlines, summaries=summaries, preview=text), ensure_ascii=False))
+    if not valid:
+        raise SystemExit(2)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

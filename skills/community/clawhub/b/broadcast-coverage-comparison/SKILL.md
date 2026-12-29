@@ -1,6 +1,6 @@
 ---
 name: broadcast-coverage-comparison
-description: Compare indexed television coverage across stations and shows with Crawlora GDELT TV search, charts, timelines, and discovery. Use for a bounded broadcast topic brief with speech/caption/OCR/visual channels, station windows, processing lag, and metric denominators kept distinct.
+description: Compare indexed television news coverage across stations with Crawlora GDELT TV search, station counts, daily timelines, and station discovery. Use for a bounded broadcast topic brief with speech and on-screen text, station windows, processing lag, and capped counts kept distinct.
 ---
 
 # Broadcast coverage comparison
@@ -17,27 +17,30 @@ failure once. Bound calls/pages by the requested scope and credit budget. Retain
 source IDs, URLs, source dates, and observation/crawl times separately.
 
 Compare how a topic is represented in GDELT's indexed television material.
-Establish stations/shows, topic terms, match channel, date window, and comparison
+Establish stations, topic terms, match channel, date window, and comparison
 metric before querying. This describes indexed coverage, not public opinion or
 verified audience exposure.
 
 ## Discover coverage and define equivalent queries
 
-- Use station details to discover allowed station codes and their available
-  windows. Confirm actual channel/time coverage rather than assuming every
+- Use station details to discover allowed station codes, countries, and their
+  available windows; `match_channel=onscreen_text` lists the smaller set of
+  stations with searchable on-screen text. Confirm actual channel/time coverage rather than assuming every
   declared station has the same archive or processing freshness. Public TV index
   results can lag broadcasts; recent absence may be processing delay.
-- Keep human captions, machine speech-to-text, OCR onscreen text, extracted
-  concepts, and computer-vision labels separate. Discover concept MID/visual
-  values from their catalogs. A visual/concept label is a machine/index signal,
-  not verified presence, identity, sentiment, or an endorsement.
+- Keep speech and on-screen text separate. `caption` and `transcript` search the
+  same spoken text, so do not report them as two sources. `onscreen_text` is a
+  different index and cannot be combined with them; run it as its own query.
+  Spoken text comes from broadcaster captions or speech-to-text and on-screen
+  text from OCR, so neither is verified wording.
 - Build matching query ledgers for compared stations. Repeated positive terms
   within one channel are OR'd; exclusions require absence. A station/exclusion-
-  only query is invalid: supply a positive content field. Short speech/OCR terms
-  have the documented five-word cap. Do not add a hypothetical free-text query field.
+  only query is invalid: supply a positive content field. Each phrase has the
+  documented five-word cap, and all terms together have 100 characters. There are no show, weekday, topic-entity, or
+  image-label filters. Do not add a hypothetical free-text query field.
 - Use either relative `timespan` or an absolute `from`/`to` window, not both.
-  Station chart accepts repeated station parameters; per-station timelines need
-  the relevant station. Store exact query, raw timestamps, source URL, and cutoff.
+  Station chart accepts one to six stations as repeated `station` parameters;
+  timelines take one station per call. Store exact query, raw timestamps, source URL, and cutoff.
 
 ```sh
 scripts/crawlora.sh /gdelt/tv-stationdetails
@@ -47,15 +50,17 @@ scripts/crawlora.sh /gdelt/tv-timeline station=CNN caption="climate change" time
 
 ## Compare metrics and inspect supporting material
 
-Station-chart `count` is a raw match count; show-chart `count` is a percentage
-of matching results; timeline values describe matched airtime/volume according
-to their returned metric. Preserve units and denominators rather than treating
-all three as counts or comparable shares. Timeline resolution is auto-selected
-from the window; there is no TV `smooth` parameter. Compare actual timestamp
-bins and label unavailable periods instead of filling them with zero.
+Station-chart `count` is a station's number of matches in the window. Timeline
+values are matches per day. Neither is airtime, and neither is a share of
+everything a station broadcast. When `capped` is true, only the newest matches
+were counted, days before `cutoff_day` are missing, and that day may be partial:
+report the count as a minimum, and shorten the window before ranking stations. Timelines are always
+daily; there is no TV `smooth` parameter. Label unavailable periods instead of
+filling them with zero.
 
 Inspect a bounded clip/search sample with timestamps and source links to qualify
-framing, false matches, or repeated segments. Several matches within a broadcast
+framing, false matches, or repeated segments. Search returns the newest matches
+first, at most 1,000, so a sample from a busy topic covers only recent days. Several matches within a broadcast
 are not unique viewers, distinct stories, or independent reporting. Quote briefly
 and attribute captured speech/text; OCR/ASR output is not a verified transcript.
 Do not compute total-airtime shares or cross-station audience shares without

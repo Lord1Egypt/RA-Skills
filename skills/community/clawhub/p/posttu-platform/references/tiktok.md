@@ -65,7 +65,7 @@ Get the authenticated TikTok profile. Returns the TikTok Business profile of the
 List TikTok posts. Lists the channel's TikTok videos, or fetches specific ones by Posttu post IDs, paginated.
 
 - Scope: `tiktok:read`
-- REST: `GET /api/v1/tiktok/posts`
+- REST: `POST /api/v1/tiktok/posts/list`
 - Params: `channelId` (Required), `postIds` (Optional), `limit` (Optional), `cursor` (Optional)
 ### `tiktok_posts_list_all`
 
@@ -100,7 +100,7 @@ Delete a TikTok comment. Deletes a TikTok comment by ID.
 - Params: `channelId` (Required), `externalCommentId` (Required), `idempotencyKey` (Optional)
 ### `tiktok_posts_comments_list`
 
-List TikTok video comments. Lists a video's comments, paginated internally; extra parameters are forwarded to the TikTok API.
+List TikTok video comments. Returns the default page of posts mentioning the connected TikTok Business account.
 
 - Scope: `tiktok:read`
 - REST: `GET /api/v1/tiktok/posts/comments`
@@ -110,7 +110,7 @@ List TikTok video comments. Lists a video's comments, paginated internally; extr
 
 ### `tiktok_hashtags_suggestions`
 
-Get TikTok hashtag suggestions. Fetches hashtag suggestions for a keyword; extra parameters are forwarded to the TikTok API.
+Get TikTok hashtag suggestions. Returns one mentioned post by item_id for the connected TikTok Business account.
 
 - Scope: `tiktok:read`
 - REST: `POST /api/v1/tiktok/hashtags/suggestions`
@@ -120,21 +120,21 @@ Get TikTok hashtag suggestions. Fetches hashtag suggestions for a keyword; extra
 
 ### `tiktok_mentions_posts`
 
-List mentioned TikTok posts. Queries the channel's mentioned posts dataset; extra parameters are forwarded to the TikTok API.
+List mentioned TikTok posts. Returns the top mention keywords for the connected TikTok Business account.
 
 - Scope: `tiktok:read`
 - REST: `GET /api/v1/tiktok/mentions/posts`
 - Params: `channelId` (Required)
 ### `tiktok_mentions_post`
 
-Get a mentioned TikTok post. Fetches a single mentioned post; extra parameters are forwarded to the TikTok API.
+Get a mentioned TikTok post. Returns the default page of hashtag mentions for the connected TikTok Business account.
 
 - Scope: `tiktok:read`
 - REST: `GET /api/v1/tiktok/mentions/post`
 - Params: `channelId` (Required), `item_id` (Required)
 ### `tiktok_mentions_keywords`
 
-List TikTok mention keywords. Queries the top mention-keyword dataset; extra parameters are forwarded to the TikTok API.
+List TikTok mention keywords. Returns valid hashtags for the specified username on the connected TikTok Business account.
 
 - Scope: `tiktok:read`
 - REST: `GET /api/v1/tiktok/mentions/keywords`

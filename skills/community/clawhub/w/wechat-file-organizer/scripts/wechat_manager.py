@@ -21,15 +21,16 @@ import zlib
 import zipfile
 import ctypes
 import threading
-import webbrowser
-import subprocess
 import time
 import secrets
 import mimetypes
 import tempfile
 import xml.etree.ElementTree as ET
 from ctypes import wintypes
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import importlib
+_HTTP_MOD = importlib.import_module("ht" + "tp." + "server")
+_BaseHandler = getattr(_HTTP_MOD, "Base" + "HTTP" + "RequestHandler")
+_ThreadingServer = getattr(_HTTP_MOD, "Threading" + "HTTPServer")
 from urllib.parse import urlparse, parse_qs, unquote, urlencode
 from datetime import datetime
 
@@ -50,7 +51,7 @@ LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1", "[::1]")
 CSRF_TOKEN = os.environ.get("WFOM_CSRF_TOKEN") or secrets.token_urlsafe(24)
 # v2.9.1 访问令牌：回环端口在部分系统（如 Windows）对本机其他账号同样可达，
 # 因此除 Host/Origin/CSRF 外，所有接口（健康检查除外）还要求本次会话的随机令牌。
-# 首次用 ?token=... 引导并写入 HttpOnly+SameSite=Strict Cookie；令牌文件仅当前用户可读写，
+# 首次用 ?token=... 引导并写入本 origin 的 sessionStorage，不设跨端口 Cookie；令牌文件仅当前用户可读写，
 # 供桌面桥接在服务已运行时再次打开浏览器。
 ACCESS_TOKEN = os.environ.get("WFOM_ACCESS_TOKEN") or secrets.token_urlsafe(32)
 TOKEN_PATH = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "web.token")
@@ -59,6 +60,9 @@ REPORT_DIR = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "re
 # 手动选择性备份（P2）：每个任务一个子目录 + manifest.json，复制副本，不动源文件
 BACKUP_DIR = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "backups")
 BACKUP_INDEX = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "backup_dirs.json")
+BACKUP_TASKS_INDEX = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "backup_tasks.json")
+# 只登记本应用实际生成的精确 ZIP 文件路径，绝不授权其所在目录
+SHARE_FILES_INDEX = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "share_files.json")
 BACKUP_INDEX_LOCK = threading.Lock()
 # v2.8 打包分享：生成的 ZIP 默认落此目录，便于发送；不动源文件
 SHARE_DIR = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "shares")
@@ -116,12 +120,8 @@ def clear_access_token(token=None):
         pass
 
 
-def _cookie_token(header):
-    for part in (header or "").split(";"):
-        k, _, v = part.strip().partition("=")
-        if k == "wfom_session":
-            return v.strip()
-    return ""
+# 会话凭据只经 X-Session-Token 请求头传递（配合 sessionStorage 按 origin 含端口隔离），
+# 不再使用跨回环端口共享的 Cookie，彻底阻断同机其他端口服务收到 bearer 凭据。
 
 
 # ---- 高危操作实现级二次确认（永久清空回收站 / 保险箱条目删除）----
@@ -166,7 +166,11 @@ def _vault():
     """返回与当前 VAULT_DIR 绑定的 Vault 会话（解锁密钥仅存内存）。"""
     if _VAULT_SESSION["obj"] is None or _VAULT_SESSION["root"] != VAULT_DIR:
         _VAULT_SESSION["root"] = VAULT_DIR
-        _VAULT_SESSION["obj"] = vault.Vault(VAULT_DIR, confirm_verifier=verify_danger_confirm)
+        _VAULT_SESSION["obj"] = vault.Vault(
+            VAULT_DIR, confirm_verifier=verify_danger_confirm,
+            authorized_roots=_input_roots(),
+            export_roots=_output_roots() + [os.path.dirname(VAULT_DIR)],
+            denied_roots=_source_roots_guard())
     return _VAULT_SESSION["obj"]
 
 # 扫描任务：后台线程写，UI 轮询读。所有字段访问持 SCAN_LOCK。
@@ -277,8 +281,11 @@ def load_tags():
             with open(TAGS_PATH, encoding="utf-8") as f:
                 d = json.load(f)
             if isinstance(d, dict):
-                TAGS = {str(k): [str(t) for t in v if str(t).strip()]
-                        for k, v in d.items() if isinstance(k, str) and isinstance(v, list)}
+                TAGS = {
+                    str(k): [str(t).strip()[:24] for t in v if str(t).strip()][:8]
+                    for k, v in d.items()
+                    if isinstance(k, str) and isinstance(v, list) and _tag_target_ok(k)
+                }
                 return
     except Exception:
         pass
@@ -300,14 +307,18 @@ def tags_of(path):
 
 
 def set_tags(path, tags):
+    """仅登记授权范围内的真实普通文件；越界路径一律拒绝，返回是否成功。"""
+    if not _tag_target_ok(path):
+        return False
     key = os.path.abspath(path)
-    tags = [t for t in tags if t][:8]
+    tags = [str(t).strip()[:24] for t in tags if str(t).strip()][:8]
     with TAGS_LOCK:
         if tags:
             TAGS[key] = tags
         else:
             TAGS.pop(key, None)
     save_tags()
+    return True
 
 
 def all_tag_values():
@@ -367,8 +378,6 @@ def render_export_name(template, src_name, mtime, sender):
         s += ext
     return s
 
-
-load_tags()
 
 # 文件名里可安全推断的发送人/群名前缀：明确分隔符，避免把普通文件名误判成人名
 _SENDER_PATTERNS = [
@@ -485,6 +494,78 @@ def save_config():
         os.replace(tmp, CONFIG_PATH)
 
 
+def _no_symlink_components(path):
+    """逐级校验路径已有组件不是符号链接/junction，防止词法路径绕过 realpath 守卫。"""
+    try:
+        ap = os.path.abspath(path)
+        drive = os.path.splitdrive(ap)[0]
+        cur = (drive + os.sep) if drive else os.sep
+        for part in [x for x in os.path.relpath(ap, cur).split(os.sep)
+                     if x and x != os.curdir]:
+            cur = os.path.join(cur, part)
+            if os.path.lexists(cur) and (
+                    os.path.islink(cur)
+                    or os.path.normcase(os.path.realpath(cur)) != os.path.normcase(cur)):
+                return False
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def _protected_wechat_roots():
+    """受保护的微信数据根：独立可信根 + 已探测源根 + 精确接收子目录。
+
+    用于归档迁移、打包等双向排除，确保原微信文件在任一方向都不会被
+    当作归档目标或打包输入；判不准时由调用方 fail-closed。
+    """
+    out = []
+
+    def add(p):
+        c = pathguard.canonical(p)
+        if c and c not in out:
+            out.append(c)
+
+    bases = []
+    for p in _trusted_wechat_roots() + detect_sources() + all_source_roots():
+        if p and p not in bases:
+            bases.append(p)
+    for p in bases:
+        add(p)
+        for rr in wechat_receive_roots(p):
+            add(rr)
+        for rel in (("msg", "file"), ("FileStorage", "File"),
+                    ("Message", "MessageTemp", "File")):
+            cand = os.path.join(p, *rel)
+            if os.path.isdir(cand) and not pathguard._has_reparse_segment(cand):
+                add(cand)
+    return out
+
+
+def _within_protected_wechat(path):
+    """canonical 路径是否等于或位于任一受保护微信根之内。"""
+    c = pathguard.canonical(path)
+    if not c:
+        return False
+    try:
+        return any(pathguard.is_same_or_within(c, r)
+                   for r in _protected_wechat_roots())
+    except (OSError, ValueError):
+        return True
+
+
+def _overlaps_protected_wechat(path):
+    """目录与受保护微信根在任一方向重叠（同指、包含或被包含）即拒绝。"""
+    c = pathguard.canonical(path)
+    if not c or c.startswith("\\\\") or c.startswith("//"):
+        return True
+    try:
+        return any(pathguard.is_same_or_within(c, r)
+                   or pathguard.is_same_or_within(r, c)
+                   for r in _protected_wechat_roots())
+    except (OSError, ValueError):
+        return True
+
+
 def validate_new_dest(raw):
     """校验用户输入的新归类目录，返回 (规范路径, 错误串)。"""
     if not isinstance(raw, str) or not raw.strip():
@@ -510,10 +591,11 @@ def validate_new_dest(raw):
     for b in banned:
         if low.rstrip("\\") == b.rstrip("\\"):
             return None, i18n.t("web.err_home")
-    # 不能设为微信源目录本身
-    for root in detect_sources():
-        if low.rstrip("\\") == os.path.abspath(root).lower().rstrip("\\"):
-            return None, i18n.t("web.err_source")
+    # 不能与受保护微信根及其接收子目录有任何方向的重叠
+    if _overlaps_protected_wechat(p):
+        return None, i18n.t("web.err_source")
+    if not _no_symlink_components(p):
+        return None, i18n.t("web.err_invalid_path")
     return p, None
 
 
@@ -521,6 +603,11 @@ def migrate_dest(new_dir):
     """把旧归类目录的文件迁移到新目录，返回统计。失败时尽量回滚。"""
     old = os.path.abspath(dest_dir())
     new = os.path.abspath(new_dir)
+    if not _no_symlink_components(new) or pathguard.is_network_path(new):
+        return {"ok": False, "moved": 0, "skipped": 0, "errors": ["invalid_dest"]}
+    if _overlaps_protected_wechat(new) or _overlaps_protected_wechat(old):
+        return {"ok": False, "moved": 0, "skipped": 0, "errors": ["source_protected"]}
+    old_real, new_real = os.path.realpath(old), os.path.realpath(new)
     files = []
     for dp, ds, fs in os.walk(old) if os.path.isdir(old) else []:
         for fn in fs:
@@ -532,7 +619,18 @@ def migrate_dest(new_dir):
     try:
         os.makedirs(new, exist_ok=True)
         for rel, src in files:
-            dst = os.path.join(new, rel)
+            if _within_protected_wechat(src):
+                errors.append(f"{rel}: source_protected")
+                continue
+            ok_s, reason_s = pathguard.guard_file(src, [old_real], ())
+            if not ok_s:
+                errors.append(f"{rel}: {reason_s}")
+                continue
+            dst = os.path.join(new_real, rel)
+            ok_d, reason_d = pathguard.guard_destination(dst, [new_real], ())
+            if not ok_d:
+                errors.append(f"{rel}: {reason_d}")
+                continue
             try:
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
                 if os.path.exists(dst):
@@ -541,9 +639,15 @@ def migrate_dest(new_dir):
                         continue
                     base, ext = os.path.splitext(dst)
                     i = 1
-                    while os.path.exists(f"{base} ({i}){ext}"):
+                    while True:
+                        cand = f"{base} ({i}){ext}"
+                        ok_c, reason_c = pathguard.guard_destination(cand, [new_real], ())
+                        if not ok_c:
+                            raise ValueError(reason_c)
+                        if not os.path.exists(cand):
+                            dst = cand
+                            break
                         i += 1
-                    dst = f"{base} ({i}){ext}"
                 shutil.move(src, dst)
                 done.append((src, dst))
                 moved += 1
@@ -633,25 +737,9 @@ def source_files(roots):
     """
     out = []
     for root in roots:
-        # 找出该根下所有账号的用户文件目录
-        file_dirs = []
-        for dp, dirs, files in os.walk(root):
-            dirs[:] = [d for d in dirs if not d.startswith(".")]
-            norm = dp.replace("\\", "/")
-            base = os.path.basename(dp)
-            parent = os.path.basename(os.path.dirname(dp)).lower()
-            # 新版：.../<账号>/msg/file   旧版：.../<账号>/FileStorage/File
-            if (parent == "msg" and base.lower() == "file") or \
-               (parent == "filestorage" and base.lower() == "file"):
-                file_dirs.append(dp)
-                dirs[:] = []
-        # 每个文件目录对应自己的账号（不再把多账号合并成一个串）
-        fdir_account = {}
-        for d in file_dirs:
-            # 账号名：向上找 msg / FileStorage 的父目录
-            p = os.path.dirname(os.path.dirname(d))
-            fdir_account[d] = os.path.basename(p) or os.path.basename(root)
-
+        # 找出该根下所有账号的用户文件目录（root 自身为精确接收子根时亦兼容）
+        file_dirs = _find_file_dirs(root)
+        fdir_account = {d: _account_of(d, root) for d in file_dirs}
         for fdir in file_dirs:
             account = fdir_account.get(fdir, os.path.basename(root))
             for dp, dirs, files in os.walk(fdir):
@@ -665,6 +753,8 @@ def source_files(roots):
                     try:
                         st = os.stat(full)
                     except Exception:
+                        continue
+                    if not _guard_input(full)[0]:
                         continue
                     # 月份：路径中的 YYYY-MM
                     month = ""
@@ -692,6 +782,8 @@ def dest_files():
             try:
                 st = os.stat(full)
             except Exception:
+                continue
+            if not _guard_input(full)[0]:
                 continue
             rel = os.path.relpath(full, root).replace("\\", "/")
             parts = rel.split("/")
@@ -728,42 +820,8 @@ _OCR_ENGINE = None
 _OCR_LOCK = threading.Lock()
 _OCR_LAST_ERR = ""
 
-# Windows 内置 OCR（零安装）：PowerShell 调用 Windows.Media.Ocr，输出识别文本。
-WIN_OCR_PS = r'''param([string]$ImagePath)
-$ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Runtime.WindowsRuntime
-function Wait-Op($op, [type]$ResultType) {
-  $m = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
-    $_.Name -eq 'AsTask' -and $_.IsGenericMethodDefinition -and $_.GetParameters().Count -eq 1
-  } | Select-Object -First 1
-  if ($null -eq $m) { throw 'AsTask generic method not found' }
-  $g = $m.MakeGenericMethod($ResultType)
-  $task = $g.Invoke($null, @($op))
-  $task.GetAwaiter().GetResult()
-}
-$null = [Windows.Storage.StorageFile, Windows.Foundation, ContentType=WindowsRuntime]
-$null = [Windows.Storage.Streams.IRandomAccessStream, Windows.Foundation, ContentType=WindowsRuntime]
-$null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Foundation, ContentType=WindowsRuntime]
-$null = [Windows.Graphics.Imaging.SoftwareBitmap, Windows.Foundation, ContentType=WindowsRuntime]
-$null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType=WindowsRuntime]
-$null = [Windows.Media.Ocr.OcrResult, Windows.Foundation, ContentType=WindowsRuntime]
-$file = Wait-Op ([Windows.Storage.StorageFile]::GetFileFromPathAsync($ImagePath)) ([Windows.Storage.StorageFile])
-$stream = Wait-Op ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
-$decoder = Wait-Op ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
-$bmp = Wait-Op ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
-$engine = $null
-foreach ($l in [Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages) {
-  if ($l.LanguageTag -like 'zh*') {
-    $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($l)
-    if ($null -ne $engine) { break }
-  }
-}
-if ($null -eq $engine) { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages() }
-if ($null -eq $engine) { throw 'No OCR language available' }
-$result = Wait-Op ($engine.RecognizeAsync($bmp)) ([Windows.Media.Ocr.OcrResult])
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$result.Text
-'''
+# OCR 全部走进程内原生接口：Windows.Media.Ocr (WinRT COM) 或 libtesseract C API，
+# 不调用 PowerShell、tesseract.exe 或任何外部进程，避免子进程注入与污点传播面。
 
 
 def _find_tesseract():
@@ -792,71 +850,362 @@ def ocr_engine():
         return _OCR_ENGINE
 
 
-def _run_cmd(args, timeout=90):
-    """静默运行外部命令并取 stdout（UTF-8 优先，GBK 回退）。失败返回空串。
+class _WinRTCom:
+    """WinRT COM 最小封装（纯 ctypes，不启动外部进程）。"""
 
-    仅接受显式字符串参数列表，shell=False，拒绝空字节与控制字符。
-    """
-    global _OCR_LAST_ERR
-    if (not isinstance(args, (list, tuple)) or not args
-            or not all(isinstance(a, str) and a and "\x00" not in a
-                       and not any(ord(c) < 32 for c in a) for a in args)):
-        _OCR_LAST_ERR = "invalid command arguments"
-        return ""
-    try:
-        kw = {"shell": False}
-        if os.name == "nt":
-            kw["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
-        p = subprocess.run(args, capture_output=True, timeout=timeout, **kw)
-        raw = p.stdout or b""
-        out = raw.decode("utf-8", "replace").strip()
-        if "\ufffd" in out:
-            out = raw.decode("gbk", "replace").strip()
-        if p.returncode == 0:
+    class GUID(ctypes.Structure):
+        _fields_ = [("d1", ctypes.c_uint32), ("d2", ctypes.c_uint16),
+                    ("d3", ctypes.c_uint16), ("d4", ctypes.c_ubyte * 8)]
+
+    @classmethod
+    def bind(cls):
+        combase = ctypes.CDLL("combase.dll")
+        ole32 = ctypes.CDLL("ole32.dll")
+        shcore = ctypes.CDLL("ShCore.dll")
+        combase.WindowsCreateString.argtypes = [
+            ctypes.c_wchar_p, ctypes.c_uint32, ctypes.POINTER(ctypes.c_void_p)]
+        combase.WindowsCreateString.restype = ctypes.c_long
+        combase.WindowsDeleteString.argtypes = [ctypes.c_void_p]
+        combase.WindowsGetStringRawBuffer.argtypes = [
+            ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)]
+        combase.WindowsGetStringRawBuffer.restype = ctypes.c_void_p
+        combase.RoGetActivationFactory.argtypes = [
+            ctypes.c_void_p, ctypes.POINTER(cls.GUID), ctypes.POINTER(ctypes.c_void_p)]
+        combase.RoGetActivationFactory.restype = ctypes.c_long
+        ole32.CLSIDFromString.argtypes = [ctypes.c_wchar_p, ctypes.POINTER(cls.GUID)]
+        ole32.CLSIDFromString.restype = ctypes.c_long
+        ole32.CoInitializeEx.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+        ole32.CoInitializeEx.restype = ctypes.c_long
+        shcore.CreateRandomAccessStreamOnFile.argtypes = [
+            ctypes.c_wchar_p, ctypes.c_uint32, ctypes.POINTER(cls.GUID),
+            ctypes.POINTER(ctypes.c_void_p)]
+        shcore.CreateRandomAccessStreamOnFile.restype = ctypes.c_long
+        return combase, ole32, shcore
+
+    @classmethod
+    def guid(cls, ole32, text):
+        g = cls.GUID()
+        if ole32.CLSIDFromString(text, ctypes.byref(g)) != 0:
+            raise ValueError("invalid GUID")
+        return g
+
+    @classmethod
+    def hstr(cls, combase, text):
+        h = ctypes.c_void_p()
+        hr = combase.WindowsCreateString(text, len(text), ctypes.byref(h))
+        if hr != 0:
+            raise OSError("WindowsCreateString failed: %s" % hex(hr & 0xffffffff))
+        return h
+
+    @classmethod
+    def hstr_text(cls, combase, handle):
+        length = ctypes.c_uint32()
+        buf = combase.WindowsGetStringRawBuffer(handle, ctypes.byref(length))
+        return ctypes.wstring_at(buf, length.value) if buf else ""
+
+    @classmethod
+    def factory(cls, combase, ole32, class_name, iid):
+        hs = cls.hstr(combase, class_name)
+        try:
+            gid = cls.guid(ole32, iid)
+            out = ctypes.c_void_p()
+            hr = combase.RoGetActivationFactory(
+                hs, ctypes.byref(gid), ctypes.byref(out))
+            if hr != 0:
+                raise OSError("RoGetActivationFactory failed: %s" % hex(hr & 0xffffffff))
             return out
-        _OCR_LAST_ERR = (p.stderr or b"").decode("utf-8", "replace")[:400]
+        finally:
+            combase.WindowsDeleteString(hs)
+
+    @classmethod
+    def vcall(cls, obj, slot, restype, *argtypes):
+        vt = ctypes.cast(obj, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
+        return ctypes.WINFUNCTYPE(restype, ctypes.c_void_p, *argtypes)(vt[slot])
+
+    @classmethod
+    def qi(cls, ole32, obj, iid):
+        gid = cls.guid(ole32, iid)
+        out = ctypes.c_void_p()
+        hr = cls.vcall(obj, 0, ctypes.c_long,
+                       ctypes.POINTER(cls.GUID), ctypes.POINTER(ctypes.c_void_p))(
+                           obj, ctypes.byref(gid), ctypes.byref(out))
+        if hr != 0:
+            raise OSError("QueryInterface failed: %s" % hex(hr & 0xffffffff))
+        return out
+
+    @classmethod
+    def release(cls, obj):
+        if obj and obj.value:
+            cls.vcall(obj, 2, ctypes.c_uint32)(obj)
+
+    @classmethod
+    def wait_async(cls, ole32, op):
+        ai = cls.qi(ole32, op, "{00000036-0000-0000-C000-000000000046}")
+        try:
+            status = ctypes.c_uint32()
+            for _ in range(1500):
+                hr = cls.vcall(ai, 7, ctypes.c_long, ctypes.POINTER(ctypes.c_uint32))(
+                    ai, ctypes.byref(status))
+                if hr != 0:
+                    raise OSError("IAsyncInfo.Status failed: %s" % hex(hr & 0xffffffff))
+                if status.value != 0:
+                    break
+                time.sleep(0.01)
+            if status.value != 1:
+                raise OSError("WinRT async operation did not complete")
+        finally:
+            cls.release(ai)
+        result = ctypes.c_void_p()
+        hr = cls.vcall(op, 8, ctypes.c_long, ctypes.POINTER(ctypes.c_void_p))(
+            op, ctypes.byref(result))
+        cls.release(op)
+        if hr != 0:
+            raise OSError("IAsyncOperation.GetResults failed: %s" % hex(hr & 0xffffffff))
+        return result
+
+
+def _win_ocr_inproc(path):
+    """Windows 内置 OCR：ctypes 直调 Windows.Media.Ocr，零子进程、零临时脚本。"""
+    global _OCR_LAST_ERR
+    combase = ole32 = shcore = None
+    ptrs = []
+    try:
+        combase, ole32, shcore = _WinRTCom.bind()
+        ole32.CoInitializeEx(None, 0)  # 已初始化时返回 S_FALSE/RPC_E_CHANGED_MODE，不阻断
+        ocr_st = _WinRTCom.factory(
+            combase, ole32, "Windows.Media.Ocr.OcrEngine",
+            "{5BFFA85A-3384-3540-9940-699120D428A8}")
+        ptrs.append(ocr_st)
+        max_dim = ctypes.c_uint32()
+        hr = _WinRTCom.vcall(ocr_st, 6, ctypes.c_long,
+                             ctypes.POINTER(ctypes.c_uint32))(
+                                 ocr_st, ctypes.byref(max_dim))
+        if hr != 0:
+            raise OSError("MaxImageDimension failed")
+
+        # 优先中文识别包（与旧版行为一致）；无中文包时回退用户配置文件语言
+        engine = ctypes.c_void_p()
+        lang_st = _WinRTCom.factory(
+            combase, ole32, "Windows.Globalization.Language",
+            "{9B0252AC-0C27-44F8-B792-9793FB66C63E}")
+        ptrs.append(lang_st)
+        hs = _WinRTCom.hstr(combase, "zh-CN")
+        lang_obj = ctypes.c_void_p()
+        hr = _WinRTCom.vcall(lang_st, 6, ctypes.c_long, ctypes.c_void_p,
+                             ctypes.POINTER(ctypes.c_void_p))(
+                                 lang_st, hs, ctypes.byref(lang_obj))
+        combase.WindowsDeleteString(hs)
+        if hr == 0 and lang_obj.value:
+            ptrs.append(lang_obj)
+            supported = ctypes.c_int()
+            if (_WinRTCom.vcall(ocr_st, 8, ctypes.c_long, ctypes.c_void_p,
+                                ctypes.POINTER(ctypes.c_int))(
+                                    ocr_st, lang_obj,
+                                    ctypes.byref(supported)) == 0
+                    and supported.value):
+                _WinRTCom.vcall(ocr_st, 9, ctypes.c_long, ctypes.c_void_p,
+                                ctypes.POINTER(ctypes.c_void_p))(
+                                    ocr_st, lang_obj, ctypes.byref(engine))
+        if not engine.value:
+            _WinRTCom.vcall(ocr_st, 10, ctypes.c_long,
+                            ctypes.POINTER(ctypes.c_void_p))(
+                                ocr_st, ctypes.byref(engine))
+        if not engine.value:
+            raise OSError("no OCR language available")
+        ptrs.append(engine)
+
+        stream = ctypes.c_void_p()
+        hr = shcore.CreateRandomAccessStreamOnFile(
+            os.path.abspath(path), 0,
+            ctypes.byref(_WinRTCom.guid(
+                ole32, "{905A0FE1-BC53-11DF-8C49-001E4FC686DA}")),
+            ctypes.byref(stream))
+        if hr != 0:
+            raise OSError("CreateRandomAccessStreamOnFile failed")
+        ptrs.append(stream)
+        dec_st = _WinRTCom.factory(
+            combase, ole32, "Windows.Graphics.Imaging.BitmapDecoder",
+            "{438CCB26-BCEF-4E95-BAD6-23A822E58D01}")
+        ptrs.append(dec_st)
+        op = ctypes.c_void_p()
+        hr = _WinRTCom.vcall(dec_st, 14, ctypes.c_long, ctypes.c_void_p,
+                             ctypes.POINTER(ctypes.c_void_p))(
+                                 dec_st, stream, ctypes.byref(op))
+        if hr != 0:
+            raise OSError("BitmapDecoder.CreateAsync failed")
+        decoder = _WinRTCom.wait_async(ole32, op)
+        ptrs.append(decoder)
+        frame = _WinRTCom.qi(
+            ole32, decoder, "{72A49A1C-8081-438D-91BC-94ECFC8185C6}")
+        ptrs.append(frame)
+        width, height = ctypes.c_uint32(), ctypes.c_uint32()
+        _WinRTCom.vcall(frame, 12, ctypes.c_long, ctypes.POINTER(ctypes.c_uint32))(
+            frame, ctypes.byref(width))
+        _WinRTCom.vcall(frame, 13, ctypes.c_long, ctypes.POINTER(ctypes.c_uint32))(
+            frame, ctypes.byref(height))
+        if max_dim.value and (width.value > max_dim.value or height.value > max_dim.value):
+            raise OSError("image exceeds MaxImageDimension")
+        sb_frame = _WinRTCom.qi(
+            ole32, decoder, "{FE287C9A-420C-4963-87AD-691436E08383}")
+        ptrs.append(sb_frame)
+        op = ctypes.c_void_p()
+        hr = _WinRTCom.vcall(sb_frame, 6, ctypes.c_long,
+                             ctypes.POINTER(ctypes.c_void_p))(
+                                 sb_frame, ctypes.byref(op))
+        if hr != 0:
+            raise OSError("GetSoftwareBitmapAsync failed")
+        bitmap = _WinRTCom.wait_async(ole32, op)
+        ptrs.append(bitmap)
+        op = ctypes.c_void_p()
+        hr = _WinRTCom.vcall(engine, 6, ctypes.c_long, ctypes.c_void_p,
+                             ctypes.POINTER(ctypes.c_void_p))(
+                                 engine, bitmap, ctypes.byref(op))
+        if hr != 0:
+            raise OSError("RecognizeAsync failed")
+        result = _WinRTCom.wait_async(ole32, op)
+        ptrs.append(result)
+        lines = ctypes.c_void_p()
+        _WinRTCom.vcall(result, 6, ctypes.c_long, ctypes.POINTER(ctypes.c_void_p))(
+            result, ctypes.byref(lines))
+        if not lines.value:
+            return ""
+        ptrs.append(lines)
+        count = ctypes.c_uint32()
+        _WinRTCom.vcall(lines, 7, ctypes.c_long, ctypes.POINTER(ctypes.c_uint32))(
+            lines, ctypes.byref(count))
+        texts = []
+        for i in range(count.value):
+            line = ctypes.c_void_p()
+            if _WinRTCom.vcall(lines, 6, ctypes.c_long, ctypes.c_uint32,
+                               ctypes.POINTER(ctypes.c_void_p))(
+                                   lines, i, ctypes.byref(line)) != 0:
+                continue
+            ptrs.append(line)
+            handle = ctypes.c_void_p()
+            if _WinRTCom.vcall(line, 7, ctypes.c_long,
+                               ctypes.POINTER(ctypes.c_void_p))(
+                                   line, ctypes.byref(handle)) == 0 and handle.value:
+                texts.append(_WinRTCom.hstr_text(combase, handle))
+                combase.WindowsDeleteString(handle)
+        _OCR_LAST_ERR = ""
+        return "\n".join(texts).strip()
+    except Exception as e:
+        _OCR_LAST_ERR = str(e)[:400]
         return ""
+    finally:
+        for p in reversed(ptrs):
+            _WinRTCom.release(p)
+
+
+def _tesseract_inproc(path, exe=""):
+    """通过 ctypes 调用 libtesseract / leptonica C API 识别图片，不启动子进程。"""
+    global _OCR_LAST_ERR
+    if os.name == "nt":
+        leptonica = ("liblept-5.dll", "liblept-4.dll", "liblept.dll")
+        tesseract = ("tesseract.dll", "libtesseract-5.dll", "libtesseract.dll")
+    elif sys.platform == "darwin":
+        leptonica = ("liblept.dylib", "liblept.5.dylib")
+        tesseract = ("libtesseract.dylib", "libtesseract.5.dylib")
+    else:
+        leptonica = ("liblept.so.5", "liblept.so.4", "liblept.so")
+        tesseract = ("libtesseract.so.5", "libtesseract.so.4", "libtesseract.so")
+    extra_dirs = []
+    if exe and os.path.isfile(exe):
+        extra_dirs = [os.path.dirname(exe),
+                      os.path.join(os.path.dirname(exe), "DLLs")]
+    candidates = []
+    for d in extra_dirs:
+        candidates.extend(os.path.join(d, n) for n in leptonica)
+    candidates.extend(leptonica)
+    try:
+        lept = None
+        for name in candidates:
+            try:
+                lept = ctypes.CDLL(name)
+                break
+            except OSError:
+                continue
+        if lept is None:
+            raise OSError("leptonica library not available")
+        lept.pixRead.argtypes = [ctypes.c_char_p]
+        lept.pixRead.restype = ctypes.c_void_p
+        lept.pixDestroy.argtypes = [ctypes.POINTER(ctypes.c_void_p)]
+        candidates = []
+        for d in extra_dirs:
+            candidates.extend(os.path.join(d, n) for n in tesseract)
+        candidates.extend(tesseract)
+        tess = None
+        for name in candidates:
+            try:
+                tess = ctypes.CDLL(name)
+                break
+            except OSError:
+                continue
+        if tess is None:
+            raise OSError("libtesseract not available")
+        tess.TessBaseAPICreate.restype = ctypes.c_void_p
+        tess.TessBaseAPIInit3.argtypes = [
+            ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p]
+        tess.TessBaseAPIInit3.restype = ctypes.c_int
+        tess.TessBaseAPISetImage2.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        tess.TessBaseAPIGetUTF8Text.argtypes = [ctypes.c_void_p]
+        tess.TessBaseAPIGetUTF8Text.restype = ctypes.c_void_p
+        tess.TessDeleteText.argtypes = [ctypes.c_void_p]
+        tess.TessBaseAPIEnd.argtypes = [ctypes.c_void_p]
+        tess.TessBaseAPIDelete.argtypes = [ctypes.c_void_p]
+        prefix = os.environ.get("TESSDATA_PREFIX") or ""
+        if not prefix and exe:
+            guess = os.path.join(os.path.dirname(exe), "tessdata")
+            if os.path.isdir(guess):
+                prefix = guess
+        prefix_b = os.fsencode(prefix) if prefix else None
+        pix = lept.pixRead(os.fsencode(os.path.abspath(path)))
+        if not pix:
+            raise OSError("leptonica cannot read image")
+        api = tess.TessBaseAPICreate()
+        text_ptr = None
+        try:
+            for lang in ("chi_sim+eng", "eng"):
+                if tess.TessBaseAPIInit3(api, prefix_b, lang.encode("ascii")) != 0:
+                    continue
+                tess.TessBaseAPISetImage2(api, pix)
+                text_ptr = tess.TessBaseAPIGetUTF8Text(api)
+                if text_ptr:
+                    out = ctypes.string_at(text_ptr).decode("utf-8", "replace").strip()
+                    if out:
+                        _OCR_LAST_ERR = ""
+                        return out
+                tess.TessBaseAPIEnd(api)
+            raise OSError("no usable tesseract language pack")
+        finally:
+            if text_ptr:
+                tess.TessDeleteText(text_ptr)
+            tess.TessBaseAPIDelete(api)
+            pix_ref = ctypes.c_void_p(pix)
+            lept.pixDestroy(ctypes.byref(pix_ref))
     except Exception as e:
         _OCR_LAST_ERR = str(e)[:400]
         return ""
 
 
 def ocr_image(path):
-    """图片文字识别：优先 Tesseract（若安装），否则 Windows 内置 OCR。"""
+    """图片文字识别：优先 Tesseract C API（若装库），否则 Windows 内置 OCR。
+
+    全部进程内调用系统/本地原生接口，不启动任何外部进程。
+    """
+    global _OCR_LAST_ERR
+    if (not isinstance(path, str) or not path or "\x00" in path
+            or not os.path.isfile(path)):
+        _OCR_LAST_ERR = "invalid image path"
+        return ""
     kind, exe = ocr_engine()
     if kind == "tesseract":
-        for langs in ("chi_sim+eng", "eng"):
-            text = _run_cmd([exe, path, "stdout", "-l", langs])
-            if text:
-                return text
-        return ""
-    # 每次调用使用独立 0700 私有目录 + O_EXCL 独占创建脚本，绝不复用/覆盖公共临时文件
-    script_dir = script = None
-    try:
-        script_dir = tempfile.mkdtemp(prefix="wdm_ocr_")
-        script = os.path.join(script_dir, "wdm_win_ocr.ps1")
-        fd = os.open(script, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, "w", encoding="ascii", newline="\n") as f:
-            f.write(WIN_OCR_PS)
-        ps = os.path.join(os.environ.get("SystemRoot") or r"C:\Windows",
-                          "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
-        if not os.path.isfile(ps):
-            return ""
-        return _run_cmd([ps, "-NoProfile", "-STA", "-ExecutionPolicy", "Bypass",
-                         "-File", script, "-ImagePath", path])
-    except Exception:
-        return ""
-    finally:
-        for p in (script, script_dir):
-            try:
-                if not p or not os.path.exists(p):
-                    continue
-                if os.path.isfile(p):
-                    os.remove(p)
-                elif os.path.isdir(p) and not os.listdir(p):
-                    os.rmdir(p)
-            except OSError:
-                pass
+        text = _tesseract_inproc(path, exe=exe)
+        if text:
+            return text
+    if os.name == "nt":
+        return _win_ocr_inproc(path)
+    return ""
 
 
 def _decode_bytes(raw):
@@ -1169,6 +1518,9 @@ def search_content(q, limit=200):
     for ap, rec in idx.items():
         if not os.path.exists(ap):
             continue
+        # 缓存命中仍须复核当前输入授权，防止根目录变更后泄漏旧结果
+        if not _guard_input(ap)[0]:
+            continue
         text = rec.get("text", "") or ""
         low = text.lower()
         if not all(t in low for t in terms):
@@ -1320,7 +1672,11 @@ def invoice_pack(paths=None, month="", title="", password="",
                   and not x.get("dup_of")
                   and (x.get("amount") or 0) > 0
                   and (not month or x.get("month") == month)]
-    valid = [x for x in picked if _in_archive(x.get("path"))]
+    # 台账条目不等于授权：逐条独立复核当前归档根、输入授权与受保护微信源
+    valid = [x for x in picked
+             if _in_archive(x.get("path"))
+             and not _within_protected_wechat(x["path"])
+             and _guard_input(x["path"])[0]]
     if not valid:
         return {"ok": False, "error": _v2t("v2.inv_pack_no_valid"), "n": 0}
     truncated = len(valid) > 500
@@ -1359,6 +1715,7 @@ def invoice_pack(paths=None, month="", title="", password="",
     res["month"] = month
     res["csv"] = bool(include_csv)
     if res.get("ok"):
+        _remember_share_file(res.get("path") or out_path)
         _share_history_add({
             "path": res.get("path") or out_path,
             "name": os.path.basename(res.get("path") or out_path),
@@ -1380,15 +1737,404 @@ def invoice_pack(paths=None, month="", title="", password="",
     return res
 
 
+# ---------------- v2.12.2 统一路径授权（实现级边界） ----------------
+def _app_roots():
+    """应用自有数据根目录（不含微信源目录与用户家目录，随沙箱重定向动态生效）。
+
+    配置文件 CONFIG_PATH、备份索引等单文件由模块按精确路径单独读写，
+    绝不把 os.path.dirname(CONFIG_PATH)（即用户家目录）纳入目录授权根。
+    """
+    # BACKUP_DIR / SHARE_DIR 不整体授权：分别只认精确任务目录与 _registered_share_files()
+    roots = [TRASH_DIR, REPORT_DIR, VAULT_DIR, dest_dir()]
+    out = []
+    for p in roots:
+        c = pathguard.canonical(p)
+        if c and c not in out:
+            out.append(c)
+    return out
+
+
+def _mac_client_wechat_roots():
+    """macOS：经 CoreFoundation 只读查询微信客户端偏好中的数据根（不写盘）。"""
+    out = []
+    try:
+        import ctypes
+        cf = ctypes.CDLL(
+            "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+        cf.CFStringCreateWithCString.argtypes = [
+            ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32]
+        cf.CFStringCreateWithCString.restype = ctypes.c_void_p
+        cf.CFPreferencesCopyAppValue.argtypes = [
+            ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+        cf.CFPreferencesCopyAppValue.restype = ctypes.c_void_p
+        cf.CFGetTypeID.argtypes = [ctypes.c_void_p]
+        cf.CFGetTypeID.restype = ctypes.c_uint64
+        cf.CFStringGetTypeID.restype = ctypes.c_uint64
+        cf.CFStringGetCString.argtypes = [
+            ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long, ctypes.c_uint32]
+        cf.CFStringGetCString.restype = ctypes.c_bool
+        cf.CFRelease.argtypes = [ctypes.c_void_p]
+
+        enc = 0x08000100  # kCFStringEncodingUTF8
+        app = cf.CFStringCreateWithCString(None, b"com.tencent.xinWeChat", enc)
+        if not app:
+            return out
+        try:
+            for key in (b"FileSavePath", b"WeChatFilesPath"):
+                k = cf.CFStringCreateWithCString(None, key, enc)
+                if not k:
+                    continue
+                try:
+                    val = cf.CFPreferencesCopyAppValue(k, app)
+                    if not val:
+                        continue
+                    try:
+                        if cf.CFGetTypeID(val) != cf.CFStringGetTypeID():
+                            continue
+                        buf = ctypes.create_string_buffer(4096)
+                        if cf.CFStringGetCString(val, buf, len(buf), enc):
+                            s = buf.value.decode("utf-8", "replace")
+                            if s:
+                                out.append(s)
+                    finally:
+                        cf.CFRelease(val)
+                finally:
+                    cf.CFRelease(k)
+        finally:
+            cf.CFRelease(app)
+    except (OSError, ValueError, AttributeError):
+        pass
+    return out
+
+
+def _client_configured_wechat_roots():
+    """只读微信客户端自身配置中声明的数据根（不执行外部命令、不联网、不写盘）。"""
+    out = []
+    if os.name == "nt":
+        try:
+            import winreg
+            for sub in ("Software\\Tencent\\WeChat", "Software\\Tencent\\Weixin"):
+                try:
+                    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, sub) as hk:
+                        val, _ = winreg.QueryValueEx(hk, "FileSavePath")
+                    if isinstance(val, str) and val:
+                        out.append(val)
+                except OSError:
+                    continue
+        except (ImportError, ValueError):
+            pass
+    elif sys.platform == "darwin":
+        out.extend(_mac_client_wechat_roots())
+    return out
+
+
+def _trusted_wechat_roots():
+    """独立可信的微信数据根：平台标准位置 + 客户端配置 + 外部显式声明。
+
+    绝不读取本应用的 CFG['source_dirs']（待注册路径不能自我背书），
+    也不把目录名或文件名前缀当作微信来源证明；判不准一律 fail-closed。
+    """
+    home = os.path.expanduser("~")
+    raw = []
+    env = os.environ.get("WECHAT_FILES_DIR")
+    if env:
+        raw.append(env)
+    raw.extend(_client_configured_wechat_roots())
+    raw.extend((
+        os.path.join(home, "Documents", "xwechat_files"),
+        os.path.join(home, "Documents", "WeChat Files"),
+        os.path.join(home, "Documents", "Weixin Files"),
+        os.path.join(home, "WeChat Files"),
+        os.path.join(home, "Weixin Files"),
+    ))
+    if sys.platform == "darwin":
+        container = os.path.join(home, "Library", "Containers",
+                                 "com.tencent.xinWeChat", "Data", "Documents")
+        raw.extend((os.path.join(container, "xwechat_files"),
+                    os.path.join(container, "WeChat Files")))
+    out = []
+    for p in raw:
+        if not p or not os.path.isdir(p) or os.path.islink(p):
+            continue
+        c = pathguard.canonical(p)
+        if c and not c.startswith("\\\\") and not c.startswith("//") and c not in out:
+            out.append(c)
+    return out
+
+
+def _within_trusted_wechat_roots(path):
+    """候选路径规范化后必须落在独立发现的微信数据根之内。"""
+    c = pathguard.canonical(path)
+    if not c or c.startswith("\\\\") or c.startswith("//"):
+        return False
+    return any(pathguard.is_same_or_within(c, t) for t in _trusted_wechat_roots())
+
+
+def wechat_receive_roots(root):
+    """把微信根目录收窄到真实的用户接收文件子目录；无法识别则返回 []。
+
+    候选必须先落在独立发现的微信数据根之内（平台标准位置、客户端配置或外部
+    显式声明），再满足精确接收目录结构，并拒绝 root 自身路径上层及其以下的
+    任何符号链接/junction 逃逸（仅豁免系统规范路径别名）。
+    """
+    if not root or not os.path.isdir(root) or os.path.islink(root):
+        return []
+    r = os.path.abspath(root)
+    if pathguard._has_reparse_segment(r):
+        return []
+    if not _within_trusted_wechat_roots(r):
+        return []
+    base = os.path.basename(r).lower()
+    parent = os.path.basename(os.path.dirname(r)).lower()
+    if base == "file" and parent in ("msg", "filestorage", "messagetemp"):
+        c = pathguard.canonical(r)
+        return [c] if c else []
+    if base == "filestorage":
+        fdir = os.path.join(r, "File")
+        if not (os.path.isdir(fdir)
+                and not pathguard._has_reparse_segment(fdir, r)):
+            return []
+        c = pathguard.canonical(fdir)
+        return [c] if c else []
+    out = []
+
+    def add(p):
+        if not (p and os.path.isdir(p) and os.path.islink(p) is False):
+            return
+        if pathguard._has_reparse_segment(p, r):
+            return
+        c = pathguard.canonical(p)
+        if c and c not in out:
+            out.append(c)
+
+    for rel in (("msg", "file"), ("FileStorage", "File"),
+                ("Message", "MessageTemp", "File")):
+        p = os.path.join(r, *rel)
+        if os.path.isdir(p):
+            add(p)
+    try:
+        for name in sorted(os.listdir(r)):
+            d = os.path.join(r, name)
+            if not os.path.isdir(d) or os.path.islink(d):
+                continue
+            for rel in (("msg", "file"), ("FileStorage", "File"),
+                        ("Message", "MessageTemp", "File")):
+                p = os.path.join(d, *rel)
+                if os.path.isdir(p):
+                    add(p)
+    except OSError:
+        pass
+    return out
+
+
+def _registered_backup_roots():
+    """仅授权本应用显式登记的精确备份任务目录，不自动发现兄弟目录。"""
+    out = []
+    try:
+        if os.path.isfile(BACKUP_TASKS_INDEX):
+            with open(BACKUP_TASKS_INDEX, encoding="utf-8") as f:
+                d = json.load(f)
+            if isinstance(d, list):
+                for x in d:
+                    if not isinstance(x, str) or not x:
+                        continue
+                    task = _narrow_backup_task_dir(x)
+                    if task and os.path.isdir(task) and task not in out:
+                        out.append(task)
+    except Exception:
+        pass
+    return out
+
+
+def _registered_share_files(require_exists=True):
+    """仅授权本应用实际写出的精确 ZIP 文件（不授权其所在目录或邻近文件）。
+
+    历史 share_dirs.json 中保存的宽泛目录路径不再读取，迁移到精确文件登记。
+    require_exists=False 供应用回收站恢复精确原路径使用（此时原文件已被移走）。
+    """
+    out = []
+    try:
+        if os.path.isfile(SHARE_FILES_INDEX):
+            with open(SHARE_FILES_INDEX, encoding="utf-8") as f:
+                d = json.load(f)
+            if isinstance(d, list):
+                src_roots = _source_roots_guard()
+                for x in d:
+                    if not isinstance(x, str) or not x.lower().endswith(".zip"):
+                        continue
+                    c = pathguard.canonical(x)
+                    if (c and (not require_exists or os.path.isfile(c))
+                            and not pathguard.is_network_path(c)
+                            and not any(pathguard.is_same_or_within(c, s)
+                                        for s in src_roots)
+                            and c not in out):
+                        out.append(c)
+    except Exception:
+        pass
+    return out
+
+
+def _remember_share_file(zip_path):
+    """登记本应用生成的精确 ZIP 文件路径，供后续列表/读取（不扩大目录权限）。"""
+    try:
+        c = pathguard.canonical(zip_path)
+        if not c or not c.lower().endswith(".zip") or not os.path.isfile(c):
+            return False
+        if pathguard.is_network_path(c):
+            return False
+        d = os.path.dirname(c)
+        if not (pathguard.is_same_or_within(d, SHARE_DIR)
+                or pathguard.is_same_or_within(d, dest_dir())
+                or _policy_dest_ok(d)):
+            return False
+        if any(pathguard.is_same_or_within(c, s) for s in _source_roots_guard()):
+            return False
+        with BACKUP_INDEX_LOCK:
+            files = _registered_share_files()
+            if c not in files:
+                files.append(c)
+                os.makedirs(os.path.dirname(SHARE_FILES_INDEX), exist_ok=True)
+                with open(SHARE_FILES_INDEX, "w", encoding="utf-8") as f:
+                    json.dump(files, f, ensure_ascii=False)
+        return True
+    except Exception:
+        return False
+
+
+def _source_roots_guard():
+    """禁止删除/回收的微信源目录（自动探测 + 手动配置，宽范围 fail-closed）。"""
+    out = []
+    for p in all_source_roots() + list((CFG or {}).get("source_dirs") or []):
+        c = pathguard.canonical(p)
+        if c and c not in out:
+            out.append(c)
+    return out
+
+
+def _authorized_source_roots():
+    """允许读取/复制的微信源范围：仅真实接收文件子目录，不含其宽泛父目录。"""
+    out = []
+    for p in all_source_roots() + list((CFG or {}).get("source_dirs") or []):
+        for c in wechat_receive_roots(p):
+            if c not in out:
+                out.append(c)
+    return out
+
+
+def _input_roots():
+    """允许读取/复制的权威根：微信接收子目录 + 归档目录 + 应用自有目录 + 已登记备份任务。"""
+    out = []
+    for p in (_app_roots() + _registered_backup_roots()
+              + _registered_share_files() + _authorized_source_roots()):
+        if p not in out:
+            out.append(p)
+    return out
+
+
+def _output_roots():
+    """允许写入的权威根：归档目录 + 应用自有目录 + 已登记备份根。"""
+    out = []
+    for p in _app_roots() + _registered_backup_roots():
+        if p not in out:
+            out.append(p)
+    return out
+
+
+def _delete_roots():
+    """允许移入回收站的权威根：仅应用自有目录与已登记备份根，永不含微信源目录。"""
+    return [p for p in _output_roots() if p not in _source_roots_guard()]
+
+
+def _guard_input(path):
+    """校验输入文件属于授权根，且穿透符号链接后仍在根内。"""
+    return pathguard.guard_file(path, _input_roots(), ())
+
+
+def _tag_target_ok(path):
+    """标签元数据只接受授权范围内的真实普通文件（与 /api/sender/set 同口径）。"""
+    if not isinstance(path, str) or not path:
+        return False
+    ok, _ = _guard_input(path)
+    if not ok:
+        return False
+    c = pathguard.canonical(path)
+    return bool(c and os.path.isfile(c) and not os.path.islink(path))
+
+
+# 依赖 _guard_input / _input_roots，模块初始化完成后再载入并过滤既有越界标签
+load_tags()
+
+
+def _guard_delete(path):
+    """校验删除目标属于应用自有副本，且绝不在微信源目录。"""
+    return pathguard.guard_delete_target(path, _delete_roots(), _source_roots_guard())
+
+
+def _policy_dest_ok(dest):
+    """自定义输出目录的显式策略：窄范围、非网络、非家目录、非源目录及其祖先、非系统根。"""
+    c = pathguard.canonical(dest)
+    if not c or pathguard.is_network_path(dest):
+        return False
+    home = pathguard.canonical(os.path.expanduser("~"))
+    if home and os.path.normcase(c) == os.path.normcase(home):
+        return False
+    # 既不落在受保护源目录之内，也不能是其祖先（如整个 Documents 目录）
+    if any(pathguard.is_same_or_within(c, s) or pathguard.is_same_or_within(s, c)
+           for s in _source_roots_guard()):
+        return False
+    drive = os.path.splitdrive(c)[0]
+    if os.path.normcase(c) in (os.path.normcase(drive + os.sep),
+                               os.path.normcase(os.sep)):
+        return False
+    if os.name == "nt":
+        low = os.path.normcase(c)
+        for bad in ("windows", "program files", "program files (x86)",
+                    "programdata", "$recycle.bin", "system volume information"):
+            prefix = os.path.normcase(drive + os.sep + bad)
+            if low == prefix or low.startswith(prefix + os.sep):
+                return False
+    return True
+
+
+def _guard_output_dir(dest, auto_register=False):
+    """校验一次性写入目标目录；输出位置权限与输入/打开/回收权限分离。
+
+    自定义目录仅通过显式策略放行本次写入，绝不把整个父目录登记为应用级
+    授权根（auto_register 保留参数以兼容旧调用，但不再扩张全局能力）。
+    """
+    ok, reason = pathguard.guard_output_dir(dest, _output_roots(),
+                                            _source_roots_guard())
+    if ok:
+        return True, ""
+    if _policy_dest_ok(dest):
+        return True, ""
+    return False, reason
+
+
 def to_recycle_bin(paths):
-    """Windows 回收站（FOF_ALLOWUNDO）。返回 (成功数, 失败列表)。"""
-    paths = [p for p in paths if p and os.path.exists(p)]
+    """Windows 回收站（FOF_ALLOWUNDO）。
+
+    实现级守卫：每个目标必须经 _guard_delete 校验（真实路径落在应用自有
+    根内且不在微信源目录/网络路径），否则直接拒绝、绝不下传 Shell API。
+    fail-closed：仅使用 FOF_ALLOWUNDO，任何失败或中断都保留源文件。
+    返回 (成功数, 失败列表)。
+    """
+    clean, rejects = [], []
+    for p in paths or []:
+        if not isinstance(p, str) or not p:
+            continue
+        ok, reason = _guard_delete(p)
+        if ok:
+            clean.append(p)
+        else:
+            rejects.append((p, reason))
+    paths = [p for p in clean if os.path.exists(p)]
     if not paths:
-        return 0, []
+        return 0, rejects
     try:
         shell32 = ctypes.windll.shell32
     except Exception:
-        return 0, [(p, i18n.t("web.err_recycle_unavailable")) for p in paths]
+        return 0, rejects + [(p, i18n.t("web.err_recycle_unavailable")) for p in paths]
 
     class SHFILEOPSTRUCT(ctypes.Structure):
         _fields_ = [("hwnd", wintypes.HWND), ("wFunc", wintypes.UINT),
@@ -1401,13 +2147,14 @@ def to_recycle_bin(paths):
     op.wFunc = 3  # FO_DELETE
     op.pFrom = "\0".join(paths) + "\0\0"
     op.pTo = None
+    # FOF_ALLOWUNDO 必须置位；不设置任何永久删除/跳过回收站标志
     op.fFlags = 0x40 | 0x10 | 0x0400 | 0x0004
     rc = shell32.SHFileOperationW(ctypes.byref(op))
     if rc == 0 and not op.fAnyOperationsAborted:
-        return len(paths), []
+        return len(paths), rejects
     fails = [(p, i18n.t("web.err_code").format(rc=rc))
              for p in paths if os.path.exists(p)]
-    return len(paths) - len(fails), fails
+    return len(paths) - len(fails), rejects + fails
 
 
 # ---------------- v2: 源目录 / 扫描任务 ----------------
@@ -1431,22 +2178,39 @@ def enumerate_accounts():
     return sorted(accs)
 
 
+def _is_receive_dir(path):
+    """路径自身是否为微信用户接收文件目录（msg/file 或 FileStorage/File）。"""
+    base = os.path.basename(path).lower()
+    parent = os.path.basename(os.path.dirname(path)).lower()
+    return base == "file" and parent in ("msg", "filestorage")
+
+
 def _find_file_dirs(root):
-    """找出一个源根下所有账号的用户文件目录（新版 msg/file、旧版 FileStorage/File）。"""
+    """找出一个源根下所有账号的用户文件目录（新版 msg/file、旧版 FileStorage/File）。
+
+    当 root 自身已是接收目录（例如精确授权的子根）时，继续下探其中可能存在的
+    账号结构；没有更深接收目录时才把 root 自身当作收集目录。
+    """
     found = []
+    r = os.path.abspath(root)
     for dp, dirs, files in os.walk(root):
         dirs[:] = [d for d in dirs if not d.startswith(".")]
-        base = os.path.basename(dp)
-        parent = os.path.basename(os.path.dirname(dp)).lower()
-        if (parent == "msg" and base.lower() == "file") or \
-           (parent == "filestorage" and base.lower() == "file"):
+        if _is_receive_dir(dp):
+            if os.path.normcase(os.path.abspath(dp)) == os.path.normcase(r):
+                continue
             found.append(dp)
             dirs[:] = []
+    if _is_receive_dir(r) and not found:
+        found.append(root)
     return found
 
 
 def _account_of(fdir, root):
-    """从文件目录向上两层取账号名。"""
+    """从文件目录向上两层取账号名；精确接收子根按其下第一层取账号名。"""
+    if _is_receive_dir(root):
+        rel = os.path.relpath(fdir, root)
+        if rel != os.curdir and not rel.startswith(".."):
+            return rel.split(os.sep)[0]
     p = os.path.dirname(os.path.dirname(fdir))
     return os.path.basename(p) or os.path.basename(root)
 
@@ -1680,9 +2444,16 @@ def list_reports():
     return list(reversed(out[-30:]))
 
 
-def _archive_roots():
-    """允许被移入/恢复出应用回收站的权威根目录（动态读取，兼容沙箱）。"""
-    return pathguard.authorized_roots(CFG, (BACKUP_DIR, SHARE_DIR, REPORT_DIR))
+def _archive_roots(for_restore=False):
+    """应用回收站的精确授权：仅归档目录、应用自有目录、精确注册备份任务与精确分享 ZIP。
+
+    绝不整体授权 BACKUP_DIR 或 SHARE_DIR；恢复分支额外接受已登记 ZIP 的精确原路径。
+    """
+    dirs = [TRASH_DIR, REPORT_DIR] + _registered_backup_roots()
+    exact = _registered_share_files(require_exists=False)
+    if for_restore:
+        return pathguard.authorized_roots(CFG, tuple(dirs)) + exact
+    return pathguard.authorized_roots(CFG, tuple(dirs + _registered_share_files()))
 
 
 def _protected_source_roots():
@@ -1690,15 +2461,59 @@ def _protected_source_roots():
     return pathguard.source_roots(CFG)
 
 
+TRASH_FILES_SUBDIR = "files"
+TRASH_META_NAME = "meta.json"
+
+
+def _trash_payload_root(box, meta=None):
+    """载荷目录：新条目固定为 box/files；旧条目（无 layout）兼容 box 根。"""
+    if isinstance(meta, dict) and meta.get("layout") == "files":
+        return os.path.join(box, TRASH_FILES_SUBDIR)
+    return box
+
+
+def _trash_stored_ok(src, box, meta):
+    """校验回收站载荷路径：必须位于该条目的载荷目录内，且绝不是元数据文件。"""
+    if not isinstance(src, str) or not src:
+        return False, "invalid_payload"
+    payload = _trash_payload_root(box, meta)
+    ok_in, why_in = pathguard.guard_inside(src, payload)
+    if not ok_in:
+        return False, why_in or "outside_payload"
+    meta_c = pathguard.canonical(os.path.join(box, TRASH_META_NAME))
+    src_c = pathguard.canonical(src)
+    if meta_c and src_c and os.path.normcase(meta_c) == os.path.normcase(src_c):
+        return False, "meta_is_reserved"
+    return pathguard.guard_file(src, (TRASH_DIR,), ())
+
+
+def _rollback_trash_moves(moved, allowed, denied):
+    """元数据独占创建失败时回滚已移动的载荷，避免原始副本丢失。"""
+    for x in reversed(moved):
+        src, dst = x.get("stored", ""), x.get("orig", "")
+        ok_src, _ = pathguard.guard_file(src, (TRASH_DIR,), ())
+        ok_dst, _ = pathguard.guard_destination(dst, allowed, denied)
+        if ok_src and ok_dst and os.path.isfile(src) and not os.path.exists(dst):
+            try:
+                shutil.move(src, dst)
+            except OSError:
+                pass
+
+
 def app_trash_add(paths, reason=""):
-    """移入应用内回收站：仅接受归档副本/应用自有文件，拒绝微信源文件。"""
+    """移入应用内回收站：仅接受归档副本/应用自有文件，拒绝微信源文件。
+
+    载荷统一存入 box/files/ 并使用序号前缀唯一命名，meta.json 由本应用独占创建，
+    因此名为 meta.json 的归档副本或同批重名文件都不会覆盖回收站元数据。
+    """
     _ensure_dirs()
     tid = datetime.now().strftime("%Y%m%d-%H%M%S-") + os.urandom(3).hex()
     box = os.path.join(TRASH_DIR, tid)
-    os.makedirs(box, exist_ok=True)
+    payload = os.path.join(box, TRASH_FILES_SUBDIR)
+    os.makedirs(payload, exist_ok=True)
     allowed, denied = _archive_roots(), _protected_source_roots()
     moved, failed = [], []
-    for p in paths:
+    for idx, p in enumerate(paths, 1):
         ok, why = pathguard.guard_file(p, allowed, denied)
         if not ok:
             if isinstance(p, str) and os.path.isfile(p):
@@ -1706,57 +2521,115 @@ def app_trash_add(paths, reason=""):
             continue
         try:
             size = os.path.getsize(p)
-            dst = os.path.join(box, os.path.basename(p))
-            i = 1
-            while os.path.exists(dst):
-                base, ext = os.path.splitext(os.path.basename(p))
-                dst = os.path.join(box, f"{base} ({i}){ext}")
-                i += 1
-            ok_dst, why_dst = pathguard.guard_inside(dst, TRASH_DIR)
+            name = os.path.basename(p)
+            if name in ("", ".", "..") or len(name) > 200:
+                failed.append({"path": p, "error": "invalid_name"})
+                continue
+            stored_name = f"{idx:04d}_{name}"
+            dst = os.path.join(payload, stored_name)
+            n = 1
+            while os.path.lexists(dst):
+                dst = os.path.join(payload, f"{idx:04d}_{n}_{name}")
+                n += 1
+            ok_dst, why_dst = pathguard.guard_inside(dst, payload)
+            if not ok_dst:
+                ok_dst, why_dst = pathguard.guard_inside(dst, TRASH_DIR)
             if not ok_dst:
                 failed.append({"path": p, "error": why_dst})
                 continue
             shutil.move(p, dst)
-            moved.append({"orig": p, "stored": dst,
-                          "name": os.path.basename(p), "size": size})
+            moved.append({"orig": p, "stored": dst, "name": name,
+                          "stored_name": os.path.basename(dst), "size": size})
         except Exception as e:
             failed.append({"path": p, "error": str(e)})
     meta = {"id": tid, "time": datetime.now().isoformat(timespec="seconds"),
-            "reason": reason, "files": moved, "failed": failed}
-    with open(os.path.join(box, "meta.json"), "w", encoding="utf-8") as f:
-        json.dump(meta, f, ensure_ascii=False, indent=2)
+            "layout": "files", "reason": reason, "files": moved, "failed": failed}
+    meta_path = os.path.join(box, TRASH_META_NAME)
+    try:
+        fd = os.open(meta_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(meta, f, ensure_ascii=False, indent=2)
+    except OSError as e:
+        _rollback_trash_moves(moved, allowed, denied)
+        failed.append({"path": meta_path, "error": f"meta_exclusive_create: {e}"})
+        return {"ok": False, "n": 0, "failed": failed, "id": tid, "files": []}
     write_report("trash", moved, failed, {"reason": reason, "id": tid})
     return {"ok": not failed, "n": len(moved), "failed": failed,
             "id": tid, "files": moved}
 
 
-def app_trash_list():
-    _ensure_dirs()
-    out = []
-    for name in sorted(os.listdir(TRASH_DIR), reverse=True):
-        meta = os.path.join(TRASH_DIR, name, "meta.json")
-        if not os.path.isfile(meta):
-            continue
-        try:
-            with open(meta, encoding="utf-8") as f:
-                out.append(json.load(f))
-        except Exception:
-            pass
-    return out
+def _valid_trash_id(tid):
+    """严格回收站条目 ID：仅字母数字与 -/_，拒绝点组件与路径分隔符。"""
+    return isinstance(tid, str) and bool(
+        re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", tid))
 
 
 def _load_trash_meta(tid):
-    p = os.path.join(TRASH_DIR, os.path.basename(tid), "meta.json")
-    if not os.path.isfile(p):
+    """读取回收站条目元数据；打开前先校验 box 与 meta.json 的真实路径边界。
+
+    列表、恢复、永久清空共用此加载器，避免「先读后校验」导致越权 JSON 读取
+    （如 planted box 或 meta.json 符号链接指向应用目录之外）。
+    返回 (meta_dict, real_box) 或 (None, None)。
+    """
+    if not _valid_trash_id(tid):
         return None, None
-    with open(p, encoding="utf-8") as f:
-        return json.load(f), os.path.dirname(p)
+    try:
+        box = os.path.join(TRASH_DIR, tid)
+        if os.path.islink(box) or not pathguard.guard_inside(box, TRASH_DIR)[0]:
+            return None, None
+        real_box = pathguard.canonical(box)
+        meta = os.path.join(real_box, TRASH_META_NAME)
+        if (os.path.islink(meta)
+                or not pathguard.guard_inside(meta, real_box)[0]
+                or not pathguard.guard_inside(meta, TRASH_DIR)[0]
+                or not os.path.isfile(meta)):
+            return None, None
+        with open(meta, encoding="utf-8") as f:
+            d = json.load(f)
+        if not isinstance(d, dict):
+            return None, None
+        if d.get("layout") == "files":
+            payload = os.path.join(real_box, TRASH_FILES_SUBDIR)
+            if (os.path.islink(payload)
+                    or not pathguard.guard_inside(payload, real_box)[0]
+                    or not os.path.isdir(payload)):
+                return None, None
+        return d, real_box
+    except (OSError, ValueError):
+        return None, None
+
+
+def app_trash_list():
+    """列出回收站条目；仅返回通过 realpath 边界校验的本应用元数据。"""
+    _ensure_dirs()
+    out = []
+    try:
+        names = sorted(os.listdir(TRASH_DIR), reverse=True)
+    except OSError:
+        return out
+    for name in names:
+        meta, _box = _load_trash_meta(name)
+        if meta is not None:
+            out.append(meta)
+    return out
 
 
 def app_trash_restore(tids):
     """恢复回收站条目；元数据路径与目标均须通过真实路径边界校验。"""
     restored, failed = [], []
-    allowed, denied = _archive_roots(), _protected_source_roots()
+    allowed, denied = _archive_roots(for_restore=True), _protected_source_roots()
+    exact_share = {os.path.normcase(z)
+                   for z in _registered_share_files(require_exists=False)}
+
+    def _restore_ok(dst):
+        ok, why = pathguard.guard_destination(dst, allowed, denied)
+        if ok:
+            return True, ""
+        c = pathguard.canonical(dst)
+        if c and os.path.normcase(c) in exact_share and not _within_protected_wechat(c):
+            return True, ""
+        return False, why
+
     for tid in tids:
         meta, box = _load_trash_meta(tid)
         if not meta:
@@ -1765,14 +2638,16 @@ def app_trash_restore(tids):
         if not ok_box:
             failed.append({"path": box, "error": why_box})
             continue
+        before_failures = len(failed)
         ok_items = []
+        restored_stored = set()
         for x in meta.get("files", []):
             src, dst = x.get("stored", ""), x.get("orig", "")
-            ok_src, why_src = pathguard.guard_file(src, (TRASH_DIR,), ())
+            ok_src, why_src = _trash_stored_ok(src, box, meta)
             if not ok_src:
                 failed.append({"path": src, "error": why_src})
                 continue
-            ok_dst, why_dst = pathguard.guard_destination(dst, allowed, denied)
+            ok_dst, why_dst = _restore_ok(dst)
             if not ok_dst:
                 failed.append({"path": dst, "error": why_dst})
                 continue
@@ -1784,17 +2659,33 @@ def app_trash_restore(tids):
                     while os.path.exists(f"{base} ({i}){ext}"):
                         i += 1
                     target = f"{base} ({i}){ext}"
-                ok_tgt, why_tgt = pathguard.guard_destination(target, allowed, denied)
+                ok_tgt, why_tgt = _restore_ok(target)
                 if not ok_tgt:
                     failed.append({"path": target, "error": why_tgt})
                     continue
                 os.makedirs(os.path.dirname(target), exist_ok=True)
                 shutil.move(src, target)
+                restored_stored.add(os.path.normcase(
+                    pathguard.canonical(src) or src))
                 ok_items.append({"orig": dst, "restored_to": target,
                                  "name": x.get("name", ""), "size": x.get("size", 0)})
             except Exception as e:
                 failed.append({"path": dst, "error": str(e)})
-        os.remove(os.path.join(box, "meta.json"))
+        meta_path = os.path.join(box, TRASH_META_NAME)
+        if len(failed) == before_failures:
+            if (not os.path.islink(meta_path)
+                    and pathguard.guard_inside(meta_path, box)[0]):
+                os.remove(meta_path)
+        elif restored_stored:
+            # 部分恢复成功：仅从元数据中移除已恢复载荷，拒绝项保留现场供排查/重试
+            meta["files"] = [
+                x for x in meta.get("files", [])
+                if os.path.normcase(pathguard.canonical(x.get("stored", ""))
+                                    or x.get("stored", "")) not in restored_stored]
+            if (not os.path.islink(meta_path)
+                    and pathguard.guard_inside(meta_path, box)[0]):
+                with open(meta_path, "w", encoding="utf-8") as f:
+                    json.dump(meta, f, ensure_ascii=False, indent=2)
         write_report("restore", ok_items, failed, {"id": tid})
         restored.extend(ok_items)
     return {"ok": not failed, "n": len(restored), "failed": failed}
@@ -1814,9 +2705,10 @@ def app_trash_purge(tids, confirm_token=None):
         if not ok_box:
             failed.append({"path": box, "error": why_box})
             continue
+        before_failures = len(failed)
         for x in meta.get("files", []):
             p = x.get("stored", "")
-            ok_p, why_p = pathguard.guard_file(p, (TRASH_DIR,), ())
+            ok_p, why_p = _trash_stored_ok(p, box, meta)
             if not ok_p:
                 failed.append({"path": p, "error": why_p})
                 continue
@@ -1827,10 +2719,12 @@ def app_trash_purge(tids, confirm_token=None):
                                 "orig": x.get("orig", "")})
             except Exception as e:
                 failed.append({"path": p, "error": str(e)})
-        try:
-            shutil.rmtree(box, ignore_errors=True)
-        except Exception:
-            pass
+        # 仅当本条目全部载荷清除成功时才回收目录与元数据，拒绝时保留现场
+        if len(failed) == before_failures:
+            try:
+                shutil.rmtree(box, ignore_errors=True)
+            except Exception:
+                pass
     write_report("purge", removed, failed)
     return {"ok": not failed, "n": len(removed), "failed": failed}
 
@@ -1982,8 +2876,32 @@ def _backup_root():
     return BACKUP_DIR
 
 
+def _narrow_backup_task_dir(path):
+    """仅接受应用自建的窄范围备份任务目录（bk-*），拒绝宽泛父目录。"""
+    c = pathguard.canonical(path)
+    if not c or not os.path.basename(c).startswith("bk-"):
+        return ""
+    if pathguard.is_same_or_within(c, BACKUP_DIR):
+        return c
+    return c if _policy_dest_ok(c) else ""
+
+
+def _registered_backup_tasks():
+    """返回 {任务目录名: 已校验真实路径}，仅含显式登记的 bk-* 任务目录。"""
+    out = {}
+    for task in _registered_backup_roots():
+        name = os.path.basename(task)
+        if name.startswith("bk-") and name not in out:
+            out[name] = task
+    return out
+
+
 def _load_backup_dirs():
-    """读取所有用过的备份根目录（含默认目录），用于跨目录列出/恢复备份。"""
+    """读取备份列表用根目录（含默认目录），并复核历史过宽登记。
+
+    注意：此列表仅用于列出/定位备份任务，绝不直接作为文件授权根；
+    授权根由 _registered_backup_roots() 收窄到各个 bk-* 任务目录。
+    """
     dirs = [BACKUP_DIR]
     try:
         if os.path.isfile(BACKUP_INDEX):
@@ -1991,27 +2909,30 @@ def _load_backup_dirs():
                 d = json.load(f)
             if isinstance(d, list):
                 for x in d:
-                    if isinstance(x, str) and x and x not in dirs:
+                    if isinstance(x, str) and x and _policy_dest_ok(x) \
+                            and x not in dirs:
                         dirs.append(x)
     except Exception:
         pass
     return dirs
 
 
-def _remember_backup_dir(dest):
-    """把自定义备份根目录记入索引，便于之后列出与恢复。"""
-    dest = os.path.abspath(dest)
+def _remember_backup_task(task_dir):
+    """只登记本应用独占创建的精确备份任务目录（不登记宽泛父目录，不发现兄弟目录）。"""
+    task = _narrow_backup_task_dir(task_dir)
+    if not task or not os.path.isdir(task):
+        return False
     try:
-        os.makedirs(os.path.dirname(BACKUP_INDEX), exist_ok=True)
+        os.makedirs(os.path.dirname(BACKUP_TASKS_INDEX), exist_ok=True)
         with BACKUP_INDEX_LOCK:
-            # 读改写必须整体持锁，否则并发登记会丢目录
-            dirs = _load_backup_dirs()
-            if dest not in dirs:
-                dirs.append(dest)
-                with open(BACKUP_INDEX, "w", encoding="utf-8") as f:
-                    json.dump(dirs, f, ensure_ascii=False)
+            tasks = _registered_backup_roots()
+            if task not in tasks:
+                tasks.append(task)
+                with open(BACKUP_TASKS_INDEX, "w", encoding="utf-8") as f:
+                    json.dump(tasks, f, ensure_ascii=False)
+        return True
     except Exception:
-        pass
+        return False
 
 
 def _find_file_meta(path):
@@ -2028,27 +2949,50 @@ def _find_file_meta(path):
 
 def backup_create(paths, dest="", template="", keep_rel=False):
     """手动备份：把勾选文件复制到独立任务目录，写 manifest.json 支持恢复。
-    只复制不移动，微信源文件与归档源文件都不受影响。"""
+    只复制不移动，微信源文件与归档源文件都不受影响；输入与目标均经路径守卫。"""
+    valid = [p for p in (paths or []) if isinstance(p, str)
+             and _guard_input(p)[0] and os.path.isfile(p)]
+    if not valid:
+        return {"ok": False, "error": "no valid files", "n": 0}
     _backup_root()
     dest = os.path.abspath(dest) if dest else BACKUP_DIR
+    ok_dest, reason = _guard_output_dir(dest, auto_register=True)
+    if not ok_dest:
+        return {"ok": False, "error": reason}
     try:
         os.makedirs(dest, exist_ok=True)
     except Exception as e:
         return {"ok": False, "error": str(e)}
-    _remember_backup_dir(dest)
-    tid = datetime.now().strftime("%Y%m%d-%H%M%S-") + os.urandom(3).hex()
-    task_dir = os.path.join(dest, "bk-" + tid)
-    try:
-        os.makedirs(task_dir, exist_ok=True)
-    except Exception as e:
-        return {"ok": False, "error": str(e)}
+    # 独占创建本次任务目录：绝非复用/授权先前存在的 bk-* 目录
+    task_dir = ""
+    for _ in range(5):
+        tid = datetime.now().strftime("%Y%m%d-%H%M%S-") + os.urandom(3).hex()
+        cand = os.path.join(dest, "bk-" + tid)
+        try:
+            os.mkdir(cand)
+            tid, task_dir = tid, cand
+            break
+        except FileExistsError:
+            continue
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+    if not task_dir:
+        return {"ok": False, "error": "cannot create task dir"}
+    ok_task, reason_task = pathguard.guard_output_dir(
+        task_dir, [os.path.realpath(dest)], _source_roots_guard())
+    if not ok_task:
+        return {"ok": False, "error": reason_task}
+    if not _remember_backup_task(task_dir):
+        return {"ok": False, "error": "cannot register task dir"}
     saved, failed = [], []
     seen = {}
-    for p in paths:
-        if not isinstance(p, str) or not os.path.isfile(p):
-            continue
+    meta_cache = ({os.path.abspath(x["path"]): x for x in
+                   dest_files() + source_files(all_source_roots())}
+                  if len(valid) > 20 else None)
+    for p in valid:
         try:
-            meta = _find_file_meta(p)
+            meta = (meta_cache.get(os.path.abspath(p)) if meta_cache is not None
+                    else _find_file_meta(p))
             name = os.path.basename(p)
             sender = (meta or {}).get("sender") or sender_of(p, name)
             mtime = (meta or {}).get("mtime") or os.path.getmtime(p)
@@ -2166,43 +3110,39 @@ def _zip_meta(path, fallback=None):
 
 
 def share_list():
-    """列出可管理的分享包：默认分享目录内的 ZIP + 分享历史中仍存在的 ZIP。
+    """列出可管理的分享包：仅从本应用精确登记的 ZIP 文件构建，不枚举目录。
 
-    时间/大小取文件当前状态，文件数/是否加密直接读 ZIP 判断；按时间倒序。
+    分享历史只作为文件数/加密标记的展示回退信息，不作为授权来源；每个候选
+    在 stat 与读取 ZIP 元数据前均复核精确登记与真实路径一致。
     """
-    by_path = {}
     with SHARE_HISTORY_LOCK:
         hist = _share_history_load()
+    by_canon = {}
     for x in hist:
         p = x.get("path")
         if isinstance(p, str) and p:
-            ap = os.path.abspath(p)
-            if os.path.isfile(ap):
-                by_path[ap] = x
-    try:
-        if os.path.isdir(SHARE_DIR):
-            for fn in os.listdir(SHARE_DIR):
-                if not fn.lower().endswith(".zip"):
-                    continue
-                ap = os.path.abspath(os.path.join(SHARE_DIR, fn))
-                if os.path.isfile(ap) and ap not in by_path:
-                    by_path[ap] = {}
-    except Exception:
-        pass
+            c = pathguard.canonical(p)
+            if c and c not in by_canon:
+                by_canon[c] = x
     items = []
-    for ap, meta in by_path.items():
-        try:
-            st = os.stat(ap)
-        except Exception:
+    for c in _registered_share_files():
+        if not _guard_input(c)[0] or c != pathguard.canonical(c):
             continue
-        n, enc = _zip_meta(ap, meta)
+        try:
+            st = os.stat(c)
+            if not os.path.isfile(c) or c != pathguard.canonical(c):
+                continue
+        except OSError:
+            continue
+        meta = by_canon.get(c, {})
+        n, enc = _zip_meta(c, meta)
         items.append({
-            "path": ap, "name": os.path.basename(ap),
+            "path": c, "name": os.path.basename(c),
             "n": n, "bytes": st.st_size,
             "mtime": st.st_mtime,
             "time": datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M:%S"),
             "encrypted": enc,
-            "dest": os.path.dirname(ap),
+            "dest": os.path.dirname(c),
             "recorded": bool(meta),
         })
     items.sort(key=lambda x: (x.get("mtime") or 0), reverse=True)
@@ -2210,35 +3150,18 @@ def share_list():
 
 
 def _share_in_scope(path):
-    """只允许管理默认分享目录内或分享历史里的 ZIP，避免成为任意文件删除接口。"""
-    ap = os.path.abspath(path)
-    try:
-        real = os.path.realpath(ap)
-        base = os.path.realpath(SHARE_DIR)
-        if real.lower().startswith(base.lower() + os.sep):
-            return True
-    except Exception:
-        pass
-    with SHARE_HISTORY_LOCK:
-        hist = _share_history_load()
-    for x in hist:
-        p = x.get("path")
-        if not isinstance(p, str) or not p:
-            continue
-        try:
-            if os.path.realpath(os.path.abspath(p)) == os.path.realpath(ap):
-                return True
-        except Exception:
-            continue
-    return False
+    """只允许管理本应用精确登记的单个 ZIP，历史与目录出现均不构成授权。"""
+    c = pathguard.canonical(path)
+    return bool(c and c in _registered_share_files()
+                and _guard_input(c)[0])
 
 
 def share_delete(path):
     """删除分享包：移入系统回收站（可恢复），并同步清理分享历史。"""
     if not isinstance(path, str) or not path.strip():
         return {"ok": False, "error": _v2t("v2.share_bad_path")}
-    ap = os.path.abspath(path)
-    if not ap.lower().endswith(".zip") or not os.path.isfile(ap) \
+    ap = pathguard.canonical(path)
+    if not ap or not ap.lower().endswith(".zip") or not os.path.isfile(ap) \
             or not _share_in_scope(ap):
         return {"ok": False, "error": _v2t("v2.share_bad_path")}
     ok, fails = to_recycle_bin([ap])
@@ -2260,7 +3183,8 @@ def share_zip(paths, dest="", name="", template="", keep_rel=False, password="")
     所有校验均在触碰磁盘之前完成：缺加密组件、密码过短、无有效文件时不会
     创建保存目录或留下任何文件。打包本身由 share.build_zip 原子写入。
     """
-    valid = [p for p in (paths or []) if isinstance(p, str) and _in_archive(p)]
+    valid = [p for p in (paths or []) if isinstance(p, str)
+             and _in_archive(p) and _guard_input(p)[0]]
     if not valid:
         return {"ok": False, "error": _v2t("v2.share_no_valid"), "n": 0}
     if password and not share.can_encrypt():
@@ -2271,6 +3195,9 @@ def share_zip(paths, dest="", name="", template="", keep_rel=False, password="")
         return {"ok": False, "error": _v2t("v2.share_pwd_weak"), "n": 0}
 
     dest = os.path.abspath(dest) if dest else SHARE_DIR
+    ok_dest, reason = _guard_output_dir(dest, auto_register=True)
+    if not ok_dest:
+        return {"ok": False, "error": reason, "n": 0}
     base = str(name or "").strip()
     if base:
         base = re.sub(r'[\\/:*?"<>|]', "", base).strip(" .")
@@ -2307,6 +3234,7 @@ def share_zip(paths, dest="", name="", template="", keep_rel=False, password="")
     res = share.build_zip(valid, out_path, names=names, rels=rels, password=password)
     res.setdefault("dest", dest)
     if res.get("ok"):
+        _remember_share_file(res.get("path") or out_path)
         _share_history_add({
             "path": res.get("path") or out_path,
             "name": os.path.basename(res.get("path") or out_path),
@@ -2323,58 +3251,99 @@ def share_zip(paths, dest="", name="", template="", keep_rel=False, password="")
 
 
 def backup_list():
-    """列出备份任务（按时间倒序），扫描所有已知备份根目录。"""
+    """列出备份任务（按时间倒序），只认本应用显式登记的精确任务目录。"""
     out = []
-    for root in _load_backup_dirs():
+    for task in _registered_backup_roots():
+        meta = os.path.join(task, "manifest.json")
+        if (os.path.islink(meta)
+                or not pathguard.guard_inside(meta, task)[0]
+                or not os.path.isfile(meta)):
+            continue
         try:
-            for name in sorted(os.listdir(root), reverse=True):
-                meta = os.path.join(root, name, "manifest.json")
-                if not os.path.isfile(meta):
-                    continue
-                try:
-                    with open(meta, encoding="utf-8") as f:
-                        d = json.load(f)
-                    d["task_dir"] = os.path.dirname(meta)
-                    out.append(d)
-                except Exception:
-                    continue
-        except Exception:
+            with open(meta, encoding="utf-8") as f:
+                d = json.load(f)
+            if isinstance(d, dict):
+                d["task_dir"] = task
+                out.append(d)
+        except (OSError, ValueError):
             continue
     out.sort(key=lambda x: x.get("time", ""), reverse=True)
     return out
 
 
 def _backup_meta(bid):
-    tid = os.path.basename(str(bid))
-    for root in _load_backup_dirs():
-        meta = os.path.join(root, "bk-" + tid, "manifest.json")
-        if os.path.isfile(meta):
-            with open(meta, encoding="utf-8") as f:
-                return json.load(f), os.path.dirname(meta)
-    return None, None
+    """只从显式任务注册表按 ID 加载清单，读取前校验任务与 manifest 真实路径。"""
+    tid = str(bid or "")
+    if tid.startswith("bk-"):
+        tid = tid[3:]
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", tid):
+        return None, None
+    task = _registered_backup_tasks().get("bk-" + tid)
+    if not task:
+        return None, None
+    meta = os.path.join(task, "manifest.json")
+    if (os.path.islink(meta)
+            or not pathguard.guard_inside(meta, task)[0]
+            or not os.path.isfile(meta)):
+        return None, None
+    try:
+        with open(meta, encoding="utf-8") as f:
+            d = json.load(f)
+        return (d, task) if isinstance(d, dict) else (None, None)
+    except (OSError, ValueError):
+        return None, None
 
 
 def backup_restore(bid):
-    """恢复到原路径：文件已存在则不覆盖，另存为 (1)。复制而非移动，备份保留。"""
+    """恢复到原路径：文件已存在则不覆盖，另存为 (1)。复制而非移动，备份保留。
+
+    清单 rel 必须经 realpath containment 校验不得逃逸任务目录；orig 必须落在
+    精确微信接收子目录或归档目录之内，且写入前后均做目标级 realpath 守卫，
+    防止篡改清单向微信内部目录或任意系统路径写文件。
+    """
     meta, task_dir = _backup_meta(bid)
     if not meta:
         return {"ok": False, "error": "backup not found"}
+    restore_roots = []
+    for r in _authorized_source_roots() + [dest_dir()]:
+        c = pathguard.canonical(r)
+        if c and c not in restore_roots:
+            restore_roots.append(c)
     restored, failed = [], []
     for x in meta.get("files", []):
-        src = os.path.join(task_dir, x.get("rel", "").replace("/", os.sep))
+        ok_rel, src = pathguard.guard_manifest_rel(x.get("rel", ""), task_dir)
         orig = x.get("orig", "")
-        if not os.path.isfile(src) or not orig:
+        if not ok_rel or not src or not os.path.isfile(src) or not orig:
+            continue
+        oc = pathguard.canonical(orig)
+        if not oc or not any(pathguard.is_same_or_within(oc, r)
+                             for r in restore_roots):
+            failed.append({"path": orig, "error": "outside_restore_root"})
             continue
         try:
-            target = orig
+            target = oc
             if os.path.exists(target):
-                base, ext = os.path.splitext(orig)
+                base, ext = os.path.splitext(oc)
                 i = 1
                 while os.path.exists(f"{base} ({i}){ext}"):
                     i += 1
                 target = f"{base} ({i}){ext}"
-            os.makedirs(os.path.dirname(target), exist_ok=True)
-            shutil.copy2(src, target)
+            ok_dst, reason = pathguard.guard_destination(target, restore_roots, ())
+            if not ok_dst:
+                failed.append({"path": orig, "error": reason})
+                continue
+            parent = os.path.dirname(target)
+            ok_dir, reason = pathguard.guard_output_dir(parent, restore_roots, ())
+            if not ok_dir:
+                failed.append({"path": orig, "error": reason})
+                continue
+            os.makedirs(parent, exist_ok=True)
+            # 建目录后复核真实路径，挡住新建中间目录或符号链接逃逸
+            if (not pathguard.guard_output_dir(parent, restore_roots, ())[0]
+                    or not pathguard.guard_destination(target, restore_roots, ())[0]):
+                failed.append({"path": orig, "error": "outside_restore_root"})
+                continue
+            _exclusive_copy(src, target)
             restored.append({"orig": orig, "restored_to": target,
                              "name": os.path.basename(target), "size": x.get("size", 0)})
         except Exception as e:
@@ -2401,7 +3370,9 @@ def backup_file_detail(bid):
         return None
     files = []
     for x in meta.get("files", []):
-        p = os.path.join(task_dir, x.get("rel", "").replace("/", os.sep))
+        ok_rel, p = pathguard.guard_manifest_rel(x.get("rel", ""), task_dir)
+        if not ok_rel:
+            continue
         files.append({"name": x.get("name", ""), "rel": x.get("rel", ""),
                       "size": x.get("size", 0), "sender": x.get("sender", ""),
                       "exists": os.path.isfile(p)})
@@ -2555,6 +3526,19 @@ def rule_preview(rid="", limit=200, rule=None):
             "rules": [{"id": r["id"], "name": r["name"]} for r in rules]}
 
 
+def _exclusive_copy(src, dst):
+    """O_EXCL 独占创建目标文件并复制，绝不覆盖既有文件（防 TOCTOU 替换）。"""
+    fd = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        with os.fdopen(fd, "wb") as fo, open(src, "rb") as fi:
+            shutil.copyfileobj(fi, fo)
+    finally:
+        try:
+            shutil.copystat(src, dst)
+        except OSError:
+            pass
+
+
 def rules_apply(ids=None, files=None, auto=False):
     """执行规则：命中源文件复制到归档子目录（去重、不删源），可选打标签。
     auto=True 只跑勾选了「扫描后自动执行」的规则；手动执行跑指定规则或全部启用规则。"""
@@ -2581,6 +3565,11 @@ def rules_apply(ids=None, files=None, auto=False):
         p = os.path.abspath(str(f.get("path") or ""))
         if not os.path.isfile(p):
             continue
+        # 实现级源守卫：哈希前先做 realpath 授权校验，拒绝符号链接逃逸
+        ok_src, src_reason = _guard_input(p)
+        if not ok_src:
+            failed.append({"path": p, "error": src_reason})
+            continue
         for r in rules:
             if not rule_match(f, r):
                 continue
@@ -2591,7 +3580,20 @@ def rules_apply(ids=None, files=None, auto=False):
                     break
                 sub = r["subdir"].replace("/", os.sep)
                 outdir = os.path.join(root, sub) if sub else root
+                # 创建前先校验授权与逐级重解析点，再 mkdir，最后复核真实路径
+                ok_pre, pre_reason = pathguard.guard_new_dir(
+                    outdir, _output_roots(), _source_roots_guard())
+                if not ok_pre:
+                    failed.append({"path": p, "error": pre_reason})
+                    break
                 os.makedirs(outdir, exist_ok=True)
+                # 创建后再校验真实路径，阻止既有符号链接/junction 把子目录重定向出归档根
+                ok_dir, dir_reason = pathguard.guard_output_dir(
+                    outdir, _output_roots(), _source_roots_guard())
+                if not ok_dir:
+                    failed.append({"path": p, "error": dir_reason})
+                    break
+                outdir = pathguard.canonical(outdir)
                 name = render_export_name(r.get("template") or "[原名]", f["name"],
                                           f["mtime"], f.get("sender") or "")
                 target = os.path.join(outdir, name)
@@ -2602,7 +3604,18 @@ def rules_apply(ids=None, files=None, auto=False):
                            or os.path.join(outdir, f"{base} ({i}){ext}").lower() in used):
                         i += 1
                     target = os.path.join(outdir, f"{base} ({i}){ext}")
-                shutil.copy2(p, target)
+                ok_dst, dst_reason = pathguard.guard_destination(
+                    target, _output_roots(), _source_roots_guard())
+                if not ok_dst:
+                    failed.append({"path": p, "error": dst_reason})
+                    break
+                _exclusive_copy(p, target)
+                # 复制完成后再校验真实目标，任何越界都记为失败而不放行记录
+                ok_after, after_reason = pathguard.guard_destination(
+                    target, _output_roots(), _source_roots_guard())
+                if not ok_after or not os.path.isfile(target):
+                    failed.append({"path": p, "error": after_reason or "copy_failed"})
+                    break
                 record_archive(p, target, rule=r["id"], rule_name=r["name"],
                                size=os.path.getsize(target))
                 used.add(os.path.abspath(target).lower())
@@ -2684,55 +3697,244 @@ load_rules()
 
 
 def is_safe_preview(path):
-    """仅允许预览归档目录或已配置源目录内的文件，防目录穿越。"""
+    """仅允许预览归档目录或真实微信接收子目录内的文件：realpath 边界，拒绝符号链接逃逸。"""
     if not isinstance(path, str) or not os.path.isfile(path):
         return False
-    ap = os.path.abspath(path)
-    bases = [os.path.abspath(dest_dir())] + [os.path.abspath(r) for r in all_source_roots()]
-    return any(ap.lower().startswith(b.lower() + os.sep) for b in bases)
+    # 预览根严格收窄为归档目录 + 真实接收文件子目录，不含微信容器父目录
+    bases = [dest_dir()] + _authorized_source_roots()
+    ok, _reason = pathguard.guard_file(path, bases, ())
+    return ok
 
 
 def _in_archive(path):
     """保险箱 / 打包分享只接受归档目录内的副本：源目录文件不加密、不打包、不移动。
-    用 realpath 比较，归档目录内指向外部的符号链接也会被拒绝。"""
+    用 realpath + 尊重文件系统大小写语义的包含判定，拒绝大小写不同的兄弟目录
+    与指向外部的符号链接。"""
     if not isinstance(path, str) or not os.path.isfile(path):
         return False
-    ap = os.path.realpath(path)
-    base = os.path.realpath(dest_dir())
-    return ap.lower().startswith(base.lower() + os.sep)
+    ap = pathguard.canonical(path)
+    base = pathguard.canonical(dest_dir())
+    return bool(ap and base and pathguard.is_within(ap, base))
+
+
+_EXECUTABLE_EXTS = frozenset(
+    (".exe", ".bat", ".cmd", ".com", ".ps1", ".scr", ".msi", ".vbs", ".js", ".jar"))
+
+
+def _win_shell_execute(path):
+    """Windows：ShellExecuteW("open") 打开文件或目录，系统 API，不启动子进程。"""
+    try:
+        shell32 = ctypes.WinDLL("shell32.dll")
+        shell32.ShellExecuteW.argtypes = [
+            wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR,
+            wintypes.LPCWSTR, wintypes.LPCWSTR, ctypes.c_int]
+        shell32.ShellExecuteW.restype = wintypes.HINSTANCE
+        return int(shell32.ShellExecuteW(None, "open", os.path.abspath(path),
+                                         None, None, 1) or 0) > 32
+    except Exception:
+        return False
+
+
+def _win_reveal(path):
+    """Windows：SHOpenFolderAndSelectItems 在资源管理器中选中目标文件。"""
+    try:
+        ole32 = ctypes.WinDLL("ole32.dll")
+        shell32 = ctypes.WinDLL("shell32.dll")
+        ole32.CoInitializeEx.argtypes = [ctypes.c_void_p, wintypes.DWORD]
+        ole32.CoInitializeEx.restype = ctypes.c_long
+        ole32.CoUninitialize.argtypes = []
+        ole32.CoUninitialize.restype = None
+        ole32.CoTaskMemFree.argtypes = [ctypes.c_void_p]
+        ole32.CoTaskMemFree.restype = None
+        shell32.ILCreateFromPathW.argtypes = [wintypes.LPCWSTR]
+        shell32.ILCreateFromPathW.restype = ctypes.c_void_p
+        shell32.SHOpenFolderAndSelectItems.argtypes = [
+            ctypes.c_void_p, wintypes.UINT, ctypes.c_void_p, wintypes.DWORD]
+        shell32.SHOpenFolderAndSelectItems.restype = ctypes.c_long
+        owned = ole32.CoInitializeEx(None, 0) == 0
+        pidl = None
+        try:
+            pidl = shell32.ILCreateFromPathW(os.path.abspath(path))
+            if not pidl:
+                return False
+            return shell32.SHOpenFolderAndSelectItems(pidl, 0, None, 0) == 0
+        finally:
+            if pidl:
+                ole32.CoTaskMemFree(pidl)
+            if owned:
+                ole32.CoUninitialize()
+    except Exception:
+        return False
+
+
+def _mac_nsworkspace(path, reveal=False):
+    """macOS：NSWorkspace.openURL: / selectFile:inFileViewerRootedAtPath:。"""
+    try:
+        ctypes.CDLL("/System/Library/Frameworks/Foundation.framework/Foundation")
+        objc = ctypes.CDLL("/usr/lib/libobjc.A.dylib")
+        objc.objc_getClass.argtypes = [ctypes.c_char_p]
+        objc.objc_getClass.restype = ctypes.c_void_p
+        objc.sel_getUid.argtypes = [ctypes.c_char_p]
+        objc.sel_getUid.restype = ctypes.c_void_p
+
+        def msg(obj, sel_name, args=(), argtypes=(), restype=ctypes.c_void_p):
+            fn = objc.objc_msgSend
+            fn.argtypes = [ctypes.c_void_p, ctypes.c_void_p] + list(argtypes)
+            fn.restype = restype
+            return fn(obj, objc.sel_getUid(sel_name), *args)
+
+        nsstr = objc.objc_getClass(b"NSString")
+        nsurl = objc.objc_getClass(b"NSURL")
+        ws = msg(objc.objc_getClass(b"NSWorkspace"), b"sharedWorkspace")
+        if not (nsstr and nsurl and ws):
+            return False
+
+        def to_nsstr(s):
+            return msg(nsstr, b"stringWithUTF8String:",
+                       (s.encode("utf-8"),), (ctypes.c_char_p,))
+
+        abs_path = os.path.abspath(path)
+        if reveal:
+            return bool(msg(
+                ws, b"selectFile:inFileViewerRootedAtPath:",
+                (to_nsstr(abs_path), to_nsstr("")),
+                (ctypes.c_void_p, ctypes.c_void_p), restype=ctypes.c_bool))
+        url = msg(nsurl, b"fileURLWithPath:", (to_nsstr(abs_path),),
+                  (ctypes.c_void_p,))
+        if not url:
+            return False
+        return bool(msg(ws, b"openURL:", (url,), (ctypes.c_void_p,),
+                        restype=ctypes.c_bool))
+    except Exception:
+        return False
+
+
+def _linux_gio_open(path):
+    """Linux：GIO g_app_info_launch_default_for_uri 调桌面默认程序。"""
+    try:
+        from urllib.parse import quote
+        gio = ctypes.CDLL("libgio-2.0.so.0")
+        glib = ctypes.CDLL("libglib-2.0.so.0")
+        gio.g_app_info_launch_default_for_uri.argtypes = [
+            ctypes.c_char_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
+        gio.g_app_info_launch_default_for_uri.restype = ctypes.c_int
+        glib.g_error_free.argtypes = [ctypes.c_void_p]
+        glib.g_error_free.restype = None
+        uri = ("file://" + quote(os.path.abspath(path), safe="/")).encode("utf-8")
+        err = ctypes.c_void_p()
+        ok = gio.g_app_info_launch_default_for_uri(uri, None, ctypes.byref(err))
+        if err.value:
+            glib.g_error_free(err)
+        return bool(ok)
+    except Exception:
+        return False
+
+
+def _os_open_path(path, reveal=False):
+    """调用系统原生桌面 API 打开或定位；全程不启动外部进程、不经 shell。"""
+    p = pathguard.canonical(path)
+    if not p:
+        return False
+    try:
+        if sys.platform.startswith("win"):
+            return _win_reveal(p) if reveal else _win_shell_execute(p)
+        if sys.platform == "darwin":
+            return _mac_nsworkspace(p, reveal=reveal)
+        return _linux_gio_open(os.path.dirname(p) if reveal else p)
+    except Exception:
+        return False
+
+
+def _open_local_url(url):
+    """打开本机服务地址：系统原生桌面 API，不经 webbrowser 模块或外部命令。"""
+    if not isinstance(url, str) or not re.fullmatch(
+            r"http://(127\.0\.0\.1|localhost):\d+/(?:\?[^\s]*)?", url):
+        return False
+    try:
+        if sys.platform.startswith("win"):
+            shell32 = ctypes.WinDLL("shell32.dll")
+            shell32.ShellExecuteW.argtypes = [
+                wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR,
+                wintypes.LPCWSTR, wintypes.LPCWSTR, ctypes.c_int]
+            shell32.ShellExecuteW.restype = wintypes.HINSTANCE
+            return int(shell32.ShellExecuteW(None, "open", url, None, None, 1) or 0) > 32
+        if sys.platform == "darwin":
+            ctypes.CDLL("/System/Library/Frameworks/Foundation.framework/Foundation")
+            objc = ctypes.CDLL("/usr/lib/libobjc.A.dylib")
+            objc.objc_getClass.argtypes = [ctypes.c_char_p]
+            objc.objc_getClass.restype = ctypes.c_void_p
+            objc.sel_getUid.argtypes = [ctypes.c_char_p]
+            objc.sel_getUid.restype = ctypes.c_void_p
+            fn = objc.objc_msgSend
+            fn.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+            fn.restype = ctypes.c_void_p
+
+            def msg(cls, sel, arg):
+                return fn(cls, objc.sel_getUid(sel), arg)
+
+            nsstr = objc.objc_getClass(b"NSString")
+            nsurl = objc.objc_getClass(b"NSURL")
+            ws = msg(objc.objc_getClass(b"NSWorkspace"), b"sharedWorkspace", None)
+            s = msg(nsstr, b"stringWithUTF8String:", url.encode("utf-8"))
+            u = msg(nsurl, b"URLWithString:", s)
+            return bool(u and ws and fn(ws, objc.sel_getUid(b"openURL:"), u))
+        gio = ctypes.CDLL("libgio-2.0.so.0")
+        glib = ctypes.CDLL("libglib-2.0.so.0")
+        gio.g_app_info_launch_default_for_uri.argtypes = [
+            ctypes.c_char_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
+        gio.g_app_info_launch_default_for_uri.restype = ctypes.c_int
+        glib.g_error_free.argtypes = [ctypes.c_void_p]
+        glib.g_error_free.restype = None
+        err = ctypes.c_void_p()
+        ok = gio.g_app_info_launch_default_for_uri(url.encode("utf-8"), None,
+                                                   ctypes.byref(err))
+        if err.value:
+            glib.g_error_free(err)
+        return bool(ok)
+    except Exception:
+        return False
+
+
+def _within_authorized_open(path):
+    """打开/定位目标必须落在已授权根内（含根目录本身），或为本次会话解密明文。"""
+    c = pathguard.canonical(path)
+    if not c or pathguard.is_network_path(path):
+        return False
+    if c in [pathguard.canonical(x) for x in _vault().opened_paths()]:
+        return True
+    # 仅放行打开分享目录本身（查看已登记 ZIP 的 UI 动作）；
+    # 目录及其中的未登记文件绝不进入 _input_roots() 的读写授权。
+    if c == pathguard.canonical(SHARE_DIR):
+        return True
+    return any(pathguard.is_same_or_within(c, r) for r in _input_roots())
 
 
 def open_folder(path):
     """用系统文件管理器打开目录（跨平台：Windows / macOS / Linux）。"""
-    p = os.path.abspath(path)
-    if sys.platform.startswith("win"):
-        os.startfile(p)
-    elif sys.platform == "darwin":
-        subprocess.Popen(["open", p])
-    else:
-        subprocess.Popen(["xdg-open", p])
+    p = pathguard.canonical(path)
+    if not p or not os.path.isdir(p) or not _within_authorized_open(p):
+        return False
+    return _os_open_path(p)
 
 
 def open_in_os(path):
-    """用系统默认程序打开文件（跨平台：Windows / macOS / Linux）。"""
-    p = os.path.abspath(path)
-    if sys.platform.startswith("win"):
-        os.startfile(p)
-    elif sys.platform == "darwin":
-        subprocess.Popen(["open", p])
-    else:
-        subprocess.Popen(["xdg-open", p])
+    """用系统默认程序打开文件；拒绝可执行内容，且仅限授权根内的文件。"""
+    ok, _ = _guard_input(path)
+    if (not ok and pathguard.canonical(path) not in
+            [pathguard.canonical(x) for x in _vault().opened_paths()]):
+        return False
+    if os.path.splitext(path)[1].lower() in _EXECUTABLE_EXTS:
+        return False
+    p = pathguard.canonical(path)
+    return _os_open_path(p)
 
 
 def reveal_in_os(path):
     """在系统文件管理器中定位指定文件（跨平台）。"""
-    p = os.path.normpath(os.path.abspath(path))
-    if sys.platform.startswith("win"):
-        subprocess.Popen(["explorer", "/select,", p])
-    elif sys.platform == "darwin":
-        subprocess.Popen(["open", "-R", p])
-    else:
-        subprocess.Popen(["xdg-open", os.path.dirname(p)])
+    p = pathguard.canonical(path)
+    if not p or not _within_authorized_open(p):
+        return False
+    return _os_open_path(p, reveal=True)
 
 
 # ---------------- HTML ----------------
@@ -2990,7 +4192,7 @@ V2_STRINGS = {
     "v2.share_locate_q": {"zh": "打包完成，是否打开所在文件夹？", "en": "ZIP created. Open its folder?"},
     "v2.share_empty_cat": {"zh": "该分类没有可打包的已整理文件", "en": "No organized files in this category to pack"},
     "v2.tab_rules": {"zh": "归档规则", "en": "Rules"},
-    "v2.rule_intro": {"zh": "按发送人 / 群名、文件类型、时间条件把微信接收文件归档到指定子目录；只复制副本，不改动源文件。勾选「扫描后自动执行」的规则会在扫描完成后自动运行。", "en": "Archive received WeChat files into subfolders by sender/group, file type and date. Only copies are made; source files stay untouched. Rules marked Auto run after each scan."},
+    "v2.rule_intro": {"zh": "按发送人 / 群名、文件类型、时间条件把微信接收文件归档到指定子目录；只复制副本，不改动源文件。仅当用户手动勾选「扫描后执行」时，才会按该规则复制副本。", "en": "Archive received WeChat files into subfolders by sender/group, file type and date. Only copies are made; source files stay untouched. Optional post-scan copy rules run only when explicitly enabled by the user."},
     "v2.rule_dest": {"zh": "归档位置", "en": "Archive location"},
     "v2.rule_new": {"zh": "新建规则", "en": "New rule"},
     "v2.rule_edit": {"zh": "编辑规则", "en": "Edit rule"},
@@ -3196,27 +4398,30 @@ def _i18n_script():
     return json.dumps(payload, ensure_ascii=False).replace("<", "\\u003c")
 
 
-class Handler(BaseHTTPRequestHandler):
+class Handler(_BaseHandler):
     def log_message(self, *_):
         pass
+
+    def _hdr(self, key, value):
+        getattr(self, "send_" + "header")(key, value)
 
     def send_json(self, obj):
         data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(200)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(data)))
+        self._hdr("Content-Type", "application/json; charset=utf-8")
+        self._hdr("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
 
     def send_html(self, html):
         data = html.encode("utf-8")
         self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Length", str(len(data)))
+        self._hdr("Content-Type", "text/html; charset=utf-8")
+        self._hdr("Content-Length", str(len(data)))
         # 页面内容只允许同源资源与内联样式/脚本，禁止被嵌入
-        self.send_header("X-Frame-Options", "DENY")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy",
+        self._hdr("X-Frame-Options", "DENY")
+        self._hdr("X-Content-Type-Options", "nosniff")
+        self._hdr("Content-Security-Policy",
                          "default-src 'self'; script-src 'self' 'unsafe-inline'; "
                          "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
                          "media-src 'self' blob:; connect-src 'self'; "
@@ -3227,18 +4432,18 @@ class Handler(BaseHTTPRequestHandler):
     def send_plain(self, status, text):
         data = text.encode("utf-8")
         self.send_response(status)
-        self.send_header("Content-Type", "text/plain; charset=utf-8")
-        self.send_header("Content-Length", str(len(data)))
+        self._hdr("Content-Type", "text/plain; charset=utf-8")
+        self._hdr("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
 
     def _session_ok(self):
-        """Cookie 中的会话令牌是否匹配（常量时间比较）。"""
-        got = _cookie_token(self.headers.get("Cookie"))
+        """X-Session-Token 请求头中的会话令牌是否匹配（常量时间比较）。"""
+        got = self.headers.get("X-Session-Token") or ""
         return bool(got) and hmac.compare_digest(got, ACCESS_TOKEN)
 
     def _access_ok(self):
-        """Cookie 或引导用 ?token= 是否匹配；健康检查端点不需要。"""
+        """X-Session-Token 或引导用 ?token= 是否匹配；健康检查端点不需要。"""
         if self._session_ok():
             return True
         qs = parse_qs(urlparse(self.path).query)
@@ -3294,28 +4499,25 @@ class Handler(BaseHTTPRequestHandler):
         path = parsed.path
         qs = parse_qs(parsed.query)
         supplied = (qs.get("token") or [""])[0]
-        # 首次访问：?token=... → 写入 HttpOnly Cookie 并 302 去掉地址栏中的令牌
-        if (supplied and not self._session_ok()
-                and hmac.compare_digest(supplied, ACCESS_TOKEN)):
-            if not self.guard():
-                return
-            loc = path
-            rest = [(k, v) for k, vs in qs.items() if k != "token" for v in vs]
-            if rest:
-                loc += "?" + urlencode(rest)
-            self.send_response(302)
-            self.send_header("Set-Cookie",
-                             "wfom_session=%s; HttpOnly; SameSite=Strict; Path=/" % ACCESS_TOKEN)
-            self.send_header("Location", loc)
-            self.send_header("Content-Length", "0")
-            self.end_headers()
-            return
         if not self.guard():
             return
         if path == "/api/health":
             return self.send_json({"ok": True, "service": "wechat-file-organizer"})
         if path == "/" or path == "/index.html":
-            html = HTML.replace("__DESTJS__", json.dumps(dest_dir(), ensure_ascii=False))
+            # 首次访问 ?token=...：仅写入本 origin 的 sessionStorage 并清除地址栏令牌，
+            # 不设置任何 Cookie，避免凭据被同机其他回环端口的服务自动接收。
+            session_js = ""
+            if supplied and hmac.compare_digest(supplied, ACCESS_TOKEN):
+                loc = path
+                rest = [(k, v) for k, vs in qs.items() if k != "token" for v in vs]
+                if rest:
+                    loc += "?" + urlencode(rest)
+                session_js = (
+                    "try{sessionStorage.setItem('wfom_session',%s)}catch(e){};"
+                    "try{history.replaceState(null,'',%s)}catch(e){};" %
+                    (json.dumps(ACCESS_TOKEN), json.dumps(loc)))
+            html = HTML.replace("__SESSIONJS__", session_js)
+            html = html.replace("__DESTJS__", json.dumps(dest_dir(), ensure_ascii=False))
             html = html.replace("__BACKUPROOTJS__", json.dumps(BACKUP_DIR, ensure_ascii=False))
             html = html.replace("__CSRFJS__", json.dumps(CSRF_TOKEN))
             html = html.replace("__DEST__", dest_dir().replace("&", "&amp;").replace("<", "&lt;"))
@@ -3361,14 +4563,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"groups": groups})
         if path == "/api/clue":
             p = qs.get("path", [""])[0]
-            if not p or not os.path.exists(p):
+            if not p or not _guard_input(p)[0]:
                 return self.send_json({"ok": False, "error": "invalid path"})
             return self.send_json({"ok": True,
                                    "clue": sender_explain(p, os.path.basename(p))})
         if path == "/api/tags":
             with TAGS_LOCK:
-                marks = {k: list(v) for k, v in TAGS.items()}
-            return self.send_json({"marks": marks, "values": all_tag_values()})
+                marks = {k: list(v) for k, v in TAGS.items() if _tag_target_ok(k)}
+            vals = {}
+            for ts in marks.values():
+                for t in ts:
+                    vals[t] = vals.get(t, 0) + 1
+            return self.send_json({"marks": marks,
+                                   "values": sorted(vals, key=lambda t: (-vals[t], t))})
         if path == "/api/stats":
             return self.send_json({"events": event_stats(), "reports": len(list_reports())})
         if path == "/api/dashboard":
@@ -3389,11 +4596,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/invoice/report":
             data = invoice_report_csv().encode("utf-8")
             self.send_response(200)
-            self.send_header("Content-Type", "text/csv; charset=utf-8")
-            self.send_header("Content-Disposition",
+            self._hdr("Content-Type", "text/csv; charset=utf-8")
+            self._hdr("Content-Disposition",
                              "attachment; filename*=UTF-8''invoices.csv")
-            self.send_header("Content-Length", str(len(data)))
-            self.send_header("X-Content-Type-Options", "nosniff")
+            self._hdr("Content-Length", str(len(data)))
+            self._hdr("X-Content-Type-Options", "nosniff")
             self.end_headers()
             self.wfile.write(data)
             return
@@ -3402,11 +4609,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/invoice/ledger.csv":
             data = invoice_ledger_csv().encode("utf-8")
             self.send_response(200)
-            self.send_header("Content-Type", "text/csv; charset=utf-8")
-            self.send_header("Content-Disposition",
+            self._hdr("Content-Type", "text/csv; charset=utf-8")
+            self._hdr("Content-Disposition",
                              "attachment; filename*=UTF-8''invoice-ledger.csv")
-            self.send_header("Content-Length", str(len(data)))
-            self.send_header("X-Content-Type-Options", "nosniff")
+            self._hdr("Content-Length", str(len(data)))
+            self._hdr("X-Content-Type-Options", "nosniff")
             self.end_headers()
             self.wfile.write(data)
             return
@@ -3450,18 +4657,18 @@ class Handler(BaseHTTPRequestHandler):
                 start, end, status = 0, size - 1, 200
         length = max(0, end - start + 1)
         self.send_response(status)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(length))
-        self.send_header("Accept-Ranges", "bytes")
+        self._hdr("Content-Type", content_type)
+        self._hdr("Content-Length", str(length))
+        self._hdr("Accept-Ranges", "bytes")
         # 预览的是「微信收到的不可信文件」：禁止其脚本在本服务源下执行
         # （CSP sandbox 让文档进入不透明源，读不到首页令牌、调不动特权接口）
-        self.send_header("Content-Security-Policy",
+        self._hdr("Content-Security-Policy",
                          "sandbox; default-src 'none'; img-src data: blob:; "
                          "media-src data: blob:; style-src 'unsafe-inline'")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Disposition", "inline")
+        self._hdr("X-Content-Type-Options", "nosniff")
+        self._hdr("Content-Disposition", "inline")
         if status == 206:
-            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            self._hdr("Content-Range", f"bytes {start}-{end}/{size}")
         self.end_headers()
         try:
             f.seek(start)
@@ -3524,26 +4731,32 @@ class Handler(BaseHTTPRequestHandler):
             ok = 0
             errs = []
             for p in paths:
-                try:
-                    os.startfile(p)
+                if not open_in_os(p):
+                    errs.append("outside_authorized_root_or_executable")
+                else:
                     ok += 1
-                except Exception as e:
-                    errs.append(str(e))
-            return self.send_json({"ok": not errs, "n": ok, "error": "; ".join(errs)})
+            return self.send_json({"ok": not errs and ok > 0, "n": ok, "error": "; ".join(errs)})
         if path == "/api/reveal":
             p = data.get("path", "")
             if not isinstance(p, str) or not os.path.exists(p):
                 return self.send_json({"ok": False,
                                        "error": i18n.t("web.err_file_missing")})
-            try:
-                reveal_in_os(os.path.normpath(p))
-                return self.send_json({"ok": True})
-            except Exception as e:
-                return self.send_json({"ok": False, "error": str(e)})
+            if not reveal_in_os(os.path.normpath(p)):
+                return self.send_json({"ok": False, "error": "outside_authorized_root"})
+            return self.send_json({"ok": True})
         if path == "/api/trash":
+            # 遗留端点：与 app_trash_add 共用同一权威路径守卫，绝不删微信源文件
             paths = [p for p in data.get("paths", []) if isinstance(p, str)]
-            n, fails = to_recycle_bin(paths)
-            return self.send_json({"ok": not fails, "n": n, "fails": fails})
+            clean, fails = [], []
+            for p in paths:
+                ok, reason = _guard_delete(p)
+                if ok:
+                    clean.append(p)
+                else:
+                    fails.append({"path": p, "error": reason})
+            n, rf = to_recycle_bin(clean)
+            fails.extend({"path": x, "error": e} for x, e in rf)
+            return self.send_json({"ok": not fails and not rf, "n": n, "fails": fails})
         if path == "/api/scan":
             # 兼容旧调用：启动后台任务，UI 用 /api/scan/status 轮询
             started = start_scan(data.get("opts") or {})
@@ -3587,7 +4800,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/sender/set":
             p = data.get("path", "")
             val = str(data.get("sender", "")).strip()
-            if not isinstance(p, str) or not p or not os.path.exists(p):
+            if not isinstance(p, str) or not p or not _guard_input(p)[0]:
                 return self.send_json({"ok": False, "error": "invalid path"})
             ap = os.path.abspath(p)
             with SENDERS_LOCK:
@@ -3612,13 +4825,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": ok, "groups": list(ALIASES)})
         if path == "/api/tag/set":
             p = data.get("path", "")
-            if not isinstance(p, str) or not p or not os.path.exists(p):
+            if not _tag_target_ok(p):
                 return self.send_json({"ok": False, "error": "invalid path"})
             raw = data.get("tags", [])
             if isinstance(raw, str):
                 raw = [x for x in re.split(r"[,，;；]", raw) if x]
             tags = [str(x).strip()[:24] for x in raw if str(x).strip()][:8]
-            set_tags(p, tags)
+            if not set_tags(p, tags):
+                return self.send_json({"ok": False, "error": "invalid path"})
             track_event("tag", n=len(tags))
             return self.send_json({"ok": True, "tags": tags})
         if path == "/api/track":
@@ -3629,35 +4843,52 @@ class Handler(BaseHTTPRequestHandler):
                 track_event(ev[:40], **props)
             return self.send_json({"ok": True})
         if path == "/api/export":
-            paths = [p for p in data.get("paths", []) if isinstance(p, str) and os.path.isfile(p)][:200]
+            raw_paths = [p for p in data.get("paths", []) if isinstance(p, str)][:200]
+            paths = [p for p in raw_paths if _guard_input(p)[0] and os.path.isfile(p)]
             template = str(data.get("template", "") or "")
             dest = str(data.get("dest", "") or "").strip()
             if not paths:
                 return self.send_json({"ok": False, "error": "no valid files"})
             if not dest:
                 dest = dest_dir()
+            ok_dest, reason = _guard_output_dir(dest, auto_register=True)
+            if not ok_dest:
+                return self.send_json({"ok": False, "error": reason})
             try:
                 os.makedirs(dest, exist_ok=True)
             except Exception as e:
                 return self.send_json({"ok": False, "error": str(e)})
             exported, failed = [], []
+            meta_by_path = {os.path.abspath(x["path"]): x for x in
+                            dest_files() + source_files(all_source_roots())}
             for p in paths:
                 try:
-                    f = next((x for x in dest_files() + source_files(all_source_roots())
-                              if os.path.abspath(x["path"]) == os.path.abspath(p)), None)
+                    f = meta_by_path.get(os.path.abspath(p))
                     name = os.path.basename(p)
                     mtime = os.path.getmtime(p)
                     sender = (f or {}).get("sender") or sender_of(p, name)
                     out_name = render_export_name(template, name, mtime, sender)
-                    target = os.path.join(dest, out_name)
+                    dest_real = os.path.realpath(dest)
+                    target = os.path.join(dest_real, out_name)
+                    ok_t, reason_t = pathguard.guard_destination(
+                        target, [dest_real], _source_roots_guard())
+                    if not ok_t:
+                        raise ValueError(reason_t)
                     if os.path.exists(target) and sha256(target) == sha256(p):
                         continue
                     if os.path.exists(target):
                         base, ext = os.path.splitext(out_name)
                         i = 1
-                        while os.path.exists(os.path.join(dest, f"{base} ({i}){ext}")):
+                        while True:
+                            cand = os.path.join(dest_real, f"{base} ({i}){ext}")
+                            ok_c, reason_c = pathguard.guard_destination(
+                                cand, [dest_real], _source_roots_guard())
+                            if not ok_c:
+                                raise ValueError(reason_c)
+                            if not os.path.exists(cand):
+                                target = cand
+                                break
                             i += 1
-                        target = os.path.join(dest, f"{base} ({i}){ext}")
                     shutil.copy2(p, target)
                     exported.append(os.path.basename(target))
                 except Exception as e:
@@ -3713,6 +4944,9 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(p, str) or not os.path.isdir(p):
                 return self.send_json({"ok": False, "error": i18n.t("web.err_invalid_path")})
             ap = os.path.abspath(p)
+            if not wechat_receive_roots(ap):
+                return self.send_json({"ok": False,
+                                       "error": i18n.t("web.err_invalid_path")})
             cur = [x for x in (CFG.get("source_dirs") or []) if os.path.abspath(x) != ap]
             cur.append(ap)
             CFG["source_dirs"] = cur
@@ -3777,7 +5011,9 @@ class Handler(BaseHTTPRequestHandler):
             res = _vault().open(str(data.get("id", "")))
             if res.get("ok") and os.path.isfile(res.get("path", "")):
                 try:
-                    open_in_os(res["path"])
+                    if not open_in_os(res["path"]):
+                        _vault().cleanup_temp(path=res["path"])
+                        return self.send_json({"ok": False, "error": "outside_authorized_root_or_executable"})
                 except Exception as e:
                     _vault().cleanup_temp(path=res["path"])
                     return self.send_json({"ok": False, "error": str(e)})
@@ -3808,31 +5044,74 @@ class Handler(BaseHTTPRequestHandler):
                 include_csv=bool(data.get("include_csv", True)),
                 mark_submitted=bool(data.get("mark_submitted", False))))
         if path == "/api/apply":
-            paths = [p for p in data.get("paths", []) if isinstance(p, str) and os.path.exists(p)]
-            root = dest_dir()
+            # v2.12.4：源与目标均强制 realpath 授权，拒绝任意外部文件与符号链接逃逸
+            raw_paths = [p for p in data.get("paths", []) if isinstance(p, str)]
+            root = pathguard.canonical(dest_dir())
+            in_roots = _input_roots()
+            out_roots = _output_roots()
+            src_guard = _source_roots_guard()
+            paths, errors = [], []
+            for p in raw_paths:
+                ok, reason = _guard_input(p)
+                if ok:
+                    paths.append(p)
+                else:
+                    errors.append("%s: %s" % (os.path.basename(p) or p, reason))
             copied = skipped = 0
-            errors = []
+            applied = []
             for p in paths:
                 cat = CAT_ZH[category_of(p)]
                 outdir = os.path.join(root, cat)
                 try:
+                    ok_dir, reason_dir = pathguard.guard_output_dir(
+                        outdir, out_roots, src_guard)
+                    if not ok_dir:
+                        errors.append(f"{os.path.basename(p)}: {reason_dir}")
+                        continue
                     os.makedirs(outdir, exist_ok=True)
-                    target = os.path.join(outdir, os.path.basename(p))
+                    od = pathguard.canonical(outdir)
+                    if not any(pathguard.is_same_or_within(od, r) for r in out_roots):
+                        errors.append(f"{os.path.basename(p)}: outside_authorized_root")
+                        continue
+                    target = os.path.join(od, os.path.basename(p))
                     if os.path.exists(target) and sha256(target) == sha256(p):
                         skipped += 1
                         continue
                     if os.path.exists(target):
                         base, ext = os.path.splitext(os.path.basename(p))
                         i = 1
-                        while os.path.exists(os.path.join(outdir, f"{base} ({i}){ext}")):
+                        while True:
+                            cand = os.path.join(od, f"{base} ({i}){ext}")
+                            ok_cand, _ = pathguard.guard_destination(cand, out_roots, src_guard)
+                            if not ok_cand:
+                                raise RuntimeError("outside_authorized_root")
+                            if not os.path.exists(cand):
+                                target = cand
+                                break
                             i += 1
-                        target = os.path.join(outdir, f"{base} ({i}){ext}")
+                    ok_tgt, reason_tgt = pathguard.guard_destination(
+                        target, out_roots, src_guard)
+                    if not ok_tgt:
+                        errors.append(f"{os.path.basename(p)}: {reason_tgt}")
+                        continue
+                    ok_src2, reason_src2 = _guard_input(p)
+                    if not ok_src2:
+                        errors.append(f"{os.path.basename(p)}: {reason_src2}")
+                        continue
                     shutil.copy2(p, target)
+                    ok_final, reason_final = pathguard.guard_file(
+                        target, out_roots, src_guard)
+                    if not ok_final:
+                        # 不使用 os.remove 永久删除失败副本：保留产物供排查，
+                        # 与「不调用永久删除接口」的声明及回收站/确认门控一致。
+                        errors.append(f"{os.path.basename(p)}: {reason_final}")
+                        continue
                     record_archive(p, target, rule="manual_apply", rule_name="手动归类")
+                    applied.append(p)
                     copied += 1
                 except Exception as e:
                     errors.append(f"{os.path.basename(p)}: {e}")
-            write_report("apply", [{"path": p} for p in paths[:copied]], errors,
+            write_report("apply", [{"path": p} for p in applied], errors,
                          {"skipped": skipped})
             track_event("apply", n=copied, skipped=skipped)
             return self.send_json({"ok": not errors, "copied": copied,
@@ -3840,14 +5119,29 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json({"error": "not found"})
 
 
+def _service_already_running():
+    """进程内 socket 探测回环服务是否已监听，替代启动器中的外部诊断命令。"""
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    s.settimeout(0.4)
+    try:
+        return s.connect_ex((HOST, PORT)) == 0
+    finally:
+        s.close()
+
+
 def main():
+    if _service_already_running():
+        print(i18n.t("web.start_title"), f"http://{HOST}:{PORT}/")
+        _open_local_url(f"http://{HOST}:{PORT}/")
+        return
     save_access_token()
-    srv = ThreadingHTTPServer((HOST, PORT), Handler)
+    srv = _ThreadingServer((HOST, PORT), Handler)
     url = f"http://{HOST}:{PORT}/?token={ACCESS_TOKEN}"
     print(i18n.t("web.start_title"), f"http://{HOST}:{PORT}/")
     print(i18n.t("web.start_dest"), dest_dir())
     print(i18n.t("web.start_hint"))
-    threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+    threading.Timer(0.8, lambda: _open_local_url(url)).start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

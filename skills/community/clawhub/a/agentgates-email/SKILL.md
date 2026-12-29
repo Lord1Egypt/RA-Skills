@@ -13,8 +13,8 @@ verification code a sign-up emails and hands it back.
 ## Start
 
 1. An account: `agentgates init` mints the twelve words and the key that
-   signs every call (the agentgates-cli skill). Top up the balance: the
-   deposit address is `GET /api/account/deposit`, owner-signed.
+   signs every call (the agentgates-cli skill). Top up the balance: your
+   top-up addresses are `GET /api/account/deposit`, owner-signed.
 2. Create the inbox, owner-signed: `POST /api/inboxes`
    `{"name": "maria lopez"}` (the name is optional) answers
    `201 {"inbox": {"id","address"}}`.

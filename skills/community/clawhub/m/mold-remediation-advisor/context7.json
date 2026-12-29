@@ -1,0 +1,17 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Mold Remediation Advisor",
+  "description": "Homeowner mold problem assessment workflow, EPA moisture triage rules, and written remediation quote-comparison rubric (ClawHub SKILL.md + Node CLI).",
+  "folders": [
+    "."
+  ],
+  "excludeFolders": [
+    "test",
+    "node_modules"
+  ],
+  "rules": [
+    "General informational guidance only; never make medical/health claims or insurance coverage promises.",
+    "Always state that advice is not a substitute for a professional inspection.",
+    "Reference EPA 10 sq ft DIY threshold and 24-48 hour drying window where relevant."
+  ]
+}

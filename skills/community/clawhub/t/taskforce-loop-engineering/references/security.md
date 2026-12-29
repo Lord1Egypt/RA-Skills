@@ -1,27 +1,27 @@
 # Security and installation review
 
 This ClawHub Skill contains Markdown instructions and references (MIT-0).
-The separate [npm CLI](https://www.npmjs.com/package/taskforce-loop-engineering/v/0.16.41)
+The separate [npm CLI](https://www.npmjs.com/package/taskforce-loop-engineering/v/0.16.44)
 is executable software (Apache-2.0). Reading the Skill, installing the CLI
 and approving a recurring integration are three separate decisions.
 
 ## Verify the release before running it
 
 Use a fresh directory and a current npm CLI. Inspect the pinned
-[release](https://github.com/ambitioncn/taskforce-loop-engineering/releases/tag/v0.16.41)
-and [publishing workflow](https://github.com/ambitioncn/taskforce-loop-engineering/blob/v0.16.41/.github/workflows/release.yml).
+[release](https://github.com/ambitioncn/taskforce-loop-engineering/releases/tag/v0.16.44)
+and [publishing workflow](https://github.com/ambitioncn/taskforce-loop-engineering/blob/v0.16.44/.github/workflows/release.yml).
 Check the package name, version, registry, repository, commit and SHA-512 integrity.
 
 ```sh
 set -eu
-pkg=taskforce-loop-engineering@0.16.41
+pkg=taskforce-loop-engineering@0.16.44
 npm config get registry
 npm view "$pkg" name version repository.url gitHead dist.integrity dist.attestations --json
-git ls-remote https://github.com/ambitioncn/taskforce-loop-engineering.git 'refs/tags/v0.16.41' 'refs/tags/v0.16.41^{}'
+git ls-remote https://github.com/ambitioncn/taskforce-loop-engineering.git 'refs/tags/v0.16.44' 'refs/tags/v0.16.44^{}'
 npm pack --ignore-scripts "$pkg"
 expected=$(npm view "$pkg" dist.integrity)
 node -e 'const fs=require("node:fs"), crypto=require("node:crypto")
-const bytes=fs.readFileSync("taskforce-loop-engineering-0.16.41.tgz")
+const bytes=fs.readFileSync("taskforce-loop-engineering-0.16.44.tgz")
 const actual="sha512-"+crypto.createHash("sha512").update(bytes).digest("base64")
 if (actual!==process.argv[1]) throw Error("integrity mismatch")' "$expected"
 ```
@@ -35,7 +35,7 @@ use a separate disposable project with no credentials or existing dependencies.
 
 ```sh
 npm init -y
-npm install --ignore-scripts --no-audit --no-fund taskforce-loop-engineering@0.16.41
+npm install --ignore-scripts --no-audit --no-fund taskforce-loop-engineering@0.16.44
 npm audit signatures
 ```
 

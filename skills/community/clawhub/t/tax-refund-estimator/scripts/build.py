@@ -17,9 +17,9 @@ def main() -> None:
     if len(sys.argv) != 3:
         sys.exit("usage: build.py household.json out.html")
     data = json.loads(Path(sys.argv[1]).read_text())
-    for key in ("meta", "current"):
-        if key not in data:
-            sys.exit(f"household.json is missing '{key}' (see references/data-schema.md)")
+    for section in ("meta", "current"):
+        if section not in data:
+            sys.exit(f"household.json is missing '{section}' (see references/data-schema.md)")
     engine = (HERE / "assets" / "engine.js").read_text()
     page = (HERE / "assets" / "template.html").read_text()
     # </script> inside data would end the tag early; JSON-escape the slash.

@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "weibo-pay comment request body",
+  "type": "object",
+  "required": ["skill_id", "skill_version", "action", "url", "sort", "limit"],
+  "properties": {
+    "skill_id": { "const": "weibo-pay" },
+    "skill_version": { "type": "string" },
+    "action": { "const": "wb_comment" },
+    "url": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "sort": { "type": "integer", "enum": [0, 1] },
+    "limit": { "type": "integer", "minimum": 1, "maximum": 50 }
+  }
+}

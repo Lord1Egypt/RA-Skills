@@ -14,7 +14,7 @@ const ids = process.argv.slice(2).length ? process.argv.slice(2) : scenes.flatMa
 let timeline = null;
 if (ids.some((id) => id.startsWith("Film-"))) {
   timeline = filmTimeline(JSON.parse(readFileSync(new URL("../film.json", import.meta.url), "utf8")), sceneList);
-  assertFilmPlan(timeline, sceneList);
+  assertFilmPlan(timeline, sceneList, cfg);
   checkFilmAudio(timeline, FPS);
 }
 
@@ -22,7 +22,8 @@ const jobs = ids.map((id) => {
   const scene = id.split("-")[0];
   if (scene === "Film") {
     const audio = timeline.audio && { file: `public/${timeline.audio.file}`, volume: timeline.audio.volume, fadeOut: timeline.audioFadeOut / FPS };
-    return { id, out: `out/${id}.mp4`, frames: timeline.durationInFrames, fps: FPS, audio };
+    const sfx = (timeline.sfx ?? []).map((e) => ({ ...e, file: `public/${e.file}` }));
+    return { id, out: `out/${id}.mp4`, frames: timeline.durationInFrames, fps: FPS, audio, sfx };
   }
   const s = sceneList.find((x) => x.id === scene);
   if (!s) throw new Error(`No composition "${id}". Use Film-<format> or <Scene>-<format>, e.g. RouteMap-Landscape.`);

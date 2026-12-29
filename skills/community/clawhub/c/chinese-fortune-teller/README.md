@@ -24,6 +24,7 @@
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="https://github.com/ketherchau/chinese-fortune-teller/blob/main/SKILL.md">The skill</a> ·
+  <a href="#muse">In Muse</a> ·
   <a href="#just-talk">What you can ask</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="https://parallelu.vitapia.app">ParallelU</a>
@@ -31,7 +32,7 @@
 
 <p align="center"><a href="https://github.com/ketherchau/chinese-fortune-teller/blob/main/docs/hero.mp4"><img src="https://raw.githubusercontent.com/ketherchau/chinese-fortune-teller/main/docs/hero.webp" width="720" alt="Asking what the day looks like: the nine-palace chart fills in and the strongest directions light up"></a></p>
 
-<p align="center"><sub>The chart shown is the script's output for 16 Dec 2026, 09:00. The reply is a shortened example.</sub></p>
+<p align="center"><sub>The chart shown is the script's output for 16 Dec 2026, 15:00. The reply is a shortened example.</sub></p>
 
 ## Why Chinese Fortune Teller?
 
@@ -49,6 +50,7 @@ Ask a chatbot for a Qimen reading and it has no chart to read, so it fills the g
 | **Skills command** | Claude Code, Codex, Cursor and other agents that support skills | `npx skills add ketherchau/chinese-fortune-teller` |
 | **Claude Code plugin** | Managing it with `/plugin` | `/plugin marketplace add ketherchau/chinese-fortune-teller`, then `/plugin install chinese-fortune-teller@parallelu` |
 | **Skills folder** | Any agent that reads a skills folder | `git clone https://github.com/ketherchau/chinese-fortune-teller ~/.claude/skills/chinese-fortune-teller` (Codex: `~/.codex/skills/`) |
+| **Muse** | Meta's personal agent, with a living interactive space | Paste one message — [steps below](#muse) |
 | **No agent** | Nothing to install (sign-in needed) | [parallelu.vitapia.app](https://parallelu.vitapia.app) |
 
 > **One library:** Python 3.10 or newer, plus `pip install sxtwl==2.0.7`. Some systems, including Apple Silicon Macs, compile it and need a C++ compiler (on a Mac: `xcode-select --install`). Your agent asks before installing anything.
@@ -73,6 +75,70 @@ Install the chinese-fortune-teller skill (https://github.com/ketherchau/chinese-
 
 - Give your exact birth time if you know it. If you don't, say so: the reading is much less reliable, and your agent should never guess one.
 - Birth times are local clock time where you were born.
+
+<a id="muse"></a>
+## Using it in Muse
+
+[Muse](https://muse.ai) is Meta's personal AI agent. It has its own computer, can install skills from a GitHub link, and can build you a living interactive **space** — a small app inside Muse — for this skill. There is nothing to install by hand: you paste one message, Muse does the rest, and asks before anything permanent.
+
+### 1. Install the skill in Muse
+
+Open Muse (the app or muse.ai) and send:
+
+```text
+Review and install this skill, and create its interactive space: https://github.com/ketherchau/chinese-fortune-teller
+```
+
+That one sentence is the whole install. Muse will:
+
+1. **Review the repo first** and tell you what it found — what the skill does, what it runs, and anything to watch for — before installing.
+2. **Install it as a custom skill** on its own computer, including the one library it needs (`sxtwl`, in the skill's own Python environment), and run the self-test (`scripts/test_reading.py`) to prove the chart engine works.
+3. **Ask before creating the space.** A space is a permanent surface in your Muse, so it is only created with your yes. If you would rather start in chat, say so — you can ask for the space any time later.
+
+Prefer to take it step by step? These work as separate messages:
+
+```text
+Review this skill first: https://github.com/ketherchau/chinese-fortune-teller
+Install it.
+Create the interactive 奇門算命師 space for it.
+```
+
+### 2. Start using it
+
+Once installed, just talk to Muse — no commands, no settings:
+
+- 「今日運程如何？」 / "What does my day look like?"
+- 「應唔應該接受呢個offer？」 — a decision reading, charted for the moment you ask
+- 「幫我排終身盤」 — Muse asks for your birth date, time and gender; give the exact time if you know it, and say so if you don't
+- 「我哋夾唔夾？」 — compatibility, needs both birth times
+- 「我尋晚發夢夢見水浸，幫我解夢」
+
+Muse charts in your local time, writes the reading in your language, and shows the nine-palace board as a visual page when that helps. Birth details are only used for the reading you asked for; tell Muse if you don't want them remembered.
+
+### 3. The 奇門算命師 space in Muse
+
+The space is a fullstack Muse app with five tabs:
+
+- **命盤 (chart)** — the nine-palace board for a two-hour slot you pick; tap any palace for its door, star, god, score and pattern notes. Slots roll forward daily, so the picker always shows today.
+- **方位 (directions)** — the eight directions ranked for that slot, with warning patterns (such as 入墓 or 六儀擊刑) overriding the score: a high-scoring palace with a severe pattern is shown as caution, never as the best direction.
+- **解讀 (readings)** — your latest reading as cards.
+- **終身盤 (life analysis)** — enter a birth date, birth time and gender to get the full analysis: four pillars, the birth nine-palace board, career, wealth, relationships and health, each ten-year luck cycle, and the next ten years one by one. The chart appears first, the written analysis after it. You can keep one for each person and delete any of them.
+- **問事 (ask)** — ask inside the space instead of chat. You get an instant chart preview straight away; the full written answer appears in the same place when Muse next checks (about every 15 minutes), and Muse pings you in chat when it lands.
+
+Good to know:
+
+- **One space, kept up to date.** Reinstalling or updating the skill updates the space you have — Muse never creates a duplicate. Ask "update the 奇門 space" any time the skill changes.
+- **Questions are stored in the space** so Muse can read and answer them, including any birth details you include with a question or enter in 終身盤. Deleting an entry removes them. Don't put passwords or secrets in it.
+- **Answers are not instant.** The preview in 問事 is immediate; full readings and life analyses wait for Muse's next check (about every 15 minutes). For an answer right now, ask in chat instead.
+- **Removing it:** ask Muse to delete the space. The skill stays installed and chat readings keep working.
+
+### Troubleshooting in Muse
+
+- **Muse says it can't find the skill:** paste the GitHub link again and say "install this skill" — installation is from the link, not from an app store.
+- **There is no 終身盤 tab:** your space was made by an earlier version. Say "update the chinese-fortune-teller skill and add the 終身盤 tab to my space".
+- **You don't know the birth time:** the life analysis needs it, and the tab won't guess one. Ask a question in 問事 instead.
+- **The space looks stale:** the 命盤 slots refresh daily; if a day was missed the space shows a stale warning and an update button, or just ask Muse to refresh it.
+- **A reading used the wrong time:** tell Muse your timezone; charts should always be cast in your local time, never the server's.
 
 <a id="just-talk"></a>
 ## Just talk to your agent

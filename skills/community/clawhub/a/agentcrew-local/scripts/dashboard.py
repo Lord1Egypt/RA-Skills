@@ -33,7 +33,14 @@ def lock(home):
 def publish(path, data):
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data), encoding="utf8")
-    tmp.replace(path)
+    for retry in range(8):
+        try:
+            tmp.replace(path)
+            return
+        except PermissionError:
+            if retry == 7:
+                raise
+            time.sleep(.04)
 
 
 def main():
@@ -54,6 +61,15 @@ def main():
     with lock(home):
         old = json.loads(state.read_text()) if state.exists() else {}
         running = 0 <= time.time() - old.get("heartbeat", 0) < 10
+        if running and old.get("port"):
+            import socket
+            try:
+                with socket.create_connection(("127.0.0.1", int(old["port"])), timeout=1):
+                    pass
+            except ConnectionRefusedError:
+                running = False
+            except OSError:
+                raise SystemExit("Dashboard probe failed. Retry before starting a second instance.")
         if a.stop:
             if running:
                 (home / "dashboard.stop").touch()
@@ -79,10 +95,13 @@ def main():
                     crew.init(home, "eco", 0)
             state.unlink(missing_ok=True)
             (home / "dashboard.stop").unlink(missing_ok=True)
+            py_exe = sys.executable
+            # Keep the current interpreter and virtual environment. CREATE_NO_WINDOW
+            # already hides the child and avoids switching to a different firewall identity.
             with (home / "dashboard.log").open("ab") as err:
                 proc = subprocess.Popen(
                     [
-                        sys.executable,
+                        py_exe,
                         "-I",
                         "-B",
                         str(Path(__file__).with_name("monitor.py")),
@@ -96,7 +115,6 @@ def main():
                     start_new_session=os.name != "nt",
                     creationflags=(
                         getattr(subprocess, "CREATE_NO_WINDOW", 0)
-                        | getattr(subprocess, "DETACHED_PROCESS", 0)
                         | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
                     ),
                 )

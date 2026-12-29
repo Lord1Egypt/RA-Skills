@@ -4,7 +4,7 @@ examples_en:
 - Plan my 10-minute capstone defense presentation structure
 - How do I prepare for a live demo failure?
 - What slides do examiners expect for an engineering capstone?
-version: 1.4.0
+version: 1.4.1
 displayName: Capstone Presentation Coach
 description: "Capstone defense presentation coach: 550s outlines, poster and demo-video backups, offline time/share checker."
 license: MIT-0

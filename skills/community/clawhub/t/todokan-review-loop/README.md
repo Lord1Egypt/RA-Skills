@@ -10,40 +10,17 @@ This skill is optimized for recurring bot runs:
 
 ## Prerequisites
 
-- Todokan API key (`kb_live_...`)
-- Todokan MCP configured in OpenClaw (`/mcp` planner endpoint)
+- Todokan API key (`kb_live_...`), part of the Todokan plans Pro and Premium
+- Todokan MCP configured in OpenClaw (`https://todokan.com/mcp/connect`)
 - OpenClaw runtime with skill loading enabled
 
-## Local Test (without ClawHub)
+## Install
 
 ```bash
-mkdir -p ~/.openclaw/skills
-cp -r skills/openclaw/todokan-review-loop ~/.openclaw/skills/todokan-review-loop
+clawhub install todokan-review-loop
 ```
 
 Then restart OpenClaw.
-
-## Beta Publish (recommended first)
-
-Use a beta slug first, test privately, then publish final slug.
-
-```bash
-# from repo root
-clawhub login
-clawhub publish skills/openclaw/todokan-review-loop --slug todokan-review-loop-beta
-```
-
-Install for testing:
-
-```bash
-clawhub install todokan-review-loop-beta
-```
-
-If beta is good, publish final:
-
-```bash
-clawhub publish skills/openclaw/todokan-review-loop --slug todokan-review-loop
-```
 
 ## Suggested MCP Config
 
@@ -52,7 +29,7 @@ clawhub publish skills/openclaw/todokan-review-loop --slug todokan-review-loop
   "mcpServers": {
     "todokan": {
       "transport": "streamable-http",
-      "url": "https://todokan.com/mcp",
+      "url": "https://todokan.com/mcp/connect",
       "headers": {
         "Authorization": "Bearer kb_live_YOUR_API_KEY"
       }
@@ -63,7 +40,7 @@ clawhub publish skills/openclaw/todokan-review-loop --slug todokan-review-loop
 
 ## Scope Guidance
 
-For this review-loop, planner permissions are typically required because it writes comments and status updates.
+The review loop writes comments and changes the status of tasks. The read-only worker endpoint is not enough.
 
 Minimum practical scopes:
 - `boards:read`
@@ -77,5 +54,5 @@ Optional for extended context:
 
 ## Notes
 
+- Keep the API key in [OpenClaw secrets](https://docs.openclaw.ai/gateway/secrets), not in the config file.
 - Keep this as a separate skill from the general `todokan` skill.
-- Publish silently first (no announcement), verify real bot behavior, then announce.

@@ -27,4 +27,4 @@
 | OxygenSaturation | 1 |
 | BloodPressureSystolic | 1 |
 
-Sleep is counted on the morning you wake up. Averages use every sample of the day. This is a data export, not medical advice.
+Sleep is grouped into nights and counted on the day you wake up. Samples that cross midnight are split between the days in proportion to time. Averages use every sample of the day. This is a data export, not medical advice.

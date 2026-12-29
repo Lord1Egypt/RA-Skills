@@ -34,4 +34,5 @@ status, completed or date read, added, tags, pages or length).
 ## What doesn't move
 
 Friends, followers, likes, reading challenges, reading progress updates and StoryGraph's moods and pace ratings
-aren't part of a library import anywhere. Re-reads come across as a read count with the latest date read.
+aren't part of a library import anywhere. Re-reads come across as a read count with the latest date read; `library.csv` and the notes keep every read
+date. Goodreads only has whole-star ratings, so a 3.5 from `--rating half` won't import there.

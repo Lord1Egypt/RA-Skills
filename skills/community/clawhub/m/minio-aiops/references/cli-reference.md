@@ -69,3 +69,13 @@ Listing commands (`bucket ls`, `bucket objects`, `bucket uploads`,
 `{..., "returned": N, "limit": L, "truncated": bool}` envelope and print a
 trailing `… truncated` note when there is more data — re-run with a higher
 `--limit` rather than treating the output as complete.
+
+
+## Sensitive credential input
+
+Use `minio-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `minio-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

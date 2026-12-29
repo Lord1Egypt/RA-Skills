@@ -1,14 +1,73 @@
 """Read and write the few bits of photo and video metadata the Takeout fixer needs (standard library only).
 
 JPEG: does it have EXIF, what is DateTimeOriginal, and add a new EXIF block (date, time zone offset, GPS) to a JPEG
-that has none. Existing EXIF is never rewritten: maker notes inside it break if moved.
+that has none. Existing EXIF is never rewritten in place (maker notes inside it break if moved): when it has no
+date, the date goes into new copies of its directories appended at the end, and every existing byte stays put.
+Dates: a date in a file name, and local time per date (daylight saving included) for EXIF.
 MP4/MOV: read the movie header's creation time and set it when it is zero (WhatsApp and some editors leave it 0).
 """
 import os
+import re
 import struct
+import sys
+import time
 from datetime import datetime, timedelta, timezone
 
 MP4_EPOCH = datetime(1904, 1, 1, tzinfo=timezone.utc)
+
+
+# ---------------------------------------------------------------- dates and time zones
+NAME_DATES = [  # (regex on the file stem, has time)
+    (re.compile(r"(?:IMG|VID|PXL|MVIMG|PANO|BURST|Screenshot|Screen Shot|Snapchat)?[_ -]*(20\d\d)[-_]?(\d\d)[-_]?(\d\d)[_ -]+(\d\d)[-_.]?(\d\d)[-_.]?(\d\d)"), True),
+    (re.compile(r"(?:IMG|VID|AUD|PTT|DOC|STK)-(20\d\d)(\d\d)(\d\d)-WA\d+"), False),  # WhatsApp: date only
+    (re.compile(r"(?<!\d)(20\d\d)-(\d\d)-(\d\d)(?!\d)"), False),
+]
+
+
+def date_from_name(name):
+    stem = os.path.splitext(os.path.basename(name))[0]
+    for rx, has_time in NAME_DATES:
+        m = rx.search(stem)
+        if m:
+            try:
+                g = [int(x) for x in m.groups()]
+                return datetime(*g[:3], *(g[3:6] if has_time else (12, 0, 0))), has_time
+            except ValueError:
+                continue
+    return None, False
+
+
+def local_zone(name):
+    """A ZoneInfo for --tz, or None for this computer's zone (its own rules, daylight saving included)."""
+    if not name:
+        return None
+    try:
+        from zoneinfo import ZoneInfo
+        return ZoneInfo(name)
+    except Exception:
+        sys.exit(f"unknown time zone {name!r} (use names like Europe/London; on Windows: pip install tzdata)")
+
+
+def local_of(when_utc, tz):
+    """Local time for a UTC moment, with the offset that applied on that date."""
+    try:
+        return when_utc.astimezone(tz) if tz else when_utc.astimezone()
+    except (OSError, OverflowError, ValueError):  # dates the system can't convert (e.g. before 1970 on Windows)
+        return when_utc.astimezone(datetime.now().astimezone().tzinfo)
+
+
+def utc_of(naive, tz):
+    try:
+        loc = naive.replace(tzinfo=tz) if tz else naive.astimezone()
+    except (OSError, OverflowError, ValueError):
+        loc = naive.replace(tzinfo=datetime.now().astimezone().tzinfo)
+    return loc.astimezone(timezone.utc)
+
+
+def zone_label(tz):
+    if tz:
+        return getattr(tz, "key", str(tz))
+    return f"this computer's time zone ({'/'.join(dict.fromkeys(time.tzname))}, daylight saving applied per date)"
 
 
 # ---------------------------------------------------------------- JPEG
@@ -136,6 +195,75 @@ def build_exif(local_dt, offset_minutes=None, lat=None, lon=None, alt=None):
     tiff = b"II*\x00" + struct.pack("<I", 8) + body + blob
     seg = b"Exif\x00\x00" + tiff
     return b"\xff\xe1" + struct.pack(">H", len(seg) + 2) + seg
+
+
+def tiff_add_date(t, local_dt, offset_minutes=None):
+    """Copy of the TIFF block `t` (from jpeg_exif) with DateTime, DateTimeOriginal, DateTimeDigitized and OffsetTime*
+    set. Nothing already there moves: new copies of IFD0 and the Exif IFD go at the end and the header points at
+    them, so maker notes and other offsets stay valid. None if the structure can't be read."""
+    try:
+        end = {b"II": "<", b"MM": ">"}.get(bytes(t[:2]))
+        if not end:
+            return None
+
+        def read(off):
+            n = struct.unpack(end + "H", t[off:off + 2])[0]
+            ents = {}
+            for k in range(n):
+                e = t[off + 2 + 12 * k:off + 14 + 12 * k]
+                if len(e) != 12:
+                    raise ValueError("short IFD")
+                ents[struct.unpack(end + "H", e[:2])[0]] = bytes(e)
+            nxt = bytes(t[off + 2 + 12 * n:off + 6 + 12 * n])
+            if len(nxt) != 4:
+                raise ValueError("short IFD")
+            return ents, nxt
+        e0, next0 = read(struct.unpack(end + "I", t[4:8])[0])
+        exif_at = struct.unpack(end + "I", e0[0x8769][8:12])[0] if 0x8769 in e0 else None
+        ee, nexte = read(exif_at) if exif_at else ({}, b"\x00" * 4)
+    except (struct.error, ValueError, IndexError):
+        return None
+    blob = bytearray(t) + (b"\x00" if len(t) % 2 else b"")
+    stamp = local_dt.strftime("%Y:%m:%d %H:%M:%S").encode() + b"\x00"
+    p_stamp = len(blob)
+    blob += stamp
+    off = None
+    if offset_minutes is not None:
+        sign = "+" if offset_minutes >= 0 else "-"
+        off = f"{sign}{abs(offset_minutes) // 60:02d}:{abs(offset_minutes) % 60:02d}".encode() + b"\x00"
+        p_off = len(blob)
+        blob += off + b"\x00"
+
+    def ent(tag, typ, cnt, val):
+        return struct.pack(end + "HHII", tag, typ, cnt, val)
+    for tag in (0x9003, 0x9004, 0x9010, 0x9011, 0x9012):
+        ee.pop(tag, None)
+    ee[0x9003] = ent(0x9003, 2, len(stamp), p_stamp)
+    ee[0x9004] = ent(0x9004, 2, len(stamp), p_stamp)
+    if off:
+        ee[0x9010] = ent(0x9010, 2, len(off), p_off)
+        ee[0x9011] = ent(0x9011, 2, len(off), p_off)
+    if 0x9000 not in ee:
+        ee[0x9000] = struct.pack(end + "HHI", 0x9000, 7, 4) + b"0232"
+    p_ifd0 = len(blob)
+    p_exif = p_ifd0 + 2 + 12 * (len(e0) + (0x8769 not in e0) + (0x0132 not in e0)) + 4
+    e0[0x0132] = ent(0x0132, 2, len(stamp), p_stamp)
+    e0[0x8769] = ent(0x8769, 4, 1, p_exif)
+    for ents, nxt in ((e0, next0), (ee, nexte)):
+        blob += struct.pack(end + "H", len(ents)) + b"".join(ents[k] for k in sorted(ents)) + nxt
+    blob[4:8] = struct.pack(end + "I", p_ifd0)
+    return bytes(blob)
+
+
+def jpeg_set_exif(data, tiff):
+    """Replace the TIFF block of the JPEG's Exif APP1 segment; None if it no longer fits in one segment."""
+    seg = b"Exif\x00\x00" + tiff
+    if len(seg) + 2 > 0xFFFF:
+        return None
+    for mk, st, ln in jpeg_segments(data):
+        if mk == 0xE1 and data[st + 4:st + 10] == b"Exif\x00\x00":
+            return data[:st] + b"\xff\xe1" + struct.pack(">H", len(seg) + 2) + seg + data[st + ln:]
+    return None
 
 
 def jpeg_add_exif(data, segment):

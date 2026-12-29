@@ -2,7 +2,7 @@
 name: cross-material-consistency-auditor
 slug: cross-material-consistency-auditor-skill
 displayName: Cross-Material Consistency Auditor
-version: "1.0.14"
+version: "1.1.0"
 description: "This skill should be used when two or more materials on the same topic or event need to be compared for cross-material consistency before publication. It identifies mismatched numbers, product names, fact wording, terminology, source attributions, structural promises, and cross-platform expression drift across articles, press releases, slide decks, web pages, white papers, and social posts. It produces a diff matrix with severity ratings and recommended unified wording, without modifying originals. Trigger keywords: 口径审计, 跨材料核对, 多平台一致性, 口径不一致, consistency audit, cross-material check, PR vs 稿, 初稿 vs 通稿, multi-platform review, fact drift."
 description_zh: 跨材料口径一致性审计
 description_en: Cross-material consistency auditor
@@ -29,6 +29,8 @@ Record each material's label, path, publication date, edition and status. Captur
 3. **Classify.** P0: materially wrong number, fact, legal status, or product identity; blocks publication until corrected and rechecked. P1: unresolved attribution, date/version discrepancy or framing difference that may change interpretation; requires human disposition. P2: non-material differences in phrasing, layout or depth. Version/date differences with material factual impact are P0. Equal numbers across different time windows are unresolved until the windows are aligned.
 4. **Recommend.** For P0/P1, provide proposed wording, source and affected locations. If the authoritative source is wrong, disputed or unavailable, mark the issue unresolved and state the evidence needed; do not copy the source error or invent new wording as fact. If a source changes, invalidate only the affected decisions and recompare them against the new source revision.
 5. **Report and stop.** Use the bundled templates. The report records what was compared, what could not be read, allowed adaptations, unresolved issues, and the reviewers who need to decide. Suggestions are read-only. Do not apply corrections, update published versions or mark an unresolved P0 ready.
+
+On request, add a claim-coverage matrix to the audit report without changing the standard output files. Record one coverage state per in-scope claim and material: `present`, `approved omission`, `required but absent`, or `unreadable`. An omission is approved only when the channel contract or reviewer allows it and the surrounding copy does not imply a broader claim. A missing qualifier in an otherwise retained claim is changed meaning, not condensation. For example, omitting a metric entirely may be allowed in a short post; retaining it but losing its sample restriction is not equivalent.
 
 ## Output
 

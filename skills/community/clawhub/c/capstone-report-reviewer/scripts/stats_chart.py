@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """实验/测试数据统计与纯 SVG 图表生成器（纯标准库，不联网，不修改输入 CSV）。
 
-原则：只对用户提供的真实测试 CSV 做算术统计与绘图，绝不生成或填补实验数据。
+原则：正常模式只对用户提供的真实测试 CSV 做算术统计与绘图，绝不编造或填补实验数据；仅显式 --demo 分支使用内置合成样例，并在图表标题中标注「合成演示 / Synthetic demo」。
 支持两种图：
   bar  按分类列分组，算样本量 n、均值 mean、样本标准差 SD（n-1），画带误差棒的柱状图
   line 单系列逐样本折线图（指定 --kind line 或数据无分类列时自动使用）
@@ -28,7 +28,9 @@ DEFAULT_LANG = "en"
 L = {
     "zh": {
         "title": "测试数据统计与 SVG 图表报告",
-        "file": "数据文件",
+        "out_source": "已拒绝写入：输出路径与输入原文件或其他输出文件重叠（只读保护，--force 不豁免）：{p}",
+        "out_exists": "已拒绝覆盖已存在的文件：{p}（请换一个新输出路径，或确认可安全覆盖后加 --force）",
+                "file": "数据文件",
         "header": "未找到可用数值列：--value={v}（表头为 {h}）",
         "empty": "没有可统计的有效数值数据行",
         "missing": "文件不存在：{p}",
@@ -44,7 +46,9 @@ L = {
     },
     "en": {
         "title": "Measured Data Statistics & SVG Chart Report",
-        "file": "Data file",
+        "out_source": "Write refused: output path overlaps an input source or another output file (read-only guard; --force never overrides): {p}",
+        "out_exists": "Overwrite refused for existing file: {p} (choose a new output path or pass --force to explicitly authorize overwrite)",
+                "file": "Data file",
         "header": "Value column not found: --value={v} (headers: {h})",
         "empty": "No valid numeric rows to compute statistics on",
         "missing": "File not found: {p}",
@@ -99,7 +103,7 @@ def _try_float(s):
         return None
 
 
-def analyze(csv_path, group_col="", value_col="", kind="auto", target=None, lang=DEFAULT_LANG, title="", xlabel="", ylabel=""):
+def analyze(csv_path, group_col="", value_col="", kind="auto", target=None, lang=DEFAULT_LANG, title="", xlabel="", ylabel="", synthetic=False):
     T = L[lang]
     headers, raw_rows = read_csv(csv_path)
     hstrip = [h.strip() for h in headers]
@@ -179,8 +183,9 @@ def analyze(csv_path, group_col="", value_col="", kind="auto", target=None, lang
         stats_rows.append({"label": T["group"], "n": len(series), "mean": mn, "sd": sd, "min": min(series), "max": max(series), "devPct": dev_pct})
         mode = "line"
 
-    svg_str = make_svg_svg(stats_rows, series, mode, target, title, xlabel, ylabel, lang)
+    svg_str = make_svg_svg(stats_rows, series, mode, target, title, xlabel, ylabel, lang, synthetic=synthetic)
     return {
+        "syntheticDemo": bool(synthetic),
         "mode": mode, "valueCol": hstrip[v_idx], "groupCol": hstrip[g_idx] if (g_idx is not None and mode == "bar") else "",
         "target": target, "skippedRows": skipped, "hasSingleSampleGroup": has_sd1,
         "rows": stats_rows, "series": series, "svg": svg_str,
@@ -197,7 +202,7 @@ def _nice_bounds(vmin, vmax):
     return lo, hi
 
 
-def make_svg_svg(stats_rows, series, mode, target, title, xlabel, ylabel, lang):
+def make_svg_svg(stats_rows, series, mode, target, title, xlabel, ylabel, lang, synthetic=False):
     W, H = 720, 420
     Lp, Rp, Tp, Bp = 70, 30, 56, 64
     pw, ph = W - Lp - Rp, H - Tp - Bp
@@ -272,6 +277,9 @@ def make_svg_svg(stats_rows, series, mode, target, title, xlabel, ylabel, lang):
             parts.append(f'<circle cx="{xx:.1f}" cy="{yy:.1f}" r="3.5" fill="#3b6fb6"/>')
         if n > 1:
             parts.insert(6, f'<polyline points="{" ".join(pts)}" fill="none" stroke="#3b6fb6" stroke-width="2"/>')
+    if synthetic:
+        _syn_label = ("Synthetic demo data - not measured evidence" if lang == "en" else "合成演示数据（非实测数据）")
+        parts.append(f'<text x="{W-14}" y="{H-14}" text-anchor="end" font-size="12" font-weight="bold" font-family="Arial, Microsoft YaHei, sans-serif" fill="#8a4b00">{escape(_syn_label)}</text>')
     parts.append("</svg>")
     return "\n".join(parts) + "\n"
 
@@ -279,6 +287,8 @@ def make_svg_svg(stats_rows, series, mode, target, title, xlabel, ylabel, lang):
 def format_report(rep, path_label, svg_saved_path, lang):
     T = L[lang]
     lines = [f"# {T['title']}", "", f"- {T['file']}: {path_label}", f"- SVG mode: {rep['mode']}, value={rep['valueCol']}"]
+    if rep.get("syntheticDemo"):
+        lines.append("- [DEMO] Synthetic demo data (generated for demonstration only, not user measurements)" if lang == "en" else "- [演示] 合成演示数据（仅用于功能演示，非真实测量数据）")
     if rep["skippedRows"]:
         lines.append(f"- [WARN][STATS_SKIPPED_ROWS] {T['STATS_SKIPPED_ROWS']}: {rep['skippedRows']}")
     lines.append("")
@@ -307,13 +317,51 @@ def format_report(rep, path_label, svg_saved_path, lang):
     return "\n".join(lines) + "\n"
 
 
+def _canon_path(p):
+    return os.path.normcase(os.path.normpath(os.path.realpath(os.path.abspath(p))))
+
+
+def _same_path(a, b):
+    if not a or not b:
+        return False
+    if _canon_path(a) == _canon_path(b):
+        return True
+    try:
+        return os.path.exists(a) and os.path.exists(b) and os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
+def _guard_out(out_path, inputs=(), force=False, protected_dirs=(), err_cls=ValueError):
+    if not out_path:
+        return
+    for src in inputs:
+        if src and _same_path(out_path, src):
+            raise err_cls("out_source", out_path)
+    for d in protected_dirs:
+        if d:
+            cp, cd = _canon_path(out_path), _canon_path(d)
+            if cp == cd or cp.startswith(cd + os.sep):
+                raise err_cls("out_source", out_path)
+    if os.path.exists(out_path) and not force:
+        raise err_cls("out_exists", out_path)
+
+
 def atomic_write(path, content):
     ap = os.path.abspath(path)
-    os.makedirs(os.path.dirname(ap), exist_ok=True)
-    tmp = ap + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-        f.write(content)
-    os.replace(tmp, ap)
+    d = os.path.dirname(ap)
+    os.makedirs(d, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=d, prefix=".out-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            f.write(content)
+        os.replace(tmp, ap)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def main(argv=None):
@@ -332,6 +380,7 @@ def main(argv=None):
     ap.add_argument("--format", default="text", choices=["text", "json"], help="输出格式")
     ap.add_argument("--out", default="", help="将统计报告原子写入指定路径（UTF-8）")
     ap.add_argument("--strict", action="store_true", help="存在 WARN 时返回退出码 1")
+    ap.add_argument("--force", action="store_true", help="显式允许覆盖已存在的非输入输出文件（对输入原文件永远无效） / Allow overwriting existing non-input output files (never overrides input read-only protection)")
     ap.add_argument("--debug", action="store_true", help="异常时打印完整堆栈")
     args = ap.parse_args(argv)
     T = L[args.lang]
@@ -357,8 +406,12 @@ def main(argv=None):
             if not csv_path:
                 raise StatsError("missing", "-")
             group, value = args.group, args.value
+        if args.demo and not args.title:
+            args.title = "合成演示数据" if args.lang == "zh" else "Synthetic demo"
+        _guard_out(args.svg_out, [csv_path] + ([args.out] if args.out else []), args.force, err_cls=StatsError)
+        _guard_out(args.out, [csv_path] + ([args.svg_out] if args.svg_out else []), args.force, err_cls=StatsError)
         rep = analyze(csv_path, group_col=group, value_col=value, kind=args.kind, target=target, lang=args.lang,
-                      title=args.title, xlabel=args.xlabel, ylabel=args.ylabel)
+                      title=args.title, xlabel=args.xlabel, ylabel=args.ylabel, synthetic=bool(args.demo))
         import xml.etree.ElementTree as ET
         ET.fromstring(rep["svg"])  # validate SVG XML before reporting success
         svg_saved = ""
@@ -382,6 +435,9 @@ def main(argv=None):
     except StatsError as e:
         if args.debug:
             raise
+        if e.kind in ('out_source', 'out_exists'):
+            sys.stderr.write('[ERROR][' + e.kind + '] ' + T[e.kind].format(p=e.detail) + '\n')
+            return 2
         msg = T.get(e.kind, T["header"]).format(p=e.detail, v=e.detail, h=e.detail)
         sys.stderr.write("[ERROR] " + msg + "\n")
         return 2

@@ -53,8 +53,9 @@ Read the anchor and the sentence around it (`read_page`, metered, for the promis
 | Cited for data or a study         | "according to <competitor>'s report"       | The user needs a citeable asset first; then outreach                    |
 | Integration or partner page       | "integrates with", partner directory       | The user, only if a real integration exists                             |
 | Customer story or testimonial     | the publisher is the competitor's customer | The user's own customers, not outreach                                  |
-| Guest post by competitor staff    | author bio links home                      | Outreach: guest_contribution, if the site runs them                     |
-| Podcast, interview, webinar       | episode page, show notes                   | A PR task for the user                                                  |
+| Guest post by competitor staff    | author bio links home                      | Outreach: guest_contribution, only if the user wants to write articles  |
+| Podcast or interview              | episode page, show notes                   | A lead for `sources.md` section 8: its checks decide, not this page     |
+| Webinar                           | a joint event page                         | A PR task for the user                                                  |
 | Award or "top startups" list      | application-based list                     | An application task for the user                                        |
 | Sponsorship or conference page    | sponsor logos                              | Paid sponsorship, not outreach                                          |
 | Directory submission              | submit-your-tool sites                     | A submission task for the user (check it is editorial, not a link farm) |
@@ -76,7 +77,7 @@ Inflated and sketchy domains are worth a free ask at most, never money. A clean 
 
 1. `list_prospects` by URL and domain. Skip anything already in memory.
 2. Judge each prospect row with `judge-link-targets`. Links to competitors raise placement and win odds in the score (each competitor linked with a followed link, up to three).
-3. Record keeps with `create_prospect`: source `competitor_intersection` and notes in the rationale, naming the competitors linked and the mechanism, for example `links toggl.com, harvestapp.com (followed) in "Best time trackers" list, entry format: name + one line`.
+3. Record keeps with `create_prospect`: source `competitor_intersection` and notes in the rationale, naming the competitors linked and the mechanism, for example `links toggl.com, harvestapp.com (followed) in "Best time trackers" list, entry format: name + one line`. For a podcast or interview, save the show's own page, never the competitor's episode, tagged `guest_slot`.
 
 ## 7. Mine by yield
 

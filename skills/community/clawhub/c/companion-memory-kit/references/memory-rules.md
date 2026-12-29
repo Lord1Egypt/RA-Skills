@@ -29,6 +29,7 @@ One line per fact. Newest at the bottom. Dated `YYYY-MM-DD`. Short. Point to a t
 Rules:
 - Deduplicate: if a line is no longer true, edit it rather than adding a contradicting line.
 - Keep the index under ~60 lines. If it grows longer, merge old lines into topic files.
+- One memory line = one thing (a single fact, plan, or preference). Do not bundle several days or topics into one line; write a separate dated line for each.
 
 ### memory/<topic>.md — details
 
@@ -76,9 +77,10 @@ At the end of a session (or every ~6 user turns), run through this quickly:
 ## Forgetting
 
 When the user says "forget X":
-1. Remove or rewrite the matching lines in `MEMORY.md` and any `memory/` file.
-2. If the whole topic is gone, delete the empty topic file.
-3. Confirm briefly what was removed and that it is gone.
+1. Search **every** file in the memory home for X: `MEMORY.md`, all `memory/*.md` topic files, `journal/*.md` and `notes/*.md` (including `notes/wants.md`). Use a text search — do not rely on memory.
+2. Remove or rewrite every matching line in all of them; don't stop at the index. If a journal entry or note mentions X, edit or remove that mention too.
+3. If a whole topic is gone, delete the empty topic file.
+4. Only after every file is clean, confirm briefly what was removed and where. Never say it is forgotten while a copy remains; if you deliberately keep a minimal record (e.g. that a deletion happened), tell the user exactly what you kept.
 
 ## Proactive check-in prompt
 

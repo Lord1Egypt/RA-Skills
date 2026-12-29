@@ -19,7 +19,7 @@ One file drives the check script and the page. All amounts are yearly dollars (n
   "current": { "profile": { /* this year's profile */ } },
   "levers":  { "defaults": { "extra401k": 0 },     // starting slider positions
                "hints":    { "extraHSA": "Personal hint text" },
-               "labels":   { "bizExtra": "Extra iStep spending" },
+               "labels":   { "bizExtra": "Extra equipment spending" },
                "show":     ["bizExtra", "extra401k"] }   // optional; default = the levers that apply
 }
 ```

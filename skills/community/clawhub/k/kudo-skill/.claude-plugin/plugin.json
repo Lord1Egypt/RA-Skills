@@ -1,0 +1,12 @@
+{
+  "name": "kudo-scan",
+  "version": "0.2.4",
+  "description": "Scans infrastructure that its owner has authorised, reviews the results with AI agents, finds attack paths, and writes the report.",
+  "author": {
+    "name": "Ender Loc Phan"
+  },
+  "homepage": "https://github.com/enderphan94/kudo-skill",
+  "repository": "https://github.com/enderphan94/kudo-skill",
+  "license": "MIT",
+  "keywords": ["security", "infrastructure", "scanner", "vulnerability assessment", "report"]
+}

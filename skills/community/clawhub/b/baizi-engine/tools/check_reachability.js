@@ -85,5 +85,21 @@ if (unreachable.length) {
   console.log('\n处置：① 修 condition（多半是键值写错/条件互斥）② 补极端样例盘 ③ 若确属极端罕见，加入 EXTREME_WHITELIST 并写明依据');
   process.exit(1);
 }
-console.log('\n✅ 全部可评估规则均可达（或已在白名单中明示豁免）');
+
+// ---- 面板触发类规则静态引用门禁（防"死规则/孤儿 id"静默滞留）----
+const buildSrc = fs.readFileSync(path.join(__dirname, '..', 'tools', 'build_ui.py'), 'utf8');
+const refIds = new Set();
+for (const mm of buildSrc.matchAll(/findRule\('([^']+)'\)/g)) refIds.add(mm[1]);
+for (const mm of buildSrc.matchAll(/'((?:kin|qinq|dayun|liunian|liuyue|liuri|hehun|he|liu)_[A-Za-z0-9_\u4e00-\u9fa5]+)'/g)) refIds.add(mm[1]);
+const DYN_PREFIXES = ['liuri_ten_','liuri_chong_','liuri_he_','liuri_sanhe_','liuri_wuhe_','liuri_cs_','liuyue_cs_','liuyue_chong_','liuyue_wuhe_'];
+// liunian_岁运并临_伏吟 已由 analyzeLiuDeep 统一输出，test_eval_state.js 锁定不再调用 findRule
+const PANEL_ORPHAN_WHITELIST = new Set(['liunian_岁运并临_伏吟']);
+const panelOrphans = panel.filter(id => !refIds.has(id) && !DYN_PREFIXES.some(p => id.startsWith(p)) && !PANEL_ORPHAN_WHITELIST.has(id));
+if (panelOrphans.length) {
+  console.log('\n❌ 以下面板规则在 tools/build_ui.py 中无任何调用引用（死规则/孤儿 id）:');
+  panelOrphans.forEach(id => console.log('   ' + id));
+  process.exit(1);
+}
+
+console.log('\n✅ 全部可评估规则均可达（或已在白名单中明示豁免），且面板规则 0 孤儿');
 process.exit(0);

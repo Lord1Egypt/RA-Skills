@@ -1,0 +1,21 @@
+{
+  "components": {
+    "Q2": {
+      "part": "2N7002-variant",
+      "package": "SOT-23",
+      "letterKeyed": true,
+      "symbolPins": {"1": "C", "2": "B", "3": "E"},
+      "footprintPads": ["1", "2", "3"],
+      "datasheetPins": {"1": "B", "2": "E", "3": "C"},
+      "note": "同 SOT-23 封装但脚序为 CBE 而非 BCE，数字脚号直连会接错极性"
+    },
+    "Q3": {
+      "part": "MMBT3904-alt",
+      "package": "SOT-23",
+      "letterKeyed": true,
+      "symbolPins": {"1": "B", "2": "C", "3": "E"},
+      "footprintPads": ["1", "2", "3"],
+      "datasheetPins": {"1": "B", "2": "C", "3": "E"}
+    }
+  }
+}

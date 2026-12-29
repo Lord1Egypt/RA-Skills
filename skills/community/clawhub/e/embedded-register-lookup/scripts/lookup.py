@@ -1140,6 +1140,27 @@ _MD_RENDERERS = {
 }
 
 
+SVD_CAPABILITY_LIMITS = {
+    "scope": "SVD 仅描述寄存器地址、位域、复位值与部分访问属性；以下是 SVD 不承载或不可信的内容，必须回参考手册/勘误表确认，禁止推断。",
+    "errorRateNote": "SVD 文件自身存在错误率：stm32-rs 社区经验估计约 15%–20%（社区自述经验值，非本工具实测），单个型号人工校验约需 40 人时；关键外设配置须与参考手册对拍。",
+    "notIncluded": [
+        {"id": "errata", "item": "芯片勘误（Errata）与特定版本硅片规避措施", "action": "查询芯片对应版本的官方 Errata Sheet"},
+        {"id": "unlock_sequence", "item": "寄存器解锁/解保护写序列与前置条件（如 FLASH/OPT 解锁、备份域写使能）", "action": "按参考手册规定步骤顺序写入并回读确认"},
+        {"id": "crc_exclusion_rules", "item": "CRC 计算或校验区间的保留/剔除规则（例如某 0x7F 保留字节不计入 99 字节有效数据的口径）", "action": "核对参考手册 CRC 章节与勘误说明"},
+        {"id": "dynamic_address_timing", "item": "动态改地址的生效时机（例如修改从机地址后下一条命令/下一帧用旧地址还是新地址）", "action": "查参考手册对应外设「地址更新时序」段落并用逻辑分析仪实测"},
+        {"id": "read_write_alias_semantics", "item": "读写别名/同一偏移多视图（读访问与写访问指向不同物理语义、自清除副作用）的完整行为", "action": "查参考手册寄存器读写语义表；SVD 的 access 字段只给粗粒度标签"},
+    ],
+}
+
+
+def _append_capability_footer(lines):
+    lines.append("")
+    lines.append("SVD 能力边界（禁止越界推断）：")
+    lines.append("- " + SVD_CAPABILITY_LIMITS["errorRateNote"])
+    for entry in SVD_CAPABILITY_LIMITS["notIncluded"]:
+        lines.append("- 不含/不可单凭 SVD 判定：%s → %s" % (entry["item"], entry["action"]))
+
+
 def render_text(env):
     lines = []
     for err in env["errors"]:
@@ -1160,6 +1181,7 @@ def render_text(env):
             lines.append(json.dumps(res, ensure_ascii=False))
             continue
         lines.extend(renderer(res))
+    _append_capability_footer(lines)
     return "\n".join(lines)
 
 
@@ -1186,6 +1208,11 @@ def render_md(env):
         else:
             lines += renderer(res)
         lines.append("")
+    lines.append("## SVD 能力边界（禁止越界推断）")
+    lines.append("")
+    lines.append("- " + SVD_CAPABILITY_LIMITS["errorRateNote"])
+    for entry in SVD_CAPABILITY_LIMITS["notIncluded"]:
+        lines.append("- 不含/不可单凭 SVD 判定：%s → %s" % (entry["item"], entry["action"]))
     return "\n".join(lines).rstrip("\n")
 
 
@@ -1215,6 +1242,7 @@ def main(argv=None):
             "hint": "请加 --format json 复现，并把输出附在 issue 中。",
             "details": {},
         }])
+    env["capabilityLimits"] = SVD_CAPABILITY_LIMITS
     if args.format == "json":
         text = json.dumps(env, ensure_ascii=False, indent=2)
     elif args.format == "md":

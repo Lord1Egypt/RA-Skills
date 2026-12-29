@@ -2,6 +2,8 @@
 
 从已安装依赖的应用根用 Node 22.13+、PowerShell 7.4+ 或 Bash 执行。用 `node "{SKILL_DIR}/scripts/collect.mjs" --help` 查选项。选独立输出路径，采集成功后再判定。依应用和平台分别指定必测项。
 
+这里的 `collect.mjs project --mode online` 只读取本地文件，online 指应用的更新策略。另一个命令 `audit.mjs` 默认会向上游服务发送依赖名称和版本。仅在获准联网时使用，离线审计加 `--offline`。采集结果可能含项目路径和依赖信息，分享前先检查。
+
 ```powershell
 $skill = "{SKILL_DIR}"
 node "$skill/scripts/collect.mjs" project --mode online > project.json

@@ -9,7 +9,7 @@ description: >
   Parallelization, Orchestrator-Workers, Evaluator-Optimizer), write clean
   SKILL.md files, and catch common mistakes with a governance-aware quality checklist.
   Based on design principles from Anthropic, OpenAI, and LangChain.
-version: "1.7.9"
+version: "1.7.11"
 agent_created: true
 category: "Architecture / Design Patterns"
 license: "MIT"
@@ -53,8 +53,10 @@ This guide answers **WHY**, not HOW. See `references/agent-design-research.md` f
 | Mode | Trigger | Output |
 |------|---------|--------|
 | **New Design** | "I want to build a [X] skill" | Architecture blueprint (pattern + structure) |
-| **Skill Review** | "Review this skill" / "Check quality" | Report via checklist |
-| **Pattern Selection** | "Should I use X or Y?" | Pattern recommendation with rationale |
+| **Skill Review** | "Review the design quality of this AI skill" | Report via checklist |
+| **Pattern Selection** | "Which workflow pattern should this AI skill use?" | Pattern recommendation with rationale |
+
+Use these modes only in an explicit AI skill or agent architecture task. Generic quality checks, comparisons, and pattern-choice questions do not trigger this guide.
 
 ---
 
@@ -98,7 +100,7 @@ Practical checklist:
 
 > **The primary reader of a skill is an agent runtime, not a human browsing a marketplace.**
 
-Verified evidence (SkillHub TRACE evaluation, 2026-08): trigger scores describe skills being **"唤醒" (awakened)** by user phrases and evaluated on **parameter passing** — both agent-runtime behaviors. The entire evaluation pipeline (including security scans) is automated. Agent-initiated install and invocation is the dominant consumption path.
+Verified evidence (SkillHub TRACE evaluation, 2026-08): trigger scores describe skills being **activated** by user phrases and evaluated on **parameter passing** — both agent-runtime behaviors. The entire evaluation pipeline (including security scans) is automated. Agent-initiated install and invocation is the dominant consumption path.
 
 Design consequences:
 
@@ -123,7 +125,7 @@ Field-tested generative-engine optimization rules for skill descriptions. Apply 
 
 1. **First sentence = What + Use when.** The opening sentence is the model's primary routing surface — lead with the capability and the trigger condition ("Use when any X fails…"), not with background.
 2. **Bilingual triggers live inside `description` itself.** Some platform search indexes (SkillHub) index only `description`, not `description_zh` — Chinese keywords must appear in the description text, not only in the dedicated Chinese field.
-3. **Triggers must match the user's actual phrasing**: error message text (`no_token`, "样式丢失"), colloquial phrasing ("修改丢失", "被截断"), and platform nouns — not just your own vocabulary.
+3. **Triggers must match the user's actual phrasing**: error message text (`no_token`, "formatting missing"), colloquial phrasing ("edits missing", "content truncated"), and platform nouns — not just your own vocabulary.
 4. **Description–content consistency**: every capability the description promises must exist as a section in the body. A stale promise poisons routing — the agent loads the skill, finds nothing, and trust in the description degrades. (Empirical: a description advertised a tool quick-reference the body never had.)
 5. **Slug discipline**: a slug change is a platform identity rebuild (links, installs, stats break; old slug becomes orphaned). Never rename casually. Before publishing a NEW slug, probe availability via API and validate the probe method itself against known-existing slugs — a naive probe can silently miss or mislead.
 6. **Boundary declarations reduce misrouting**: keep `not_for` in sync with the description — when the description gains a new trigger phrase, check whether any not_for exclusion now conflicts with it.
@@ -199,7 +201,7 @@ Overview paragraph.
 - If missing, stop and report
 
 ### Step 2: [Deterministic] Load Materials
-- Read `references/xxx.md` (only needed files)
+- Read only the relevant files listed in References.
 
 ### Step 3: [LLM] Core Execution
 - Generate output following these rules:
@@ -289,6 +291,7 @@ When the skill is ready to share on ClawHub/GitHub, use **`skill-publish`** to a
 | Local mother is ahead of the published package | Diff first and merge only verified local edits; take max(live, mother) + 0.0.1 as the release version |
 | A proposed maintenance edit only restates an existing rule | Skip the version bump and find a verifiable gap instead; repetition is not a micro-improvement |
 | An instruction in a reference contradicts a hard rule in the entry skill | Fix the contradiction at the source before publishing; adding another rule elsewhere leaves runtime behavior dependent on which document was loaded |
+| A test passes when the optional integration is available but fails when it is missing | Add a negative smoke test that removes the integration. Declare which outputs still work, and require an explicit hold for any step whose evidence or authority depends on it |
 
 ---
 

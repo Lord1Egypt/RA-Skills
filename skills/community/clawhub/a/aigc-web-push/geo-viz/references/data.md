@@ -27,12 +27,17 @@
 | 高程 GeoTIFF | Copernicus DEM GLO-30 / GLO-90（AWS Open Data） | 按范围下载；它是 DSM（含树木建筑），不要称为裸地 |
 | 裸地高程 | FABDEM <https://www.fabdem.org> | CC BY-NC-SA 4.0，**不可商用**（商用要向 Fathom 购买授权）；商业成片用 Copernicus DEM，并说明它是含建筑和植被的表面高程 |
 | 海底地形 | GEBCO <https://www.gebco.net> | 记录垂直基准，不与陆地 DEM 混用 |
-| 全球影像纹理 | NASA Blue Marble / GIBS（WMTS `BlueMarble_NextGeneration`，EPSG:3857，0–8 级） | 公有领域；概览尺度，不是高清卫星；模板卡片的地球（`earth`）取一张 4096×2048 的 EPSG:4326 整图，`space` 按相机路径下载瓦片 |
+| 全球影像纹理 | NASA Blue Marble / GIBS（WMTS `BlueMarble_NextGeneration`，EPSG:3857，0–8 级） | 公有领域；概览尺度，不是高清卫星；仅 `card.visual: "globe"` 时取一张 4096×2048 的 EPSG:4326 整图（`earth`），`space` 按相机路径下载瓦片 |
 | 卫星影像瓦片（免 Key） | EOX Sentinel-2 cloudless **2016** `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg` | CC BY 4.0，官方 FAQ 允许商用（含视频模板），原生约 10 米（约 14 级；`flyover`、`space` 为控制瓦片数取到 13 级，`landmark` 取到 14 级）；**2018 年及以后的图层是 CC BY-NC-SA，商用要买授权**；注意 URL 里 `{y}` 在 `{x}` 前；署名“Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)” |
+| 中国高清影像瓦片（需 `tk`） | 天地图 `https://t{0–7}.tianditu.gov.cn/DataServer?T=img_w&x={x}&y={y}&l={z}&tk={tk}` | 国内城市与地标可达亚米级、年份新；CGCS2000 与 WGS-84 在瓦片精度内对齐，可直接叠 OSM/DEM；免费申请 `tk`，须署名「影像来源：天地图」，商用前核对当前服务条款；**海外出口易遇 418 拦截**，模板按瓦片自动回退 EOX，连续失败即熔断 |
 | 区域影像（原始） | Copernicus Sentinel-2 <https://dataspace.copernicus.eu> | 约 10 米分辨率；注意云量与拍摄日期 |
 | Sentinel-2 L2A 检索（免 Key） | Element84 Earth Search STAC `https://earth-search.aws.element84.com/v1/search`（集合 `sentinel-2-c1-l2a`，旧数据 `sentinel-2-l2a`） | 2017 年起，10 米真彩 `visual` COG；Copernicus 数据免费可商用，署名“含修改的 Copernicus Sentinel 数据（年份）”；模板 `satellite` 只按范围读取 |
 | Landsat 历史影像（免 Key） | Microsoft Planetary Computer STAC，集合 `landsat-c2-l2`；匿名令牌 `https://planetarycomputer.microsoft.com/api/sas/v1/token/landsat-c2-l2` | 1982 年起，30 米地表反射率；USGS 公有领域，署名“Landsat 影像：USGS”；2003-05-31 后的 Landsat 7 有条带 |
 | 地表覆盖 | ESA WorldCover <https://esa-worldcover.org> | 植被/水体/裸地分层设色 |
+
+**影像选型分工：** 全球/全国/大尺度与无 Key 场景用 EOX 2016 即可；中国国内城市、街道、地标近景与快速推镜优先天地图（需 `tk`，清晰度和年份远好）；山川、峡谷、流域、大坝的三维地形镜头，影像贴 Mapterhorn/Copernicus DEM（坐标系天然对齐无偏移）。同一镜头原则上不混两来源；天地图缺瓦或海外 418 时会回退 EOX，因此取数日志同时出现两来源时必须抽代表帧检查混源接缝，接缝可见时整镜回退 EOX、降低最高 zoom 或改构图，不交付拼布感画面。
+
+`remotion-geo-starter` 取数会按实际瓦片来源写 `public/geo/<镜头>/credit.json` 与 `manifest.json`；画面署名和片尾来源以这些生成文件为准；`scenes.config.json` 只写固定数据归属。
 
 ## 道路、建筑、水系
 

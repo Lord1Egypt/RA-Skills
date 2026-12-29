@@ -22,10 +22,12 @@
   var zh = /^zh/i.test(root.lang || '');
   var T = zh ? {
     prev: '上一步', next: '下一步', toc: '目录', fs: '全屏', page: function (k) { return '第 ' + k + ' 页'; },
-    keys: '← → 翻页 · Shift 跳页 · G 目录 · F 全屏 · M 动效开关 · B 黑屏', on: '动效：开', off: '动效：关'
+    keys: '← → 翻页 · Shift 跳页 · G 目录 · F 全屏 · M 动效开关 · B 黑屏', on: '动效：开', off: '动效：关',
+    turn: '把手机横过来看'
   } : {
     prev: 'Previous', next: 'Next', toc: 'Contents', fs: 'Full screen', page: function (k) { return 'Slide ' + k; },
-    keys: '← → navigate · Shift skip a slide · G contents · F full screen · M motion on/off · B black screen', on: 'Motion on', off: 'Motion off'
+    keys: '← → navigate · Shift skip a slide · G contents · F full screen · M motion on/off · B black screen', on: 'Motion on', off: 'Motion off',
+    turn: 'Turn your phone sideways'
   };
 
   var mk = function (tag, id, html, parent) {
@@ -226,6 +228,8 @@
   var toast = mk('div', 'd3-toast');
   var lb = mk('div', 'd3-lb', '<img alt="">');
   var black = mk('div', 'd3-black');
+  // a phone held upright fits the 16:9 stage into a strip too small to read; runtime.css shows this under it only then
+  mk('div', 'd3-turn', '<i></i><span>' + T.turn + '</span>').setAttribute('aria-hidden', 'true');
   black.onclick = function () { black.classList.remove('on'); };
   var cnt = ui.querySelector('#d3-cnt');
   var ol = toc.querySelector('ol');

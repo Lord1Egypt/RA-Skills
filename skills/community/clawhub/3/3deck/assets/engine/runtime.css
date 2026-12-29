@@ -119,6 +119,24 @@ html.d3 img[data-zoom] { cursor: zoom-in; }
 #d3-black { position: fixed; inset: 0; z-index: 60; background: #000; opacity: 0; visibility: hidden; cursor: none; transition: opacity .25s ease, visibility 0s linear .25s; }
 #d3-black.on { opacity: 1; visibility: visible; transition: opacity .25s ease; }
 
+/* A phone held upright: the stage is fitted to the width, a strip with tiny words. In the space under it, a phone outline
+   tips onto its side and asks for landscape. It never covers the slide and goes as soon as the phone turns. */
+#d3-turn { display: none; }
+@media (orientation: portrait) and (max-width: 600px) {
+  #d3-turn {
+    position: fixed; left: 0; right: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 12px;
+    /* the stage is 56.25vw tall in the middle of the window: sit halfway down the space beneath it */
+    bottom: calc((100vh - 56.25vw) / 4); bottom: calc((100dvh - 56.25vw) / 4); transform: translateY(50%);
+    font: 14px/1.3 system-ui, -apple-system, 'PingFang SC', sans-serif; color: rgba(225, 238, 250, .8);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, .7); pointer-events: none;
+  }
+  #d3-turn i { width: 18px; height: 30px; border: 2px solid currentColor; border-radius: 5px; box-sizing: border-box; }
+}
+@media (orientation: portrait) and (max-width: 600px) and (prefers-reduced-motion: no-preference) {
+  html.d3:not(.d3-still) #d3-turn i { animation: d3-turn 2.6s ease-in-out infinite; }
+  @keyframes d3-turn { 0%, 25% { transform: none; } 50%, 80% { transform: rotate(-90deg); } 100% { transform: none; } }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html.d3 .slide.leaving, html.d3 .slide.d3-rev.leaving { transform: none; transition: opacity .2s ease; }
 }

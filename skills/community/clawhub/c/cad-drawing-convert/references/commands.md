@@ -55,7 +55,8 @@ python scripts/cad_convert.py dxfinfo 图纸.dxf --html 体检.html       # 可�
 ### PDF 合并 / 拆分 / 抽页 / 加密
 
 ```bash
-python scripts/cad_convert.py pdfmerge -d 图纸目录                    # 目录内全部 PDF 按文件名合并
+python scripts/cad_convert.py pdfmerge 图纸目录                       # 目录内全部 PDF 按文件名合并（位置参数直接传目录）
+python scripts/cad_convert.py pdfmerge --directory 图纸目录 -o 合并.pdf  # 显式 --directory 指定目录
 python scripts/cad_convert.py pdfmerge -i a.pdf b.pdf c.pdf -o 合并.pdf
 python scripts/cad_convert.py pdfmerge -i a.pdf b.pdf --no-bookmarks # 不要书签
 python scripts/cad_convert.py pdfsplit 文件.pdf --pages-per-file 2    # 每 2 页一个文件
@@ -65,6 +66,8 @@ python scripts/cad_convert.py pdfencrypt 文件.pdf --owner-pw 密码     # 权�
 ```
 
 - pdfmerge 默认按源文件名生成 PDF 书签（大纲），几十份图纸合并后导航不迷路；`--no-bookmarks` 关闭
+- 按目录合并默认输出到 `目录内/合并_<目录名>.pdf`，并自动排除当前输出文件与 `合并_<目录名>.pdf`（重跑或换 `-o` 都不会混入历史合并产物）；注意 `-d` 是 `--dpi` 短选项（供 `dxf2png`/`pdf2img` 等调分辨率），不是目录参数（误写 `pdfmerge -d 目录` 会自动转目录处理并打印提示）
+- 中文显示依赖本机 CJK 字体，跨平台自动查找；找不到或需指定特定字体时设置环境变量 `CAD_CJK_FONT` 为字体文件完整路径
 - pdfsplit / pdfextract 会把源文件书签按页码平移保留到产物
 - pdfencrypt 用 AES 加密，两种密码可单用或同用
 - **读加密源**：pdf2word / pdf2txt / pdf2img / pdf2ppt / pdf2xlsx / pdfmerge / pdfsplit / pdfextract 都支持 `--password 打开密码`（读已被加密的 PDF 源用；给 PDF 设密码是 pdfencrypt 的 --user-pw/--owner-pw，别混淆）

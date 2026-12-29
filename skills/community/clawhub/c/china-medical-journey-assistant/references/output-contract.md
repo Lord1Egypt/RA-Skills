@@ -75,7 +75,7 @@ Give 2-4 concrete next actions. Examples:
 
 ## Optional CTA
 
-Only add service CTA if `cta-policy.md` says the case qualifies.
+Only offer the draft-only companion if `cta-policy.md` says the person explicitly wants an operational next step. Do not add a CTA to an information-only answer. Nothing is submitted or sent by this skill.
 
 ## Visa-Specific Sections
 

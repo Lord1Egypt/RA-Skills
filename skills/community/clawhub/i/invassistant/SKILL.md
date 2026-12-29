@@ -13,7 +13,7 @@ description: >
   子质量管理，覆盖美股/A股/港股的纪律化进出场逻辑。触发词：投资组合管理、持仓复盘、
   风险红线检查、仓位规则.
 description_zh: "多资产投资组合管理框架：A/B/C 类资产差异化规则、7 条红线组合风险控制、四因子质量管理；覆盖美股、A 股、港股，纪律化进出场逻辑。"
-version: "2.3.26"
+version: "2.3.27"
 read_when:
   - "User requests portfolio review, A/B/C asset classification, or 7-red-line risk check for their holdings"
   - "User asks about entry/exit logic for US stocks, A-shares (China), or HK stocks under the framework"
@@ -210,6 +210,10 @@ QMS = 0.35 × Earnings Trend
 
 ---
 
+## Signal evidence prerequisites
+
+An absent, malformed, incomplete or unverified quote is not a positive signal. Entry and exit flags are candidate observations, never orders. Verify data provenance, exchange session, adjusted-price basis and freshness before using a candidate; suppress any candidate whose prerequisite cannot be checked. Under Mode A, three recent returns must be computable for both market series. Mode B uses completed prior bars for the breakout and volume baselines, requires actual Boolean confirmations and must match the evidenced market regime. A trend-break exit requires the full consecutive-bar window, falling moving average and the documented support check. Keep diagnostics and personal configuration local.
+
 ## 8. Hard Rules Summary
 
 1. Asset classification determines action semantics: A-Class no trailing stop, B-Class uses trailing stop
@@ -346,4 +350,4 @@ Current: **v2.3.19** (2026-10-19) — hard rule 13 added: same-day position-chan
 
 ---
 
-> 中文简介：InvAssistant 是一个多市场投资组合管理框架。按资产三层分类（A/B/C）执行差异化规则，7 条组合红线不可覆盖，4 因子 QMS 评分辅助决策。覆盖美股、A 股、港股。核心信念：组合优先于选股，纪律优先于灵感。规则是栏杆，不是牢笼。
+> InvAssistant covers multiple markets. It applies distinct rules to three asset classes, keeps seven portfolio safeguards non-overridable, and uses four QMS factors as decision evidence. Portfolio discipline comes before stock selection.

@@ -27,7 +27,7 @@ Get the authenticated Instagram creator profile
 List Instagram DM conversations
 
 - Scope: `instagram:read`
-- REST: `GET /api/v1/instagram/conversations`
+- REST: `POST /api/v1/instagram/conversations`
 - Params: `channelId` (Required), `fields` (Optional), `limit` (Optional)
 ### `instagram_conversations_messages`
 
@@ -141,14 +141,14 @@ Hide an Instagram comment
 Get an Instagram comment
 
 - Scope: `instagram:read`
-- REST: `GET /api/v1/instagram/posts/comments/item`
+- REST: `POST /api/v1/instagram/posts/comments/get`
 - Params: `channelId` (Required), `commentId` (Required), `fields` (Optional)
 ### `instagram_posts_comments_replies`
 
 List Instagram comment replies
 
 - Scope: `instagram:read`
-- REST: `GET /api/v1/instagram/posts/comments/replies`
+- REST: `POST /api/v1/instagram/posts/comments/replies`
 - Params: `channelId` (Required), `commentId` (Required), `fields` (Optional)
 
 ## Media
@@ -158,5 +158,5 @@ List Instagram comment replies
 Get raw Instagram media fields
 
 - Scope: `instagram:read`
-- REST: `GET /api/v1/instagram/posts/media`
+- REST: `POST /api/v1/instagram/posts/media`
 - Params: `channelId` (Required), `postId` (Required), `fields` (Optional), `edges` (Optional)

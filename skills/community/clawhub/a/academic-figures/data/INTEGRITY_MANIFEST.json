@@ -5,8 +5,8 @@
    "sha256": "6d00016693c1607d1a913704af34d7ca463bd3fa51b75d8d71ec0c2815a56a05"
   },
   "references/changelog.md": {
-   "bytes": 37211,
-   "sha256": "6db550cc5c9dc62ede740085b49c693120f7281e1475b2aef500b2c56b313185"
+   "bytes": 37785,
+   "sha256": "0e8b02a858da51a5e3a47dfd4c3937c1adf43ac9d250d862dd59b83963bb6b44"
   },
   "references/faq.md": {
    "bytes": 16765,
@@ -18,11 +18,11 @@
   },
   "references/cheatsheet.md": {
    "bytes": 8162,
-   "sha256": "1b2509a3acb5b76e0af40a6c7a13c6a7fd2b3502b73aeec6e8f23acc0c1b1318"
+   "sha256": "d20e4de87d7145c9a18a0b96f808e0821726191c203bd355f346cd39b06fee0c"
   },
   "references/limits.md": {
-   "bytes": 19591,
-   "sha256": "ab90be63f9d221fc4b7ddd2800468688948f69d69b1643501fefb9490ad7f4d6"
+   "bytes": 19765,
+   "sha256": "967ee9571e5fcccf2cae416a66276d3b5a341712fd45ee2cb4a1855a0c331ff6"
   },
   "references/scenario-cards.md": {
    "bytes": 8864,
@@ -38,7 +38,7 @@
   },
   "references/quickstart.md": {
    "bytes": 5300,
-   "sha256": "bea8f41957cbe3fe06b81878062d41b15f40f8e1a20445a33d0cfb2bc00f4ae8"
+   "sha256": "7dca06ad2a0dbbe9b41e88bf070b68fa5a8b3d98cc1deaf528d8532c3f1aa1c5"
   },
   "references/branding.md": {
    "bytes": 3163,
@@ -77,8 +77,8 @@
    "sha256": "c36e81eaf56fe0229f4bf2fa69291b7dcb0cb4d46672b9bd602f7e57ab01a48a"
   },
   "references/case-gallery.md": {
-   "bytes": 56011,
-   "sha256": "32408b5f8fe5c076f45c9b6be71615ce65a07d714da4916ac90b70d07f0e5200"
+   "bytes": 57628,
+   "sha256": "f26d9a523ca0ff53f01431f0466b685bf4dbf5372eefe282e973e0139495f33b"
   },
   "references/python-api.md": {
    "bytes": 6003,
@@ -89,8 +89,8 @@
    "sha256": "d76dbbec0883da2fe407daafccf616d7b96511dac793896501b04a472a2ce3e8"
   },
   "references/chart-types.md": {
-   "bytes": 16540,
-   "sha256": "2690e26c836fb22dd28c861cdb8b1ea1ecde8b3856a80e617eb9a140ba38941b"
+   "bytes": 17540,
+   "sha256": "1784cfe36265e1ca6d2c81a2de1f2a68ab58ce07337a6939422beacd7a0e071c"
   },
   "references/clinical-lab-trends.md": {
    "bytes": 4209,

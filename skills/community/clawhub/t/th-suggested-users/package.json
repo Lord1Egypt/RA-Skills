@@ -1,0 +1,10 @@
+{
+  "name": "th-suggested-users",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Threads推荐相似用户 Skill CLI（Threads v1.40.0 插件端采集）",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

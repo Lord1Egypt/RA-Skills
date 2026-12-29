@@ -1,0 +1,12 @@
+{
+  "components": {
+    "Q1": {
+      "part": "SS8050",
+      "package": "SOT-23",
+      "letterKeyed": true,
+      "symbolPins": {"1": "B", "2": "E", "3": "C"},
+      "footprintPads": ["1", "2", "3"],
+      "datasheetPins": {"1": "B", "2": "E", "3": "C"}
+    }
+  }
+}

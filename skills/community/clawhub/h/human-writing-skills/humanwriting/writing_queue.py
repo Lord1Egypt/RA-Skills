@@ -360,7 +360,7 @@ def _prompt(package: Path, plan: dict, state: dict, task: str, claim_token: str)
         if plan["style"] in {"academic-paper", "news-report", "formal-document"}:
             modules.extend(["protected-content", "source-grounding"])
         header += "\nRelevant editorial modules:\n" + "\n\n".join(skill.content for skill in load_many(modules)) + "\n"
-        schema_note = "For serious documents add a sources check: verify assigned evidence, numbers, attribution and uncertainty; missing evidence requires narrowing, not invention.\n" if plan["style"] in {"academic-paper", "news-report", "formal-document"} else "For narrative prose check directed dialogue/actions receive a response or evidenced delay; track physical state and earned scene endings. Do not force a reaction after every line.\n"
+        schema_note = "For serious documents add a sources check: verify assigned evidence, numbers, attribution and uncertainty; missing evidence requires narrowing, not invention.\n" if plan["style"] in {"academic-paper", "news-report", "formal-document"} else "For narrative prose check directed dialogue/actions receive a response or evidenced delay; verify spoken lines vary cadence with motivated particles/contractions rather than bookish prose or repeated adverb+said tags (`VOICE001`-`VOICE004`, `DIAL001`-`DIAL003`); track physical state and earned scene endings.\n"
         leads = lint_text(draft["text"], style=plan["style"]).to_dict()
         leads["total_findings"] = len(leads["findings"])
         leads["findings"] = leads["findings"][:20]

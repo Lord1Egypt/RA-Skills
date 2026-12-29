@@ -1,27 +1,19 @@
 ---
+displayName: 跨AI共享记忆系统
+license: MIT-0
 name: uams-memory
-version: "1.0.4"
-display_name: 跨AI共享记忆系统
-display_name_en: Cross-AI Shared Memory System
-description_zh: 把 WorkBuddy / Claude / Codex / Trae / Kiro 的记忆统一成一套公地：一键部署、跨AI随时调取，切换AI不再重复解释背景、丢习惯、忘决策；内置纯标准库 MCP server，Claude Code / Cursor / Codex 一行接入；写入强制带来源+替代机制+审计日志，记忆不腐化；纯Python零依赖、本地优先、数据不上云。
-description_en: Unify memory across WorkBuddy, Claude, Codex, Trae and Kiro into one shared commons — one-command setup, cross-agent recall, zero re-explaining when switching AIs; pure-Python, zero-dependency, local-first, no cloud.
-description: 跨AI/跨Agent统一长期记忆工具（基于UAMS引擎）。当用户要搭建共享记忆、让多个AI共用一套记忆、停止在切换AI时重复解释背景、把项目状态/偏好/决策在多个AI间同步、连接记忆到Claude Code/Cursor/Codex、用MCP让Agent共享记忆、本地优先或隐私优先的AI记忆方案、工具无关的记忆系统（不绑定某个AI厂商）、可携带可迁移的记忆仓库、AI记忆防重复防丢失、告别每个AI各记各的私有笔记时使用。支持WorkBuddy/Claude/Codex/Trae/Kiro/DSH多身份路由，纯Python标准库实现，零第三方依赖，记忆存本地Markdown/JSON文件。
-author: FirmwareSmith
+version: 1.0.5
+description: Unify memory across WorkBuddy, Claude, Codex, Trae and Kiro into one shared commons — one-command setup, cross-agent recall, zero re-explaining when switching AIs; pure-Python, zero-dependency, local-first, no cloud.
 allowed-tools: Read, Write, Bash, Glob, Grep
-agent_created: true
-examples_zh:
-- "把 Claude Code 和 Codex 的记忆接进来，共用 WorkBuddy 那套"
-- "切换 AI 时不要再重复解释项目背景"
-- "查一下这条规矩最早是谁定的、有没有被后来的版本替代"
 examples_en:
 - "Connect Claude Code and Codex to the memory shared with WorkBuddy"
 - "Stop re-explaining project background when switching agents"
 - "Trace which rule superseded this decision and when"
 ---
 
-# 跨AI共享记忆系统（UAMS）1.0.4
 
-> 一句话：让 WorkBuddy / Claude / Codex / Trae / Kiro 共用一套记忆——切换AI不重喂背景、不丢习惯、不忘决策。纯Python零依赖，本地优先，不碰云。
+
+# 跨AI共享记忆系统（UAMS）1.0.4
 
 ## 什么场景该用它
 
@@ -51,7 +43,6 @@ examples_en:
 
 UAMS (Universal AI Memory System) turns memory from "each AI's private notes" into a
 **shared, governed, portable commons**. Every AI routes through `--ai-identity`, so a
-note written by WorkBuddy is retrievable by Claude, Codex, or any other configured agent
 (tool-independent by design). The engine is pure Python standard library — no pip
 install, no cloud, no third-party dependency.
 
@@ -63,7 +54,6 @@ This skill bundles everything needed to bootstrap and use UAMS:
   `uams_status`, `uams_search`, `uams_write` for Claude Code / Cursor / Codex.
 - `scripts/selftest.py` — sandbox self-check proving the package works.
 - `uams/` — the engine (frozen, portable copy; constants derived from file location / home).
-- `references/README.md` — full user guide (concepts, commands, pitfalls, competitors).
 - `assets/` — copy-paste onboarding snippets for each AI.
 
 ## When to Use
@@ -88,6 +78,7 @@ Then verify authority:
 python "<your-uams-root>/uams/uams_memory.py" \
   --ai-identity workbuddy --uams-root "<your-uams-root>" status
 # Expect: "uamsAuthoritative": true
+
 ```
 
 The initializer also writes the entry map `UAMS_ENTRY.json` / `UAMS_ENTRY.md` one level
@@ -123,7 +114,6 @@ Copy the relevant snippet from `assets/` into each AI's entry config:
 
 | AI | File in `assets/` | Where to paste |
 |---|---|---|
-| WorkBuddy | (this skill, auto-loaded) | — |
 | Claude | `assets/claude_claude_md.md` | append to `CLAUDE.md` |
 | Codex / Trae / Kiro / DSH | `assets/generic_prompt.md` | entry memory / project rules |
 
@@ -199,7 +189,6 @@ cross-identity read-back, and concurrent-write safety.
 
 ## Resources
 
-- `@references/README.md` — full guide: pain points, concepts, quick start, MCP setup, per-AI onboarding.
 - `@references/faq.md` — FAQ, safety of pointing at an existing root, known limits.
 - `@references/write-spec.md` — write rules, parameters, command table (read before any write).
 - `@references/competitor-comparison.md` — how UAMS compares to Mem0 / Muninn / MARM.

@@ -4,17 +4,12 @@ aggregator and open-banking APIs (Plaid, FDX / Akoya / MX-style, UK Open Banking
 
     python bank_formats.py statement.xml [--out-dir csv/]     # one CSV per account (Date, Description, Amount, Balance, Category)
 
-parse_statements.py calls this automatically for these files, so you rarely run it yourself. What it does:
-- Signs: every amount is money in (+) or out (-). Plaid reports outflows as positive; that is reversed here.
-- Pending items are left out (only booked / posted transactions count).
-- Balances: CAMT and MT940 statements carry opening and closing balances, so a running balance is rebuilt from the
-  opening balance, and each statement is checked: opening + entries must equal the stated closing balance, and each
-  statement must open where the previous one closed. A difference means missing or altered entries. Plaid gives only
-  today's balance, so the running balance is rebuilt backwards from it (marked as derived). UK Open Banking items
-  that carry a balance are used as given.
-- Category hints: Plaid's personal_finance_category (v1 or v2) is turned into a short hint where the meaning is
-  clear (loan payments, transfers between own accounts, NSF and overdraft fees, rent, tax, gambling, loan
-  proceeds). The calling script's own rules run first; the hint is used only when none of them match.
+parse_statements.py calls this for these files. Every amount is money in (+) or out (-) (Plaid's outflows are
+positive; reversed here); pending items are left out; each entry keeps its currency (ccy). CAMT and MT940 running
+balances are rebuilt from the opening balance and each statement is checked against its closing balance and the
+previous statement's close; Plaid's are rebuilt backwards from today's balance; Open Banking balances are used as
+given. Plaid's personal_finance_category becomes a short hint (loan payments, own transfers, NSF and overdraft fees,
+rent, tax, gambling, loan proceeds), used only when the calling script's own rules don't match.
 Standard library only.
 """
 import argparse, csv, json, os, re, sys
@@ -23,12 +18,6 @@ from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # sibling modules
 from bank_json import money, tx, read_json  # noqa: E402
-
-
-
-
-
-
 
 
 def statement_checks(stmts):
@@ -95,7 +84,7 @@ def read_mt940(text, name):
                 info = re.sub(r"^\d{3}\s", "", info)  # German GV code
                 items[-1]["description"] = re.sub(r"\s+", " ", info).strip()
         for t in items:
-            supp = t.pop("_supp", "")
+            supp, t["ccy"] = t.pop("_supp", ""), cur
             if not t["description"]:
                 t["description"] = re.sub(r"\s+", " ", supp.split("//")[0]).strip()
         if items or opening is not None:
@@ -158,12 +147,9 @@ def read_camt(text, name):
             ref = txt(n, "AcctSvcrRef") or txt(n, "NtryRef")
             desc = desc or [txt(n, "BkTxCd", "Prtry", "Cd") or txt(n, "BkTxCd", "Domn", "Fmly", "SubFmlyCd") or "entry " + ref]
             items.append(tx(d, " ".join(desc), amt, ref=ref))
+            items[-1]["ccy"] = (kid(n, "Amt").get("Ccy") if kid(n, "Amt") is not None else "") or txt(st, "Acct", "Ccy")
         accounts.setdefault(acct, []).append((opening, items, closing, f"{acct} {txt(st, 'Id') or 'statement'}"))
     return [(a, s) for a, s in accounts.items()]
-
-
-
-
 
 
 def sniff(path):

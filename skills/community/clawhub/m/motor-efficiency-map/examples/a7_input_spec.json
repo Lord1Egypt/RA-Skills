@@ -1,0 +1,38 @@
+{
+  "rs": {
+    "value": 0.1,
+    "unit": "ohm",
+    "source": "铭牌相电阻"
+  },
+  "psi_f": {
+    "value": 0.01,
+    "unit": "Wb",
+    "source": "反电动势实测磁链"
+  },
+  "pole_pairs": {
+    "value": 4,
+    "unit": "pair",
+    "source": "电机极对数铭牌"
+  },
+  "L": {
+    "value": 0.0002,
+    "unit": "H",
+    "source": "datasheet 电感"
+  },
+  "rpm_range": {
+    "value": [
+      500.0,
+      2000.0
+    ],
+    "unit": "rpm",
+    "source": "转速测试区间"
+  },
+  "torque_range": {
+    "value": [
+      0.1,
+      1.0
+    ],
+    "unit": "N*m",
+    "source": "转矩测试区间"
+  }
+}

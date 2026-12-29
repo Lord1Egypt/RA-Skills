@@ -6,7 +6,7 @@ slug: use-cnb-release-changelog
 
 displayName: CNB Release 生成正文插件使用
 
-version: '1.2.2'
+version: '1.2.4'
 
 summary: "在 CNB 流水线中生成分组变更日志、Issue 正文或完整 Release 正文。"
 
@@ -166,7 +166,7 @@ settings:
 
 默认 `artifact_exclude` 为 `SHA256SUMS,BUILD_TIME,GIT_COMMIT`，默认 `artifact_exclude_prefix` 为 `updater-`；未配置或配置为空时自动使用，显式配置会整体替换默认值。
 
-下载表格图标列通过 `download_icons` 按需开启，多个用英文逗号分隔，默认关闭、未知图标名报错。当前仅支持 `virustotal`：开启后追加 `VirusTotal` 列，按文件名从 `artifact_dir/SHA256SUMS` 取 SHA-256 并渲染指向 `https://www.virustotal.com/gui/file/<SHA-256>` 的图标；缺少文件或有效哈希时该单元格留空。插件不上传产物，需流水线先完成 VirusTotal 上传；以后新增图标只需扩展该参数的支持项与渲染器。
+下载表格图标列通过 `download_icons` 按需开启，多个用英文逗号分隔，默认关闭、未知图标名报错。当前仅支持 `virustotal`：开启后在「说明」列前追加 `安全扫描` 列，按文件名从 `artifact_dir/SHA256SUMS` 取 SHA-256，渲染 `https://img.shields.io/endpoint?url=https%3A%2F%2Fdl-stats.dtapp.net%2Fvt%2F<SHA-256>.json&style=flat-square&logo=virustotal&label=` 徽章并链接到 `https://www.virustotal.com/gui/file/<SHA-256>`；缺少文件或有效哈希时该单元格留空。插件不上传产物，需流水线先完成 VirusTotal 上传；以后新增图标只需扩展该参数的支持项与渲染器。
 
 ## 上线前检查
 

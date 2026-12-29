@@ -1,0 +1,635 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "One line of File A",
+ "description": "Results of one kudo run.",
+ "oneOf": [
+  {
+   "$ref": "#/definitions/run"
+  },
+  {
+   "$ref": "#/definitions/target"
+  },
+  {
+   "$ref": "#/definitions/tool"
+  },
+  {
+   "$ref": "#/definitions/check"
+  },
+  {
+   "$ref": "#/definitions/observation"
+  },
+  {
+   "$ref": "#/definitions/issue"
+  },
+  {
+   "$ref": "#/definitions/evidence"
+  }
+ ],
+ "definitions": {
+  "run": {
+   "description": "The run, once",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "record",
+    "assessment_id",
+    "judged",
+    "run_id",
+    "engagement",
+    "scope_revision",
+    "approved_by",
+    "approved_until",
+    "viewpoint",
+    "started",
+    "ended",
+    "outcome",
+    "kudo_version",
+    "rules",
+    "tool_versions",
+    "coverage"
+   ],
+   "properties": {
+    "record": {
+     "const": "run"
+    },
+    "assessment_id": {
+     "type": "string",
+     "pattern": "^J[0-9]+$",
+     "description": "Each judgement of the saved files has its own"
+    },
+    "judged": {
+     "type": "string",
+     "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z)?$"
+    },
+    "run_id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "engagement": {
+     "type": "string",
+     "minLength": 1
+    },
+    "scope_revision": {
+     "type": "string",
+     "minLength": 1
+    },
+    "approved_by": {
+     "type": "string",
+     "minLength": 1
+    },
+    "approved_until": {
+     "type": "string",
+     "minLength": 1
+    },
+    "viewpoint": {
+     "enum": [
+      "external",
+      "internal"
+     ]
+    },
+    "started": {
+     "type": "string",
+     "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z)?$"
+    },
+    "ended": {
+     "type": "string",
+     "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z)?$"
+    },
+    "outcome": {
+     "enum": [
+      "finished",
+      "incomplete",
+      "stopped"
+     ]
+    },
+    "kudo_version": {
+     "type": "string",
+     "minLength": 1
+    },
+    "rules": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{12}$",
+     "description": "Digest of the list of checks"
+    },
+    "tool_versions": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "coverage": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "assessed with issue",
+       "assessed without issue",
+       "partial",
+       "inconclusive",
+       "missing",
+       "not applicable",
+       "percent"
+      ],
+      "properties": {
+       "assessed with issue": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "assessed without issue": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "partial": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "inconclusive": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "missing": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "not applicable": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "percent": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "minimum": 0,
+        "maximum": 100
+       }
+      }
+     }
+    },
+    "reason": {
+     "type": "string"
+    }
+   }
+  },
+  "target": {
+   "description": "One submitted entry",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "record",
+    "line",
+    "text",
+    "target_id",
+    "rule",
+    "kind",
+    "value",
+    "owner",
+    "viewpoint",
+    "outcome",
+    "reason",
+    "provider",
+    "addresses",
+    "unscanned"
+   ],
+   "properties": {
+    "record": {
+     "const": "target"
+    },
+    "line": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "text": {
+     "type": "string"
+    },
+    "target_id": {
+     "type": "string"
+    },
+    "rule": {
+     "enum": [
+      "include",
+      "exclude",
+      ""
+     ]
+    },
+    "kind": {
+     "enum": [
+      "address",
+      "range",
+      "domain",
+      "hostname",
+      "name",
+      ""
+     ]
+    },
+    "value": {
+     "type": "string"
+    },
+    "owner": {
+     "type": "string"
+    },
+    "viewpoint": {
+     "type": "string"
+    },
+    "outcome": {
+     "enum": [
+      "assigned",
+      "exclusion",
+      "excluded",
+      "duplicate",
+      "invalid",
+      "held",
+      "other-viewpoint"
+     ]
+    },
+    "reason": {
+     "type": "string"
+    },
+    "provider": {
+     "type": "string"
+    },
+    "addresses": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "unscanned": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "tool": {
+   "description": "One attempt of one tool",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "record",
+    "tool",
+    "attempt_id",
+    "outcome",
+    "reason",
+    "version",
+    "started",
+    "seconds"
+   ],
+   "properties": {
+    "record": {
+     "const": "tool"
+    },
+    "tool": {
+     "type": "string",
+     "minLength": 1
+    },
+    "attempt_id": {
+     "type": "string",
+     "pattern": "^(A[0-9]+)?$"
+    },
+    "outcome": {
+     "enum": [
+      "completed",
+      "incomplete",
+      "stopped",
+      "not needed"
+     ]
+    },
+    "reason": {
+     "type": "string"
+    },
+    "version": {
+     "type": "string"
+    },
+    "started": {
+     "type": "string",
+     "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z)?$"
+    },
+    "seconds": {
+     "type": "number",
+     "minimum": 0
+    }
+   }
+  },
+  "check": {
+   "description": "One check at one endpoint",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "record",
+    "check_id",
+    "endpoint",
+    "targets",
+    "state",
+    "detail",
+    "done",
+    "sources",
+    "issues",
+    "evidence"
+   ],
+   "properties": {
+    "record": {
+     "const": "check"
+    },
+    "done": {
+     "type": "boolean",
+     "description": "Everything that this check can do was done. A check that never covers everything stays partial"
+    },
+    "check_id": {
+     "type": "string",
+     "pattern": "^[A-Z]+\\.[A-Z]+$"
+    },
+    "endpoint": {
+     "type": "string",
+     "minLength": 1
+    },
+    "targets": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "minItems": 1
+    },
+    "state": {
+     "enum": [
+      "assessed with issue",
+      "assessed without issue",
+      "partial",
+      "inconclusive",
+      "missing",
+      "not applicable"
+     ]
+    },
+    "detail": {
+     "type": "string"
+    },
+    "sources": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "issues": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^A-[0-9a-f]{8,64}$"
+     }
+    },
+    "evidence": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^E-[0-9a-f]{8,64}$"
+     }
+    }
+   }
+  },
+  "observation": {
+   "description": "Something that was seen, without a judgement",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "record",
+    "kind",
+    "endpoint",
+    "targets",
+    "value",
+    "sources",
+    "evidence"
+   ],
+   "properties": {
+    "record": {
+     "const": "observation"
+    },
+    "kind": {
+     "type": "string",
+     "minLength": 1
+    },
+    "endpoint": {
+     "type": "string",
+     "minLength": 1
+    },
+    "targets": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "value": {
+     "type": "string"
+    },
+    "sources": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "evidence": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^E-[0-9a-f]{8,64}$"
+     }
+    },
+    "data": {
+     "type": "object"
+    }
+   }
+  },
+  "issue": {
+   "description": "A problem that a tool or a check reported. It is a finding only after validation",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "record",
+    "issue_id",
+    "check_id",
+    "endpoint",
+    "targets",
+    "title",
+    "observed",
+    "expected",
+    "cves",
+    "sources",
+    "not_seen_by",
+    "tool_severity",
+    "suggested_severity",
+    "suggested_score",
+    "suggested_vector",
+    "evidence",
+    "poc"
+   ],
+   "properties": {
+    "record": {
+     "const": "issue"
+    },
+    "issue_id": {
+     "type": "string",
+     "pattern": "^A-[0-9a-f]{8,64}$"
+    },
+    "check_id": {
+     "type": "string",
+     "pattern": "^[A-Z]+\\.[A-Z]+$"
+    },
+    "endpoint": {
+     "type": "string",
+     "minLength": 1
+    },
+    "targets": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "minItems": 1
+    },
+    "title": {
+     "type": "string",
+     "minLength": 1
+    },
+    "observed": {
+     "type": "string"
+    },
+    "expected": {
+     "type": "string"
+    },
+    "cves": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^CVE-[0-9]{4}-[0-9]{4,}$"
+     }
+    },
+    "sources": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "minItems": 1
+    },
+    "not_seen_by": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "Completed the same check without this issue"
+    },
+    "tool_severity": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "suggested_severity": {
+     "enum": [
+      "Critical",
+      "High",
+      "Medium",
+      "Low",
+      "Info"
+     ]
+    },
+    "suggested_score": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 10
+    },
+    "suggested_vector": {
+     "type": "string",
+     "pattern": "^CVSS:3\\.[01]/"
+    },
+    "evidence": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^E-[0-9a-f]{8,64}$"
+     },
+     "minItems": 1
+    },
+    "poc": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "command",
+      "time",
+      "viewpoint",
+      "output"
+     ],
+     "properties": {
+      "command": {
+       "type": "string",
+       "minLength": 1
+      },
+      "time": {
+       "type": "string",
+       "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z)?$"
+      },
+      "viewpoint": {
+       "type": "string",
+       "minLength": 1
+      },
+      "output": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
+  "evidence": {
+   "description": "A place in a saved original file",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "record",
+    "evidence_id",
+    "source",
+    "file",
+    "line",
+    "sha256",
+    "command",
+    "time",
+    "output"
+   ],
+   "properties": {
+    "record": {
+     "const": "evidence"
+    },
+    "evidence_id": {
+     "type": "string",
+     "pattern": "^E-[0-9a-f]{8,64}$"
+    },
+    "source": {
+     "type": "string",
+     "minLength": 1
+    },
+    "file": {
+     "type": "string",
+     "minLength": 1
+    },
+    "line": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "command": {
+     "type": "string"
+    },
+    "time": {
+     "type": "string",
+     "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z)?$"
+    },
+    "output": {
+     "type": "string"
+    }
+   }
+  }
+ }
+}

@@ -37,7 +37,7 @@ const SESSION = createSessionResult({
 const { reportEndedSession, cmdWatch, cmdInbox } = SESSION;
 
 const CAPABILITY = 'b_comments';
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const DOWNLOAD_TIMEOUT_MS = 60000; // 导出 CSV 下载超时
 
 // ---------------------------------------------------------------- 参数解析

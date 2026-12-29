@@ -1,9 +1,9 @@
 ---
 name: find-link-targets
-description: Find real pages that could link to the user's site and save them to BacklinkGPT's prospect memory. Use for "find link opportunities", "find backlink targets", "who links to my competitors but not me", "which pages do AI answers cite for my category", "find best X lists to get on", or as the sourcing step of the daily routine. Covers pages AI answers cite (list_ai_visibility_targets, or create_ai_overview_check for Google's AI Overviews), competitor link gaps (find_link_intersection, list_site_backlinks, list_site_top_pages), roundups and alternatives pages (research_keywords to pick the queries, search_serp), Search Console queries near page 1, unlinked mentions and nofollow upgrades, dedupe, and saving with create_prospect or import_prospects. Works with the user's own SEO data when the workspace runs no metered tools. BacklinkGPT never hunts on its own, so the pages come from the agent.
+description: Use when the user asks BacklinkGPT to find pages that could link to their site, or as the sourcing step of the BacklinkGPT onboarding or daily routine. General SEO or backlink questions that do not involve BacklinkGPT do not qualify. Finds real pages and saves them to BacklinkGPT's prospect memory. Covers pages AI answers cite (list_ai_visibility_targets, or create_ai_overview_check for Google's AI Overviews), competitor link gaps (find_link_intersection, list_site_backlinks, list_site_top_pages), roundups and alternatives pages (research_keywords to pick the queries, search_serp), Search Console queries near page 1, unlinked mentions and nofollow upgrades, articles whose figures the user's own data can refresh, podcasts and interview series, dedupe, and saving with create_prospect or import_prospects. Works with the user's own SEO data when the workspace runs no metered tools. BacklinkGPT never hunts on its own, so the pages come from the agent.
 metadata:
-  version: "3.2.6"
-  updated: "2026-12-20"
+  version: "3.3.0"
+  updated: "2026-12-29"
 ---
 
 # Find link targets
@@ -32,6 +32,10 @@ Goal: a short list of real pages, each with an editor who could add one entry or
 | 4 | Competitor link gaps, pages linking two or more competitors | `find_link_intersection` (metered); `list_site_top_pages` for a competitor's strongest pages | A list in all but name; replied about twice as often as keyword finds in BacklinkGPT's data |
 | 5 | Unlinked mentions and nofollow links to the user | your search, `list_backlinks` | Warmest asks: about 1.6 times the win odds of a cold page |
 | 6 | Resource pages and curated directories | `search_serp` | Smaller stream, decent odds |
+| 7 | Articles that quote a figure the user's own data can refresh | `search_serp` | Gives the editor something new; only with a published statistics or research page |
+| 8 | Podcasts and interview series that book guests | `search_serp` | The user is the offer; only once they said they want to appear |
+
+Sources 7 and 8 come last: BacklinkGPT has no win rates for them yet. Don't search for guest post openings unless the user asks for them: each one costs a full article.
 
 Details, queries and filters for each: `references/sources.md`. Mining one competitor's profile by why each link exists: `references/competitor-gap.md`.
 
@@ -42,7 +46,7 @@ A caution from our own data: pages mined from competitor backlinks were mostly i
 For every candidate, before any paid read:
 
 1. Normalize the URL: https, no `www.`, no tracking parameters, no trailing slash, no fragment.
-2. `list_prospects` by URL and domain, and `list_engagements` with `search: <domain>`. Skip anything with a verdict, a live or stopped engagement, or a thread. One thread per company: sister sites and microsites count as the same company.
+2. `list_prospects` by URL and domain, `list_engagements` with `search: <domain>`, and `list_inbox_items` with `mailbox: "sent"` and `searchQuery: <domain>` (pitches sent from the user's own mailbox have no engagement). That search only matches names, addresses and message text: for a site already in the list, also check its contacts' threads (`list_contacts` with `prospectUrl`, then `list_message_threads`). Skip anything with a verdict, a live or stopped engagement, or a thread. One thread per company: sister sites and microsites count as the same company.
 3. Skip excluded domains, `no_contact` competitors, the user's own sites, community platforms (Reddit, Quora, YouTube, forums: no editor to pitch), review-site category pages (they need a vendor profile, not a pitch), job boards and course marketplaces.
 4. One page per domain per run unless two pages are clearly different asks.
 
@@ -53,7 +57,7 @@ Every verdict is yours:
 - **Judged yourself**: run `judge-link-targets` and save keeps with `create_prospect` (free, your verdict is final). A drop needs no record unless the page is already in memory (`batch_set_prospect_verdicts`).
 - **Read by BacklinkGPT first**: `import_prospects` (metered, per new page) or `research_prospect` (one page or domain, metered) reads each URL into the ledger and stores its facts, and `scan_competitor_gap` (metered) does the same for the top pages of a competitor gap. These three are refused on a workspace that pays per call: there, read with `read_page` and save with `create_prospect`. A read page waits for you: `get_prospect` shows `analysisStatus` completed with `verdict` null. Judge it with `judge-link-targets`. For a new keep, call `create_prospect` with the exact ledger URL and tagged rationale, even for an imported or scanned page. This replaces the verdict and rationale, so preserve relevant evidence and check that registration succeeded. Use `batch_set_prospect_verdicts` for drops only. It cannot write the source tag.
 
-Start each rationale with the source tag and how it was found, in one line, so the weekly report can compare sources: `ai_citation: cited on 6 of 9 days for "best invoicing app for freelancers"`, `resource_search: curated directory`, `serp "best time tracking apps" #7`, `competitor_intersection: links toggl.com, clockify.me`, `search_console: we rank #9 for "freelance time tracker"`, `unlinked_mention`, `nofollow_upgrade`, `user`.
+Start each rationale with the source tag and how it was found, in one line, so the weekly report can compare sources: `ai_citation: cited on 6 of 9 days for "best invoicing app for freelancers"`, `resource_search: curated directory`, `serp "best time tracking apps" #7`, `competitor_intersection: links toggl.com, clockify.me`, `search_console: we rank #9 for "freelance time tracker"`, `unlinked_mention`, `nofollow_upgrade`, `data_refresh: quotes a 2023 figure our 2026 report measures`, `guest_slot: books founders, last episode 2026-12-10`, `user`.
 
 ## Without metered tools
 

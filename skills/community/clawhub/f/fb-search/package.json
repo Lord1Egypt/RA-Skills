@@ -1,0 +1,10 @@
+{
+  "name": "fb-search",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Facebook 多类型搜索采集 Skill CLI (帖子/主页/小组/活动/视频/话题，1 点/20 条退差)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

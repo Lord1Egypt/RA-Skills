@@ -73,9 +73,9 @@ WORLDS = {
         ["kpi", "sparkline", "chart", "table", "badge", "tabs", "search", "filter", "timeline", "thumb"],
         "tabs+filter+lightbox", "very-high", "data",
         ["数据", "研究", "仪表盘", "控制台", "报告"], ["抒情", "大图"]),
-    # —— 计划中的世界(0.69) ——
+    # —— 0.69 补齐的世界 ——
     "cinematic": World(
-        "cinematic", "电影感 / 影像叙事", "planned",
+        "cinematic", "电影感 / 影像叙事", "built",
         {"bg": "#0A0A0C", "ink": "#F2EEE6", "accent": "#E8A33D"}, "cinematic",
         "serif-display",
         ["fullbleed-hero", "scene-stack", "credits", "caption-rail", "ticket"],
@@ -83,7 +83,7 @@ WORLDS = {
         "scroll-scene+parallax", "low", "image",
         ["品牌片", "发布", "影像", "叙事"], ["高密度", "表格"]),
     "product": World(
-        "product", "产品 / 电商", "planned",
+        "product", "产品 / 电商", "built",
         {"bg": "#F5F1EA", "ink": "#1B1A18", "accent": "#B4472F"}, "paper-ink",
         "sans-ui",
         ["header-cart", "hero-product", "gallery", "variants", "spec-table", "reviews", "sticky-buy"],
@@ -91,7 +91,7 @@ WORLDS = {
         "gallery+sticky", "high", "product",
         ["产品", "电商", "转化", "规格"], ["纯叙事"]),
     "longform": World(
-        "longform", "长文 / 杂志", "planned",
+        "longform", "长文 / 杂志", "built",
         {"bg": "#F3EFE6", "ink": "#1A1816", "accent": "#A63A2B"}, "paper-ink",
         "serif-editorial",
         ["masthead", "lead", "columns", "pullquote", "footnotes", "toc-rail", "related"],
@@ -99,7 +99,7 @@ WORLDS = {
         "reveal+toc", "very-high", "type",
         ["长文", "杂志", "深度", "评论"], ["强动效"]),
     "brandbook": World(
-        "brandbook", "品牌手册", "planned",
+        "brandbook", "品牌手册", "built",
         {"bg": "#F2F0EA", "ink": "#141414", "accent": "#1F3FBF"}, "swiss",
         "sans-grotesk",
         ["cover", "logo-grid", "color-system", "type-specimen", "do-dont", "usage"],
@@ -107,7 +107,7 @@ WORLDS = {
         "reveal", "high", "type",
         ["品牌", "规范", "VI", "手册"], ["叙事"]),
     "docs": World(
-        "docs", "文档 / 知识库", "planned",
+        "docs", "文档 / 知识库", "built",
         {"bg": "#F6F5F1", "ink": "#1A1C1E", "accent": "#2F6F4E"}, "paper-ink",
         "sans-ui",
         ["sidebar-nav", "topbar-search", "toc", "article", "code", "callout", "pager"],
@@ -115,7 +115,7 @@ WORLDS = {
         "toc+search", "very-high", "type",
         ["文档", "知识库", "API", "教程"], ["大图"]),
     "event": World(
-        "event", "活动 / 会议", "planned",
+        "event", "活动 / 会议", "built",
         {"bg": "#12151C", "ink": "#ECE7DC", "accent": "#E0673F"}, "color-field",
         "sans-grotesk",
         ["hero-countdown", "schedule", "speakers", "venue-map", "tickets", "faq"],

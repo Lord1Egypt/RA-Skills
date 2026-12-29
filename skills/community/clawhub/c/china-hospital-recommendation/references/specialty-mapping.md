@@ -1,6 +1,6 @@
 # Specialty Mapping
 
-Use this mapping before selecting hospitals from the bundled Fudan ranking snapshot.
+This is a China-specific search vocabulary for the bundled historical Fudan ranking snapshot; Chinese terms are reference labels, not a required delivery language. Use only for the department or service already requested by the user or their clinician. A keyword does not establish a diagnosis, triage decision or treatment plan. In urgent situations stop the report workflow and direct the user to appropriate local urgent care.
 
 | Patient Need | Primary Specialty Key | Secondary Keys |
 |---|---|---|
@@ -19,4 +19,4 @@ Use this mapping before selecting hospitals from the bundled Fudan ranking snaps
 | infectious disease, liver infection | 传染感染科 | 肝病方向按消化病补充 |
 | psychiatry, depression, anxiety, severe mental illness | 精神医学 | 心身医学按精神医学处理 |
 
-If the case spans more than one specialty, keep one primary specialty and up to two secondary specialties. Do not expand the report to more hospitals unless that multi-path nature materially changes the recommendation.
+If the user already has more than one confirmed department request, include those search categories. If the appropriate department is uncertain, show the possible public intake routes and defer clinical routing to a qualified clinician or hospital intake staff. Do not expand the list solely to fill a quota.

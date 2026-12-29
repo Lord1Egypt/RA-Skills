@@ -1,0 +1,6 @@
+name: "wechat_official_account_ops"
+title: "WeChat Official Account Ops"
+description: "触发词「帮我托管微信公众号」。微信公众号托管自动运营全链路：扫码登录接管、账号定位、每日热点选题、原创写稿、授权真实照片配图、报纸感排版、草稿群发、早晚定时发布。Host and auto-operate a WeChat Official Account end to end for any user in China."
+category: "Work and knowledge"
+include_in_prompt: true
+version: "1.2.0"

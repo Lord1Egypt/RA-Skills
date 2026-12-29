@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Poll a job every 10 seconds until it is completed or failed, then print the final job record (JSON).
 # Usage: wait-job.sh <jobid> > job.json
-# An image usually takes 20 to 60 seconds, a video 60 to 140 (swapping a person in a video takes the longest).
+# An image usually takes 20 to 60 seconds, a 10-second video 60 to 140, a 30-second video about 4 minutes.
 # Reading a job is free: a network error, 429 or 5xx answer is retried. Safe to re-run on the same job id to resume.
 # Exits 1 if the job failed, with a hint that says whether running it again is safe.
 source "$(dirname "$0")/_common.sh"

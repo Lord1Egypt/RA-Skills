@@ -1,0 +1,17 @@
+{
+  "vbus": {
+    "value": 48,
+    "unit": "V",
+    "source": "电池标称母线电压"
+  },
+  "imax": {
+    "value": 10,
+    "unit": "A",
+    "source": "驱动器峰值电流规格"
+  },
+  "rated_current": {
+    "value": 8,
+    "unit": "A",
+    "source": "电机额定电流铭牌"
+  }
+}

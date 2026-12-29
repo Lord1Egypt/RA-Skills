@@ -78,3 +78,13 @@ proxy-aiops mcp        # stdio transport (or: proxy-aiops-mcp)
 | `PROXY_MAX_TOOL_CALLS` / `PROXY_MAX_TOOL_SECONDS` | per-process budget ceilings |
 | `PROXY_RUNAWAY_MAX` / `PROXY_RUNAWAY_WINDOW_SEC` | runaway circuit-breaker tuning |
 | `PROXY_<TARGET>_SECRET` | legacy plaintext fallback (deprecated) |
+
+
+## Sensitive credential input
+
+Use `proxy-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `proxy-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

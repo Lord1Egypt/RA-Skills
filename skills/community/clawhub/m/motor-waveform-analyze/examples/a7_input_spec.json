@@ -1,0 +1,7 @@
+{
+  "fundamental": {
+    "value": 50,
+    "unit": "Hz",
+    "source": "50Hz 稳态供电基波频率"
+  }
+}

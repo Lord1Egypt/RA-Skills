@@ -137,7 +137,8 @@ def warnings(account):
 
     def rows(key):
         # "node" says that the warning is about a watched node, not about the own radio.
-        return [{**{f: str(w[f])[:200] for f in WARNING_FIELDS if w.get(f) is not None}, "node": bool(w.get("node"))}
+        # The limit is for the line in the charts of the display.
+        return [{**{f: str(w[f])[:200] for f in WARNING_FIELDS if w.get(f) is not None}, "node": bool(w.get("node")), "limit": number(w.get("limit"))}
                 for w in items(key)]
 
     checks = found.get("checks") if isinstance(found.get("checks"), dict) else {}

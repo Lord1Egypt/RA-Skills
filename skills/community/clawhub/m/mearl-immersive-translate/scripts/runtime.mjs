@@ -28,7 +28,7 @@ export function installTranslation(host, createBrowserTranslation, createFloatin
   const blocks = new Map(), parts = new Map();
   let observed = new Set(), candidates = [], dirty = true;
   const memory = new Map(); let memoryBytes = 0;
-  const memoryKey = (part, lane = engine) => JSON.stringify([targetLang, lane === 'browser' ? ['browser', part.sourceLanguage] : model || 'default', part.text, part.codeLiterals, part.links]);
+  const memoryKey = (part, lane = engine) => JSON.stringify([targetLang, lane === 'browser' ? ['browser', part.sourceLanguage] : provider === 'codex' ? model || 'default' : ['agent', provider, model || 'default'], part.text, part.codeLiterals, part.links, ...(lane === 'browser' || !part.styles?.length ? [] : [part.styles])]);
   const remember = (part, lane = engine) => {
     const output = lane === 'browser' && engine === 'auto' ? part.fallback.output : part.output;
     const key = memoryKey(part, lane), previous = memory.get(key);
@@ -40,10 +40,10 @@ export function installTranslation(host, createBrowserTranslation, createFloatin
     while (memory.size > 512 || memoryBytes > 2 * 1024 * 1024) { const oldest = memory.keys().next().value; memoryBytes -= memory.get(oldest).bytes; memory.delete(oldest); }
   };
   let enabled = false, disposed = false, generation = 0, sequence = 0;
-  let targetLang = 'zh-CN', maxParagraphs = 200, mode = 'bilingual', model, reasoningEffort = 'low', engine = 'codex';
+  let targetLang = 'zh-CN', maxParagraphs = 200, mode = 'bilingual', model, reasoningEffort = 'low', engine = 'agent', provider = 'codex';
   let browserTranslation, browserState, browserJob, browserController = new AbortController();
   let busy = false, announced = false, cacheAnnounced = false, error = null, timer, loadingTimer, url = location.href;
-  let quickBusy = false, quickAnnounced = false, quickBatches = 0, codexError = null, browserError = null;
+  let quickBusy = false, quickAnnounced = false, quickBatches = 0, agentError = null, browserError = null;
   let floatingSwitch;
   const lanePart = (part, lane) => engine === 'auto' && lane === 'browser' ? part.fallback : part;
   const nativeNeeded = part => document.visibilityState !== 'hidden' && parts.get(part.id) === part && part.state !== 'done' && !part.fallback?.output && inViewport(part.block.element) && text(part.block.element) === part.block.source;
@@ -58,23 +58,62 @@ export function installTranslation(host, createBrowserTranslation, createFloatin
     while ((node = walker.nextNode())) value += node.textContent;
     return value.replace(/\s+/g, ' ').trim();
   };
+  const fontWeightNumber = value => value === 'bold' || value === 'bolder' ? 700 : value === 'normal' || value === 'lighter' ? 400 : parseInt(value, 10) || 400;
+  const hasHighlightBg = (bg, baseBg) => Boolean(bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)' && bg !== baseBg);
+  const inlineStyleNode = (element, node, blockWeight, blockBg) => {
+    const parent = node.parentElement;
+    if (!parent || parent === element) return null;
+    const semantic = parent.closest('strong,b,mark,em,i,del,s');
+    if (semantic && semantic !== element && element.contains(semantic) && !semantic.closest('code')) return semantic;
+    const span = parent.closest('span');
+    if (span && span !== element && element.contains(span) && !span.closest('code')) {
+      const st = getComputedStyle(span);
+      if ((fontWeightNumber(st.fontWeight) >= 600 && fontWeightNumber(st.fontWeight) > blockWeight) || hasHighlightBg(st.backgroundColor, blockBg)) return span;
+    }
+    return null;
+  };
   const linkedSource = element => {
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, { acceptNode: node => readable(node.parentElement) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
-    const anchors = [], ranges = []; let value = '', node;
+    const blockStyle = getComputedStyle(element), blockWeight = fontWeightNumber(blockStyle.fontWeight), blockBg = blockStyle.backgroundColor;
+    const anchors = [], ranges = [], styleNodes = [], rawStyleRanges = []; let value = '', node;
     while ((node = walker.nextNode())) {
       let chunk = node.textContent.replace(/\s+/g, ' ');
       if (!value) chunk = chunk.trimStart(); else if (value.endsWith(' ')) chunk = chunk.replace(/^ /, '');
       const start = value.length; value += chunk;
+      if (!chunk.trim()) continue;
       const anchor = node.parentElement.closest('a[href]');
-      if (!anchor || anchor === element || !element.contains(anchor) || anchor.closest('code') || !chunk.trim()) continue;
-      try { if (!['http:', 'https:', 'mailto:', 'tel:', 'ftp:'].includes(new URL(anchor.getAttribute('href'), document.baseURI).protocol)) continue; } catch { continue; }
-      if (!anchors.includes(anchor)) anchors.push(anchor);
-      const id = anchors.indexOf(anchor), previous = ranges.at(-1);
-      if (previous?.id === id && !value.slice(previous.end, start).trim()) previous.end = value.length;
-      else ranges.push({ id, start, end: value.length });
+      if (anchor && anchor !== element && element.contains(anchor) && !anchor.closest('code')) {
+        try { if (!['http:', 'https:', 'mailto:', 'tel:', 'ftp:'].includes(new URL(anchor.getAttribute('href'), document.baseURI).protocol)) continue; } catch { continue; }
+        if (!anchors.includes(anchor)) anchors.push(anchor);
+        const id = anchors.indexOf(anchor), previous = ranges.at(-1);
+        if (previous?.id === id && !value.slice(previous.end, start).trim()) previous.end = value.length;
+        else ranges.push({ id, start, end: value.length });
+        continue;
+      }
+      if (node.parentElement.closest('code')) continue;
+      const styled = inlineStyleNode(element, node, blockWeight, blockBg);
+      if (styled) {
+        if (!styleNodes.includes(styled)) styleNodes.push(styled);
+        const id = styleNodes.indexOf(styled), previous = rawStyleRanges.at(-1);
+        if (previous?.id === id && !value.slice(previous.end, start).trim()) previous.end = value.length;
+        else rawStyleRanges.push({ id, start, end: value.length });
+      }
     }
     value = value.trimEnd();
-    return { anchors, ranges: ranges.map(range => ({ ...range, end: Math.min(range.end, value.length) })) };
+    const clampedLinks = ranges.map(range => ({ ...range, end: Math.min(range.end, value.length) }));
+    const filteredStyles = rawStyleRanges
+      .map(range => ({ ...range, end: Math.min(range.end, value.length) }))
+      .filter(range => range.end > range.start && !(range.start === 0 && range.end === value.length));
+    const styles = [], styleRanges = [];
+    if (filteredStyles.length <= 32) {
+      const remap = new Map();
+      for (const range of filteredStyles) {
+        const original = styleNodes[range.id];
+        if (!remap.has(original)) { remap.set(original, styles.length); styles.push(original); }
+        styleRanges.push({ id: remap.get(original), start: range.start, end: range.end });
+      }
+    }
+    return { anchors, ranges: clampedLinks, styles, styleRanges };
   };
   const codeLiterals = element => [...element.querySelectorAll('code')]
     .filter(node => readable(node))
@@ -88,7 +127,7 @@ export function installTranslation(host, createBrowserTranslation, createFloatin
   const inViewport = element => { const rect = element.getBoundingClientRect(); return rect.bottom > 0 && rect.top < innerHeight; };
   const nearViewport = element => { const rect = element.getBoundingClientRect(); return visible(element) && rect.bottom > 0 && rect.top < innerHeight * 2; };
   const complete = block => block.parts.every(part => part.state === 'done' || part.fallback?.state === 'done');
-  const failed = block => !complete(block) && block.parts.some(part => engine === 'auto' ? part.state !== 'done' && part.fallback?.state !== 'done' && (part.state === 'error' || codexError) && (part.fallback?.state === 'error' || browserError) : part.state === 'error');
+  const failed = block => !complete(block) && block.parts.some(part => engine === 'auto' ? part.state !== 'done' && part.fallback?.state !== 'done' && (part.state === 'error' || agentError) && (part.fallback?.state === 'error' || browserError) : part.state === 'error');
   const displayed = part => part.state === 'done' ? part.output : part.fallback?.output ?? part.preview ?? part.fallback?.preview;
   const renderable = block => block.parts.every(part => displayed(part) !== undefined);
   const removeLoading = block => {
@@ -113,7 +152,7 @@ export function installTranslation(host, createBrowserTranslation, createFloatin
       if (!block.loading) {
         const indicator = document.createElement('span'); indicator.dataset.mearlTranslationLoading = host.identity.instanceId;
         indicator.setAttribute('aria-hidden', 'true');
-        indicator.style.cssText = 'display:inline-block;width:.65em;height:.65em;max-width:10px;max-height:10px;margin-inline-start:.4em;vertical-align:-.05em;box-sizing:border-box;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;color:light-dark(#155dfc, #51a2ff);pointer-events:none;flex-shrink:0';
+        indicator.style.cssText = 'display:inline-block;width:.65em;height:.65em;max-width:10px;max-height:10px;margin-inline-start:.4em;vertical-align:-.05em;box-sizing:border-box;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;color:light-dark(#3273e8, #6998ee);pointer-events:none;flex-shrink:0';
         block.loading = indicator;
         if (typeof indicator.animate === 'function' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) block.loadingAnimation = indicator.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 850, iterations: Infinity });
       }
@@ -125,12 +164,12 @@ export function installTranslation(host, createBrowserTranslation, createFloatin
     const values = [...blocks.values()];
     const failures = values.filter(failed);
     const pending = values.filter(block => !complete(block) && !failed(block) && block.parts.some(part => ['pending', 'inflight'].includes(part.state) || engine === 'auto' && ['pending', 'inflight'].includes(part.fallback.state))).length;
-    return { enabled, generation, url: location.href, title: document.title, targetLang, maxParagraphs, mode, model, reasoningEffort, engine, browserState,
+    return { enabled, generation, url: location.href, title: document.title, targetLang, maxParagraphs, mode, model, reasoningEffort, engine, provider, browserState,
       paragraphs: blocks.size, detected, translated: values.filter(complete).length, pending,
       cached: values.filter(block => complete(block) && block.parts.every(part => part.state === 'done' ? part.cached : part.fallback?.cached)).length,
       batches, skipped, limited, deferred, busy: busy || quickBusy, error,
-      ...(engine === 'auto' ? { refined: values.filter(block => block.parts.every(part => part.state === 'done')).length, refining: values.filter(block => !codexError && block.parts.some(part => ['pending','inflight'].includes(part.state))).length, warning: codexError || browserError, warningEngine: codexError ? 'codex' : browserError ? 'browser' : undefined, quickBatches } : {}), failed: failures.length, failureError: failures[0]?.parts.find(part => part.state === 'error')?.error,
-      status: !enabled ? 'idle' : error ? 'error' : engine === 'auto' && document.visibilityState === 'hidden' ? 'paused' : pending ? busy || quickBusy ? 'translating' : 'queued' : engine === 'auto' && !codexError && values.some(block => block.parts.some(part => ['pending','inflight'].includes(part.state))) ? 'refining' : busy || quickBusy ? 'translating' : failures.length ? 'partial' : !blocks.size && !detected ? 'empty' : limited ? 'limited' : 'watching' };
+      ...(engine === 'auto' ? { refined: values.filter(block => block.parts.every(part => part.state === 'done')).length, refining: values.filter(block => !agentError && block.parts.some(part => ['pending','inflight'].includes(part.state))).length, warning: agentError || browserError, warningEngine: agentError ? 'agent' : browserError ? 'browser' : undefined, quickBatches } : {}), failed: failures.length, failureError: failures[0]?.parts.find(part => part.state === 'error')?.error,
+      status: !enabled ? 'idle' : error ? 'error' : engine === 'auto' && document.visibilityState === 'hidden' ? 'paused' : pending ? busy || quickBusy ? 'translating' : 'queued' : engine === 'auto' && !agentError && values.some(block => block.parts.some(part => ['pending','inflight'].includes(part.state))) ? 'refining' : busy || quickBusy ? 'translating' : failures.length ? 'partial' : !blocks.size && !detected ? 'empty' : limited ? 'limited' : 'watching' };
   };
   const primaryLanguage = tag => tag.split('-')[0].toLowerCase();
   const likelyScript = language => {
@@ -256,7 +295,7 @@ export function installTranslation(host, createBrowserTranslation, createFloatin
   const reset = () => {
     clearTimeout(loadingTimer);
     browserController.abort(); browserTranslation?.dispose(); browserTranslation = undefined; browserState = undefined; browserController = new AbortController();
-    browserJob = undefined; quickBusy = false; quickAnnounced = false; quickBatches = 0; codexError = null; browserError = null;
+    browserJob = undefined; quickBusy = false; quickAnnounced = false; quickBatches = 0; agentError = null; browserError = null;
     generation++; busy = false; announced = false; cacheAnnounced = false; dirty = true; candidates = []; error = null; batches = 0; skipped = 0; detected = 0; limited = 0; deferred = 0;
     for (const block of [...blocks.values()]) remove(block);
   };
@@ -264,16 +303,17 @@ export function installTranslation(host, createBrowserTranslation, createFloatin
     if (!block.element.isConnected || text(block.element) !== block.source || !renderable(block)) return;
     if (!block.node) {
       const node = document.createElement('span'); node.dataset.mearlTranslation = host.identity.instanceId; node.lang = targetLang;
-      node.style.cssText = 'display:block;margin:.5em 0 0;padding:0;border:0;color:light-dark(#155dfc, #51a2ff);font:inherit;line-height:inherit;letter-spacing:inherit;text-align:inherit;white-space:normal;overflow-wrap:break-word;word-break:normal';
+      node.style.cssText = 'display:block;margin:.5em 0 0;padding:0;border:0;color:light-dark(#3273e8, #6998ee);font:inherit;line-height:inherit;letter-spacing:inherit;text-align:inherit;white-space:normal;overflow-wrap:break-word;word-break:normal';
       block.node = node;
     }
-    // Only source links and code literals become elements; model output remains text.
+    // Only source links, safe inline emphasis and code literals become elements; model output remains text.
+    const blockStyle = getComputedStyle(block.element), blockWeight = fontWeightNumber(blockStyle.fontWeight), blockBg = blockStyle.backgroundColor;
     const codes = codeLiterals(block.element).sort((a, b) => b.text.length - a.text.length);
     const fragment = document.createDocumentFragment();
     for (const [index, part] of block.parts.entries()) {
       if (index) fragment.append(document.createTextNode(' '));
       const outputText = displayed(part).trim();
-      const segments = linkMarkup.decode(outputText, part.links) ?? [{ text: outputText }];
+      const segments = linkMarkup.decode(outputText, part.links, part.styles) ?? [{ text: linkMarkup.stripStyleMarkers(outputText) }];
       for (const segment of segments) {
         let container = fragment;
         if (segment.id !== undefined) {
@@ -283,12 +323,28 @@ export function installTranslation(host, createBrowserTranslation, createFloatin
           if (destination && ['http:', 'https:', 'mailto:', 'tel:', 'ftp:'].includes(destination.protocol)) {
             anchor.href = destination.href;
             for (const attribute of ['target', 'rel', 'title', 'hreflang', 'download', 'referrerpolicy']) if (original.hasAttribute(attribute)) anchor.setAttribute(attribute, original.getAttribute(attribute));
+            const anchorStyle = getComputedStyle(original);
+            if (fontWeightNumber(anchorStyle.fontWeight) >= 600 && fontWeightNumber(anchorStyle.fontWeight) > blockWeight) anchor.style.fontWeight = anchorStyle.fontWeight;
             // Keep translated links legible under site-wide link styles and retain the browser focus ring.
             anchor.style.setProperty('color', 'inherit', 'important');
             anchor.style.setProperty('text-decoration', 'underline', 'important');
             anchor.style.setProperty('outline', 'revert', 'important');
             fragment.append(anchor); container = anchor;
           }
+        } else if (segment.styleId !== undefined && block.styles?.[segment.styleId]) {
+          const original = block.styles[segment.styleId], tag = original.tagName;
+          const el = document.createElement(tag === 'STRONG' || tag === 'B' ? 'strong' : tag === 'EM' || tag === 'I' ? 'em' : tag === 'MARK' ? 'mark' : tag === 'DEL' || tag === 'S' ? 'del' : 'span');
+          const style = getComputedStyle(original);
+          if (tag === 'STRONG' || tag === 'B' || (fontWeightNumber(style.fontWeight) >= 600 && fontWeightNumber(style.fontWeight) > blockWeight)) el.style.fontWeight = style.fontWeight || '600';
+          if (tag === 'EM' || tag === 'I' || ['italic', 'oblique'].includes(style.fontStyle)) el.style.fontStyle = 'italic';
+          if (tag === 'DEL' || tag === 'S' || style.textDecorationLine?.includes('line-through')) el.style.textDecoration = 'line-through';
+          if (tag === 'MARK' || hasHighlightBg(style.backgroundColor, blockBg)) {
+            if (hasHighlightBg(style.backgroundColor, blockBg)) el.style.backgroundColor = style.backgroundColor;
+            if (style.borderRadius && style.borderRadius !== '0px') el.style.borderRadius = style.borderRadius;
+            if (style.padding && style.padding !== '0px') el.style.padding = style.padding;
+            el.style.color = 'inherit'; el.style.boxDecorationBreak = 'clone';
+          }
+          fragment.append(el); container = el;
         }
         const output = segment.text;
         let offset = 0;
@@ -347,12 +403,12 @@ export function installTranslation(host, createBrowserTranslation, createFloatin
       quickAnnounced = true;
       void host.emit('quick', { generation, auto: true }).catch(failure => { if (current !== generation) return; quickAnnounced = false; if (!disposed && enabled) browserError = String(failure.message || failure).slice(0,500); });
     }
-    if (error || codexError || busy || announced || !values.some(part => part.state === 'pending' && nearViewport(part.block.element))) return;
+    if (error || agentError || busy || announced || !values.some(part => part.state === 'pending' && nearViewport(part.block.element))) return;
     announced = true;
     void host.emit('work', { generation, ...(engine === 'auto' ? { auto: true } : {}) }).catch(failure => {
       if (current !== generation) return;
       announced = false;
-      if (!disposed && enabled) { if (engine === 'auto') codexError = String(failure.message || failure).slice(0,500); else error = String(failure.message || failure).slice(0,500); }
+      if (!disposed && enabled) { if (engine === 'auto') agentError = String(failure.message || failure).slice(0,500); else error = String(failure.message || failure).slice(0,500); }
     });
   };
   const scan = () => {
@@ -439,8 +495,9 @@ export function installTranslation(host, createBrowserTranslation, createFloatin
       else {
         if (discover) {
           const linked = linkedSource(block.element);
-          if (JSON.stringify(linked.ranges) !== JSON.stringify(block.linkRanges)) { remove(block); continue; }
+          if (JSON.stringify(linked.ranges) !== JSON.stringify(block.linkRanges) || JSON.stringify(linked.styleRanges) !== JSON.stringify(block.styleRanges)) { remove(block); continue; }
           block.links = linked.anchors;
+          block.styles = linked.styles;
         }
         if (discover || !block.node?.isConnected) render(block);
         else place(block);
@@ -457,12 +514,14 @@ export function installTranslation(host, createBrowserTranslation, createFloatin
       if (blocks.size >= maxParagraphs) { skipped++; limited++; continue; }
       const linked = linkedSource(element);
       if (linked.anchors.length > 64 || linked.anchors.length && (source.includes('[[mearl-link:') || source.includes('[[/mearl-link:'))) { skipped++; continue; }
-      const block = { element, source, languageElement, declared, sourceLanguage, links: linked.anchors, linkRanges: linked.ranges, parts: [], node: null };
+      const allowStyles = linked.styles.length > 0 && !source.includes('[[mearl-style:') && !source.includes('[[/mearl-style:');
+      const block = { element, source, languageElement, declared, sourceLanguage, links: linked.anchors, linkRanges: linked.ranges, styles: allowStyles ? linked.styles : [], styleRanges: allowStyles ? linked.styleRanges : [], parts: [], node: null };
       let offset = 0;
       block.parts = split(source, codes).map(value => {
         const links = linked.ranges.filter(range => range.start < offset + value.length && range.end > offset).map(range => ({ id: range.id, start: Math.max(0, range.start - offset), end: Math.min(value.length, range.end - offset) })).filter(range => value.slice(range.start, range.end).trim());
+        const styles = allowStyles ? linked.styleRanges.filter(range => range.start < offset + value.length && range.end > offset).map(range => ({ id: range.id, start: Math.max(0, range.start - offset), end: Math.min(value.length, range.end - offset) })).filter(range => value.slice(range.start, range.end).trim()) : [];
         offset += value.length;
-        return ({ id: String(++sequence), text: value, ...(engine !== 'codex' ? { sourceLanguage } : {}), codeLiterals: [...new Set(codes.filter(code => value.includes(code.text)).map(code => code.text))], ...(links.length ? { links } : {}), state: 'pending', ...(engine === 'auto' ? { fallback: { state: 'pending' } } : {}), block });
+        return ({ id: String(++sequence), text: value, ...(engine !== 'agent' ? { sourceLanguage } : {}), codeLiterals: [...new Set(codes.filter(code => value.includes(code.text)).map(code => code.text))], ...(links.length ? { links } : {}), ...(styles.length ? { styles } : {}), state: 'pending', ...(engine === 'auto' ? { fallback: { state: 'pending' } } : {}), block });
       });
       blocks.set(element, block); block.parts.forEach(part => {
         parts.set(part.id, part);
@@ -511,8 +570,9 @@ export function installTranslation(host, createBrowserTranslation, createFloatin
       }
       if (message.type === 'FLOATING_ERROR') { floatingSwitch?.update({ pending: false, error: String(message.error || '').slice(0, 500) }); return summary(); }
       if (message.type === 'START') {
-        if (message.engine !== undefined && !['auto','codex','browser'].includes(message.engine)) throw new Error('Invalid translation engine');
-        reset(); targetLang = message.targetLang; maxParagraphs = message.maxParagraphs; model = message.model; reasoningEffort = message.reasoningEffort ?? 'low'; engine = message.engine ?? 'codex'; enabled = true; mode = 'bilingual'; url = location.href;
+        const nextEngine = message.engine === 'codex' ? 'agent' : message.engine;
+        if (nextEngine !== undefined && !['auto', 'agent', 'browser'].includes(nextEngine)) throw new Error('Invalid translation engine');
+        reset(); targetLang = message.targetLang; maxParagraphs = message.maxParagraphs; model = message.model; reasoningEffort = message.reasoningEffort ?? 'low'; engine = nextEngine ?? 'agent'; provider = message.provider || 'codex'; enabled = true; mode = 'bilingual'; url = location.href;
         scan(); floatingSwitch?.update({ enabled, mode, pending: false, error: '' }); return summary();
       }
       if (message.type === 'STATE') return summary();
@@ -525,13 +585,14 @@ export function installTranslation(host, createBrowserTranslation, createFloatin
         return summary();
       }
       if (message.type === 'RETRY') {
-        error = null; codexError = null; browserError = null;
+        error = null; agentError = null; browserError = null;
         for (const part of parts.values()) { for (const value of [part, ...(part.fallback ? [part.fallback] : [])]) if (value.state === 'error') { value.state = 'pending'; delete value.error; } }
         schedule(); return summary();
       }
       if (message.generation !== generation || !enabled) return { stale: true };
-      const lane = engine === 'auto' ? message.lane ?? 'codex' : engine;
-      if (engine === 'auto' && !['codex','browser'].includes(lane)) throw new Error('Invalid translation lane');
+      const rawLane = message.lane === 'codex' ? 'agent' : message.lane;
+      const lane = engine === 'auto' ? rawLane ?? 'agent' : engine;
+      if (engine === 'auto' && !['agent', 'browser'].includes(lane)) throw new Error('Invalid translation lane');
       if (message.type === 'BROWSER_TRANSLATE') {
         if (!['browser','auto'].includes(engine) || typeof createBrowserTranslation !== 'function') throw new Error('BROWSER_TRANSLATION_UNAVAILABLE');
         if (!Array.isArray(message.ids) || !message.ids.length || message.ids.length > 8 || new Set(message.ids).size !== message.ids.length) throw new Error('Invalid browser translation batch');
@@ -558,14 +619,14 @@ export function installTranslation(host, createBrowserTranslation, createFloatin
       if (message.type === 'PEEK') {
         const items = [...parts.values()].filter(part => part.state === 'pending' && !part.cacheProbed && nearViewport(part.block.element) && text(part.block.element) === part.block.source)
           .sort((a,b) => Number(inViewport(b.block.element)) - Number(inViewport(a.block.element))).slice(0, 16)
-          .map(part => { part.cacheProbed = true; return { id: part.id, text: part.text, ...(engine !== 'codex' ? { sourceLanguage: part.sourceLanguage } : {}), ...(part.codeLiterals.length ? { codeLiterals: part.codeLiterals } : {}), ...(part.links ? { links: part.links } : {}) }; });
-        return { items, generation, targetLang, model, reasoningEffort, engine };
+          .map(part => { part.cacheProbed = true; return { id: part.id, text: part.text, ...(engine !== 'agent' ? { sourceLanguage: part.sourceLanguage } : {}), ...(part.codeLiterals.length ? { codeLiterals: part.codeLiterals } : {}), ...(part.links ? { links: part.links } : {}), ...(engine !== 'browser' && part.styles ? { styles: part.styles } : {}) }; });
+        return { items, generation, targetLang, model, reasoningEffort, engine, provider };
       }
       if (message.type === 'TAKE') {
         const quick = engine === 'auto' && lane === 'browser';
         if (quick) quickAnnounced = false; else announced = false;
-        const config = { generation, targetLang, model, reasoningEffort, engine: engine === 'auto' ? lane : engine, ...(engine === 'auto' ? { automatic: true } : {}) };
-        if ((engine === 'auto' && document.visibilityState === 'hidden') || ((quick ? quickBusy : busy) && !message.afterBatch) || error || (quick ? browserError : codexError)) return { items: [], ...config };
+        const config = { generation, targetLang, model, reasoningEffort, engine: engine === 'auto' ? lane : engine, provider, ...(engine === 'auto' ? { automatic: true } : {}) };
+        if ((engine === 'auto' && document.visibilityState === 'hidden') || ((quick ? quickBusy : busy) && !message.afterBatch) || error || (quick ? browserError : agentError)) return { items: [], ...config };
         const values = [...parts.values()];
         const current = values.some(part => ['pending', 'inflight'].includes(lanePart(part, lane).state) && inViewport(part.block.element));
         const candidates = values.filter(part => lanePart(part, lane).state === 'pending' && (quick ? nativeNeeded(part) : nearViewport(part.block.element) && (!current || inViewport(part.block.element))) && text(part.block.element) === part.block.source);
@@ -575,7 +636,7 @@ export function installTranslation(host, createBrowserTranslation, createFloatin
         const items = []; let characters = 0;
         for (const part of candidates) {
           if (items.length >= (first ? 4 : 8) || characters + part.text.length > (first ? 3000 : 6000)) break;
-          lanePart(part, lane).state = 'inflight'; characters += part.text.length; items.push({ id: part.id, text: part.text, ...(engine !== 'codex' ? { sourceLanguage: part.sourceLanguage } : {}), ...(part.codeLiterals.length ? { codeLiterals: part.codeLiterals } : {}), ...(part.links ? { links: part.links } : {}) });
+          lanePart(part, lane).state = 'inflight'; characters += part.text.length; items.push({ id: part.id, text: part.text, ...(engine !== 'agent' ? { sourceLanguage: part.sourceLanguage } : {}), ...(part.codeLiterals.length ? { codeLiterals: part.codeLiterals } : {}), ...(part.links ? { links: part.links } : {}), ...(lane !== 'browser' && engine !== 'browser' && part.styles ? { styles: part.styles } : {}) });
         }
         if (quick) { quickBusy ||= items.length > 0; if (items.length) quickBatches++; }
         else { busy ||= items.length > 0; if (items.length) batches++; }
@@ -612,7 +673,7 @@ export function installTranslation(host, createBrowserTranslation, createFloatin
         discard([...parts.keys()], lane);
         const failure = String(message.error || 'Translation failed').slice(0, 500);
         for (const part of parts.values()) { const value = lanePart(part, lane); if (value.state === 'inflight') { value.state = 'error'; value.error = failure; } }
-        if (engine === 'auto') { if (lane === 'browser') browserError = failure; else codexError = failure; }
+        if (engine === 'auto') { if (lane === 'browser') browserError = failure; else agentError = failure; }
         else error = failure;
         updateLoading(); return summary();
       }

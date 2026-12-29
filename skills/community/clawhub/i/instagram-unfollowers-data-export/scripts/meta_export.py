@@ -19,6 +19,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from meta_read import Export, comments, likes, people, platform, posts, threads, when  # noqa: E402
 import meta_html  # noqa: E402
+from meta_html import DATE_COL  # noqa: E402
 
 PROFILE = {"instagram": "https://www.instagram.com/{}/", "facebook": ""}
 
@@ -61,6 +62,10 @@ def person_rows(d, site, tz):
         url = p["url"] or (PROFILE[site].format(p["username"]) if p["username"] and PROFILE[site] else "")
         rows.append([p["username"] or p["name"], p["name"] if p["username"] else "", url, fmt(p["when"], tz, False)])
     return rows
+
+
+def head(name):
+    return ["username_or_name", "name", "profile_url", DATE_COL.get(name, "date")]
 
 
 def compare_lists(new, old):
@@ -128,7 +133,8 @@ def main(argv=None):
     only = {x.strip() for x in a.only.split(",") if x.strip()}
     site = platform(ex)
     os.makedirs(a.out, exist_ok=True)
-    rep = {"site": site, "files": len(ex.files), "sources": [os.path.basename(s) for s in a.inputs], "lists": {},
+    rep = {"site": site, "files": len(ex.files), "sources": [os.path.basename(s.rstrip("/\\")) for s in a.inputs], "lists": {},
+           "compare_sources": [os.path.basename(s.rstrip("/\\")) for s in a.compare], "compare_files": len(old.files) if old else 0,
            "derived": {}, "changes": {}, "notes": [], "outputs": []}
     page = {"site": site, "lists": {}, "derived": {}, "changes": {}, "posts": [], "threads": [], "tz": tz}
 
@@ -136,10 +142,10 @@ def main(argv=None):
         lists = people(ex)
         for name, d in lists.items():
             write_csv(os.path.join(a.out, "people", name.replace("_", "-") + ".csv"),
-                      ["username_or_name", "name", "profile_url", "date"], person_rows(d, site, tz))
+                      head(name), person_rows(d, site, tz))
             rep["lists"][name] = len(d)
         for name, d in analyse(lists, site).items():
-            write_csv(os.path.join(a.out, NAMES[name] + ".csv"), ["username_or_name", "name", "profile_url", "date"],
+            write_csv(os.path.join(a.out, NAMES[name] + ".csv"), head(name),
                       person_rows(d, site, tz))
             rep["derived"][name] = len(d)
         if old is not None:
@@ -148,9 +154,9 @@ def main(argv=None):
                 if name not in CHANGE:
                     continue
                 add, gone = CHANGE[name]
-                write_csv(os.path.join(a.out, "changes", add + ".csv"), ["username_or_name", "name", "profile_url", "date"],
+                write_csv(os.path.join(a.out, "changes", add + ".csv"), head(name),
                           person_rows(c["added"], site, tz))
-                write_csv(os.path.join(a.out, "changes", gone + ".csv"), ["username_or_name", "name", "profile_url", "date"],
+                write_csv(os.path.join(a.out, "changes", gone + ".csv"), head(name),
                           person_rows(c["gone"], site, tz))
                 rep["changes"][name] = {"added": len(c["added"]), "gone": len(c["gone"])}
             page["changes"] = ch

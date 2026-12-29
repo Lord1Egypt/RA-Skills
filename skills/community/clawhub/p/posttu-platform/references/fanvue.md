@@ -46,14 +46,14 @@ List Fanvue account warnings
 
 - Scope: `fanvue:read`
 - REST: `GET /api/v1/fanvue/account/warnings`
-- Params: `channelId` (Required)
+- Params: `channelId` (Required), `page` (Optional), `size` (Optional)
 ### `fanvue_account_media_flagged`
 
 List flagged Fanvue media
 
 - Scope: `fanvue:read`
 - REST: `GET /api/v1/fanvue/account/media/flagged`
-- Params: `channelId` (Required)
+- Params: `channelId` (Required), `page` (Optional), `size` (Optional), `status` (Optional)
 ### `fanvue_fans_block`
 
 Block a Fanvue user
@@ -102,7 +102,7 @@ List Fanvue notifications
 
 - Scope: `fanvue:read`
 - REST: `GET /api/v1/fanvue/account/notifications`
-- Params: `channelId` (Required)
+- Params: `channelId` (Required), `limit` (Optional), `cursor` (Optional), `eventType` (Optional)
 
 ## Fans
 
@@ -126,21 +126,21 @@ List Fanvue followers
 
 - Scope: `fanvue:read`
 - REST: `GET /api/v1/fanvue/followers`
-- Params: `channelId` (Required)
+- Params: `channelId` (Required), `page` (Optional), `size` (Optional)
 ### `fanvue_subscribers_online`
 
 User subscribers online
 
 - Scope: `fanvue:read`
-- REST: `GET /api/v1/fanvue/subscribers/online`
-- Params: `channelId` (Required), `creatorUserUuid` (Required)
+- REST: `POST /api/v1/fanvue/subscribers/online`
+- Params: `channelId` (Required), `creatorUserUuid` (Required), `limit` (Optional), `subscriberUuids` (Optional)
 ### `fanvue_fans_blocked`
 
 User blocked
 
 - Scope: `fanvue:read`
 - REST: `GET /api/v1/fanvue/fans/blocked`
-- Params: `channelId` (Required), `creatorUserUuid` (Required)
+- Params: `channelId` (Required), `creatorUserUuid` (Required), `page` (Optional), `size` (Optional)
 
 ## Posts
 
@@ -220,21 +220,21 @@ Posts comments
 
 - Scope: `fanvue:read`
 - REST: `GET /api/v1/fanvue/posts/comments`
-- Params: `channelId` (Required), `creatorUserUuid` (Required), `uuid` (Required)
+- Params: `channelId` (Required), `creatorUserUuid` (Required), `uuid` (Required), `page` (Optional), `size` (Optional)
 ### `fanvue_posts_likes`
 
 Posts likes
 
 - Scope: `fanvue:read`
 - REST: `GET /api/v1/fanvue/posts/likes`
-- Params: `channelId` (Required), `uuid` (Required)
+- Params: `channelId` (Required), `uuid` (Required), `page` (Optional), `size` (Optional)
 ### `fanvue_posts_tips`
 
 Posts tips
 
 - Scope: `fanvue:read`
 - REST: `GET /api/v1/fanvue/posts/tips`
-- Params: `channelId` (Required), `uuid` (Required)
+- Params: `channelId` (Required), `uuid` (Required), `page` (Optional), `size` (Optional)
 
 ## Chat
 
@@ -307,28 +307,28 @@ Batch-fetch Fanvue chat messages
 
 - Scope: `fanvue:read`
 - REST: `POST /api/v1/fanvue/conversations/messages/batch`
-- Params: `channelId` (Required)
+- Params: `channelId` (Required), `chatUuids` (Required), `sinceMessageUuid` (Optional), `limit` (Optional)
 ### `fanvue_conversations_message_media`
 
 Get Fanvue chat message media
 
 - Scope: `fanvue:read`
-- REST: `GET /api/v1/fanvue/conversations/message/media`
-- Params: `channelId` (Required), `userUuid` (Required), `messageUuid` (Required)
+- REST: `POST /api/v1/fanvue/conversations/message/media`
+- Params: `channelId` (Required), `userUuid` (Required), `messageUuid` (Required), `mediaUuids` (Required), `variants` (Optional)
 ### `fanvue_conversations_media`
 
 List Fanvue chat media
 
 - Scope: `fanvue:read`
 - REST: `GET /api/v1/fanvue/conversations/media`
-- Params: `channelId` (Required), `userUuid` (Required)
+- Params: `channelId` (Required), `userUuid` (Required), `cursor` (Optional), `mediaType` (Optional), `limit` (Optional)
 ### `fanvue_conversations_messages_statuses`
 
 List Fanvue message statuses
 
 - Scope: `fanvue:read`
 - REST: `POST /api/v1/fanvue/conversations/messages/statuses`
-- Params: `channelId` (Required)
+- Params: `channelId` (Required), `userUuids` (Required)
 ### `fanvue_conversations_typing`
 
 Send a Fanvue typing indicator
@@ -342,7 +342,7 @@ List Fanvue mass messages
 
 - Scope: `fanvue:read`
 - REST: `GET /api/v1/fanvue/broadcasts`
-- Params: `channelId` (Required)
+- Params: `channelId` (Required), `page` (Optional), `size` (Optional), `includeDeleted` (Optional)
 ### `fanvue_broadcasts_update`
 
 Update a Fanvue mass message
@@ -362,11 +362,11 @@ Delete a Fanvue mass message
 
 ### `fanvue_earnings`
 
-Insights earnings
+List Fanvue earnings
 
 - Scope: `fanvue:read`
-- REST: `GET /api/v1/fanvue/earnings`
-- Params: `channelId` (Required)
+- REST: `POST /api/v1/fanvue/earnings`
+- Params: `channelId` (Required), `startDate` (Optional), `endDate` (Optional), `source` (Optional), `transactionOrderIds` (Optional), `cursor` (Optional), `size` (Optional)
 ### `fanvue_earnings_percentile`
 
 Insights earnings percentile
@@ -380,63 +380,63 @@ Insights fans bulk
 
 - Scope: `fanvue:read`
 - REST: `POST /api/v1/fanvue/fans/bulk`
-- Params: `channelId` (Required)
+- Params: `channelId` (Required), `fanUuids` (Required)
 ### `fanvue_fans_batch`
 
 Insights fans batch
 
 - Scope: `fanvue:read`
 - REST: `POST /api/v1/fanvue/fans/batch`
-- Params: `channelId` (Required)
+- Params: `channelId` (Required), `userUuids` (Required)
 ### `fanvue_fans_profiles_batch`
 
 Insights fans profiles batch
 
 - Scope: `fanvue:read`
 - REST: `POST /api/v1/fanvue/fans/profiles/batch`
-- Params: `channelId` (Required)
+- Params: `channelId` (Required), `userUuids` (Required)
 ### `fanvue_fans_retention`
 
 Insights fans retention
 
 - Scope: `fanvue:read`
 - REST: `GET /api/v1/fanvue/fans/retention`
-- Params: `channelId` (Required)
+- Params: `channelId` (Required), `periods` (Optional)
 ### `fanvue_earnings_spending`
 
-Insights spending
+List Fanvue spending
 
 - Scope: `fanvue:read`
-- REST: `GET /api/v1/fanvue/earnings/spending`
-- Params: `channelId` (Required)
+- REST: `POST /api/v1/fanvue/earnings/spending`
+- Params: `channelId` (Required), `startDate` (Optional), `endDate` (Optional), `source` (Optional), `cursor` (Optional), `size` (Optional), `fanUuid` (Optional)
 ### `fanvue_subscribers_insights`
 
 Insights subscribers
 
 - Scope: `fanvue:read`
-- REST: `GET /api/v1/fanvue/subscribers/insights`
-- Params: `channelId` (Required)
+- REST: `POST /api/v1/fanvue/subscribers/insights`
+- Params: `channelId` (Required), `startDate` (Optional), `endDate` (Optional), `cursor` (Optional), `size` (Optional)
 ### `fanvue_subscribers_top_spenders`
 
-Insights subscribers top spenders
+List top Fanvue spenders
 
 - Scope: `fanvue:read`
-- REST: `GET /api/v1/fanvue/subscribers/top-spenders`
-- Params: `channelId` (Required)
+- REST: `POST /api/v1/fanvue/subscribers/top-spenders`
+- Params: `channelId` (Required), `startDate` (Optional), `endDate` (Optional), `page` (Optional), `size` (Optional)
 ### `fanvue_subscribers_unsubscribe_reasons`
 
 Insights subscribers unsubscribe reasons
 
 - Scope: `fanvue:read`
 - REST: `GET /api/v1/fanvue/subscribers/unsubscribe-reasons`
-- Params: `channelId` (Required)
+- Params: `channelId` (Required), `periodStart` (Optional)
 ### `fanvue_earnings_summary`
 
-Insights earnings summary
+Get a Fanvue earnings summary
 
 - Scope: `fanvue:read`
-- REST: `GET /api/v1/fanvue/earnings/summary`
-- Params: `channelId` (Required), `creatorUserUuid` (Required)
+- REST: `POST /api/v1/fanvue/earnings/summary`
+- Params: `channelId` (Required), `creatorUserUuid` (Required), `startDate` (Optional), `endDate` (Optional), `granularity` (Optional), `timezone` (Optional)
 ### `fanvue_fans_insights`
 
 Get insights for one Fanvue fan
@@ -466,8 +466,8 @@ Tools template get
 Tools template list
 
 - Scope: `fanvue:read`
-- REST: `GET /api/v1/fanvue/templates`
-- Params: `channelId` (Required)
+- REST: `POST /api/v1/fanvue/templates/list`
+- Params: `channelId` (Required), `page` (Optional), `size` (Optional), `folderName` (Optional)
 ### `fanvue_templates_delete`
 
 Tools template delete
@@ -481,7 +481,7 @@ Tools template folders
 
 - Scope: `fanvue:read`
 - REST: `GET /api/v1/fanvue/templates/folders`
-- Params: `channelId` (Required)
+- Params: `channelId` (Required), `page` (Optional), `size` (Optional)
 ### `fanvue_automations`
 
 Tools automations
@@ -515,8 +515,8 @@ Tools lists create
 Tools lists
 
 - Scope: `fanvue:read`
-- REST: `GET /api/v1/fanvue/lists`
-- Params: `channelId` (Required)
+- REST: `POST /api/v1/fanvue/lists`
+- Params: `channelId` (Required), `page` (Optional), `size` (Optional), `search` (Optional)
 ### `fanvue_lists_update`
 
 Tools lists update
@@ -537,7 +537,7 @@ Tools lists members
 
 - Scope: `fanvue:read`
 - REST: `GET /api/v1/fanvue/lists/members`
-- Params: `channelId` (Required), `uuid` (Required)
+- Params: `channelId` (Required), `uuid` (Required), `page` (Optional), `size` (Optional)
 ### `fanvue_lists_members_add`
 
 Tools lists members add
@@ -565,17 +565,17 @@ Tools smart lists members
 
 - Scope: `fanvue:read`
 - REST: `GET /api/v1/fanvue/lists/smart/members`
-- Params: `channelId` (Required), `uuid` (Required)
+- Params: `channelId` (Required), `uuid` (Required), `page` (Optional), `size` (Optional)
 
 ## Media
 
 ### `fanvue_media_get`
 
-Media get uuid
+Get Fanvue media
 
 - Scope: `fanvue:read`
-- REST: `GET /api/v1/fanvue/media/item`
-- Params: `channelId` (Required), `uuid` (Required)
+- REST: `POST /api/v1/fanvue/media/get`
+- Params: `channelId` (Required), `uuid` (Required), `purchasedBy` (Optional), `variants` (Optional)
 ### `fanvue_media_delete`
 
 Media delete
@@ -592,11 +592,11 @@ Media update
 - Params: `channelId` (Required), `uuid` (Required), `idempotencyKey` (Optional)
 ### `fanvue_media_entitled`
 
-Media entitled
+Check Fanvue media entitlement
 
 - Scope: `fanvue:read`
-- REST: `GET /api/v1/fanvue/media/entitled`
-- Params: `channelId` (Required), `uuid` (Required)
+- REST: `POST /api/v1/fanvue/media/entitled`
+- Params: `channelId` (Required), `uuid` (Required), `consumerId` (Required), `variants` (Optional)
 ### `fanvue_media_grant`
 
 Media grant
@@ -661,7 +661,7 @@ Media links purchase status
 List Fanvue vault folders
 
 - Scope: `fanvue:read`
-- REST: `GET /api/v1/fanvue/vault`
+- REST: `POST /api/v1/fanvue/vault`
 - Params: `channelId` (Required), `page` (Optional), `size` (Optional), `mediaName` (Optional)
 ### `fanvue_vault_media`
 

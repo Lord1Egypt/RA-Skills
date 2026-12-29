@@ -1,0 +1,6 @@
+{
+  "note": "示例读回快照（实际须由调试器/SVD decode 从真机读回后填入）",
+  "registers": {
+    "USART1_BRR": 625
+  }
+}

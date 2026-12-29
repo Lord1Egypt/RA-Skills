@@ -5,13 +5,16 @@ import type { Map, StyleSpecification } from "maplibre-gl";
 import config from "../../scenes.config.json";
 import { landmarkCamera, LANDMARK_SAMPLES } from "../../scripts/lib/landmark.mjs";
 import { publicUrl, useFonts, useJson } from "../lib/assets";
-import { MapLabel, OnImagery, ramp, SourceNote, Title } from "../lib/ui";
+import { TERRAIN_IMAGERY_PAINT } from "../lib/imagery";
+import { MapLabel, OnImagery, ramp, sourceLine, SourceNote, Title } from "../lib/ui";
 import { theme, useScale } from "../theme";
 
 const ink = theme.imagery;
 
 type LandmarkData = {
   target: [number, number];
+  /** Raster zoom range actually downloaded. */
+  imageryZoom?: [number, number];
   targetGround: number;
   lift: number[];
   labels: { name: string; note?: string; coord: [number, number] }[];
@@ -30,12 +33,14 @@ export const Landmark: React.FC = () => {
   const lm = config.landmark;
   const data = useJson<LandmarkData>("geo/landmark/camera.json");
   const dem = useJson<DemInfo>("geo/dem/info-landmark.json");
+  const credit = useJson<{ text?: string }>("geo/landmark/credit.json");
+  const attribution = sourceLine(credit?.text, lm.attribution);
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<Map | null>(null);
   const [handle] = useState(() => delayRender("Loading landmark terrain"));
   const [labels, setLabels] = useState<{ frame: number; pts: ({ x: number; y: number } | null)[] } | null>(null);
   const frameHandle = useRef<number | null>(null);
-  useFonts([lm.title, lm.subtitle, lm.attribution, ...lm.labels.map((l) => l.name + (l.note ?? ""))]);
+  useFonts([lm.title, lm.subtitle, attribution, ...lm.labels.map((l) => l.name + (l.note ?? ""))]);
 
   const pose = (d: LandmarkData, t: number) => {
     const p = landmarkCamera(lm, d.target, t);
@@ -55,7 +60,7 @@ export const Landmark: React.FC = () => {
     const style: StyleSpecification = {
       version: 8,
       sources: {
-        imagery: { type: "raster", tiles: [`${publicUrl("geo/imagery/tiles")}/{z}/{x}/{y}.jpg`], tileSize: 256, minzoom: 9, maxzoom: 14 },
+        imagery: { type: "raster", tiles: [`${publicUrl("geo/imagery/tiles")}/{z}/{x}/{y}.jpg`], tileSize: 256, minzoom: data.imageryZoom?.[0] ?? 9, maxzoom: data.imageryZoom?.[1] ?? 14 },
         dem: {
           type: "raster-dem",
           tiles: [`${publicUrl("geo/dem/tiles")}/{z}/{x}/{y}.webp`],
@@ -67,7 +72,7 @@ export const Landmark: React.FC = () => {
       },
       layers: [
         { id: "bg", type: "background", paint: { "background-color": "#1b2430" } },
-        { id: "imagery", type: "raster", source: "imagery", paint: { "raster-fade-duration": 0, "raster-resampling": "linear", "raster-saturation": -0.05, "raster-contrast": 0.1 } },
+        { id: "imagery", type: "raster", source: "imagery", paint: { ...TERRAIN_IMAGERY_PAINT } },
         { id: "relief", type: "hillshade", source: "dem", paint: { "hillshade-exaggeration": 0.2, "hillshade-shadow-color": "#0b1520", "hillshade-highlight-color": "#ffffff" } },
       ],
       terrain: { source: "dem", exaggeration: lm.exaggeration },
@@ -153,7 +158,7 @@ export const Landmark: React.FC = () => {
             })
           : null}
         <Title title={lm.title} subtitle={lm.subtitle} frame={frame} s={s} />
-        <SourceNote s={s} opacity={fadeIn} text={lm.attribution} />
+        <SourceNote s={s} opacity={fadeIn} text={attribution} />
       </AbsoluteFill>
     </OnImagery>
   );

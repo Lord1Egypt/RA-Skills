@@ -93,10 +93,11 @@ Batch get applications
 ### application-list
 List applications
 - `--asc` bool — Sort ascending if 'true'; default 'false' (descending).
+- `--is-my-starred` bool — When true, return only applications the caller starred. Cannot be combined with 'is_my_team: true'.
 - `--is-my-team` bool — If 'true', return only applications owned by teams the caller belongs to. When the caller belongs to no team, the list is empty.
 - `--limit` int64 — Page size. Range: 1–100. Default: 20. (1-100)
 - `--orderby` string — Sort field: 'created_at' (creation time) or 'updated_at' (last update time); defaults to 'updated_at' when omitted. · enum: created_at | updated_at
-- `--page` int64 — Page number (1-based). Default: 1. (min 1)
+- `--page` int64 — Page number, starting at 1. Defaults to 1; at most 100000 (page × limit is bounded to avoid int overflow). (1-100000)
 - `--query` string — Substring match on the application name (SQL 'LIKE', so '%' and '_' act as wildcards).
 - `--search-after-ctx` string
 - `--team-id` int64 — Filter by team ID. Get team IDs via 'POST /team/list'.
@@ -394,9 +395,10 @@ Break down funnel by dimension
 ### funnel-create <application-id>
 Create a funnel
 - `<application-id>` (positional, required) string — RUM application ID. The caller needs read access to it; for write operations, manage access.
+- `--group` string — Optional group name used to file the funnel in the list, up to 64 characters after trimming. Empty files it without a group.
 - `--name` string (required) — Funnel name. 1-128 characters. (1-128 chars)
 - body-only (`--data`): definition (object) (required)
-- response: single object (`data` unwrapped to the top level) — fields: created_at (string); created_by (integer); definition (object); funnel_id (string); name (string); updated_at (string); updated_by (integer)
+- response: single object (`data` unwrapped to the top level) — fields: created_at (string); created_by (integer); definition (object); funnel_id (string); group (string); name (string); updated_at (string); updated_by (integer)
 
 ### funnel-delete
 Delete a funnel
@@ -424,7 +426,7 @@ Get funnel detail
 ### funnel-list <application-id>
 List funnels
 - `<application-id>` (positional, required) string — RUM application ID. The caller needs read access to it; for write operations, manage access.
-- response: `{items: [...]}` page wrapper — pipe `--json | jq '.items[]'` (NOT top-level `.[]`) — items fields: created_at (string); created_by (integer); definition (object); funnel_id (string); name (string); updated_at (string); updated_by (integer)
+- response: `{items: [...]}` page wrapper — pipe `--json | jq '.items[]'` (NOT top-level `.[]`) — items fields: created_at (string); created_by (integer); definition (object); funnel_id (string); group (string); name (string); updated_at (string); updated_by (integer)
 
 ### funnel-paths <application-id>
 Query the page path flow
@@ -489,6 +491,7 @@ Get daily funnel conversion
 Update a funnel
 - `--application-id` string (required) — RUM application ID. The caller needs read access to it; for write operations, manage access.
 - `--funnel-id` string (required) — Funnel to update. Required by the handler; the call fails with 'InvalidParameter' when it is missing.
+- `--group` string — Optional group name used to file the funnel in the list, up to 64 characters after trimming. Empty files it without a group.
 - `--name` string (required) — New funnel name. 1-128 characters. (1-128 chars)
 - body-only (`--data`): definition (object) (required)
 - response: same shape as `funnel-create <application-id>` above
@@ -580,8 +583,9 @@ Export issues as CSV
 
 ### issue-info <issue-id>
 Get issue detail
+- `--include-latest-error` bool — Whether to also return 'latest_error': the issue's most recent error event with its stack symbolicated. Defaults to 'false'.
 - `<issue-id>` (positional, required) string — Issue ID. Get issue IDs via 'POST /rum/issue/list'.
-- response: single object (`data` unwrapped to the top level) — fields: age (integer); application_id (string); application_name (string); assignee_id (integer); created_at (string); error (object); error_count (integer); first_seen (object); is_crash (boolean); issue_id (string); last_seen (object); regression (object); resolve_mode (string); resolved_at (string); resolved_by (integer); service (string); session_count (integer); severity (string); status (string); suspected_cause (object); team_id (integer); updated_at (string); versions (array<string>)
+- response: single object (`data` unwrapped to the top level) — fields: age (integer); application_id (string); application_name (string); assignee_id (integer); created_at (string); error (object); error_count (integer); first_seen (object); is_crash (boolean); issue_id (string); last_seen (object); latest_error (object); regression (object); resolve_mode (string); resolved_at (string); resolved_by (integer); service (string); session_count (integer); severity (string); status (string); suspected_cause (object); team_id (integer); updated_at (string); versions (array<string>)
 
 ### issue-list
 List issues
@@ -603,7 +607,7 @@ List issues
 - `--suspected-causes` stringSlice — Filter by suspected cause category. | Value | Meaning | |---|---| | 'api.failed_request' | API request failure (e.g. HTTP 4xx/5xx responses) | | 'network.error' | Network connectivity error (offline, aborted requests, etc.) | | 'code.exception' | Code exception (Syntax/Reference/Range and similar runtime errors) | | 'code.invalid_object_access' | Invalid object access (e.g. reading a property of 'undefined'/'null') | | 'code.invalid_argument' | Invalid argument passed to a function | | 'unknown' | Cause could not be determined | · enum: api.failed_request | network.error | code.exception | code.invalid_object_access | code.invalid_argument | unknown
 - `--team-ids` intSlice — Filter by team IDs. Get team IDs via 'POST /team/list'.
 - `--until` string — Window end, written to end_time (Unix milliseconds); same forms as --since, plus '+2h' for the future.
-- response: `{items: [...], has_next_page, total}` page wrapper — pipe `--json | jq '.items[]'` (NOT top-level `.[]`) — items fields: age (integer); application_id (string); application_name (string); assignee_id (integer); created_at (string); error (object); error_count (integer); first_seen (object); is_crash (boolean); issue_id (string); last_seen (object); regression (object); resolve_mode (string); resolved_at (string); resolved_by (integer); service (string); session_count (integer); severity (string); status (string); suspected_cause (object); team_id (integer); updated_at (string); versions (array<string>)
+- response: `{items: [...], has_next_page, total}` page wrapper — pipe `--json | jq '.items[]'` (NOT top-level `.[]`) — items fields: age (integer); application_id (string); application_name (string); assignee_id (integer); created_at (string); error (object); error_count (integer); first_seen (object); is_crash (boolean); issue_id (string); last_seen (object); latest_error (object); regression (object); resolve_mode (string); resolved_at (string); resolved_by (integer); service (string); session_count (integer); severity (string); status (string); suspected_cause (object); team_id (integer); updated_at (string); versions (array<string>)
 
 ### issue-note-create <issue-id>
 Create issue note

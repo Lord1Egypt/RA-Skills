@@ -41,14 +41,14 @@ List OnlyFans posts. Returns published posts newest first. Pass tailMarker as be
 List scheduled OnlyFans posts. Returns posts only for an inclusive date range. Supply filter[publishDate] and filter[publishDateEnd] as YYYY-MM-DD and filter[timeZone] as an IANA time zone. The default limit is 20.
 
 - Scope: `onlyfans:read`
-- REST: `GET /api/v1/onlyfans/posts/scheduled`
+- REST: `POST /api/v1/onlyfans/posts/scheduled/list`
 - Params: `channelId` (Required), `filter[publishDate]` (Required), `filter[publishDateEnd]` (Required), `filter[timeZone]` (Optional), `limit` (Optional), `offset` (Optional)
 ### `onlyfans_schedules_calendar`
 
 Read the OnlyFans calendar. Returns posts and chats for an inclusive date range. Use YYYY-MM-DD for both dates and the same date twice for one day. The time zone defaults to GMT. Use offset and limit to page through entries.
 
 - Scope: `onlyfans:read`
-- REST: `GET /api/v1/onlyfans/schedules/calendar`
+- REST: `POST /api/v1/onlyfans/schedules/calendar`
 - Params: `channelId` (Required), `filter[publishDate]` (Required), `filter[publishDateEnd]` (Required), `filter[timeZone]` (Optional), `limit` (Optional), `offset` (Optional)
 ### `onlyfans_schedules_later_post`
 
@@ -109,7 +109,7 @@ List OnlyFans media vaults. Lists the media vaults of the given channel with pag
 List OnlyFans vault folder media. Lists media inside a vault folder with filtering by type, sorting, search and pagination.
 
 - Scope: `onlyfans:read`
-- REST: `GET /api/v1/onlyfans/vault/folders`
+- REST: `POST /api/v1/onlyfans/vault/folders`
 - Params: `offset` (Optional), `limit` (Optional), `field` (Optional), `sort` (Optional), `list` (Optional), `type` (Optional), `query` (Optional), `channelId` (Required)
 
 ## Conversations
@@ -119,7 +119,7 @@ List OnlyFans vault folder media. Lists media inside a vault folder with filteri
 List OnlyFans conversations. Lists active chats for the channel with hydrated participant profiles, pagination and unread/priority filters.
 
 - Scope: `onlyfans:read`
-- REST: `GET /api/v1/onlyfans/conversations`
+- REST: `POST /api/v1/onlyfans/conversations`
 - Params: `channelId` (Required), `offset` (Optional), `limit` (Optional), `query` (Optional), `skip_users` (Optional), `view` (Optional), `filter` (Optional), `list_id` (Optional), `order` (Optional)
 ### `onlyfans_conversations_inbox`
 
@@ -133,14 +133,14 @@ Get the OnlyFans inbox overview. Returns the channel's inbox, including active c
 Get OnlyFans conversation messages. Fetches the message history of a single chat conversation, paginated.
 
 - Scope: `onlyfans:read`
-- REST: `GET /api/v1/onlyfans/conversations/messages`
+- REST: `POST /api/v1/onlyfans/conversations/messages`
 - Params: `channelId` (Required), `chatUserId` (Required), `limit` (Optional), `order` (Optional), `id` (Optional), `skip_users` (Optional)
 ### `onlyfans_conversations_users`
 
 List OnlyFans conversation users. Lists fans in chat with filters for total spend, tips, subscription duration, activity and sign-up date.
 
 - Scope: `onlyfans:read`
-- REST: `GET /api/v1/onlyfans/conversations/users`
+- REST: `POST /api/v1/onlyfans/conversations/users`
 - Params: `limit` (Optional), `offset` (Optional), `query` (Optional), `filter[total_spent]` (Optional), `filter[tips]` (Optional), `filter[duration]` (Optional), `filter[inactive]` (Optional), `filter[signed_up_before]` (Optional), `filter[signed_up_after]` (Optional), `filter[online]` (Optional), `filter[recommenders]` (Optional), `channelId` (Required)
 ### `onlyfans_conversations_message_send`
 
@@ -164,7 +164,7 @@ Get OnlyFans message statistics. Returns delivery, view, purchase count/revenue,
 List OnlyFans lists. Lists the creator's custom lists with pagination, search and filters.
 
 - Scope: `onlyfans:read`
-- REST: `GET /api/v1/onlyfans/lists`
+- REST: `POST /api/v1/onlyfans/lists`
 - Params: `offset` (Optional), `limit` (Optional), `query` (Optional), `skip_users` (Optional), `view` (Optional), `filter` (Optional), `channelId` (Required)
 ### `onlyfans_lists_members`
 
@@ -233,5 +233,5 @@ List restricted OnlyFans fans. Read-only alias for /fans/restricted. Returns a p
 List OnlyFans subscribers. Lists subscribers (active, expired or all) with spend, tip, duration and activity filters.
 
 - Scope: `onlyfans:read`
-- REST: `GET /api/v1/onlyfans/subscriptions`
+- REST: `POST /api/v1/onlyfans/subscriptions`
 - Params: `channelId` (Required), `limit` (Optional), `offset` (Optional), `format` (Optional), `type` (Optional), `more` (Optional), `filter[total_spent]` (Optional), `filter[tips]` (Optional), `filter[duration]` (Optional), `filter[inactive]` (Optional), `filter[signed_up_before]` (Optional), `filter[signed_up_after]` (Optional), `filter[online]` (Optional), `filter[recommenders]` (Optional)

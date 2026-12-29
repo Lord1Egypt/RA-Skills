@@ -1,7 +1,8 @@
 ---
 displayName: 嵌入式OTA升级工具包
 name: embedded-ota-toolkit
-version: 1.3.1
+version: 1.3.2
+allowed-tools: Read, Write, Bash, Glob, Grep
 description: "Anti-brick toolkit for MCU firmware upgrades: 15-rule IAP/OTA code audit (VTOR, interrupts, CRC, watchdog) with paste-ready fixes, plus CRC helpers, partition planning with compile-time overflow check, image packaging and verification, and an HTML report."
 license: MIT-0
 examples_en:
@@ -183,3 +184,26 @@ embedded-ota-toolkit/
     ├── tests/test_ota_audit.py
     └── tests/test_ota_tool.py
 ```
+
+## 产物生成回读与覆盖风险（A1 / A15）
+
+- **风险标签（A15）**：`ota_audit.py` 静态审查为 `Read-Only / Headless`；`ota_tool.py` 生成 OTA 镜像/分区头文件为 `Local-File-Write`，带 `--force` 覆盖已有文件时升级为 `Overwrite-Existing`（覆盖前必须先备份原文件或确认版本库可还原）。
+- **A1 镜像/头文件写后回读**：生成 `.bin` 镜像或分区 `.h` 文件后，退出码 0 不等于内容无误——必须重新读取文件：① 核对文件大小等于各分区与填充的预期字节数；② 重新解析头文件中的 `*_OFFSET`/`*_SIZE` 宏或镜像分区表字段，与目标布局逐项比对；③ 记录生成镜像的 SHA-256 与字节数写入交付单。未通过回读比对的镜像严禁发往烧录环节。
+## Gotchas（踩坑实录）
+
+> 以下条目来自本技能真实测试断言、报错分支与已记录踩坑（标注对应测试文件可追溯）；标「待积累」的条目为当前尚无现场失败样本记录的部分，不虚编。
+
+- **失效**：用宏名（如 `flash_erase(APP_SECTOR_ADDR)`）传擦除地址后看到规则 5 对齐检查没报，就以为扇区对齐没问题（`test_macro_addr_not_checked` 明确宏实参不查对齐）  
+  **绕法**：规则 5 只静态识别十六进制字面量地址；宏封装地址必须人工核对链接脚本分区起始地址与 flash 页/扇区对齐，不能依赖静态扫描兜底（`tests/test_ota_audit.py`）。
+- **失效**：发现同一文件多处裸写 flash 地址只报了 1 条规则 7，以为只有那一处有问题（`test_reported_once_only` 规定同文件同规则去重只报 1 次）  
+  **绕法**：规则 7 按文件去重报告，修掉报告位置后须重跑审计确认剩余裸地址，直到该规则彻底清零。
+- **失效**：把写在注释或字符串里的代码当成真实风险，或者反过来在非 OTA 业务循环里纠结规则 8 没报（测试验证注释剥离、`#define` 行与比较语境豁免、非 OTA 上下文跳过）  
+  **绕法**：审计器先做注释/字符串剥离并豁免 `#define` 与掩码比较行；规则 8 无超时 `while` 等待只在 OTA 上下文判定，业务循环仍需自行保证超时退出，不能因未报警就写死等。
+- **失效**：分区 `.h` 字符串断言全过就交付，结果 `*_SIZE` 与 `FLASH_TOTAL_SIZE` 宏被输出成 `32Ku`（把人类可读单位串 `format_size()` 拼了 `u`），gcc 直接报 `invalid suffix 'Ku' on integer constant`（`test_layout_to_c_gcc_compile_both_branches` 实测抓出）  
+  **绕法**：C 宏与结构体初值只输出十进制字节整数（可读 `32K` 写进行尾注释）；生成头文件后除回读宏值外，本机有 gcc 时必须跑一次 `gcc -fsyntax-only` 确认正常布局编译通过、溢出布局被 `OTA_LAYOUT_OVERFLOW` 阻断。
+
+## 能力边界
+
+- **明确不做**：本包为静态文本分析，不做跨文件数据流/控制流追踪，不保证跨文件分工的 OTA 逻辑绝对正确；规则 5 不检查宏定义的擦除地址，规则 7 同文件只报一次，纯汇编文件（.s/.asm）不扫描。
+- **已知限制**：跨文件校验/分区状态管理会在本文件报低危待人工确认而非直接判高危；非 OTA 上下文的等待循环不报规则 8；`layout` 生成的溢出布局头文件在溢出分支只输出 `#error` 编译阻断（不输出静态断言 typedef），正常分支保留静态断言 typedef。
+- **证据强度**：审计规则与工具函数经本地测试验证（191 passed / 0 failed [实测]，含生成头文件 gcc `-fsyntax-only` 真实编译正反分支测试）；平台规则条目含社区经验整理 [自述]，未经第三方审核，不宣称已审核。

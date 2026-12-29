@@ -115,3 +115,14 @@ password is present per target, and (unless `--skip-auth`) connectivity — then
 probes `version()` (reporting the mysql/mariadb flavor), whether
 `performance_schema` is ON, and the replica role (`SHOW REPLICA STATUS`, or
 `SHOW SLAVE STATUS` on MariaDB).
+
+
+### Credential input without command-line values
+
+Use `mysql-aiops secret set <target>` for a hidden terminal prompt, or add `--stdin`
+for redirected credential input. Supply the store master password through the
+existing runtime environment mechanism for noninteractive use. The stdin value
+is limited to 65,536 characters; one final LF/CRLF is removed, while other
+whitespace and embedded newlines are preserved. Protect any source file and
+manage its cleanup separately; the encrypted store does not erase other copies.
+Python text-stream decoding can normalize source line endings.

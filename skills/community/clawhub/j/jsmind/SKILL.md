@@ -1,12 +1,17 @@
 ---
 name: jsmind
 display_name: jsMind mind maps
-description: "A work order for drawing or editing a jsmind mind map with the jsmind CLI. Every user-level action is one small recipe: find the node, run one write, validate. Use whenever the task produces or changes a map — building, editing, restyling, exporting, or answering a question about one. Flags are in `jsmind --help`."
-version: 2.2.1
+description: "jsMind is an open-source mind-map kernel for people and agents. People can view, edit, and export maps in the browser. This skill tells an agent how to create and edit the same maps with the jsmind CLI. Use whenever the task produces or changes a map: building, editing, restyling, exporting, or answering a question about one."
+version: 2.2.2
 metadata:
   jsmind:
     cli: ">=2.2.0 <3"
 ---
+
+jsMind is an open-source mind-map kernel. jsMind V2 is its TypeScript rewrite. People can view, edit, and export maps in the browser. Agents can create, read, and change those maps with the jsmind CLI.
+
+Project site: https://developers.jsmind.online
+Source: https://github.com/hizzgdev/jsmind-v2
 
 # jsmind — one recipe per action
 

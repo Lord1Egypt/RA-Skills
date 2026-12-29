@@ -21,7 +21,7 @@
 
 ## 可见性与密码提醒
 
-发布／更新成功后优先按实际 sharing，旧服务回退到 visibility 与 password_protected 说明访问状态，简短转述 CLI sharing_hint；旧客户端没有此字段时依下列规则组织文案。不能因新作品默认 private 就把已有 public 作品说成 private，也不能把 private 说成只有作者可见。提醒只介绍可选操作，不自动切换可见性、设置／移除密码。
+发布／更新成功后按响应中的 sharing 说明访问状态。旧服务可结合 visibility 与 password_protected 解释，`private` 且无访问保护时表示仅链接访问。可简短转述 CLI 的 sharing_hint。交付时按实际返回的方式说明作品能否进入首页、访客是否需要密码或账号授权。
 
 - sharing=onlyme：“作品仅你可见，访客无法访问或申请权限。”将作品地址视为本人打开入口，勿作为分享链接发送。
 - sharing=approval：“作品需要发布者授权，访客微信登录后主动申请，获批账号可访问；转发链接不会转移权限。”不得按旧 private 规则交付为持链接可直接访问。

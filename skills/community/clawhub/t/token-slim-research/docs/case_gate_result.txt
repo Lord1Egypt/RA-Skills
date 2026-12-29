@@ -1,0 +1,5 @@
+G1 | key numbers, sentences and sources intact on applicable cases | PASS
+G2 | exact per-layer counting and per-item exclusion audit | PASS
+G3 | read-only provable sources and zero external HTML resources | PASS
+G4 | zero-result conservative passthrough and zero structural errors | PASS
+G5 | forbidden-scene passthrough and four-layer metric honesty | PASS

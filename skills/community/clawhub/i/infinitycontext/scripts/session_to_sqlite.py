@@ -108,8 +108,12 @@ MARKER_VERSION = 1
 SESSION_KEY_SAFE_RE = re.compile(r'^[A-Za-z0-9:_\-.@]{1,128}$')
 
 DEFAULT_REDACT_RULES = [
-    # OpenAI 风格 API Key
-    (r'(sk-[a-zA-Z0-9]{20,})', 'sk-[REDACTED]'),
+    # OpenAI 风格 API Key（含 sk-proj- / sk-sg- 等带连字符变体）
+    (r'(sk-[A-Za-z0-9_\-]{16,})', 'sk-[REDACTED]'),
+    # GitHub Fine-grained PAT / classic PAT
+    (r'(github_pat_[A-Za-z0-9_]{20,})', 'github_pat_[REDACTED]'),
+    # xAI API Key
+    (r'(xai-[A-Za-z0-9_\-]{20,})', 'xai-[REDACTED]'),
     # GitHub Token
     (r'(gh[pousr]_[a-zA-Z0-9]{20,})', 'gh*_[REDACTED]'),
     # Bearer / Authorization
@@ -133,6 +137,8 @@ DEFAULT_REDACT_RULES = [
     (r'(?i)((?:set-)?cookie\s*:\s*)[^\r\n]+', r'\1[REDACTED]'),
     # Webhook（Slack/Discord/Telegram）
     (r'(?i)(https?://[^\s"\']*?(?:hooks\.slack\.com|discord(?:app)?\.com/api/webhooks|api\.telegram\.org/bot)[^\s"\']*)', '[WEBHOOK_REDACTED]'),
+    # 高熵串兜底（≥40字符，含大小写+数字，排除纯hex/UUID）
+    (r'(?<![A-Za-z0-9])(?=[A-Za-z0-9_\-+/=]{40,})(?=[A-Za-z0-9_\-+/=]*[a-z])(?=[A-Za-z0-9_\-+/=]*[A-Z])(?=[A-Za-z0-9_\-+/=]*\d)[A-Za-z0-9_\-+/=]{40,}(?![A-Za-z0-9])', '[TOKEN_REDACTED]'),
     # PII：手机号 / 邮箱
     (r'(?<!\d)(1[3-9]\d{9})(?!\d)', '[PHONE_REDACTED]'),
     (r'([a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})', '[EMAIL_REDACTED]'),

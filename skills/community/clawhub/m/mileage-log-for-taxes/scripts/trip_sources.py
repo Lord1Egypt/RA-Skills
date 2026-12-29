@@ -1,5 +1,4 @@
-"""Read trips from Google Timeline exports (all three formats), GPX/TCX tracks and CSV logs, and events from .ics
-calendars. A trip: {"start": aware dt, "end": aware dt, "km": float, "from": str, "to": str, "mode": str,
+"""Read trips from Google Timeline exports (all three formats), GPX/TCX tracks and CSV logs (calendars: ics_events.py). A trip: {"start": aware dt, "end": aware dt, "km": float, "from": str, "to": str, "mode": str,
 "from_type": str, "to_type": str, "source": str, "estimated": bool}. Standard library only."""
 import csv
 import io
@@ -10,7 +9,7 @@ import re
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 
-DRIVE = {"IN_PASSENGER_VEHICLE", "IN_VEHICLE", "DRIVING", "IN_CAR", "MOTORCYCLING", "IN_TAXI", "IN_TRUCK"}
+DRIVE = {"IN_PASSENGER_VEHICLE", "IN_VEHICLE", "DRIVING", "IN_CAR", "MOTORCYCLING", "IN_TRUCK"}  # not IN_TAXI: not your car
 
 
 def haversine(a, b):
@@ -32,6 +31,8 @@ def latlng(v):
     """'51.5°, -0.12°' | 'geo:51.5,-0.12' | {'latitudeE7':..} | {'latLng': '...'} -> (lat, lon) or None."""
     if v is None:
         return None
+    if isinstance(v, (tuple, list)) and len(v) == 2:
+        return float(v[0]), float(v[1])
     if isinstance(v, dict):
         if "latitudeE7" in v:
             return v["latitudeE7"] / 1e7, v["longitudeE7"] / 1e7
@@ -53,9 +54,15 @@ def place_label(loc, fallback=""):
             if loc.get(k):
                 return loc[k].replace("\n", ", ")
         p = latlng(loc)
-        return f"{p[0]:.5f}, {p[1]:.5f}" if p else fallback
+        return f"location {p[0]:.5f}, {p[1]:.5f}" if p else fallback
     p = latlng(loc)
-    return f"{p[0]:.5f}, {p[1]:.5f}" if p else str(loc)
+    return f"location {p[0]:.5f}, {p[1]:.5f}" if p else str(loc)
+
+
+def _sem(x):
+    """'TYPE_HOME', 'INFERRED_HOME', 'Inferred work', 'WORKPLACE' -> 'HOME' / 'WORK' (others kept as they are)."""
+    x = re.sub(r"^(TYPE_)?(INFERRED_)?", "", (x or "").upper().replace(" ", "_"))
+    return "WORK" if x == "WORKPLACE" else x
 
 
 def _norm_mode(t):
@@ -70,7 +77,7 @@ def from_semantic_history(data, src):
             pv = obj["placeVisit"]
             loc = pv.get("location", {})
             visits.append((iso(pv["duration"]["startTimestamp"]), iso(pv["duration"]["endTimestamp"]), latlng(loc),
-                           place_label(loc), (loc.get("semanticType") or "").replace("TYPE_", "")))
+                           place_label(loc), _sem(loc.get("semanticType"))))
         elif "activitySegment" in obj:
             s = obj["activitySegment"]
             st, en = s.get("startLocation", {}), s.get("endLocation", {})
@@ -91,7 +98,7 @@ def from_semantic_segments(segs, src):
             tc = s["visit"].get("topCandidate", {})
             p = latlng(tc.get("placeLocation"))
             visits.append((iso(s["startTime"]), iso(s["endTime"]), p, place_label(tc.get("placeLocation")),
-                           (tc.get("semanticType") or "").upper().replace("TYPE_", "")))
+                           _sem(tc.get("semanticType"))))
         elif "activity" in s:
             act = s["activity"]
             tc = act.get("topCandidate", {})
@@ -113,9 +120,9 @@ def _label_from_visits(trips, visits):
         after = [v for v in visits if abs((v[0] - t["end"]).total_seconds()) <= 900]
         t["from_type"] = before[0][4] if before else ""
         t["to_type"] = after[0][4] if after else ""
-        if before and before[0][3] and not re.match(r"^-?\d", before[0][3]):
+        if before and before[0][3] and not re.match(r"^(location )?-?\d", before[0][3]):
             t["from"] = before[0][3]
-        if after and after[0][3] and not re.match(r"^-?\d", after[0][3]):
+        if after and after[0][3] and not re.match(r"^(location )?-?\d", after[0][3]):
             t["to"] = after[0][3]
     return trips
 
@@ -191,7 +198,8 @@ def from_track(path):
 
 
 def from_csv(path):
-    """Columns (any order, case-insensitive): date, [start/time], from, to, miles|km|distance, [purpose], [category]."""
+    """Columns (any order, case-insensitive): date, [start/time], [end], from, to, miles|km|distance, [purpose or
+    business_purpose], [category]. mileage_log.py's own mileage-log.csv reads back in."""
     text = open(path, encoding="utf-8-sig").read()
     rows = list(csv.DictReader(io.StringIO(text)))
     out = []
@@ -206,6 +214,8 @@ def from_csv(path):
             raise ValueError(f"{os.path.basename(path)} row {i}: dates must be YYYY-MM-DD, got {d!r}")
         tm = r.get("start") or r.get("time") or "09:00"
         start = datetime.strptime(f"{d} {tm[:5]}", "%Y-%m-%d %H:%M").astimezone()
+        end = datetime.strptime(f"{d} {r['end'][:5]}", "%Y-%m-%d %H:%M").astimezone() if re.match(r"\d\d?:\d\d", r.get("end", "")) else start
+        end += timedelta(days=1) if end < start else timedelta(0)  # crossed midnight
         if r.get("miles"):
             km = float(r["miles"]) * 1.609344
         elif r.get("km"):
@@ -214,47 +224,11 @@ def from_csv(path):
             km = float(re.sub(r"[^\d.]", "", r["distance"])) * (1.609344 if "mi" in r["distance"].lower() else 1)
         else:
             raise ValueError(f"{os.path.basename(path)} row {i}: needs miles, km or distance")
-        out.append({"start": start, "end": start, "km": km, "from": r.get("from", ""), "to": r.get("to", ""),
-                    "from_pt": None, "to_pt": None, "mode": "LOGGED", "purpose": r.get("purpose", ""),
+        out.append({"start": start, "end": end, "km": km, "from": r.get("from", ""), "to": r.get("to", ""),
+                    "from_pt": None, "to_pt": None, "mode": "LOGGED", "purpose": r.get("purpose") or r.get("business_purpose", ""),
                     "category": r.get("category", "").lower(), "source": os.path.basename(path), "estimated": False,
                     "from_type": "", "to_type": "", "day": day.date()})
     return out
-
-
-def read_ics(path):
-    """Minimal VEVENT reader: (start, end, summary, location). Floating times are treated as local."""
-    text = open(path, encoding="utf-8-sig").read().replace("\r\n", "\n")
-    text = re.sub(r"\n[ \t]", "", text)
-    events = []
-    for block in re.findall(r"BEGIN:VEVENT\n(.*?)\nEND:VEVENT", text, re.S):
-        f = {}
-        for line in block.split("\n"):
-            if ":" in line:
-                k, v = line.split(":", 1)
-                f.setdefault(k.split(";")[0].upper(), (k, v))
-        def when(key):
-            if key not in f:
-                return None
-            k, v = f[key]
-            if re.fullmatch(r"\d{8}", v):
-                return None  # all-day: no time to match trips against
-            d = datetime.strptime(v[:15], "%Y%m%dT%H%M%S")
-            if v.endswith("Z"):
-                return d.replace(tzinfo=timezone.utc)
-            m = re.search(r"TZID=([^;:]+)", k)
-            if m:
-                try:
-                    from zoneinfo import ZoneInfo
-                    return d.replace(tzinfo=ZoneInfo(m.group(1)))
-                except Exception:
-                    pass
-            return d.astimezone()
-        s = when("DTSTART")
-        if s:
-            e = when("DTEND") or s + timedelta(hours=1)
-            unesc = lambda v: v.replace("\\,", ",").replace("\\;", ";").replace("\\n", " ").strip()  # noqa: E731
-            events.append((s, e, unesc(f.get("SUMMARY", ("", ""))[1]), unesc(f.get("LOCATION", ("", ""))[1])))
-    return events
 
 
 def read_source(path):

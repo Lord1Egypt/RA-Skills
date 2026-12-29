@@ -8,6 +8,18 @@ Patterns that fit: layered tiers (client → edge → service → data), request
 
 ## URL Schema & Encoding Rule
 
+**Privacy before encoding, rendering, or embedding:** an `x-cmd.com/draw` URL
+carries its labels (node captions, edge labels, and for flowcharts program text)
+in plain percent-encoded query parameters — **percent-encoding is not encryption**.
+Requests to `x-cmd.com` transmit those labels to the renderer (visible in server
+access logs), and embedding a URL in a public README or chat lets viewers and image
+proxies fetch them automatically. Never put secrets, credentials, or sensitive
+internal system names in labels. For confidential repositories, warn the user and
+obtain **explicit approval before** rendering, running network L1 validation,
+exporting from the renderer, or embedding URLs in a public README — or use a locally
+installed draw CLI / local SVG rendering fully offline without contacting the
+renderer. Network L1 checks are optional and permission-gated (see below).
+
 ```
 https://x-cmd.com/draw/archmap?n=<node>[&n=<node>...][&e=<edge>...][&b=<boundary>...][&title=][&t=][&scheme=][&w=][&h=]
 ```
@@ -42,6 +54,36 @@ n=api;be;API service;ECS Fargate;r2c0;aws:ecs
 Icons use `namespace:name` tokens; confirmed namespaces include `aws:*` (e.g. `aws:ecs`, `aws:rds`, `aws:lambda`, `aws:s3`, `aws:sqs`, `aws:dynamodb`, `aws:redis`, `aws:alb`, `aws:cloudfront`, `aws:cloudwatch`, `aws:route53`, `aws:opensearch`, `aws:apigw`, `aws:iam`, `aws:igw`, `aws:nlb`, `aws:eks`, `aws:codebuild`, `aws:codepipeline`, `aws:codedeploy`, `aws:ecr`) and `org:*` (registries/organizations). Unknown icons are ignored silently — the node still renders, so icon fields are safe to sprinkle in. Grid positions, spans, and boundaries work exactly as in `archmap`; both endpoints share the same `n=`/`e=`/`b=` grammar.
 
 **CJK note for PNG export:** the rasterizer embeds a subsetted Noto Sans SC (GB2312 level-1 only). Rare characters outside the subset (e.g. `渲`) render as tofu in **PNG** output. SVG output is unaffected. Prefer common synonyms in Chinese PNG labels (`渲染` → `生成`).
+
+## Verified layout presets (arch2 + t=shadcn, tested 2026-12-29)
+
+Pixel positions `p<x>,<y>` (where `x,y` is the box's top-left pixel coordinate;
+boxes are ~62px tall and auto-sized in width by label text, typically ~176–260px)
+give cleaner results than cramped default grid spacing because long routes have
+canvas margin instead of clipping labels at the left edge. Two tested presets from real
+repository showcases:
+
+- **4 columns × 3 rows (12 nodes, `w=1230&h=720`):**
+  `x` = `70, 360, 650, 940` per column; `y` = `100, 275, 450` per row.
+  Example positions: row 0 `p70,100 p360,100 p650,100 p940,100`, etc.
+- **3 columns × 4 rows (12 nodes, `w=1000&h=880`):**
+  `x` = `80, 380, 680` per column; `y` = `100, 275, 450, 625` per row.
+
+Layout rules that keep URLs readable and edges unclipped:
+
+1. For ~10+ nodes, set explicit `pos` and order nodes by adjacency (consumer near the
+   modules it imports/calls). Favor edges between neighboring columns or in the same
+   straight vertical column; avoid edges that skip over two intermediate boxes, which
+   the renderer routes around the outer perimeter.
+2. Make every `b=` boundary cover a contiguous non-overlapping row or rectangle in
+   the final positions — renaming/reordering nodes without updating `b=` members
+   causes overlapping boundary boxes.
+3. Fit `w` and `h` to occupied positions (`w` slightly larger than rightmost box edge
+   + margin, `h` including ~90px legend strip at the bottom) so 3-column diagrams
+   don't leave a wide blank band on the right.
+4. Encode boundary labels with `%20`/`%26` (`b=Runtime%20%26%20SSR;id1%20id2`), and
+   verify a visually clean export locally before putting it into a public README
+   when layout matters.
 
 ## Minimal Working Example (5 nodes)
 

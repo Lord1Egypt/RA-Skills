@@ -12,15 +12,15 @@
   { "id": "ChinaExtrude", "seconds": 12, "data": ["chinadata"], "source": "map", "scale": ["country", "country"], "tells": ["numbers", "spread"] },
   { "id": "SatelliteCompare", "seconds": 12, "data": ["satellite"], "credit": "geo/sat/credit.json", "source": "imagery", "scale": ["city", "site"], "tells": ["change", "looks"] },
   { "id": "PointDensity", "seconds": 12, "data": ["density"], "source": "map", "scale": ["country", "region"], "tells": ["spread", "numbers", "change"] },
-  { "id": "SpaceZoom", "seconds": 14, "data": ["space"], "source": "imagery", "scale": ["space", "city"], "tells": ["where", "looks"] },
+  { "id": "SpaceZoom", "seconds": 14, "data": ["space"], "credit": "geo/space/credit.json", "source": "imagery", "scale": ["space", "city"], "tells": ["where", "looks"] },
   { "id": "TrackMap", "seconds": 14, "data": ["track"], "source": "map", "scale": ["region", "region"], "tells": ["route", "change"] },
   { "id": "CityPlan", "seconds": 13, "data": ["cityplan"], "source": "map", "scale": ["city", "city"], "tells": ["spread", "where", "route"] },
   { "id": "LocationRings", "seconds": 12, "data": ["rings"], "source": "map", "scale": ["region", "region"], "tells": ["where", "links"] },
   { "id": "GlobeNetwork", "seconds": 12, "data": ["network"], "source": "map", "scale": ["globe", "globe"], "tells": ["links"] },
   { "id": "DataDashboard", "seconds": 12, "data": ["dashboard"], "source": "map", "scale": ["country", "country"], "tells": ["numbers", "links"] },
-  { "id": "TerrainFlyover", "seconds": 12, "secondsFrom": "flyover", "data": ["flyover"], "source": "imagery", "scale": ["region", "site"], "tells": ["looks", "route"] },
-  { "id": "Landmark", "seconds": 12, "data": ["landmark"], "source": "imagery", "scale": ["region", "site"], "tells": ["looks"] },
-  { "id": "BlenderFlyover", "seconds": 12, "secondsFrom": "flyover", "data": ["flyover", "blender"], "source": "imagery", "scale": ["region", "site"], "tells": ["looks", "route"] },
+  { "id": "TerrainFlyover", "seconds": 12, "secondsFrom": "flyover", "data": ["flyover"], "credit": "geo/flyover/credit.json", "source": "imagery", "scale": ["region", "site"], "tells": ["looks", "route"] },
+  { "id": "Landmark", "seconds": 12, "data": ["landmark"], "credit": "geo/landmark/credit.json", "source": "imagery", "scale": ["region", "site"], "tells": ["looks"] },
+  { "id": "BlenderFlyover", "seconds": 12, "secondsFrom": "flyover", "data": ["flyover", "blender"], "credit": "geo/flyover/credit.json", "source": "imagery", "scale": ["region", "site"], "tells": ["looks", "route"] },
   { "id": "SolarSystem", "seconds": 12, "data": [], "config": ["solar"], "source": "map", "scale": ["space", "space"], "tells": ["where", "change"] },
-  { "id": "GeoLayers", "seconds": 14, "secondsFrom": "layers", "sourceFrom": "layers", "data": ["layers"], "source": "map", "scale": ["country", "region"], "tells": ["spread", "change", "route"] }
+  { "id": "GeoLayers", "seconds": 14, "secondsFrom": "layers", "sourceFrom": "layers", "data": ["layers"], "credit": "geo/layers/credit.json", "source": "map", "scale": ["country", "region"], "tells": ["spread", "change", "route"] }
 ]

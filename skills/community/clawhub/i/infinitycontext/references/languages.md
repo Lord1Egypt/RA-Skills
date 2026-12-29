@@ -1,23 +1,23 @@
 # InfinityContext — other languages
 
-`SKILL.md` carries the two canonical sections (English and 简体中文) so that it stays
+`SKILL.md` carries the canonical English section so that it stays
 small enough for an agent to load on every turn. The localised summaries below cover the
 same facts: the four Python scripts, the same safety rules and the same host support.
 There is no other code in the published package.
 
 ---
 
-# 無限上下文壓縮與記憶優化
+# Infinite Context Compression & Memory Optimization
 
-> 壓縮上下文、把去識別化後的對話片段存到**本機** SQLite/FTS5，隨時精確檢索。
+> Compress the context window and store de-identified conversation fragments in a **local** SQLite/FTS5 store for exact retrieval at any time.
 
-- **這是什麼**：標準 `SKILL.md` 技能，支援 dsh、Claude Code、OpenClaw、Cursor、Dify、Ollama 與自訂 Agent。
-- **安裝**：`clawhub install infinitycontext --workdir ~/.agents --dir skills`；原始碼安裝需固定 tag 並校驗 `checksums.txt`（見 `SKILL.md` 的 Install）。
-- **只需 Python 3.9+**：純標準庫，**不聯網、無 shell、不啟動子程序**。
-- **保留期有界**：預設 30 天（`--retention-days 1..3650`）；不限時間需顯式 `--allow-unbounded-retention`；`INFINITY_CONTEXT_NO_ARCHIVE=1` 可完全關閉。
-- **僅本機可讀**：目錄 0700／檔案 0600（Windows 受保護 DACL），Fail-Closed。
-- **清理需二次確認**：`cleanup.py` 必須 `--apply --confirm-destructive`。
-- **授權**：MIT，附強制署名條款——**必須標註 Pondsi**。
+- **What it is**: a standard `SKILL.md` skill, supporting dsh, Claude Code, OpenClaw, Cursor, Dify, Ollama, and custom agents.
+- **Install**: `clawhub install infinitycontext --workdir ~/.agents --dir skills`; source installs must pin the tag and verify `checksums.txt` (see Install in `SKILL.md`).
+- **Python 3.9+ only**: standard library only, **no network, no shell, no subprocesses**.
+- **Bounded retention**: 30 days by default (`--retention-days 1..3650`); unbounded requires explicit `--allow-unbounded-retention`; `INFINITY_CONTEXT_NO_ARCHIVE=1` disables it entirely.
+- **Owner-only readability**: directories 0700 / files 0600 (protected DACL on Windows), fail-closed.
+- **Destructive cleanup requires double confirmation**: `cleanup.py` requires `--apply --confirm-destructive`.
+- **License**: MIT with mandatory attribution — **Pondsi must be credited**.
 
 ---
 
@@ -119,6 +119,5 @@ There is no other code in the published package.
 
 ---
 
-See `SKILL.md` for the authoritative English and Simplified Chinese documentation,
-`references/architecture.md` for the data model and the exact file layout, and
-`CHANGELOG.md` for the release history.
+See `SKILL.md` for the authoritative English documentation,
+`references/architecture.md` for the data model and the exact file layout.

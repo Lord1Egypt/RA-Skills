@@ -1,0 +1,31 @@
+kudo-scan contains one file of somebody else:
+
+  scripts/config/tls-baseline.json
+    Mozilla's TLS guidelines, version 6.0
+    https://ssl-config.mozilla.org/guidelines/6.0.json
+    Mozilla Public License 2.0, https://www.mozilla.org/MPL/2.0/
+
+These programs are not part of this repository. Your machine downloads them
+when it builds the Docker image, in fixed versions and with checksums:
+
+  Nmap 7.993               Nmap Public Source License   https://nmap.org
+  BBOT 3.1.1               AGPL-3.0     https://github.com/blacklanternsecurity/bbot
+  BadDNS 2.5.0             AGPL-3.0     https://github.com/blacklanternsecurity/baddns
+  testssl.sh 3.2.5         GPL-2.0      https://github.com/testssl/testssl.sh
+  DNSRecon 1.7.0           GPL-2.0      https://github.com/darkoperator/dnsrecon
+  Nuclei 3.11.1            MIT          https://github.com/projectdiscovery/nuclei
+  Nuclei templates 10.5.4  MIT          https://github.com/projectdiscovery/nuclei-templates
+  Naabu 2.8.0              MIT          https://github.com/projectdiscovery/naabu
+  ssh-audit 4.0.0          MIT          https://github.com/jtesta/ssh-audit
+  Nerva 1.94.8             Apache-2.0   https://github.com/praetorian-inc/nerva
+  Grype 0.124.0            Apache-2.0   https://github.com/anchore/grype
+  cloudcheck               AGPL-3.0     https://github.com/blacklanternsecurity/cloudcheck
+                           (only its list of the addresses of cloud providers)
+  cvss 3.6                 LGPL-3.0     https://github.com/RedHatProductSecurity/cvss
+  publicsuffixlist         MPL-2.0      https://github.com/ko-zu/psl
+  fastjsonschema 2.22.3    BSD-3-Clause https://github.com/horejsek/python-fastjsonschema
+
+The build changes some of them on your machine, so that they stay inside of the
+approved scope: Nerva keeps only checks that do not log in, BadDNS follows no
+redirect and requests only the approved website, checks of Nuclei stay on their
+host, and one script of Nmap gets an official fix.

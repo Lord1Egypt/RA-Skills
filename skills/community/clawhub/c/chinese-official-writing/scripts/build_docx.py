@@ -31,6 +31,7 @@ import math
 from _cli_errors import (  # noqa: E402
     check_text_length,
     decode_utf8_stdin_bytes,
+    diagnose_ooxml_file,
     format_cli_error,
     read_limited_bytes,
     replace_with_retry,
@@ -1187,6 +1188,29 @@ def _parse_body_lines_shared(lines_slice: list[str], warnings: list[str]) -> tup
         else:
             items_out.append(("body", ln))
         cur += 1
+
+    # Protect concise standalone two-clause H2/H3 headings ending with a stray `。`
+    # when immediately followed by child sub-items (`h3`/`h4`) or a separate `body` paragraph,
+    # so they render as true GB/T 9704 standalone headings (`Heading2`/`Heading3`, keepNext, no period).
+    for idx_i, (k_i, v_i) in enumerate(items_out):
+        if k_i not in {"h2", "h3"} or not isinstance(v_i, str):
+            continue
+        s_i = v_i.strip()
+        if (
+            _split_inline_lead(s_i) is None
+            and s_i.endswith("。")
+            and s_i.count("。") == 1
+            and s_i.count("，") <= 1
+            and not re.search(r"[；;！？]", s_i)
+            and not re.search(r"(?:的|了|等|如下|之一|以下|为止|执行|施行|办理|负责)。$", s_i)
+            and _display_width_chars(s_i.rstrip("。")) <= 26.0
+            and idx_i + 1 < len(items_out)
+        ):
+            nxt_k = items_out[idx_i + 1][0]
+            child_tags = {"h3", "h4", "body"} if k_i == "h2" else {"h4", "body"}
+            if nxt_k in child_tags:
+                items_out[idx_i] = (k_i, s_i.rstrip("。"))
+
     return items_out, atts_out
 
 
@@ -2165,8 +2189,13 @@ def _render_markdown_table(
                     keep_next=row_kn,
                 )
             )
+        max_row_cell_chars = max(
+            (len(_strip_inline_bold_markers(r[i] if i < len(r) else "").strip()) for i in range(ncols)),
+            default=0,
+        )
+        cant_split_xml = "" if max_row_cell_chars >= 260 else "<w:cantSplit/>"
         tr_h_xml = f'<w:trHeight w:val="{blank_row_tr_h}" w:hRule="atLeast"/>' if (blank_row_tr_h and not is_summary_row) else ""
-        tr_parts.append(f"<w:tr><w:trPr><w:cantSplit/>{tr_h_xml}</w:trPr>{''.join(row_cells_parts)}</w:tr>")
+        tr_parts.append(f"<w:tr><w:trPr>{cant_split_xml}{tr_h_xml}</w:trPr>{''.join(row_cells_parts)}</w:tr>")
 
     if is_three_line:
         tbl_borders = (
@@ -2927,7 +2956,7 @@ def build_docx(
                     and _FORMAL_WENJIAN_TITLE_RE.search(raw_title_chk)
                     and not (effective_doc_no and _NO_WENJIAN_DOCNO_RE.search(effective_doc_no))
                 ):
-                    warnings.append("党政机关标准正式红头（通知/通报/批复/决定等）按 GB/T 9704 §7.2.4 通常在机关全称后加“文件”二字；函字号、建议提案答复、命令、纪要、议案及企业红头可不加“文件”")
+                    warnings.append("行政机关标准正式红头（通知/通报/批复/决定等）按 GB/T 9704 §7.2.4 通常在机关全称后加“文件”二字；函字号、建议提案答复、命令、纪要、议案及企业红头可不加“文件”")
             if banner_text:
                 rh_sz, _, rh_scale = _redhead_font_metrics([banner_text], base_hp=84, usable_pt=428.0)
                 blocks.append(
@@ -4180,7 +4209,8 @@ def verify_docx(docx_path: Path, *, profile: str | None = None, page_numbers: st
             doc_root = ET.fromstring(doc_xml)
             sty_root = ET.fromstring(sty_xml) if sty_xml.strip() else None
     except (zipfile.BadZipFile, ET.ParseError, OSError, ValueError) as exc:
-        return {"ok": False, "zip_ok": False, "error": f"无效或已损坏的 DOCX 文件: {exc}", "passed": 0, "total": 1, "failed_items": ["zip-valid"]}
+        diag = diagnose_ooxml_file(docx_path, expected="docx")
+        return {"ok": False, "zip_ok": False, "error": diag or f"无效或已损坏的 DOCX 文件: {exc}", "passed": 0, "total": 1, "failed_items": ["zip-valid"]}
 
     def _rfonts_matches(root: ET.Element | None, tokens: tuple[str, ...]) -> bool:
         if root is None:
@@ -4344,7 +4374,17 @@ def verify_docx(docx_path: Path, *, profile: str | None = None, page_numbers: st
         gcols = [int(c.get(_w("w"), "0")) for c in tbl.findall(f"{_w('tblGrid')}/{_w('gridCol')}") if (c.get(_w("w")) or "").isdigit()]
         rows = tbl.findall(_w("tr"))
         has_mar = tbl.find(f"{_w('tblPr')}/{_w('tblCellMar')}") is not None
-        cant_split_ok = bool(rows) and all(r.find(f"{_w('trPr')}/{_w('cantSplit')}") is not None for r in rows)
+        def _row_needs_cant_split(row_el) -> bool:
+            max_len = max(
+                (len("".join(t.text or "" for t in tc.iter(_w("t"))).strip()) for tc in row_el.findall(_w("tc"))),
+                default=0,
+            )
+            return max_len < 260
+
+        cant_split_ok = bool(rows) and all(
+            (r_idx == 0 or not _row_needs_cant_split(r)) or r.find(f"{_w('trPr')}/{_w('cantSplit')}") is not None
+            for r_idx, r in enumerate(rows)
+        )
         hdr_ok = len(rows) <= 1 or rows[0].find(f"{_w('trPr')}/{_w('tblHeader')}") is not None
         width_ok = tw > 0 and bool(gcols) and all(w >= 180 for w in gcols) and abs(sum(gcols) - tw) <= 10
         # OOXML grid closure: each row's sum of gridSpan (default 1) must match len(gridCol)

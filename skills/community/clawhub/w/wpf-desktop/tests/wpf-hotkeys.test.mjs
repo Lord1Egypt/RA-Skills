@@ -52,16 +52,34 @@ test('WPF hotkey capture and picker share key identity and policy', {
     Check(keys[0] == Key.D0 && keys.Contains(Key.NumPad1) && keys.Contains(Key.Tab) && keys.Contains(Key.Escape));
     Check(!keys.Contains(Key.A) && !keys.Contains(Key.RWin) && keys.Distinct().Count() == keys.Length);
     Check(!ValidGlobal(new(ModifierKeys.Control | Shift, Key.Escape)));
-    Check(!ValidGlobal(new(None, Key.F2, Key.F2), allowPrefix:true));
+    Check(!ValidGlobal(new(None, Key.F2, Key.F2), prefixKeys:[Key.F2, Key.CapsLock]));
     Check(!ValidGlobal(new(None, Key.A, Key.F2)));
-    Check(ValidGlobal(new(None, Key.A, Key.F2), allowPrefix:true));
+    Check(ValidGlobal(new(None, Key.A, Key.F2), prefixKeys:[Key.F2, Key.CapsLock]));
+    var legacy = new HotkeyPickerWindow(new(None, Key.A, Key.F2), allowPrefix:true);
+    Check(legacy.Prefix.Items.Contains(Key.CapsLock) && legacy.Prefix.Items.Contains(Key.F24));
+    Check(ValidGlobal(new(None, Key.A, Key.F2), allowPrefix:true) && !ValidGlobal(new(None, Key.A, Key.Space), false, true));
+    legacy.Close();
+    Check(CanHold(Key.CapsLock) && CanHold(Key.F24) && !CanHold(Key.Space));
+    using (var preset = new HotkeySession([], true, true, false, false, null)) {
+      Check(preset.Receive(Key.F24,true) && preset.Receive(Key.K,true) && preset.Result?.Prefix == Key.F24);
+    }
+    using (var plain = new HotkeySession([], true, false, false, true, null)) {
+      Check(plain.Receive(Key.F2,true) && plain.Result?.Main == Key.F2 && plain.Result?.Prefix == Key.None);
+    }
+    var custom = new HotkeyPickerWindow(new(None, Key.K, Key.Space), prefixKeys:[Key.Space, Key.Tab]);
+    Check(custom.ReadDraft()?.Prefix == Key.Space && !custom.Prefix.Items.Contains(Key.CapsLock));
+    Check(!custom.Prefix.Items.Contains(Key.Tab) && !ValidGlobal(new(None, Key.K, Key.F2), prefixKeys:[Key.Space]));
+    custom.Close();
+    using (var capture = new HotkeySession([], true, [Key.Space], false, false, null)) {
+      Check(capture.Receive(Key.Space,true) && capture.Receive(Key.K,true) && capture.Result?.Prefix == Key.Space);
+    }
     var picker = new HotkeyPickerWindow(b);
     Check(picker.ReadDraft() == b && picker.Capture.Text == "1" && picker.Result == null);
     picker.Main.SelectedItem = Key.NumPad1;
     Check(picker.Capture.Text == "NumPad1" && picker.ReadDraft()?.ToString() == "Ctrl+Win+NumPad1");
     picker.Ctrl.IsChecked = picker.Win.IsChecked = false;
     Check(picker.ReadDraft() == null && picker.Error.Text.Length > 0);
-    var prefix = new HotkeyPickerWindow(new(None, Key.A, Key.F2), allowPrefix:true,
+    var prefix = new HotkeyPickerWindow(new(None, Key.A, Key.F2), prefixKeys:[Key.F2, Key.CapsLock],
         supported:k => k != Key.B, validate:d => d.Main == Key.C ? "occupied" : null);
     Check(prefix.ReadDraft()?.ToString() == "F2+A" && !prefix.Main.Items.Contains(Key.B));
     prefix.Main.SelectedItem = Key.C;
@@ -76,7 +94,7 @@ test('WPF hotkey capture and picker share key identity and policy', {
     Check(Decide(Key.Delete, None, Send, out _, t => t == "Delete") == Select);
     int pauses = 0;
     IDisposable Pause() { pauses++; return new Lease(() => pauses--); }
-    var session = new HotkeySession([], true, true, true, false, Pause);
+    var session = new HotkeySession([], true, [Key.F2, Key.CapsLock], true, false, Pause);
     Check(pauses == 1 && session.Receive(Key.F2,true) && session.Prefix == Key.F2);
     Check(session.Receive(Key.F2,true) && session.Result == null);
     Check(session.Receive(Key.RightCtrl,true) && session.Receive(Key.A,true));
@@ -87,27 +105,27 @@ test('WPF hotkey capture and picker share key identity and policy', {
     session.Dispose();
     session.Dispose();
     Check(pauses == 0);
-    var sided = new HotkeyPickerWindow(session.Result, allowPrefix:true, allowSides:true);
+    var sided = new HotkeyPickerWindow(session.Result, prefixKeys:[Key.F2, Key.CapsLock], allowSides:true);
     Check(sided.ReadDraft() == session.Result);
     sided.Close();
-    using (var lost = new HotkeySession([], true, true, false, false, Pause)) {
+    using (var lost = new HotkeySession([], true, [Key.F2, Key.CapsLock], false, false, Pause)) {
       Check(lost.Receive(Key.F2,true) && lost.Receive(Key.F2,false) && lost.Prefix == Key.None);
       Check(lost.Receive(Key.A,true) && lost.Result == null);
       lost.Dispose();
       Check(!lost.Receive(Key.A,false) && pauses == 0);
     }
-    using (var seeded = new HotkeySession([Key.LeftShift], true, false, false, false, Pause)) {
+    using (var seeded = new HotkeySession([Key.LeftShift], true, [], false, false, Pause)) {
       Check(!seeded.Receive(Key.Tab,true) && !seeded.Receive(Key.Tab,false));
       Check(!seeded.Receive(Key.LeftShift,false));
       Check(seeded.Receive(Key.Escape,true) && !seeded.Finished);
       Check(seeded.Receive(Key.Escape,false) && seeded.Finished && seeded.Result == null);
     }
     Check(pauses == 0);
-    using (var invalid = new HotkeySession([], true, true, false, false, Pause)) {
+    using (var invalid = new HotkeySession([], true, [Key.F2, Key.CapsLock], false, false, Pause)) {
       Check(invalid.Receive(Key.LeftAlt,true) && invalid.Receive(Key.F4,true) && invalid.Rejected);
       Check(invalid.Receive(Key.F4,false) && invalid.Receive(Key.LeftAlt,false) && invalid.Finished);
     }
-    var ui = new HotkeyPickerWindow(b, allowPrefix:true, suspend:Pause);
+    var ui = new HotkeyPickerWindow(b, prefixKeys:[Key.F2, Key.CapsLock], suspend:Pause);
     ui.Full.IsChecked = true;
     using (var source = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("Probe") {
         WindowStyle = 0, Width = 1, Height = 1 })) {

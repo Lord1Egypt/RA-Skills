@@ -1,0 +1,10 @@
+{
+  "name": "th-caption",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Threads 视频口播文案提取 Skill CLI（用户指定视频帖子转写）",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

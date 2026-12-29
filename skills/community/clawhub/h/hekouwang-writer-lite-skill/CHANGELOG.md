@@ -6,6 +6,10 @@
 
 - 当时腾讯 SkillHub 按次体检客户端 **2.0.1 已审核通过并上线**（独立版本线，不升写作技能号）；商品名「会勇禾口王 · 写作体检（按次）」。**当前渠道状态以 `RELEASE.md` 第二节为准，不从本备注推断。**
 
+## v2.2.7（2026-12-29）
+
+- **防英文直译与生造词**：`references/plain-talk.md` 新增「英文直译和生造词」一节，列 call leg →「呼叫腿」、「单点依赖」「静默返空」「落库」等反例与改法；`references/deai-flavor.md` 句式黑名单、`references/counter-examples.md` 反例库同步补入；`SKILL.md` 句法纪律加一行入口。
+
 ## v2.2.6（2026-12-03）
 
 - **覆盖透明度（专业版）**：`check_fidelity.py` / `scope_lint.py` 的 JSON 与人读输出新增 `coverage`（检查数、跳过、无法判断、须人工核实）；未命中不再表述为全文无误。已有 `path` / `errors` 字段保持兼容。

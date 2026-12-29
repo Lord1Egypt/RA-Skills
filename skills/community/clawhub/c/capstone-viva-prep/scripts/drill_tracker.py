@@ -25,6 +25,7 @@ import io
 import json
 import os
 import sys
+import tempfile
 import re
 import zipfile
 import xml.etree.ElementTree as ET
@@ -38,7 +39,9 @@ HEADERS = ["题号", "轮次", "结论", "证据", "没埋雷"]
 MSG = {
     "zh": {
         "title": "答辩演练复练池追踪报告",
-        "refs_title": "引用文献短板自测清单（检验「引用但不熟」）",
+        "out_source": "已拒绝写入：输出路径与输入原文件或其他输出文件重叠（只读保护，--force 不豁免）：{p}",
+        "out_exists": "已拒绝覆盖已存在的文件：{p}（请换一个新输出路径，或确认可安全覆盖后加 --force）",
+                "refs_title": "引用文献短板自测清单（检验「引用但不熟」）",
         "missing": "找不到文件：{p}",
         "ext": "复练记录仅支持 .csv 文件：{p}",
         "encoding": "CSV 编码无法识别（请另存为 UTF-8）：{p}",
@@ -58,7 +61,9 @@ MSG = {
     },
     "en": {
         "title": "Mock-Defense Re-drill Pool Tracker",
-        "refs_title": "Citation Familiarity Self-Check (find cited-but-not-understood refs)",
+        "out_source": "Write refused: output path overlaps an input source or another output file (read-only guard; --force never overrides): {p}",
+        "out_exists": "Overwrite refused for existing file: {p} (choose a new output path or pass --force to explicitly authorize overwrite)",
+                "refs_title": "Citation Familiarity Self-Check (find cited-but-not-understood refs)",
         "missing": "File not found: {p}",
         "ext": "Drill log must be a .csv file: {p}",
         "encoding": "Cannot decode CSV (please save as UTF-8): {p}",
@@ -415,6 +420,54 @@ def append_record(path, qid, rnd, scores):
     os.replace(tmp, ap)
 
 
+
+def _canon_path(p):
+    return os.path.normcase(os.path.normpath(os.path.realpath(os.path.abspath(p))))
+
+
+def _same_path(a, b):
+    if not a or not b:
+        return False
+    if _canon_path(a) == _canon_path(b):
+        return True
+    try:
+        return os.path.exists(a) and os.path.exists(b) and os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
+def _guard_out(out_path, inputs=(), force=False, protected_dirs=(), err_cls=ValueError):
+    if not out_path:
+        return
+    for src in inputs:
+        if src and _same_path(out_path, src):
+            raise err_cls("out_source", out_path)
+    for d in protected_dirs:
+        if d:
+            cp, cd = _canon_path(out_path), _canon_path(d)
+            if cp == cd or cp.startswith(cd + os.sep):
+                raise err_cls("out_source", out_path)
+    if os.path.exists(out_path) and not force:
+        raise err_cls("out_exists", out_path)
+
+
+def atomic_write(path, content):
+    ap = os.path.abspath(path)
+    d = os.path.dirname(ap)
+    os.makedirs(d, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=d, prefix=".out-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            f.write(content)
+        os.replace(tmp, ap)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="答辩问答复练池离线追踪 / Mock-defense re-drill pool tracker (stdlib only)")
     ap.add_argument("log", nargs="?", default="", help="演练成绩历史 CSV 文件路径")
@@ -428,22 +481,19 @@ def main(argv=None):
     ap.add_argument("--format", default="text", choices=["text", "json"], help="输出格式")
     ap.add_argument("--out", default="", help="将报告原子写入指定路径（UTF-8）")
     ap.add_argument("--strict", action="store_true", help="存在 WARN 时返回退出码 1")
+    ap.add_argument("--force", action="store_true", help="显式允许覆盖已存在的非输入输出文件（对输入原文件永远无效） / Allow overwriting existing non-input output files (never overrides input read-only protection)")
     ap.add_argument("--debug", action="store_true", help="异常时打印完整堆栈")
     args = ap.parse_args(argv)
     L = MSG[args.lang]
     try:
+        _guard_out(args.out, [args.log, args.from_refs, DEMO_FILE], args.force, err_cls=DrillError)
         if args.from_refs:
             if args.add or args.demo:
                 raise DrillError("refs_conflict", "")
             rrep = extract_literature_drills(args.from_refs, args.lang)
             text = (json.dumps(rrep, ensure_ascii=False, indent=2) + "\n") if args.format == "json" else format_refs_text(rrep, args.lang)
             if args.out:
-                ap_out = os.path.abspath(args.out)
-                os.makedirs(os.path.dirname(ap_out), exist_ok=True)
-                tmp = ap_out + ".tmp"
-                with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-                    f.write(text)
-                os.replace(tmp, ap_out)
+                atomic_write(args.out, text)
             sys.stdout.write(text)
             return 0
         wrote_note = None
@@ -478,15 +528,13 @@ def main(argv=None):
         rc = 1 if ((args.fail_if_pool and bool(rep["pool"])) or (args.strict and rep["summary"]["warn"] > 0)) else 0
         text = json.dumps(rep, ensure_ascii=False, indent=2) + "\n" if args.format == "json" else format_text(rep, args.lang, disp_path(path), wrote_note)
         if args.out:
-            ap_out = os.path.abspath(args.out)
-            os.makedirs(os.path.dirname(ap_out), exist_ok=True)
-            tmp = ap_out + ".tmp"
-            with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-                f.write(text)
-            os.replace(tmp, ap_out)
+            atomic_write(args.out, text)
         sys.stdout.write(text)
         return rc
     except DrillError as e:
+        if getattr(e, 'kind', '') in ('out_source', 'out_exists') and not getattr(args, 'debug', False):
+            sys.stderr.write('[ERROR][' + e.kind + '] ' + L[e.kind].format(p=e.detail) + '\n')
+            return 2
         if args.debug:
             raise
         if e.kind == "refs_ext":

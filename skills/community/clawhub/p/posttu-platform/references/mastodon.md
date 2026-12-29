@@ -41,7 +41,7 @@ Get a Mastodon account
 List Mastodon account statuses
 
 - Scope: `mastodon:read`
-- REST: `GET /api/v1/mastodon/users/statuses`
+- REST: `POST /api/v1/mastodon/users/statuses`
 - Params: `channelId` (Required), `instanceUrl` (Optional), `accountId` (Required), `limit` (Optional), `max_id` (Optional), `since_id` (Optional), `min_id` (Optional), `only_media` (Optional), `exclude_replies` (Optional), `exclude_reblogs` (Optional), `pinned` (Optional), `tagged` (Optional)
 ### `mastodon_users_relationships`
 
@@ -273,7 +273,7 @@ Delete a Mastodon conversation
 Find the conversation related to a status
 
 - Scope: `mastodon:read`
-- REST: `GET /api/v1/mastodon/conversations/find-by-status`
+- REST: `POST /api/v1/mastodon/conversations/find-by-status`
 - Params: `channelId` (Required), `instanceUrl` (Optional), `statusId` (Required), `senderAccountId` (Required), `inReplyToId` (Optional)
 ### `mastodon_conversations_message_send`
 

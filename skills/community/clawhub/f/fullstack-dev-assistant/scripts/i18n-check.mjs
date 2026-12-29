@@ -39,9 +39,9 @@ const allFiles = await walkFilesAsync(cwd, {
 });
 const selected = applyChangedFilter(allFiles, cwd, hasFlag('changed'));
 if (selected.notRepo) r.info('--changed：当前目录不是 Git 仓库，改为全量扫描');
-else if (hasFlag('changed')) r.info(`--changed：只扫描 ${selected.files.length} 个变更文件（全量 ${allFiles.length}）`);
+else if (hasFlag('changed')) r.info(("" + "--changed：只扫描 " + (selected.files.length) + " 个变更文件（全量 " + (allFiles.length) + "）"));
 const files = selected.files;
-r.info(`扫描文件数: ${files.length}`);
+r.info(("" + "扫描文件数: " + (files.length)));
 
 const chinese = /[\u4e00-\u9fa5]/;
 
@@ -98,9 +98,9 @@ if (noSource) {
 } else if (hits.length === 0) {
   r.ok('未发现硬编码中文（或项目未配置国际化需求）');
 } else {
-  r.warn(`发现 ${hits.length} 处疑似硬编码中文`);
-  hits.slice(0, limit).forEach((hit) => r.note(`${hit.file}:${hit.line}  ${hit.text}`));
-  if (hits.length > limit) r.note(`... 另有 ${hits.length - limit} 处（--limit 调整显示数量）`);
+  r.warn(("" + "发现 " + (hits.length) + " 处疑似硬编码中文"));
+  hits.slice(0, limit).forEach((hit) => r.note(("" + (hit.file) + ":" + (hit.line) + "  " + (hit.text))));
+  if (hits.length > limit) r.note(("" + "... 另有 " + (hits.length - limit) + " 处（--limit 调整显示数量）"));
   r.note('如果这些是面向中文用户的固定文案，可以忽略；多语言项目才需要抽到语言包。');
 }
 
@@ -122,7 +122,7 @@ const flattenKeys = (obj, prefix, out) => {
     return out;
   }
   for (const key of Object.keys(obj)) {
-    flattenKeys(obj[key], prefix ? `${prefix}.${key}` : key, out);
+    flattenKeys(obj[key], prefix ? ("" + (prefix) + "." + (key)) : key, out);
   }
   return out;
 };
@@ -145,7 +145,7 @@ for (const dir of localeRoots) {
       if (!LANG_RE.test(parent)) continue;
       lang = parent;
       const scope = parts.slice(0, -2).join('/');
-      groupId = `${relDir}/${scope ? `${scope}/` : ''}${parts[parts.length - 1]}`;
+      groupId = ("" + (relDir) + "/" + (scope ? ("" + (scope) + "/") : '') + (parts[parts.length - 1]));
     }
     if (!localeGroups.has(groupId)) localeGroups.set(groupId, new Map());
     const content = await readTextAsync(file);
@@ -166,7 +166,7 @@ for (const [groupId, langs] of localeGroups) {
   if (langs.size < 2) continue;
   const entries = [...langs.entries()].sort(([a], [b]) => a.localeCompare(b));
   for (const [, value] of entries) {
-    if (value.parseError) localeProblems.push(`语言包 JSON 解析失败: ${value.file}（${value.parseError}）`);
+    if (value.parseError) localeProblems.push(("" + "语言包 JSON 解析失败: " + (value.file) + "（" + (value.parseError) + "）"));
   }
   const parsed = entries.filter(([, value]) => value.keys);
   if (parsed.length < 2) continue;
@@ -178,10 +178,10 @@ for (const [groupId, langs] of localeGroups) {
     const missing = [...baseValue.keys].filter((key) => !value.keys.has(key));
     const extra = [...value.keys].filter((key) => !baseValue.keys.has(key));
     if (missing.length > 0) {
-      localeProblems.push(`${groupId}：${lang} 比基准 ${baseLang} 少 ${missing.length} 个 key（如 ${missing.slice(0, 3).join('、')}）`);
+      localeProblems.push(("" + (groupId) + "：" + (lang) + " 比基准 " + (baseLang) + " 少 " + (missing.length) + " 个 key（如 " + (missing.slice(0, 3).join('、')) + "）"));
     }
     if (extra.length > 0) {
-      localeProblems.push(`${groupId}：${lang} 比基准 ${baseLang} 多 ${extra.length} 个 key（如 ${extra.slice(0, 3).join('、')}）`);
+      localeProblems.push(("" + (groupId) + "：" + (lang) + " 比基准 " + (baseLang) + " 多 " + (extra.length) + " 个 key（如 " + (extra.slice(0, 3).join('、')) + "）"));
     }
   }
 }
@@ -227,20 +227,20 @@ if (localeGroupsChecked === 0 && allLocaleKeys.size === 0) {
   if (localeGroupsChecked === 0) {
     r.info('只有单个语言包，跳过语言之间的 key 差异对比');
   } else if (localeProblems.length === 0) {
-    r.ok(`语言包 key 一致（${localeGroupsChecked} 组）`);
+    r.ok(("" + "语言包 key 一致（" + (localeGroupsChecked) + " 组）"));
   } else {
-    r.warn(`语言包 key 不一致 ${localeProblems.length} 处（漏翻的 key 会在界面直接显示 key 名）`);
+    r.warn(("" + "语言包 key 不一致 " + (localeProblems.length) + " 处（漏翻的 key 会在界面直接显示 key 名）"));
     localeProblems.slice(0, limit).forEach((item) => r.note(item));
-    if (localeProblems.length > limit) r.note(`... 另有 ${localeProblems.length - limit} 处（--limit 调整显示数量）`);
+    if (localeProblems.length > limit) r.note(("" + "... 另有 " + (localeProblems.length - limit) + " 处（--limit 调整显示数量）"));
   }
   if (usedKeys.size === 0) {
     r.info('未发现 t()/i18n.t() 的字面量 key，跳过代码-语言包对照');
   } else if (usedMissing.length === 0) {
-    r.ok(`代码里 ${usedKeys.size} 个字面量 key 都能在语言包找到`);
+    r.ok(("" + "代码里 " + (usedKeys.size) + " 个字面量 key 都能在语言包找到"));
   } else {
-    r.warn(`代码用到但语言包没有的 key ${usedMissing.length} 个（界面会直接显示 key 名，可能漏同步语言包）`);
+    r.warn(("" + "代码用到但语言包没有的 key " + (usedMissing.length) + " 个（界面会直接显示 key 名，可能漏同步语言包）"));
     usedMissing.slice(0, limit).forEach((key) => r.note(key));
-    if (usedMissing.length > limit) r.note(`... 另有 ${usedMissing.length - limit} 个（--limit 调整显示数量）`);
+    if (usedMissing.length > limit) r.note(("" + "... 另有 " + (usedMissing.length - limit) + " 个（--limit 调整显示数量）"));
   }
 }
 
@@ -258,7 +258,7 @@ const summary = {
 jsonOut(summary);
 if (cliRawFlag('report')) {
   const file = writeReport(cliRawFlag('report'), summary);
-  r.info(`报告已写入 ${file}`);
+  r.info(("" + "报告已写入 " + (file)));
 }
 
 r.done({

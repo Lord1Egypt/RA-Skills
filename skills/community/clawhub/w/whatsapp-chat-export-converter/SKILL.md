@@ -2,7 +2,7 @@
 name: whatsapp-chat-export-converter
 description: Convert a WhatsApp chat export from iPhone or Android into a readable PDF and HTML page with photos, a CSV for Excel, Markdown and JSON, with a SHA-256 fingerprint of the export.
 summary: "WhatsApp chat export converter: turn an iPhone or Android chat export into a PDF with photos, a chat-style HTML page, a CSV for Excel, Markdown and JSON, offline."
-version: "1.0.0"
+version: "1.0.2"
 license: MIT
 tags: ["productivity", "personal", "file-conversion", "pdf", "data", "legal"]
 keywords: ["whatsapp chat to pdf", "export whatsapp chat", "whatsapp chat export", "whatsapp to csv", "print whatsapp chat", "whatsapp chat html", "whatsapp evidence", "whatsapp group chat", "_chat.txt", "whatsapp backup"]
@@ -24,9 +24,10 @@ one row per message, Markdown and JSON. Runs offline with the standard library; 
   layouts; any date format (day/month, month/day, year first, 2- or 4-digit years, 12- or 24-hour clocks, dots or
   slashes); English, German, Spanish, French, Portuguese, Italian and Dutch system lines and attachment markers.
 - **Understands**: multi-line messages, group events (joined, left, renamed), deleted and edited messages, media
-  left out by "Without media", and attachments by name (photos, videos, voice notes, documents, contact cards).
+  left out by "Without media", view-once media (Android's "null", shown as `[view-once media]`), and attachments by
+  name (photos, videos, voice notes, documents, contact cards).
 - **Writes**: `<chat>.html` (bubbles, your messages on the right with `--me`, day headings, media saved to `media/`
-  or embedded with `--embed`), `<chat>.pdf` (photos printed, page numbers), `<chat>.csv`, `<chat>.md`, `<chat>.json`
+  or embedded with `--embed`), `<chat>.pdf` (JPEG photos printed; PNG, WebP and HEIC appear as `[photo: name]` labels; page numbers), `<chat>.csv`, `<chat>.md`, `<chat>.json`
   and `export-report.md` (participants and counts, date range, attachments found and missing, SHA-256 of the export).
 
 Use it when someone wants to print or archive a chat, keep a family group's photos and messages, give a chat to a
@@ -38,12 +39,15 @@ lawyer, landlord, employer or insurer, search or count messages in Excel, or mov
    group name, Export chat, Attach media). Ask for the whole `.zip` so photos come through.
 2. **Convert.**
    `python scripts/chat_export.py "WhatsApp Chat - Name.zip" --out chat-export --me "Their name"`
-   Filters: `--from YYYY-MM-DD`, `--to YYYY-MM-DD`, `--sender NAME` (repeatable). Formats: `--formats pdf,csv`.
+   Filters: `--from YYYY-MM-DD`, `--to YYYY-MM-DD`, `--sender NAME` (repeatable; the whole name, any case, so
+   "Ana" doesn't pick up "Anabel"; add `--sender-partial` to match part of a name). Formats: `--formats pdf,csv`.
    `--embed` makes one self-contained HTML file. `--font PATH` picks the PDF font (for scripts like Chinese,
    Japanese, Arabic or Hindi, point it at a font that covers them, e.g. a Noto font).
 3. **Check `export-report.md`** before handing anything over:
-   - **Date order guessed**: if no day in the file is above 12, day/month vs month/day can't be told apart. Look at a
-     message whose date they know; rerun with `--date-order mdy` (US phones) if it's wrong.
+   - **Date order guessed**: if no day in the file is above 12, day/month vs month/day can't be told apart for sure.
+     The order that keeps messages in time order is used; if both do, a 12-hour AM/PM clock means month/day (US
+     phones), a 24-hour clock day/month. Check a message whose date they know; rerun with `--date-order dmy` or
+     `mdy` if it's wrong.
    - **Attachments not in the export**: they exported "Without media" or the files are missing from the folder.
    - **Characters replaced in the PDF**: the font lacks them (often emoji); the HTML shows everything.
 4. **Hand over** what they asked for. For printing, the PDF is ready; the HTML also prints well from a browser.

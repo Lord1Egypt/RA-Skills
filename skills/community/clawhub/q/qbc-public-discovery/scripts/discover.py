@@ -71,7 +71,7 @@ def fetch_once(name, connection_factory=None):
         HOST, 443, timeout=REQUEST_SECONDS, context=ssl.create_default_context())
     try:
         conn.request("GET", RESOURCES[name][0], headers={
-            "User-Agent": "QBC-Public-Discovery/0.1.0", "Accept": "text/html",
+            "User-Agent": "QBC-Public-Discovery/0.1.3", "Accept": "text/html",
             "Accept-Encoding": "identity", "Connection": "close"})
         response = conn.getresponse()
         out["http_status"] = response.status

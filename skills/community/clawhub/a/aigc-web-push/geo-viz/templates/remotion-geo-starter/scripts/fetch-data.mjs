@@ -4,7 +4,7 @@
 //   node scripts/fetch-data.mjs            # all scenes
 //   node scripts/fetch-data.mjs route      # only some sections (see SECTIONS below); "film" fetches what film.json uses
 //   ("blender" needs "flyover" first; flyover, blender, space and layers download hundreds to thousands of tiles, so fetch them only when used.)
-import { copyFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,6 +13,8 @@ import { gunzipSync } from "node:zlib";
 import { PbfReader } from "pbf";
 import { VectorTile } from "@mapbox/vector-tile";
 import { toWgs84 } from "./lib/china-coords.mjs";
+import { amapRoute, loadAmapWebServiceKey, normalizeRouteProfile } from "./lib/amap-webservice.mjs";
+import { inChinaExtent, loadTiandituTk, looksLikeJpeg, tiandituUrl } from "./lib/imagery.mjs";
 import { zhName } from "./lib/zh-names.mjs";
 import { resolveTheme } from "./lib/theme.mjs";
 import { bboxOf, fitZoom, growBBox, planRoute, planTerrain, project, tilesForBBox, unionBBox, unproject } from "./lib/plan.mjs";
@@ -24,6 +26,8 @@ const GEO = join(PUB, "geo");
 const SHARED = (process.env.GEO_VIZ_CACHE || "").trim() || join(homedir(), ".cache", "geo-viz");
 let cacheHits = 0, cacheStores = 0;
 const cfg = JSON.parse(await readFile(join(ROOT, "scenes.config.json"), "utf8"));
+/** Tianditu tk (empty = no key): high-res China imagery, per-tile EOX fallback. */
+const TDTK = await loadTiandituTk(ROOT);
 const THEME = resolveTheme(cfg.theme);
 /** Vector basemap when route/city give no styleUrl: OpenFreeMap's dark or light style, matching the palette. */
 const BASEMAP_STYLE = `https://tiles.openfreemap.org/styles/${THEME.light ? "positron" : "dark"}`;
@@ -39,8 +43,8 @@ if (only.delete("film")) {
   const sceneList = resolveScenes(JSON.parse(await readFile(join(ROOT, "src/scene-list.json"), "utf8")), cfg);
   const film = filmTimeline(JSON.parse(await readFile(join(ROOT, "film.json"), "utf8")), sceneList);
   for (const { shot } of film.shots) {
-    if (shot.card) only.add("earth");
-    else for (const d of sceneList.find((s) => s.id === shot.scene).data) only.add(d);
+    if (shot.card?.visual === "globe") only.add("earth");
+    else if (!shot.card) for (const d of sceneList.find((s) => s.id === shot.scene).data) only.add(d);
   }
   console.log(`film.json needs: ${[...only].join(" ") || "nothing"}`);
   if (only.size === 0) process.exit(0);
@@ -81,12 +85,17 @@ async function restoreFromCache(geoPath) {
       await copyFile(geoPath, shared);
       cacheStores++;
     }
+    if (shared && (await exists(geoPath + ".src")) && !(await exists(shared + ".src"))) {
+      await mkdir(dirname(shared), { recursive: true });
+      await copyFile(geoPath + ".src", shared + ".src");
+    }
     return true;
   }
   const shared = sharedOf(geoPath);
   if (!shared || !(await exists(shared))) return false;
   await mkdir(dirname(geoPath), { recursive: true });
   await copyFile(shared, geoPath);
+  if (await exists(shared + ".src")) await copyFile(shared + ".src", geoPath + ".src");
   cacheHits++;
   return true;
 }
@@ -98,6 +107,20 @@ async function saveCached(geoPath, data) {
   await mkdir(dirname(shared), { recursive: true });
   await copyFile(geoPath, shared);
   cacheStores++;
+}
+/** Imagery tiles record their source beside the work tile and in the machine cache so copied works and re-runs retain source counts. */
+async function saveSource(geoPath, src) {
+  await writeFile(geoPath + ".src", src);
+  const shared = sharedOf(geoPath);
+  if (!shared) return;
+  await mkdir(dirname(shared), { recursive: true });
+  await writeFile(shared + ".src", src);
+}
+async function readSource(geoPath) {
+  try { return (await readFile(geoPath + ".src", "utf8")).trim(); } catch {}
+  const shared = sharedOf(geoPath);
+  if (!shared) return null;
+  try { return (await readFile(shared + ".src", "utf8")).trim(); } catch { return null; }
 }
 async function get(url, { retries = 3, timeoutMs = 60_000 } = {}) {
   for (let i = 0; ; i++) {
@@ -139,6 +162,134 @@ async function downloadTiles(label, template, tiles, dir, ext, max = MAX_TILES_P
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
   console.log(`  ${label}: ${done} tiles (${missing} empty/absent)`);
+}
+
+const EOX_TEMPLATE = "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg";
+
+/**
+ * Satellite imagery selection: with a tianditu `tk` every tile without cached tianditu tries img_w first
+ * (sharper and far more recent over China, CGCS2000 aligns with WGS-84 data at tile precision) and falls
+ * back to EOX Sentinel-2 2016 per tile. With a tk, cached tianditu is reused and cached EOX is only a
+ * fallback after the tianditu attempt; without a tk only EOX cache is reused. Cached tiles without a
+ * source marker are fetched again. A run of consecutive failures (invalid key, overseas 418 block) trips
+ * a breaker and the rest go straight to EOX. Returns source counts for the manifest and mixed-source warning.
+ */
+async function downloadImagery(label, tiles, dir, max = MAX_TILES_PER_SOURCE) {
+  if (tiles.length > max) {
+    throw new Error(`${label}: ${tiles.length} tiles exceeds ${max}. Shrink the area/zoom or use a regional PMTiles extract.`);
+  }
+  let done = 0, missing = 0, td = 0, eox = 0, fails = 0, breaker = false, i = 0;
+  const worker = async () => {
+    while (i < tiles.length) {
+      const t = tiles[i++];
+      const out = join(dir, `${t.z}/${t.x}/${t.y}.jpg`);
+      if (!(await exists(out))) await rm(out + ".src", { force: true });
+      const cachedSrc = (await readSource(out)) || "unknown";
+      // Cache follows the selected baseline: with a tk, cached EOX is only a fallback after the tianditu
+      // attempt; without a tk, cached tianditu is not used.
+      const directSrc = TDTK ? "tianditu" : "eox";
+      if (cachedSrc === directSrc && (await restoreFromCache(out))) {
+        if (!(await exists(out + ".src"))) await saveSource(out, cachedSrc);
+        if (cachedSrc === "tianditu") td++;
+        else eox++;
+        done++;
+        continue;
+      }
+      if (!TDTK && cachedSrc === "tianditu") {
+        await rm(out, { force: true });
+        await rm(out + ".src", { force: true });
+      }
+
+      let buf = null;
+      let fetchedSrc = null;
+      let usedCachedEox = false;
+      if (TDTK && !breaker) {
+        try {
+          const cand = await get(tiandituUrl(TDTK, t.z, t.x, t.y, (t.x + t.y) % 8), { retries: 1, timeoutMs: 20_000 });
+          if (looksLikeJpeg(cand)) {
+            buf = cand;
+            fetchedSrc = "tianditu";
+            td++;
+            fails = 0;
+          } else fails++;
+        } catch {
+          fails++;
+        }
+        if (fails >= 8) {
+          breaker = true;
+          console.log("  tianditu unreachable or blocked (bad tk / overseas 418) — rest falls back to EOX");
+        }
+      }
+      if (!buf && TDTK && cachedSrc === "eox" && (await restoreFromCache(out))) {
+        usedCachedEox = true;
+        eox++;
+        if (!(await exists(out + ".src"))) await saveSource(out, "eox");
+      } else if (!buf) {
+        try {
+          buf = await get(EOX_TEMPLATE.replace("{z}", t.z).replace("{x}", t.x).replace("{y}", t.y));
+          if (buf) {
+            eox++;
+            fetchedSrc = "eox";
+          }
+        } catch {
+          buf = null;
+        }
+      }
+      if (buf) {
+        await saveCached(out, buf);
+        if (fetchedSrc) await saveSource(out, fetchedSrc);
+      } else if (!usedCachedEox) {
+        missing++;
+      }
+      done++;
+    }
+  };
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  console.log(`  ${label}: ${done} tiles (tianditu ${td}, eox ${eox}, empty/absent ${missing})`);
+  if (td > 0 && eox > 0) {
+    console.log("  WARNING: mixed tianditu/EOX imagery can show patchwork seams; inspect representative stills. If seams are visible, rerun without tiandituTk, lower the maximum imagery zoom, or change the framing.");
+  }
+  return { tianditu: td, eox };
+}
+
+/** Manifest entries matching what downloadImagery actually fetched (mixed sources possible). */
+function recordImagery(part, zoom, stats) {
+  if (stats.eox > 0) {
+    record({
+      id: `imagery-eox-s2cloudless-2016-${part}`, file: "geo/imagery/tiles/", source: EOX_TEMPLATE,
+      versionOrDate: "Sentinel-2 cloudless 2016", license: "CC BY 4.0 (2016 vintage only; 2018+ layers are CC BY-NC-SA)",
+      attribution: "Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)", crs: "EPSG:3857 tiles", zoom,
+      note: "Fair use of the free endpoint: small, one-off downloads only.",
+    });
+  }
+  if (stats.tianditu > 0) {
+    record({
+      id: `imagery-tianditu-${part}`, file: "geo/imagery/tiles/", source: "https://t{0-7}.tianditu.gov.cn/DataServer?T=img_w",
+      versionOrDate: new Date().toISOString().slice(0, 10), license: "天地图服务条款（须署名；商用前核对当前条款）",
+      attribution: "影像来源：天地图", crs: "EPSG:3857 tiles (CGCS2000, aligns with WGS-84 at tile precision)", zoom,
+      note: stats.eox > 0
+        ? `High-resolution China imagery; ${stats.tianditu} tiles this run, remainder EOX.`
+        : `High-resolution China imagery; ${stats.tianditu} tiles this run.`,
+    });
+  }
+}
+
+/**
+ * On-screen imagery credit depends on whether a tianditu tk was actually usable, so it cannot live in the
+ * static example attribution. `text` feeds film end credits and is prepended on the map shot.
+ */
+async function writeImageryCredit(part, stats, { terrain = false } = {}) {
+  const sep = ZH ? "：" : ": ";
+  const joiner = ZH ? "；" : "; ";
+  const parts = [];
+  if (stats.tianditu > 0) parts.push(ZH ? "影像来源：天地图" : "Imagery: Tianditu");
+  if (stats.eox > 0) {
+    const label = ZH ? (stats.tianditu ? "部分影像" : "影像") : stats.tianditu ? "Additional imagery" : "Imagery";
+    parts.push(`${label}${sep}Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)`);
+  }
+  if (terrain) parts.push(ZH ? "地形：Mapterhorn" : "Terrain: Mapterhorn");
+  const text = parts.join(joiner);
+  await save(join(GEO, `${part}/credit.json`), { text, tianditu: stats.tianditu, eox: stats.eox });
 }
 
 /**
@@ -494,6 +645,22 @@ const padKm = ([w, s, e, n], km) => {
   const dLng = km / (111.32 * Math.cos((((s + n) / 2) * Math.PI) / 180));
   return [w - dLng, s - dLat, e + dLng, n + dLat];
 };
+/**
+ * Blender terrain plate must extend past what a pitched camera can see, or the mesh edge cuts into the sky
+ * (a floating "tile" with black/grey void around it). Config `blender.marginKm` is a floor; raise from
+ * height / pitch / look-ahead / HFOV (28mm on 36×20.25, matching scripts/blender/terrain.py).
+ */
+const blenderMarginKm = (fo, bl) => {
+  const heightKm = (fo.heightAboveGround ?? 3500) / 1000;
+  const pitch = fo.pitch ?? 77;
+  const lookAheadKm = fo.lookAheadKm ?? 5;
+  const hfov = 65.5;
+  const dip = Math.max(4, 90 - pitch);
+  const aimKm = Math.max(lookAheadKm, heightKm / Math.tan((dip * Math.PI) / 180));
+  const ahead = aimKm * 1.5;
+  const side = aimKm * Math.tan(((hfov / 2) * Math.PI) / 180) * 1.5;
+  return Math.max(bl?.marginKm ?? 0, Math.ceil(Math.max(ahead, side)));
+};
 if (want("flyover")) {
   const fo = cfg.flyover;
   const { chaikin } = await import("./lib/plan.mjs");
@@ -514,13 +681,20 @@ if (want("flyover")) {
 
   const box = bboxOf(coords);
   const demTop = 12;
+  // Pad far enough for a Blender plate of this camera (tiles are reused by blender; short pads → mesh edge in frame).
+  const blPad = blenderMarginKm(fo, cfg.blender);
+  console.log(`  blender plate margin ≥ ${blPad} km (config floor ${cfg.blender?.marginKm ?? 0})`);
   const demTiles = [];
   // Near the path: full detail; the pitched camera sees tens of km ahead at lower zooms.
-  for (const [z, km] of [[demTop, 8], [demTop - 1, 25], [demTop - 2, 60], [demTop - 3, 120], [demTop - 4, 200]]) demTiles.push(...tilesForBBox(padKm(box, km), z));
+  for (const [z, km] of [[demTop, 8], [demTop - 1, 25], [demTop - 2, 60], [demTop - 3, 120], [demTop - 4, 200]]) {
+    demTiles.push(...tilesForBBox(padKm(box, Math.max(km, blPad)), z));
+  }
   await downloadTiles("mapterhorn (flyover)", "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp", demTiles, join(GEO, "dem/tiles"), "webp");
   const imgTiles = [];
-  for (const [z, km] of [[13, 8], [12, 25], [11, 60], [10, 120], [9, 200]]) imgTiles.push(...tilesForBBox(padKm(box, km), z));
-  await downloadTiles("eox s2cloudless 2016", "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg", imgTiles, join(GEO, "imagery/tiles"), "jpg");
+  for (const [z, km] of [[13, 8], [12, 25], [11, 60], [10, 120], [9, 200]]) {
+    imgTiles.push(...tilesForBBox(padKm(box, Math.max(km, blPad)), z));
+  }
+  const imgStats = await downloadImagery("imagery (flyover)", imgTiles, join(GEO, "imagery/tiles"));
 
   // Camera altitude: ground (max within ~400 m) + clearance, then a moving max and a moving average over
   // ±1 km so the camera neither clips a ridge nor bobs over every bump.
@@ -552,12 +726,8 @@ if (want("flyover")) {
   });
   await save(join(GEO, "dem/info-flyover.json"), { encoding: "terrarium", tileSize: 512, minzoom: demTop - 4, maxzoom: demTop });
   console.log(`  ground ${Math.round(Math.min(...ground))}–${Math.round(Math.max(...ground))} m, camera ${Math.round(Math.min(...alt))}–${Math.round(Math.max(...alt))} m`);
-  record({
-    id: "imagery-eox-s2cloudless-2016-flyover", file: "geo/imagery/tiles/", source: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
-    versionOrDate: "Sentinel-2 cloudless 2016", license: "CC BY 4.0 (2016 vintage only; 2018+ layers are CC BY-NC-SA)",
-    attribution: "Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)", crs: "EPSG:3857 tiles", zoom: [9, 13],
-    note: "Fair use of the free endpoint: small, one-off downloads only.",
-  });
+  recordImagery("flyover", [9, 13], imgStats);
+  await writeImageryCredit("flyover", imgStats);
   record({
     id: "dem-mapterhorn-flyover", file: "geo/dem/tiles/", source: "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",
     versionOrDate: new Date().toISOString().slice(0, 10), license: "Per upstream source; see mapterhorn.com/attribution",
@@ -581,9 +751,12 @@ if (want("landmark")) {
   const demTiles = [];
   for (const [z, k] of [[demTop, 2], [demTop - 1, 4], [demTop - 2, 8], [demTop - 3, 16], [demTop - 4, 30]]) demTiles.push(...tilesForBBox(padKm(box, d0 * k), z));
   await downloadTiles("mapterhorn (landmark)", "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp", demTiles, join(GEO, "dem/tiles"), "webp");
+  // Tianditu (when keyed and the target is in China) goes one zoom deeper where the camera is closest —
+  // its city imagery is real sub-metre data where EOX z14 is the end of its native 10 m.
+  const boost = TDTK && inChinaExtent(target) ? 1 : 0;
   const imgTiles = [];
-  for (const [z, k] of [[14, 0.8], [13, 2], [12, 4], [11, 8], [10, 16], [9, 30]]) imgTiles.push(...tilesForBBox(padKm(box, d0 * k), z));
-  await downloadTiles("eox s2cloudless 2016", "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg", imgTiles, join(GEO, "imagery/tiles"), "jpg");
+  for (const [z, k] of [[14 + boost, 0.8], [13 + boost, 2], [12, 4], [11, 8], [10, 16], [9, 30]]) imgTiles.push(...tilesForBBox(padKm(box, d0 * k), z));
+  const imgStats = await downloadImagery("imagery (landmark)", imgTiles, join(GEO, "imagery/tiles"));
 
   const dem = createDem(join(GEO, "dem/tiles"), demTop);
   const exag = lm.exaggeration ?? 1;
@@ -614,18 +787,15 @@ if (want("landmark")) {
   });
   await save(join(GEO, "landmark/camera.json"), {
     target,
+    imageryZoom: [9, 14 + boost],
     targetGround: Math.round(targetGround),
     lift: lift.map((v) => Math.round(v)),
     labels: (lm.labels ?? []).map((l) => ({ name: l.name, note: l.note, coord: wgs(l.coord, l.crs ?? lm.crs) })),
   });
   await save(join(GEO, "dem/info-landmark.json"), { encoding: "terrarium", tileSize: 512, minzoom: demTop - 4, maxzoom: demTop });
   console.log(`  target ground ${Math.round(targetGround / exag)} m, camera lifted up to ${Math.round(Math.max(...lift))} m for terrain`);
-  record({
-    id: "imagery-eox-s2cloudless-2016-landmark", file: "geo/imagery/tiles/", source: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
-    versionOrDate: "Sentinel-2 cloudless 2016", license: "CC BY 4.0 (2016 vintage only; 2018+ layers are CC BY-NC-SA)",
-    attribution: "Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)", crs: "EPSG:3857 tiles", zoom: [9, 14],
-    note: "Fair use of the free endpoint: small, one-off downloads only.",
-  });
+  recordImagery("landmark", [9, 14 + boost], imgStats);
+  await writeImageryCredit("landmark", imgStats);
   record({
     id: "dem-mapterhorn-landmark", file: "geo/dem/tiles/", source: "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",
     versionOrDate: new Date().toISOString().slice(0, 10), license: "Per upstream source; see mapterhorn.com/attribution",
@@ -641,7 +811,9 @@ if (want("blender")) {
   const sharp = (await import("sharp")).default;
   const path = await readJson(join(GEO, "flyover/path.json"), null);
   if (!path) throw new Error('blender: run "node scripts/fetch-data.mjs flyover" first (it downloads the tiles and the path)');
-  const box = padKm(bboxOf(path.coords), bl.marginKm);
+  const marginKm = blenderMarginKm(fo, bl);
+  console.log(`Blender terrain margin ${marginKm} km (config floor ${bl.marginKm ?? 0})`);
+  const box = padKm(bboxOf(path.coords), marginKm);
   const [w, s, e, n] = box;
   const lat0 = (s + n) / 2;
   const lng0 = (w + e) / 2;
@@ -662,7 +834,7 @@ if (want("blender")) {
     const out = Buffer.alloc(W * H * 3);
     for (const t of tilesForBBox(box, z)) {
       const file = join(dir, `${z}/${t.x}/${t.y}.${ext}`);
-      if (!(await exists(file))) throw new Error(`blender: missing tile ${file}; widen the flyover download or reduce blender.marginKm`);
+      if (!(await exists(file))) throw new Error(`blender: missing tile ${file}; re-run "npm run data -- flyover blender" so flyover pads cover the auto margin (${marginKm} km)`);
       const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true });
       for (let row = 0; row < info.height; row++) {
         const oy = t.y * tileSize + row - y0;
@@ -794,29 +966,87 @@ if (want("chinadata")) {
   }
 }
 
-// ---------- Route: OSRM geometry, plans, local vector basemap ----------
+// ---------- Route: 有高德 Web 服务 Key 用高德路径，否则 OSRM；底图仍为本地矢量 ----------
 if (want("route")) {
   const r = cfg.route;
   const routeFile = join(GEO, "routes/route.geojson");
   let route = await readJson(routeFile, null);
-  for (const p of [r.from, ...r.via, r.to]) p.coord = wgs(p.coord, p.crs ?? r.crs);
-  const key = JSON.stringify([r.from.coord, ...r.via.map((v) => v.coord), r.to.coord, r.profile]);
+  const profile = normalizeRouteProfile(r.profile);
+  const pts = [r.from, ...(r.via || []), r.to];
+  const crsTags = pts.map((p) => p.crs ?? r.crs ?? "wgs84");
+  for (const p of pts) p.coord = wgs(p.coord, p.crs ?? r.crs);
+  const amapKey = await loadAmapWebServiceKey(ROOT);
+  const provider = amapKey ? "amap" : "osrm";
+  // key 含 crs 标签 + 转换后 WGS 坐标 + 规范化 profile，避免只改 crs 命中错误缓存
+  const key = JSON.stringify([
+    provider,
+    profile,
+    crsTags,
+    r.from.coord,
+    ...(r.via || []).map((v) => v.coord),
+    r.to.coord,
+  ]);
   if (!route || route.properties?.key !== key) {
-    console.log("OSRM route");
-    const coords = [r.from.coord, ...r.via.map((v) => v.coord), r.to.coord].map((c) => c.join(",")).join(";");
-    const url = `https://router.project-osrm.org/route/v1/${r.profile}/${coords}?overview=full&geometries=geojson`;
-    const res = await getJson(url);
-    if (res.code !== "Ok") throw new Error(`OSRM: ${res.code} ${res.message ?? ""}`);
-    const line = turf.lineString(res.routes[0].geometry.coordinates);
-    const simple = turf.simplify(line, { tolerance: 0.0004, highQuality: true });
-    route = { ...simple, properties: { key, distance_m: res.routes[0].distance, duration_s: res.routes[0].duration } };
-    await save(routeFile, route);
-    record({
-      id: "route-main", file: "geo/routes/route.geojson", source: "OSRM demo server (router.project-osrm.org), OSM data",
-      versionOrDate: new Date().toISOString().slice(0, 10), license: "ODbL (OpenStreetMap)", attribution: "© OpenStreetMap contributors",
-      crs: "EPSG:4326", processing: "turf.simplify tolerance 0.0004°",
-      note: "Public OSRM demo is for light, one-off use only; self-host OSRM for batch production.",
-    });
+    if (amapKey) {
+      console.log("Amap Web Service route", profile);
+      const meta = await amapRoute(
+        {
+          from: r.from.coord,
+          via: (r.via || []).map((v) => v.coord),
+          to: r.to.coord,
+          profile,
+        },
+        amapKey,
+      );
+      const line = turf.lineString(meta.coords);
+      const simple = turf.simplify(line, { tolerance: 0.0004, highQuality: true });
+      route = {
+        ...simple,
+        properties: { key, distance_m: meta.distance_m, duration_s: meta.duration_s, provider: "amap", profile },
+      };
+      await save(routeFile, route);
+      record({
+        id: "route-main",
+        file: "geo/routes/route.geojson",
+        source: "Amap Web Service direction API",
+        versionOrDate: new Date().toISOString().slice(0, 10),
+        license: "Amap platform terms",
+        attribution: "© 高德",
+        crs: "EPSG:4326",
+        processing: "GCJ-02→WGS-84; turf.simplify tolerance 0.0004°",
+        note: "Key from credentials.json amapWebServiceKey (fetch only; render stays offline).",
+      });
+    } else {
+      console.log("OSRM route", profile);
+      const coords = [r.from.coord, ...(r.via || []).map((v) => v.coord), r.to.coord].map((c) => c.join(",")).join(";");
+      const url = `https://router.project-osrm.org/route/v1/${profile}/${coords}?overview=full&geometries=geojson`;
+      const res = await getJson(url);
+      if (res.code !== "Ok") throw new Error(`OSRM: ${res.code} ${res.message ?? ""}`);
+      const line = turf.lineString(res.routes[0].geometry.coordinates);
+      const simple = turf.simplify(line, { tolerance: 0.0004, highQuality: true });
+      route = {
+        ...simple,
+        properties: {
+          key,
+          distance_m: res.routes[0].distance,
+          duration_s: res.routes[0].duration,
+          provider: "osrm",
+          profile,
+        },
+      };
+      await save(routeFile, route);
+      record({
+        id: "route-main",
+        file: "geo/routes/route.geojson",
+        source: "OSRM demo server (router.project-osrm.org), OSM data",
+        versionOrDate: new Date().toISOString().slice(0, 10),
+        license: "ODbL (OpenStreetMap)",
+        attribution: "© OpenStreetMap contributors",
+        crs: "EPSG:4326",
+        processing: "turf.simplify tolerance 0.0004°",
+        note: "No amapWebServiceKey → OSRM. Add Web Service Key in credentials.json for China routing.",
+      });
+    }
   }
 
   // Endpoints use the routed (road-snapped) geometry so the line always ends exactly on its dot.
@@ -824,9 +1054,23 @@ if (want("route")) {
   const places = [
     { name: r.from.name, coord: rc[0] },
     { name: r.to.name, coord: rc[rc.length - 1] },
-    ...r.labels.map((p) => ({ name: p.name, coord: wgs(p.coord, p.crs ?? r.crs) })),
+    ...(r.labels || []).map((p) => ({ name: p.name, coord: wgs(p.coord, p.crs ?? r.crs) })),
   ];
   await save(join(GEO, "routes/places.json"), places);
+
+  const basemapAttr = r.attribution || "© OpenFreeMap © OpenMapTiles · 数据 © OpenStreetMap 贡献者";
+  const screenAttribution =
+    route.properties?.provider === "amap"
+      ? /高德|Amap/i.test(basemapAttr)
+        ? basemapAttr
+        : `${basemapAttr}；路径 © 高德`
+      : basemapAttr;
+  await save(join(GEO, "routes/credit.json"), {
+    provider: route.properties?.provider || provider,
+    profile: route.properties?.profile || profile,
+    attribution: screenAttribution,
+  });
+
   const plans = cfg.formats.map((f) =>
     planRoute({ width: f.width, height: f.height, routeCoords: route.geometry.coordinates, focus: r.to.coord, endZoom: r.endZoom }),
   );
@@ -835,7 +1079,7 @@ if (want("route")) {
   await prepareBasemap({
     name: "route",
     styleUrl: r.styleUrl ?? BASEMAP_STYLE,
-    attribution: r.attribution,
+    attribution: basemapAttr,
     areas: plans.map((p) => ({ bbox: growBBox(p.bbox, 1.15), zooms: [Math.floor(p.plateZoom), Math.ceil(p.plateZoom)] })),
   });
 }
@@ -1049,7 +1293,7 @@ if (want("density")) {
   }
 }
 
-// ---------- Earth for the title cards: one whole-globe Blue Marble image ----------
+// ---------- Earth for card.visual "globe": one whole-globe Blue Marble image ----------
 if (want("earth")) {
   const out = join(GEO, "earth/bluemarble.jpg");
   if (!(await restoreFromCache(out))) {
@@ -1057,7 +1301,7 @@ if (want("earth")) {
     if (!img) throw new Error("earth: NASA GIBS returned no Blue Marble image");
     await saveCached(out, img);
   }
-  console.log("Earth texture for cards: geo/earth/bluemarble.jpg");
+  console.log("Earth texture for globe cards: geo/earth/bluemarble.jpg");
   record({
     id: "imagery-earth-card", file: "geo/earth/bluemarble.jpg", source: "NASA GIBS BlueMarble_NextGeneration (EPSG:4326 WMS, 4096×2048)",
     versionOrDate: "Blue Marble Next Generation (2004 composite)", license: "Public domain (NASA); credit requested", attribution: "NASA Earth Observatory Blue Marble",
@@ -1094,13 +1338,9 @@ if (want("space")) {
     versionOrDate: "Blue Marble Next Generation (2004 composite)", license: "Public domain (NASA); credit requested", attribution: "NASA Earth Observatory Blue Marble",
     crs: "EPSG:3857 tiles", zoom: [0, 8],
   });
-  await downloadTiles("eox s2cloudless 2016 (space)", "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg", [...tiles.values()], join(GEO, "imagery/tiles"), "jpg", 8000);
-  record({
-    id: "imagery-eox-s2cloudless-2016-space", file: "geo/imagery/tiles/", source: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
-    versionOrDate: "Sentinel-2 cloudless 2016", license: "CC BY 4.0 (2016 vintage only; 2018+ layers are CC BY-NC-SA)",
-    attribution: "Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)", crs: "EPSG:3857 tiles", zoom: [0, maxZoom],
-    note: "Fair use of the free endpoint: small, one-off downloads only.",
-  });
+  const imgStats = await downloadImagery("imagery (space)", [...tiles.values()], join(GEO, "imagery/tiles"), 8000);
+  recordImagery("space", [0, maxZoom], imgStats);
+  await writeImageryCredit("space", imgStats);
   let outline = null;
   if (sp.outline) {
     const code = String(sp.outline);
@@ -1820,14 +2060,13 @@ if (want("layers")) {
   const zoomRange = (tiles) => [Math.min(...tiles.map((t) => t.z)), Math.max(...tiles.map((t) => t.z))];
   if (ly.basemap === "imagery" || ly.basemap === "terrain") {
     const tiles = collect((c, f) => tilesForCamera(c, Math.max(f.width, f.height), 14));
-    await downloadTiles("eox s2cloudless 2016 (layers)", "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg", tiles, join(GEO, "imagery/tiles"), "jpg", 2 * MAX_TILES_PER_SOURCE);
+    const imgStats = await downloadImagery("imagery (layers)", tiles, join(GEO, "imagery/tiles"), 2 * MAX_TILES_PER_SOURCE);
     meta.imagery = zoomRange(tiles);
-    record({
-      id: "imagery-eox-s2cloudless-2016-layers", file: "geo/imagery/tiles/", source: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
-      versionOrDate: "Sentinel-2 cloudless 2016", license: "CC BY 4.0 (2016 vintage only; 2018+ layers are CC BY-NC-SA)",
-      attribution: "Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)", crs: "EPSG:3857 tiles", zoom: meta.imagery,
-      note: "Fair use of the free endpoint: small, one-off downloads only.",
-    });
+    recordImagery("layers", meta.imagery, imgStats);
+    await writeImageryCredit("layers", imgStats, { terrain: ly.basemap === "terrain" });
+  }
+  if (!(ly.basemap === "imagery" || ly.basemap === "terrain")) {
+    await save(join(GEO, "layers/credit.json"), { text: "" });
   }
   if (ly.basemap === "terrain") {
     const { createDem } = await import("./lib/dem.mjs");

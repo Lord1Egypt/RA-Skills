@@ -9,7 +9,9 @@ Only **Telegram Desktop** (Windows, macOS, Linux) exports; the phone apps and th
 - One chat: open it, the three-dot menu, **Export chat history**.
 - Everything: **Settings > Advanced > Export Telegram data**.
 - Choose **Machine-readable JSON** as the format (HTML exports can't be read here). Tick photos and files if they
-  should appear, and raise the size limit if videos matter; files over the limit are listed as "not included".
+  should appear, and raise the size limit if videos matter; files over the limit ("File not included" or "File
+  exceeds maximum size") are counted in the report as not downloaded. Polls (with vote counts), locations, shared
+  contacts and call details are written as text lines; deleted accounts show as "Deleted account".
 
 The export is a folder with `result.json` and subfolders for media. Pass the folder (or a zip of it).
 Times are those of the computer that exported.
@@ -21,8 +23,9 @@ Exports are run by workspace **owners or admins**: Workspace settings, **Import/
 - Every plan can export **public channels**.
 - **Business+** and **Enterprise** plans can also export private channels and DMs (Business+ owners apply for it).
 - The zip holds `users.json`, `channels.json` (plus `groups.json`, `dms.json`, `mpims.json` when included) and a
-  folder per conversation with one JSON file per day. Files are links back to Slack, not the files themselves;
-  deleted files can't be fetched.
+  folder per conversation with one JSON file per day. Files are links back to Slack, not the files themselves
+  (the link is kept in the attachments column); deleted files can't be fetched, and deleted messages show as
+  "(deleted message)".
 - Retention settings decide what's left: messages already deleted by a retention policy aren't exported.
 
 Times are stored in UTC; pass `--tz`.
@@ -56,4 +59,6 @@ evidence notes).
 ## Using an export as evidence
 
 An export is a copy made by the app, not a certified record. Keep the original download unchanged. The report gives
-each input file's SHA-256 fingerprint so anyone can later check it's the same file.
+each input file's SHA-256 fingerprint so anyone can later check it's the same file. For a folder input it
+fingerprints the main export files the chats came from (such as `result.json`), not every media file; zip the
+folder and pass the zip for one fingerprint of everything.

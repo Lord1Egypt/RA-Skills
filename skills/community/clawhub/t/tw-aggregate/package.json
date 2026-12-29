@@ -1,0 +1,10 @@
+{
+  "name": "tw-aggregate",
+  "version": "1.0.0",
+  "private": true,
+  "description": "X/Twitter 舆论聚合采集 Skill CLI (关键词一次产出热门+最新+作者榜+标签+提及, 本地适配层免费)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

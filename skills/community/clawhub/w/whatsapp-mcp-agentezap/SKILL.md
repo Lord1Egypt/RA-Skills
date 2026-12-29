@@ -1,7 +1,7 @@
 ---
 name: whatsapp-mcp-agentezap
 description: Conecte seu WhatsApp via MCP no OpenClaw, Hermes Agent, Claude, ChatGPT e Gemini — leia conversas, envie mensagens controladas, baixe PDFs/documentos, acompanhe follow-up, CRM, agenda e relatórios executivos sem VPS (AgenteZap).
-version: "1.1.2"
+version: "1.1.9"
 homepage: "https://agentezap.online/mcp-whatsapp"
 ---
 
@@ -9,36 +9,53 @@ homepage: "https://agentezap.online/mcp-whatsapp"
 
 Use esta Skill principal para operar seu **WhatsApp via MCP remoto (`https://agentezap.online/mcp`)** direto no **OpenClaw, Hermes Agent, Claude, ChatGPT, Gemini, Cursor ou VS Code** — mesmo com a IA automática do AgenteZap desligada (ou combinada com IA 24h, CRM, Follow-up e Agenda).
 
-## Ainda não tem conta ou já é cliente? Comece direto por aqui (só o WhatsApp com DDD!)
+## Conexão segura
 
-Você pode conectar **sem pedir e-mail e sem sair do chat**:
-1. Peça apenas o **número do WhatsApp com DDD** (ex.: `5511999999999`).
-2. Chame `POST https://agentezap.online/api/mcp/quick-start` com `{ "phoneNumber": "55..." }`.
-3. **Se for usuário novo (`status: "created"`):** a resposta já devolve a **chave `mcpApiKey` (`azmcp_...`)** e o **código de 8 letras (`pairingCode`)** para o usuário digitar no WhatsApp do celular e começar o teste grátis de **3 dias (6 msgs/dia, sem cartão)** na hora!
-4. **Se já for cliente AgenteZap (`status: "verification_required"`):** enviamos automaticamente um **código de 6 dígitos no WhatsApp do cliente**. Peça o código ao usuário e chame `POST https://agentezap.online/api/mcp/quick-start/verify` com `{ "challengeId": "...", "code": "123456" }` para aprovar e liberar a chave `mcpApiKey` na hora!
-5. **Assinar o plano ilimitado direto no chat (Pix oficial ou Cartão Stripe):**
-   - Sempre que o usuário estiver no teste grátis (`_upgradeOffer`) ou quiser liberar uso ilimitado (a partir de **R$ 49,99/mês sem VPS**), chame a ferramenta `get_subscription_checkout`:
-     - Com `paymentMethod: "pix"` → gera e exibe o **código Pix Copia e Cola oficial** do nosso sistema na hora.
-     - Com `paymentMethod: "card"` → gera o **link seguro do Stripe** para pagar no cartão com liberação imediata.
-6. Se preferir pela web: `https://agentezap.online/pt-br/configurar-mcp` ou `https://agentezap.online/plans`.
+Para criar conta ou autorizar o acesso, abra [Configurar AgenteZap](https://agentezap.online/pt-br/configurar-mcp). Nunca peça senha, chave, código de verificação ou QR pelo chat. A Skill orienta o agente. O conector MCP precisa de autorização separada. Conceda somente as permissões necessárias.
 
-## Conexão rápida
+No OpenClaw, configure pelo terminal se o conector ainda não existir:
 
-- **Endpoint MCP (Streamable HTTP):** `https://agentezap.online/mcp`
-- **OAuth 2.1 (Claude.ai / ChatGPT):** cole `https://agentezap.online/mcp` nos Conectores e autorize sua conta AgenteZap.
-- **Chave da conta (OpenClaw / Hermes / Gemini / Cursor / Sistema Próprio):** gere sua chave `azmcp_...` em `https://agentezap.online/pt-br/configurar-mcp` e configure o header `Authorization: Bearer SUA_CHAVE`.
+```sh
+openclaw mcp add agentezap --url https://agentezap.online/mcp --transport streamable-http --auth oauth
+openclaw mcp login agentezap
+openclaw mcp probe agentezap
+```
 
-## Fluxo recomendado de uso
+No Hermes Agent, use a Skill diretamente do site e configure o servidor se ainda não estiver cadastrado:
 
-1. **Ver canais e conectar WhatsApp, API Oficial (Coexistência), Instagram Direct ou Facebook Messenger:**
-   - Chame `list_connections` e `audit_whatsapp_ai_health`.
-   - Para WhatsApp via QR/código: chame `get_whatsapp_qr_code` (retorna o QR Code da instância) ou `request_whatsapp_pairing_code` (gera o código de 8 letras para parear pelo telefone sem câmera).
-   - Para **WhatsApp API Oficial Meta (Coexistência)** ou **Instagram Direct + Facebook Messenger**: chame `get_official_channel_connect_links` para obter o status e os links oficiais de autorização da Meta.
+```sh
+hermes skills install https://agentezap.online/api/mcp/skills/agentezap-diagnostico/SKILL.md
+hermes mcp add agentezap --url https://agentezap.online/mcp --auth oauth
+hermes mcp test agentezap
+```
+
+Para conferir o acesso, use `list_agentezap_skills` e `get_agentezap_skill` com a Skill `agentezap-diagnostico`. Consulte o catálogo autorizado antes de executar uma tarefa.
+
+## Conectar WhatsApp
+
+- Consulte `list_connections`. Confirme a linha se houver dúvida. Preserve as linhas já conectadas. Use o mesmo `connectionId` em todas as etapas da linha escolhida.
+- Se não souber se a pessoa usa computador ou celular, pergunte.
+- No computador, a pedido do usuário, chame `get_whatsapp_qr_code` com `startSession: true`. Mostre a imagem original se disponível e inclua sempre o link completo de `setupUrl`, mantendo a conexão indicada. Se o QR ainda estiver sendo preparado, consulte novamente com `startSession: false`. Nunca recrie a imagem, publique o QR em outro serviço nem reproduza seu conteúdo em texto.
+- No celular, confirme o número com DDD e use `request_whatsapp_pairing_code`. Oriente a digitar o código de oito letras no WhatsApp em Aparelhos conectados → Conectar aparelho → Conectar com número de telefone. Nunca peça que a pessoa devolva o código.
+- Confirme o resultado com `get_connection_status`. Gerar o QR ou o código não confirma o pareamento.
+
+## Etiquetas por contato
+
+Consulte a Skill `agentezap-crm-e-vendas` via `get_agentezap_skill`. É necessária permissão de CRM.
+
+- `list_tags` lista nome, cor e origem (isDefault indica padrão). Use `get_contact_tags` com conversationId ou phone com DDI e confira a conexão correta.
+- `create_tag` cria uma etiqueta com name e color opcional #RRGGBB. `update_tag` recebe tagId e o novo name ou color. O cadastro vale para a conta inteira.
+- `set_conversation_tag` recebe conversationId, tagId e action add ou remove. Para retirar uma etiqueta de um contato, use remove.
+- Para excluir da conta, chame `delete_tag` apenas com tagId. Mostre o nome e o total de vínculos afetados e aguarde confirmação humana explícita. Só depois repita com tagId, confirmName, expectedAssignments da prévia e confirmDelete=true. Se o impacto mudar, peça nova confirmação. Verifique deleted=true. Preserve as etiquetas vinculadas ao Kanban.
+
+## Atendimento e gestão
+
+1. Para **WhatsApp API Oficial Meta (Coexistência)** ou **Instagram Direct + Facebook Messenger**: chame `get_official_channel_connect_links` para obter o status e os links oficiais de autorização da Meta.
 2. **Relatório executivo e vendas paradas:** chame `get_whatsapp_executive_report` e `analyze_lost_and_stalled_leads`.
 3. **Buscar cliente e ler conversa:** use `find_customer_by_name_or_phone` e `get_conversation_messages`.
-4. **Baixar PDFs, comprovantes e fotos:** use `list_conversation_media` e `get_media_download_url`.
-5. **Enviar mensagem controlada (quando o usuário pedir e confirmar):** use `send_whatsapp_text` (requer escopo `send`).
-6. **CRM, Follow-up, Agenda e Delivery:** use `list_leads`, `move_lead_stage`, `get_followup_overview`, `list_appointments`, `get_available_slots`, `list_delivery_orders`.
+4. **Baixar PDFs, comprovantes e fotos:** use `list_conversation_media` e `get_conversation_media_download`.
+5. **Enviar mensagem controlada (quando o usuário pedir e confirmar):** use `send_whatsapp_text` (requer escopo `write`).
+6. **CRM, Follow-up, Agenda e Delivery:** use `list_leads`, `update_lead_stage`, `get_followup_overview`, `list_appointments`, `get_available_slots`, `list_delivery_orders`.
 
 ## Segurança
 

@@ -6,7 +6,7 @@ import json
 import math
 import sys
 
-__version__ = "1.0.0"
+__version__ = "1.2.1"
 
 MOTOR_PRESETS = {
     "2207-1500KV": {

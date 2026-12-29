@@ -8,8 +8,9 @@ and get reading stats.
 
 Writes goodreads-import.csv (the Goodreads export layout, which Goodreads, StoryGraph and most trackers import),
 library.csv, library.xlsx (Books, By year, Authors), report.md with reading stats, and with --notes one Markdown note
-per book with YAML properties for Obsidian. Options: --rating round|floor|half (whole stars for Goodreads; default
-round), --status read,to-read,... (keep only these), --today YYYY-MM-DD (date added for books without one).
+per book with YAML properties for Obsidian (re-running into the same --out replaces them). Options: --rating
+round|floor|half (default round; Goodreads only takes whole stars, so use half only for a tracker that reads half
+stars from a Goodreads-layout file), --status read,to-read,... (keep only these), --today YYYY-MM-DD (date added for books without one).
 Standard library only; nothing is uploaded.
 """
 import argparse
@@ -58,12 +59,14 @@ def yaml_str(s):
     return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def write_note(folder, b):
+def write_note(folder, b, used):
     props = [f"title: {yaml_str(b['title'])}", "author:"] + [f"  - {yaml_str(a)}" for a in b["authors"]]
     for k, v in (("isbn13", b["isbn13"]), ("status", b["status"]), ("rating", tidy(b["rating"])), ("date_read", b["date_read"]),
                  ("date_added", b["date_added"]), ("pages", b["pages"]), ("year", b["year"] or b["orig_year"])):
         if v not in (None, ""):
             props.append(f"{k}: {v.isoformat() if isinstance(v, date) else (yaml_str(v) if isinstance(v, str) else v)}")
+        if k == "date_read" and len(b["dates_read"]) > 1:
+            props += ["dates_read:"] + [f"  - {x.isoformat()}" for x in b["dates_read"]]
     if b["shelves"]:
         tags = [re.sub(r"[^\w/-]+", "-", s).strip("-") for s in b["shelves"]]
         props += ["tags:"] + [f"  - {t}" for t in tags if t]
@@ -72,25 +75,26 @@ def write_note(folder, b):
         body += ["", "## Review", "", re.sub(r"<br\s*/?>", "\n", b["review"])]
     if b["notes"]:
         body += ["", "## Notes", "", b["notes"]]
-    path = os.path.join(folder, note_name(b) + ".md")
-    n = 2
-    while os.path.exists(path):
-        path = os.path.join(folder, f"{note_name(b)} ({n}).md")
-        n += 1
-    with open(path, "w", encoding="utf-8") as f:
+    name, n = note_name(b), 2  # two books with one title in this run get "(2)"; a note from an earlier run is replaced
+    while name.lower() in used:
+        name, n = f"{note_name(b)} ({n})", n + 1
+    used.add(name.lower())
+    with open(os.path.join(folder, name + ".md"), "w", encoding="utf-8") as f:
         f.write("---\n" + "\n".join(props) + "\n---\n\n" + "\n".join(body).strip() + "\n")
 
 
 def stats(books):
+    """Per year: a book counts once in every year it was finished (re-reads in another year count again)."""
     done = [b for b in books if b["status"] == "read"]
     years = {}
     for b in done:
-        y = b["date_read"].year if b["date_read"] else "no date"
-        e = years.setdefault(y, {"books": 0, "pages": 0, "rated": []})
-        e["books"] += 1
-        e["pages"] += b["pages"] or 0
-        if b["rating"]:
-            e["rated"].append(b["rating"])
+        ys = sorted({x.year for x in b["dates_read"]}) or ([b["date_read"].year] if b["date_read"] else ["no date"])
+        for y in ys:
+            e = years.setdefault(y, {"books": 0, "pages": 0, "rated": []})
+            e["books"] += 1
+            e["pages"] += b["pages"] or 0
+            if b["rating"]:
+                e["rated"].append(b["rating"])
     authors = {}
     for b in done:
         for a in b["authors"][:1]:
@@ -111,7 +115,9 @@ def main(argv=None):
     ap.add_argument("inputs", nargs="+")
     ap.add_argument("--out", default="books")
     ap.add_argument("--notes", action="store_true")
-    ap.add_argument("--rating", default="round", choices=["round", "floor", "half"])
+    ap.add_argument("--rating", default="round", choices=["round", "floor", "half"],
+                    help="part stars in goodreads-import.csv: round (default) or floor to whole stars, or half (3.5); "
+                         "Goodreads only has whole stars and can't import 3.5")
     ap.add_argument("--status", default="")
     ap.add_argument("--today", default="")
     a = ap.parse_args(argv)
@@ -129,6 +135,7 @@ def main(argv=None):
         print("No books found.")
         return 1
     books, conflicts = merge(lists)
+    merged = books
     if a.status:
         want = {s.strip() for s in a.status.split(",")}
         books = [b for b in books if b["status"] in want]
@@ -152,11 +159,14 @@ def main(argv=None):
                         b["orig_year"] or "", d(b["date_read"]), d(added), ", ".join(shelves),
                         ", ".join(f"{s} (#{i})" for i, s in enumerate(shelves, 1)), b["status"], b["review"], "", b["notes"],
                         b["read_count"], 1 if b["owned"] else 0])
-    head = ["title", "authors", "isbn13", "status", "rating", "date_read", "date_added", "read_count", "pages", "year",
-            "shelves", "owned", "review"]
+    head = ["title", "authors", "isbn13", "status", "rating", "date_read", "date_added", "dates_read", "read_count", "pages",
+            "year", "shelves", "owned", "review"]
     rows = [[b["title"], "; ".join(b["authors"]), b["isbn13"], b["status"], tidy(b["rating"]), b["date_read"], b["date_added"],
-             b["read_count"], b["pages"], b["year"] or b["orig_year"], ", ".join(b["shelves"]), "yes" if b["owned"] else "",
-             b["review"][:2000]] for b in books]
+             "; ".join(x.isoformat() for x in b["dates_read"]), b["read_count"], b["pages"], b["year"] or b["orig_year"],
+             ", ".join(b["shelves"]), "yes" if b["owned"] else "", b["review"]] for b in books]
+    cell_max = 32767  # Excel's limit per cell; library.csv keeps every review whole
+    long_reviews = [r[0] for r in rows if len(r[-1]) > cell_max]
+    xrows = [r[:-1] + [r[-1][:cell_max]] for r in rows]
     with open(os.path.join(a.out, "library.csv"), "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
         w.writerow(head)
@@ -166,13 +176,14 @@ def main(argv=None):
              for y, e in sorted(years.items(), key=lambda kv: str(kv[0]))]
     arows = [[k, v] for k, v in sorted(authors.items(), key=lambda kv: (-kv[1], kv[0]))]
     write_xlsx(os.path.join(a.out, "library.xlsx"), [
-        ("Books", head, rows, {"date": [5, 6]}), ("By year", ["year", "books read", "pages", "average rating"], yrows, {}),
+        ("Books", head, xrows, {"date": [5, 6]}), ("By year", ["year", "books read", "pages", "average rating"], yrows, {}),
         ("Authors", ["author", "books read"], arows, {})])
     if a.notes:
         folder = os.path.join(a.out, "notes")
         os.makedirs(folder, exist_ok=True)
+        used = set()
         for b in books:
-            write_note(folder, b)
+            write_note(folder, b, used)
     counts = {}
     for b in books:
         counts[b["status"]] = counts.get(b["status"], 0) + 1
@@ -188,8 +199,20 @@ def main(argv=None):
         L += [f"Longest book read: {longest['title']} ({longest['pages']} pages)", ""]
     notes = []
     if len(lists) > 1:
-        notes.append(n_(sum(len(x) for x in lists) - len(books), "book was", "books were") + " in more than one file and merged"
-                     + (f"; {conflicts} differing ratings, statuses or dates kept the first file's value." if conflicts else "."))
+        notes.append(n_(sum(len(x) for x in lists) - len(merged), "book was", "books were") + " in more than one file and merged"
+                     + (f"; {len(conflicts)} differing ratings, statuses or dates kept the first file's value (listed below)."
+                        if conflicts else "."))
+    rereads = sum(1 for b in books if b["status"] == "read" and len({x.year for x in b["dates_read"]}) > 1)
+    if rereads:
+        notes.append(n_(rereads, "book was", "books were") + " read in more than one year; the table counts a book in each year it was read.")
+    no_pages = sum(1 for b in books if b["status"] == "read" and not b["pages"])
+    if no_pages:
+        sg = " (StoryGraph's export has no page counts)" if any(": storygraph," in k for k in kinds) else ""
+        notes.append(n_(no_pages, "read book has", "read books have") + f" no page count{sg}, so pages per year leave "
+                     + ("it" if no_pages == 1 else "them") + " out.")
+    if long_reviews:
+        notes.append(n_(len(long_reviews), "review", "reviews") + f" longer than an Excel cell holds ({cell_max:,} characters): "
+                     "cut to fit in library.xlsx; library.csv and the notes keep the whole text. " + "; ".join(long_reviews[:10]) + ".")
     if rounded:
         notes.append(n_(rounded, "rating", "ratings") + f" with part stars became {'whole' if a.rating != 'half' else 'half'} stars in "
                      f"goodreads-import.csv ({a.rating}); library.csv keeps them exact.")
@@ -203,6 +226,12 @@ def main(argv=None):
         notes.append(n_(dnf, "did-not-finish book keeps", "did-not-finish books keep") + " that shelf; StoryGraph reads it as DNF, Goodreads as a custom shelf.")
     if notes:
         L += ["## Notes", ""] + [f"- {n}" for n in notes]
+    if conflicts:
+        L += ["", "## Differences between files (first file's value kept)", "", "| Book | Field | Kept | Other file |", "|---|---|---|---|"]
+        L += [f"| {t.replace('|', '/')} | {f} | {tidy(k) if f == 'rating' else k} | {tidy(o) if f == 'rating' else o} |"
+              for t, f, k, o in conflicts[:20]]
+        if len(conflicts) > 20:
+            L.append(f"| ... and {len(conflicts) - 20} more | | | |")
     with open(os.path.join(a.out, "report.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(L) + "\n")
     print("\n".join(L))

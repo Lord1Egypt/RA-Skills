@@ -1,0 +1,54 @@
+{
+  "note": "格式演示向量（期望值取自 CRC-8/SMBUS 标准向量与公式直算演示；实际项目必须替换为手册原文抄录并填真实 Section/Table）",
+  "vectors": [
+    {
+      "id": "demo_crc8_123456789",
+      "type": "crc",
+      "section": "CRC-8/SMBUS 标准校验向量",
+      "source": "CRC 多项式 0x07 已知测试向量",
+      "input": {
+        "snapshot": [
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57
+        ],
+        "crc": {
+          "algorithm": "crc8",
+          "poly": 7,
+          "init": 0
+        }
+      },
+      "expected": "0xF4"
+    },
+    {
+      "id": "demo_bitmap_mask_0x77",
+      "type": "bitmap-mask",
+      "section": "演示寄存器表",
+      "source": "位图未用位清零演示",
+      "input": {
+        "value": "0x53",
+        "mask": "0x77"
+      },
+      "expected": "0x53"
+    },
+    {
+      "id": "demo_adc_1p6v",
+      "type": "adc",
+      "section": "ADC 换算例题格式演示",
+      "source": "P = Vin/Vref*(2^12-1) 直算演示",
+      "input": {
+        "vin": 1.6,
+        "vref": 3.3,
+        "bits": 12,
+        "rounding": "round"
+      },
+      "expected": 1985
+    }
+  ]
+}

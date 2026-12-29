@@ -41,7 +41,7 @@ compliance-aiops bundle schedule <framework> [--cron "0 2 * * 1"] [--period 7d] 
 Only needed if you sign bundles; there are no platform credentials.
 
 ```bash
-compliance-aiops secret set <name> [--value <key>]   # store signing key (hidden prompt if no --value)
+compliance-aiops secret set <name> [--stdin] [--value <key>]   # store signing key (hidden prompt if no --value)
 compliance-aiops secret list                          # names only — values never shown
 compliance-aiops secret rm <name>
 compliance-aiops secret migrate                       # import a legacy plaintext key
@@ -62,3 +62,13 @@ compliance-aiops secret rotate-password               # re-encrypt under a new m
   `COMPLIANCE_AIOPS_MASTER_PASSWORD`.
 - Bundles are the only files written (under `~/.compliance-aiops/bundles/`); the
   source audit DBs are opened read-only.
+
+
+## Sensitive credential input
+
+Use `compliance-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `compliance-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

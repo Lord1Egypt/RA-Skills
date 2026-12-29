@@ -643,6 +643,112 @@ class LinterTests(unittest.TestCase):
                     f"False positives for grounded {lang}: {rules}",
                 )
 
+    def test_voice_rules_catch_multilingual_bookish_flat_dialogue_and_spare_lively_speech(self):
+        zh_stiff = (
+            "空气仿佛静止了，他眼底闪过一丝失落，嘴角扬起一抹苦笑，不由得泛起某种酸楚。\n"
+            "他轻声道：“我并未责怪你的决定，只是觉得双方缺乏有效沟通。”\n"
+            "她淡淡地说：“事情的发展已经超出了我的原始预期范围。”\n"
+            "他缓缓开口：“我们应当维持冷静并且客观地分析眼下的情况。”\n"
+            "她沉声道：“目前看来确实没有必要继续浪费彼此的时间。”\n"
+            "他冷笑道：“无论结果怎样都需要接受这样的现实安排。”"
+        )
+        zh_rules = {f.rule_id for f in lint_text(zh_stiff, style="fiction").findings}
+        self.assertTrue(
+            {"VOICE001", "VOICE002", "VOICE003", "VOICE004"} <= zh_rules,
+            f"zh missed expected VOICE rules: {zh_rules}",
+        )
+
+        voice001_002_003_samples = {
+            "en": (
+                "A hint of doubt washed over him as a flicker of fear crossed his eyes, and the air seemed to freeze as he couldn't help but sigh.\n"
+                "\"Furthermore, I am unable to sign this today,\" he said softly.\n"
+                "\"Nevertheless, effective communication remains crucial,\" she replied calmly.\n"
+                "\"It is imperative that we remain composed,\" he answered quietly.\n"
+                "\"In accordance with company rules, everything stays sealed,\" she said coldly.\n"
+                "\"With regard to your request, the schedule holds firm,\" he murmured slowly."
+            ),
+            "fr": (
+                "Une lueur de doute et une vague de fatigue passèrent alors que l'air sembla se figer et qu'un instant plus tard elle ne put s'empêcher de soupirer.\n"
+                "« Néanmoins, je ne saurais accepter cela aujourd'hui », dit-elle doucement.\n"
+                "« Par conséquent, nous manquons de communication ici », répondit-il calmement.\n"
+                "« Il convient de garder une attitude parfaitement posée », murmura-t-elle froidement.\n"
+                "« Chaque dossier reste fermé jusqu'à lundi matin », dit-il lentement.\n"
+                "« Chacun respectera la décision prise ce soir », répondit-elle doucement."
+            ),
+            "es": (
+                "Un destello de duda y una oleada de cansancio cruzaron la sala cuando el aire pareció congelarse y no pudo evitar mirar la puerta.\n"
+                "\"No obstante, me resulta imposible firmar hoy este acuerdo\", dijo suavemente.\n"
+                "\"Por consiguiente, carecemos de comunicación en esta oficina\", respondió con calma.\n"
+                "\"Es menester mantener la compostura durante toda la reunión\", murmuró lentamente.\n"
+                "\"Cada carpeta permanecerá cerrada hasta el lunes por la tarde\", dijo fríamente.\n"
+                "\"Todos aceptaremos el horario establecido para este cierre\", respondió suavemente."
+            ),
+            "pt": (
+                "Um lampejo de dúvida e uma onda de receio passaram quando o ar pareceu congelar e não pôde evitar olhar o relógio um instante depois.\n"
+                "\"Todavia, não possuo autorização para assinar este termo\", disse suavemente.\n"
+                "\"Portanto, carecemos de comunicação clara nesta equipe\", respondeu calmamente.\n"
+                "\"Convém que mantenhamos a calma diante desta situação\", murmurou lentamente.\n"
+                "\"Cada pasta ficará trancada até segunda de manhã\", disse friamente.\n"
+                "\"Todos cumpriremos o plano aprovado ontem\", respondeu suavemente."
+            ),
+            "ja": (
+                "一筋の光とわずかな迷いが胸に込み上げ、空気が凍りついたように思わず視線を落とした。\n"
+                "「しかしながら、この条件には同意できません」と彼は静かに言った。\n"
+                "「したがって、効果的なコミュニケーションが不可欠である」と彼女は淡々と答えた。\n"
+                "「遺憾ながら、予定の変更は難しい」と彼は低い声で言った。\n"
+                "「すべての記録は月曜まで保管される」と彼女はゆっくりと口を開いた。\n"
+                "「双方の合意は最後まで維持される」と彼は静かに言った。"
+            ),
+            "ko": (
+                "일말의 불안과 한 줄기 후회가 가슴속에서 밀려오며 공기가 얼어붙은 듯 저도 모르게 고개를 숙였다.\n"
+                "\"그럼에도 불구하고 이번 제안은 받아들이기 어렵습니다.\" 그가 조용히 말했다.\n"
+                "\"따라서 지금 우리에게는 효과적인 소통이 부족합니다.\" 그녀가 담담하게 말했다.\n"
+                "\"유감스럽게도 원래 일정을 바꾸기는 어렵습니다.\" 그가 낮은 목소리로 말했다.\n"
+                "\"모든 서류는 월요일 오전까지 그대로 보관됩니다.\" 그녀가 천천히 입을 열었다.\n"
+                "\"각자의 역할은 처음 정한 대로 유지됩니다.\" 그가 조용히 말했다."
+            ),
+            "tr": (
+                "Bir parıltı ve bir dalga gibi yayılan şüpheyle hava donmuş gibiydi; kendini alamadı ve bir an sonra başını çevirdi.\n"
+                "\"Bununla birlikte bu belgeyi bugün imzalamam mümkün değildir,\" dedi yumuşakça.\n"
+                "\"Dolayısıyla aramızda ciddi bir etkili iletişim eksikliği var,\" diye yanıtladı sakin bir sesle.\n"
+                "\"Planlanan takvimi değiştirmek şu aşamada uygun olmaz,\" dedi soğukça.\n"
+                "\"Tüm dosyalar pazartesi sabahına kadar kilitli kalacak,\" diye konuştu yavaşça.\n"
+                "\"Herkes belirlenen çalışma saatlerine aynen uyacak,\" dedi yumuşakça."
+            ),
+        }
+        for lang, sample in voice001_002_003_samples.items():
+            with self.subTest(voice_lang=lang):
+                rules = {f.rule_id for f in lint_text(sample, style="fiction").findings}
+                self.assertTrue(
+                    {"VOICE001", "VOICE002", "VOICE003", "VOICE004"} <= rules,
+                    f"{lang} missed VOICE rules: {rules}",
+                )
+
+        lively_samples = {
+            "zh": (
+                "他把烟往缸里摁灭，抬眼瞅她：“行呗，算我刚才话重了，成吧？”\n"
+                "“凭啥呀！”她把钥匙往桌上一拍，“等会儿——你到底去不去？”\n"
+                "“去！”"
+            ),
+            "en": (
+                "He shut the folder with his thumb. \"Look, I'm not signing that today.\"\n"
+                "\"Wait—seriously? You told Marcus we'd clear it before five!\"\n"
+                "\"Yeah, well, plans change.\""
+            ),
+            "fr": (
+                "Julien posa sa tasse. « Écoute, arrête deux secondes — hein ? »\n"
+                "« Mais attends ! Tu voulais partir avant la nuit, non ? »\n"
+                "« Bof, on verra demain. »"
+            ),
+        }
+        for lang, sample in lively_samples.items():
+            with self.subTest(lively_lang=lang):
+                rules = {f.rule_id for f in lint_text(sample, style="fiction").findings}
+                self.assertFalse(
+                    rules & {"VOICE001", "VOICE002", "VOICE003", "VOICE004"},
+                    f"False positives on lively {lang}: {rules}",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

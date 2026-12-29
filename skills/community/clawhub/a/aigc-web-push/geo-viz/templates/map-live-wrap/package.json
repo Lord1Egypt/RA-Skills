@@ -1,0 +1,25 @@
+{
+  "name": "geo-viz-map-live-wrap",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Wrap map-live raw footage with narration, captions, markers, music.",
+  "type": "module",
+  "scripts": {
+    "prepare-public": "node scripts/prepare-public.mjs",
+    "check": "node scripts/check.mjs",
+    "studio": "npm run check && npm run prepare-public && remotion studio",
+    "render": "npm run check && npm run prepare-public && remotion render Wrap out/wrap.mp4",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.547",
+    "@remotion/media-utils": "4.0.547",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "4.0.547"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "^5.8.0"
+  }
+}

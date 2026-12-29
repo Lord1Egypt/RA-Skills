@@ -3,6 +3,10 @@
 The full signup, token-management, and storage flow for the Open Agent Guide
 public API. The main SKILL.md gives the happy path; this file covers the edges.
 
+Registration grants no spending authority. For optional
+[monitoring](api-reference.md#product-monitoring), rotate your token before
+expiry to retain access to orders and reports.
+
 ## Signup payload
 
 `POST /api/v1/users/signup/`

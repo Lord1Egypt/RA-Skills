@@ -1,8 +1,10 @@
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/logo.png" width="300" alt="Human Writing: escritura con pluma y código de terminal sobre fondo blanco cálido">
+
 # Advanced Human Writing & AI Humanizer
 
-<p align="center"><img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/logo.png" width="320" alt="Human Writing: escritura con pluma y código de terminal sobre fondo blanco cálido"></p>
-
-> Escritura con IA más natural: edición multilingüe, diagnóstico de anclaje narrativo, colaboración por bloques y revisión de coherencia con Skills, CLI/MCP sin dependencias y el panel **Human Writing Studio**.
+*Escritura con IA más natural: edición multilingüe, diagnóstico de anclaje narrativo, colaboración por bloques y revisión de coherencia con Skills, CLI/MCP sin dependencias y el panel **Human Writing Studio**.*
 
 [![Test](https://github.com/whh110112/human-writing-skills/actions/workflows/test.yml/badge.svg)](https://github.com/whh110112/human-writing-skills/actions/workflows/test.yml)
 [![Test DSH Plugin](https://github.com/whh110112/human-writing-skills/actions/workflows/test-dsh.yml/badge.svg)](https://github.com/whh110112/human-writing-skills/actions/workflows/test-dsh.yml)
@@ -10,13 +12,17 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](pyproject.toml)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen.svg)](pyproject.toml)
 
-[中文说明](README.zh-CN.md) | [English](README.md) | Español | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md)
+[中文说明](README.zh-CN.md) · [English](README.md) · **Español** · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md)
+
+</div>
+
+---
 
 **Búsquedas:** humanizar texto IA, quitar tono de IA, eliminar estilo robótico, revisión de novela, coherencia narrativa, auditoría de capítulos, consistencia de personajes, revisión de diálogos, estilo natural en español, traducción natural, evitar calcos de traducción, redacción de noticias, revisión de artículos académicos.
 
 Este repositorio combina 3 Agent Skills modulares con una caja de herramientas Python sin dependencias y **Human Writing Studio** (**Glacial Ink & Frosted Mineral Glass**). No promete identificar autoría ni eludir detectores: ayuda a editar textos para que sean específicos, verificables, coherentes y apropiados para su género.
 
-### Human Writing Studio · Vista previa de interfaz Frosted Glass
+## Human Writing Studio · Vista previa de interfaz Frosted Glass
 
 Diseñado con el sistema visual **Glacial Ink & Frosted Mineral Glass** (modos automáticos Light Frost y Dark Obsidian, selector en **8 idiomas (`ES / EN / 中文 / FR / PT / JA / KO / TR`)**, **8 tarjetas interactivas por género** con Ficción literaria destacada, ejemplos nativos y pegado libre de texto, y paquete único compatible con CSP sin enlaces externos):
 
@@ -41,7 +47,7 @@ Diseñado con el sistema visual **Glacial Ink & Frosted Mineral Glass** (modos a
   <img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/screenshots/es/studio-ledger-ab.png" width="920" alt="Visor del libro de continuidad y evaluación a ciegas A/B">
 </p>
 
-### Diagnóstico de anclaje narrativo y anti-montaje
+## Diagnóstico de anclaje narrativo y anti-montaje
 
 Una edición agresiva contra el tono de IA puede recortar sujetos gramaticales y convertir el arranque de una novela en fichas sueltas sin conexión causal. Tanto [opening-anchoring.md](skills/fiction-craft/references/opening-anchoring.md), el linter como la herramienta MCP `check_narrative_anchors` detectan ahora:
 
@@ -50,7 +56,7 @@ Una edición agresiva contra el tono de IA puede recortar sujetos gramaticales y
 - `ANCHOR003` (salto abrupto a un evento): marca saltos del tipo «aquel día de la cena de empresa…» sin situar cuándo ocurrió ni por qué están presentes los acompañantes clave.
 - `FLOW001` (apertura tipo montaje desconectado): advierte cuando los primeros párrafos acumulan varios saltos sin anclar y pierden la línea causal de la escena.
 
-### Cómo elegir: Skills vs Plugin vs CLI
+## Cómo elegir: Skills vs Plugin vs CLI
 
 > [!IMPORTANT]
 > **Reglas de instalación para Agentes de IA**:
@@ -63,7 +69,7 @@ Una edición agresiva contra el tono de IA puede recortar sujetos gramaticales y
 | **B. Plugin nativo / MCP** | Lint determinista, verificación de fidelidad, colas largas y **Studio UI** | Python 3.10+ (sin deps externas) | Reglas completas (`ctx.skills` o `get_writing_guide` de respaldo) + MCP `--profile agent` + interfaz del host |
 | **C. CLI de Python** | CI / pre-commit / lotes por script | Python 3.10+ | Comandos `human-writing-skills` y servidor `human-writing-mcp` |
 
-#### Matriz de hosts de plugins y soporte UI
+### Matriz de hosts de plugins y soporte UI
 
 | Cliente host | Punto de instalación | ¿Funciona sin Skills aparte? | Soporte de UI en ejecución |
 | :--- | :--- | :--- | :--- |
@@ -72,7 +78,7 @@ Una edición agresiva contra el tono de IA puede recortar sujetos gramaticales y
 | **OpenCode** | [`plugins/opencode/opencode.json`](plugins/opencode/README.md) | **Sí** (`get_writing_guide` + `--profile agent`) | **Sin iframe en TUI**: llama herramientas MCP directo; ejecute `--http --open` para abrir Studio en el navegador |
 | **Claude Code** | [`plugins/claude-code`](plugins/claude-code/README.md) | **Sí** (skills del plugin + `get_writing_guide`) | **Sin iframe en CLI**: ejecute `--http --open` para abrir `http://127.0.0.1:8765/studio` en el navegador |
 
-#### A. Instalar solo como Skills (cero dependencias)
+### A. Instalar solo como Skills (cero dependencias)
 
 ```powershell
 npx skills add whh110112/human-writing-skills
@@ -80,15 +86,15 @@ npx skills add whh110112/human-writing-skills
 
 Descubre exactamente las 3 skills (`human-writing`, `fiction-craft`, `longform-studio`). También puede copiar esas 3 carpetas en `~/.gemini/config/skills/` (Antigravity), `.agents/skills/` o `.claude/skills/`.
 
-#### B. Instalar como Plugin nativo (autónomo)
+### B. Instalar como Plugin nativo (autónomo)
 
 - **Antigravity Plugin (`Human Writing Studio` MCP App)**:
   ```powershell
   python scripts/install_antigravity_plugin.py
   ```
-- **DeepSeek Harness Plugin (DSH `0.3.0-rc.2` / Cordis `4.2.0`)**:
+- **DeepSeek Harness Plugin (DSH `0.4.0-rc.1` / Cordis `4.3.0`)**:
   ```powershell
-  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.0/dsh-advanced-human-writing.tgz
+  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.2/dsh-advanced-human-writing.tgz
   ```
   En escritorio cambie `web` por `desktop`.
 - **OpenCode / Claude Code / MCP genérico**:
@@ -97,7 +103,7 @@ Descubre exactamente las 3 skills (`human-writing`, `fiction-craft`, `longform-s
   uvx --from human-writing-skills human-writing-mcp --http --open --root .
   ```
 
-#### C. Instalar como CLI de Python
+### C. Instalar como CLI de Python
 
 ```powershell
 uv tool install human-writing-skills   # o pip install -e .

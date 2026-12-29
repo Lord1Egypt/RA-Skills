@@ -28,7 +28,10 @@ track is one trip. For `.fit` files, convert them to GPX first with the GPX, FIT
 - Apple Calendar: File, Export.
 
 A trip that arrives in the 90 minutes before an appointment, or leaves within 90 minutes after one ends, gets that
-appointment as its business purpose. All-day events are ignored (they have no time to match).
+appointment as its business purpose. All-day and cancelled events are ignored. Repeating appointments (daily,
+weekly, monthly, with skipped or moved dates) are expanded over the log period. Outlook's zone names ("Eastern
+Standard Time", "GMT Standard Time", "W. Europe Standard Time" and other common ones) are understood; an unknown one
+is read in the `--tz` zone and the report says so.
 
 ## A CSV log
 
@@ -38,5 +41,7 @@ For odometer notes or a spreadsheet already kept:
     2026-03-02,Office,Rivera Builders,14.2,Site survey,business
 
 `km` or `distance` work instead of `miles`; `category` can be business, commute or personal; dates must be YYYY-MM-DD.
+
+The log the skill writes (`mileage-log.csv`) reads back in, purposes included, after you edit categories.
 
 If a source has no time zone (a CSV log), times are read in this computer's zone; Takeout and GPX times are UTC, so pass `--tz`.

@@ -84,6 +84,7 @@ def run(name, cmd, expect_exit=0, must_contain=None, must_not_contain=None,
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true", help="只跑免 MCP 的快测")
+    ap.add_argument("--skip-deploy-check", action="store_true", help="跳过与本机 ~/.workbuddy/skills 部署副本的同步比对（CI/未安装环境使用，记 SKIP）")
     args = ap.parse_args()
 
     nets_json = os.path.join(TESTDATA, "pca10056.netlist.json")
@@ -244,7 +245,9 @@ def main():
 
     IN_PACK = os.path.isdir(os.path.join(HERE, os.pardir, os.pardir, os.pardir,
                                          ".codebuddy-plugin"))
-    if IN_PACK or not os.path.isdir(INST):
+    if args.skip_deploy_check:
+        RESULTS.append(("J 安装目录同步自检", None, "显式 --skip-deploy-check：跳过本机部署目录比对"))
+    elif IN_PACK or not os.path.isdir(INST):
         # 专家包内的副本不是"~/.workbuddy 独立安装"的工作副本，两者天然不同，
         # 拿安装目录比包内文件只会得到恒真的红，故此处记 SKIP 不记 FAIL。
         RESULTS.append(("J 安装目录同步自检", None,

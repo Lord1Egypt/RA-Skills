@@ -1,7 +1,7 @@
 ---
 name: useapi-muse
-description: Make Meta Muse AI images and 10-second videos with sound and spoken dialogue (muse.ai, Meta's AI agent) on your own Muse account, the free plan included, through the useapi.net Muse API, a third-party paid API not affiliated with Meta. Text to image, combine up to 9 photos into one picture, edit an image, restore and colorize an old photo, image to video that makes a photo talk, and video to video such as swapping a person in a clip. Saves the .webp or .mp4. Use when the user asks for a Muse or Meta Muse image or video, a talking photo, an old photo restored or animated, or a person swapped in a video. Needs bash, curl, jq and USEAPI_TOKEN.
-version: 1.0.2
+description: Make Meta Muse AI images and videos of up to 30 seconds with sound and spoken dialogue (muse.ai, Meta's AI agent) on your own Muse account, the free plan included, through the useapi.net Muse API, a third-party paid API not affiliated with Meta. Text to image, combine up to 9 photos into one picture, edit an image, restore and colorize an old photo, image to video that makes a photo talk, and video to video such as swapping a person in a clip. Saves the .webp or .mp4. Use when the user asks for a Muse or Meta Muse image or video, a talking photo, an old photo restored or animated, or a person swapped in a video. Needs bash, curl, jq and USEAPI_TOKEN.
+version: 1.0.3
 permissions:
   - "shell: runs the bundled bash scripts, which call curl and jq over HTTPS to api.useapi.net and the result links it returns"
 homepage: https://useapi.net/docs/api-muse-v1?utm_source=clawhub.ai&utm_medium=skill&utm_campaign=clawhub-muse
@@ -34,14 +34,14 @@ metadata:
           - jq
 ---
 
-# Meta Muse images and 10-second videos with the useapi.net Muse API
+# Meta Muse images and videos of up to 30 seconds with the useapi.net Muse API
 
 These scripts call the [useapi.net Muse API](https://useapi.net/docs/api-muse-v1?utm_source=clawhub.ai&utm_medium=skill&utm_campaign=clawhub-muse), a third-party REST API (not affiliated with Meta) that runs on the user's own account at Muse (muse.ai), Meta's AI agent. Every job uses part of the account's weekly Muse allowance. Every script is in `{baseDir}/scripts/` (`{baseDir}` is this skill's folder). Run them with bash.
 
 ## What the user needs (tell them if something is missing)
 
 1. A useapi.net account and API token in `USEAPI_TOKEN`: https://useapi.net/docs/start-here/setup-useapi. useapi.net is a paid service: one $15/month subscription covers every useapi.net API (https://useapi.net/docs/subscription). Never print the token or write it to a file.
-2. A Muse account connected to useapi.net once, with its email and password: https://useapi.net/docs/start-here/setup-muse. Muse is available in the US, Canada, Japan and Singapore (as of October 30, 2026), so the account is created there and finishes Muse's onboarding at muse.ai. After that the API works from anywhere. The free Muse plan works.
+2. A Muse account connected to useapi.net once, with its email and password: https://useapi.net/docs/start-here/setup-muse. Create the account in a country where Muse is available: https://useapi.net/docs/start-here/setup-muse#countries. The user finishes Muse's onboarding at muse.ai. After that the API works from anywhere. The free Muse plan works.
 3. `bash`, `curl` and `jq` installed.
 
 `USEAPI_EMAIL` is optional: if the user connected more than one Muse account, it names the one to use.
@@ -55,7 +55,7 @@ bash {baseDir}/scripts/image.sh "<prompt>" [image_1=<file or assetId> ...]
 bash {baseDir}/scripts/video.sh "<prompt>" [image_1=... video_1=... audio_1=...]
 ```
 
-Inputs that are existing local files are uploaded first. Each script prints progress on stderr and the saved file path on stdout (`.webp` for images, `.mp4` for videos), with the job record next to it as `.json`. The new file's `assetId` is logged and is in `.result.assets[0].assetId` of that `.json`: pass it to the next job. `OUT_DIR` sets the folder. An image takes 20 to 60 seconds, a video 60 to 140. Run videos in the background or with a timeout of at least 10 minutes, and do not start a second copy while one runs.
+Inputs that are existing local files are uploaded first. Each script prints progress on stderr and the saved file path on stdout (`.webp` for images, `.mp4` for videos), with the job record next to it as `.json`. The new file's `assetId` is logged and is in `.result.assets[0].assetId` of that `.json`: pass it to the next job. `OUT_DIR` sets the folder. An image takes 20 to 60 seconds, a 10-second video 60 to 140, a 30-second video about 4 minutes. Run videos in the background or with a timeout of at least 10 minutes, and do not start a second copy while one runs.
 
 ```bash
 # Text to image: say the aspect ratio in the prompt
@@ -96,7 +96,9 @@ bash {baseDir}/scripts/video.sh "Animate image_1: she rides through the waves an
 ## Writing prompts that work
 
 - **Aspect ratio**: write `in exactly 16:9 aspect ratio` (or 9:16, 1:1, 4:5, 3:4, 21:9). A looser "cinematic 16:9 landscape photo" once came back 3:2. Image to video keeps the start image's shape unless the prompt asks for another ratio.
-- **Length and size**: every video is about 10 seconds at about 720p, with sound. Asking for 5 seconds still gives 10, and asking for 1080p or 4K added no detail in useapi.net's tests. Images are WebP, about 2 to 2.5 megapixels.
+- **Video length**: up to 30 seconds. Say it first in the prompt, for example `Make one 30-second video`. Without a length, Muse picks one. Unless the user wants a longer video, ask for one 10-second video: longer ones use more of the week. For 30 seconds, give a short timeline.
+- **Video size**: about 720p, always with sound.
+- **Image size**: WebP, about 2.5 megapixels. For a larger one write the exact size, for example `Make this image exactly 2560x1792 pixels`, up to about 4.6 megapixels.
 - **Dialogue**: spoken lines go in quotes, `she says softly: "..."`. One or two short sentences.
 - **Name the inputs** in the prompt: `the woman from image_2 riding the motorcycle from image_1`. A prompt that names an input you did not pass answers `400`.
 - **Say what must stay the same**: "keep her face exactly as in image_1".
@@ -109,11 +111,12 @@ The job runs on the user's own Muse subscription. Muse has no credits and no pri
 
 | Request | Share of the week on the free plan (December 2026) |
 |---|---|
-| A video | 5 to 10 percent |
-| An image | 0 to 1 percent |
+| A 10-second video | 5 to 10 percent |
+| A 30-second video | 15 percent or more |
+| An image | up to 1 percent |
 | Upload, download, reading a job or the account | nothing |
 
-Muse publishes no number of videos. On the free plan, expect about 10 to 20 a week; Muse's video limit over the last 7 days can stop an account sooner. Paid Muse plans have bigger weekly allowances: Power $16 a month (500 million Muse tokens a week) and Maximum $80 a month (3 billion), as of November 2026. useapi.net charges nothing per image or video. Tell the user the cost before more than two or three videos.
+Muse also limits how much video an account makes over the last 7 days, and publishes no number. useapi.net's estimate for the free plan is about 120 seconds of video a week: about twelve videos of 10 seconds or four of 30 seconds. Paid Muse plans have bigger weekly allowances: Power $16 a month (500 million Muse tokens a week) and Maximum $80 a month (3 billion), as of December 2026. useapi.net charges nothing per image or video. Tell the user the cost before a 30-second video, and before more than two or three short ones.
 
 ## Step by step (for more control)
 
@@ -153,7 +156,7 @@ Every failed request or failed job prints the API's error and a one-line hint:
 
 ## After it finishes
 
-Tell the user the file path, what Muse said (`result.text`), and for videos the length (about 10 s). If you read the account, say how much of the week is used and when it resets. Mention that each result's `assetId` can feed the next job with no re-upload.
+Tell the user the file path, what Muse said (`result.text`), and for videos the length. If you read the account, say how much of the week is used and when it resets. Mention that each result's `assetId` can feed the next job with no re-upload.
 
 ## About
 

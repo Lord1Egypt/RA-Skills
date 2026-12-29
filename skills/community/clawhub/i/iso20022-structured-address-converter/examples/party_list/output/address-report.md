@@ -7,11 +7,25 @@
 | review | 1 |
 | structured | 14 |
 
+## Message versions
+
+| File | Message | PostalAddress |
+|---|---|---|
+| pacs008.xml | pacs.008.001.08 | PostalAddress24 or later |
+
 ## Needs a person
 
 | Source | Ref | Name | Original | Why |
 |---|---|---|---|---|
-| beneficiaries.csv | B014 | Vague Holdings | Somewhere vague | no country found (add a country column or hint); Ctry (country) is required |
+| beneficiaries.csv | B014 | Vague Holdings | Somewhere vague | no country found: Ctry is required (add a country column, a BIC or --country-hint) |
+
+## Check these
+
+Converted, but partly guessed: medium confidence or hybrid. Check what was guessed before sending.
+
+| Source | Ref | Name | Original | Result | What was guessed |
+|---|---|---|---|---|---|
+| pacs008.xml | 3:CdtTrfTxInf/Cdtr | Okafor GmbH | Hinterhaus, 2. Hof \| Hauptstraße 12a, 10115 Berlin | hybrid, medium | left in AdrLine 1: Hinterhaus, 2. Hof; read as StrtNm=Hauptstraße, BldgNb=12a, PstCd=10115, TwnNm=Berlin, Ctry=DE |
 
 ## Rules applied
 

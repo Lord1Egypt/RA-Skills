@@ -21,7 +21,7 @@ inference-aiops mcp                       # start the MCP server (stdio transpor
 ## Secrets (encrypted store ~/.inference-aiops/secrets.enc — only if a token is used)
 
 ```bash
-inference-aiops secret set <target> [--value <token>]  # store a bearer token (hidden prompt if no --value)
+inference-aiops secret set <target> [--stdin] [--value <token>]  # store a bearer token (hidden prompt if no --value)
 inference-aiops secret list                            # names only — values never shown
 inference-aiops secret rm <target>
 inference-aiops secret migrate                         # import legacy plaintext env (INFERENCE_<T>_TOKEN)
@@ -58,3 +58,13 @@ inference-aiops serve scale-to-zero <application> <deployment> [--dry-run]   # (
 - `--target, -t <name>` — target name from `config.yaml` (omit to use the default/first target)
 - `--dry-run` — print the API call that would be made, change nothing
 - State-changing commands (e.g. `serve scale-to-zero`) require two confirmations
+
+
+## Sensitive credential input
+
+Use `inference-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `inference-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

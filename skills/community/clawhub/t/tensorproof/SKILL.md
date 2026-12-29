@@ -1,6 +1,6 @@
 ---
 name: tensorproof
-description: Python library for auditing the classical energy conditions (NEC, WEC, SEC, DEC) of a general-relativity spacetime at a point or over a parameter cell, at arbitrary precision. Given a metric as a Python callable, it computes the Einstein tensor, builds the fully metric-orthonormal ("true") adapted frame, classifies the stress-energy tensor (Hawking-Ellis Type-I read with the D3 discriminant), and returns the energy-condition margins; a second route certifies a margin bound over a whole cell of (r, theta) instead of a single point. Use when asked to check whether a metric or stress-energy tensor satisfies or violates the null, weak, strong or dominant energy conditions, to compute energy-condition margins or a Hawking-Ellis type for a given metric, or to audit a GR spacetime numerically at high precision. Not for symbolic tensor algebra from scratch (use sympy or SageManifolds), numerical evolution of spacetimes, or plotting.
+description: Checking whether a spacetime obeys the classical energy conditions is easy to get subtly wrong — read the stress-energy tensor in a frame that is not truly orthonormal and the margins move. tensorproof is a Python library that measures NEC, WEC, SEC and DEC at arbitrary precision, makes the frame choice explicit (fully metric-orthonormal adapted frame, Hawking-Ellis Type-I classification with the D3 discriminant), and can certify a margin bound over a whole cell of a parameter grid instead of a single point. Given a metric as a Python callable, it computes the Einstein tensor and returns the energy-condition margins. Use when asked to check whether a metric or stress-energy tensor satisfies or violates the null, weak, strong or dominant energy conditions, to compute energy-condition margins or a Hawking-Ellis type for a given metric, or to audit a GR spacetime numerically at high precision. Not for symbolic tensor algebra from scratch (use sympy or SageManifolds), numerical evolution of spacetimes, or plotting.
 license: MIT
 compatibility: Requires Python 3.10+ with NumPy and mpmath. Installing needs network access to GitHub; the library itself runs fully offline.
 ---
@@ -20,8 +20,11 @@ It contains instruments only. It makes no claim about any spacetime.
 
 ## Install
 
-From source (this is the only install route at present — the package is
-not yet on PyPI):
+```bash
+pip install tensorproof
+```
+
+From source:
 
 ```bash
 pip install git+https://github.com/RakTikoo/tensorproof

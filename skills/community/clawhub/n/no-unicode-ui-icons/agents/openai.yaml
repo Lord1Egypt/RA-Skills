@@ -1,0 +1,7 @@
+interface:
+  display_name: "跨平台 UI 图标检查"
+  short_description: "开发软件和游戏界面时禁止用 Label 字符冒充图标，检查并替换为图形资源"
+  default_prompt: "使用 $no-unicode-ui-icons 检查本次界面改动，把字符图标替换为项目支持的图形，保留正常文案，并运行检查。"
+
+policy:
+  allow_implicit_invocation: true

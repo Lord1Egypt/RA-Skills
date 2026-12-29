@@ -1,8 +1,8 @@
 # Chart Types — full table / 图型全表（渐进式披露）
 
-> **何时读我**：查某图型的命令与要点、核对 46 canonical 图型全表时（主文档只留口径与路由指针）。
+> **何时读我**：查某图型的命令与要点、核对 48 canonical 图型全表时（主文档只留口径与路由指针）。
 > 本文件承接 SKILL.md / SKILL_ZH.md 原「Chart Types / 图表类型」详表（v8.3.4 渐进式披露下沉）。
-> 主文档只保留 46 canonical（+3 aliases）口径与路由指针；v8.9.0 新增 dendrogram 层次聚类树；此处给出逐图型命令与要点。
+> 主文档只保留 48 canonical（+3 aliases）口径与路由指针；v8.9.0 新增 dendrogram 层次聚类树，v9.2.0 新增 treemap 矩形树图与 hexbin 六边形密度箱图；此处给出逐图型命令与要点。
 
 ## English table
 
@@ -78,6 +78,10 @@ Scan the Category column at a glance; getting-started path in `references/quicks
 | 排名 | 排名变迁 | `-t bump` | 名次随时间的折线（1 在顶部）+两端直标；`labels`+`ranks`（v8.4.1） |
 | 矩阵 | 气泡点阵 | `-t dotplot` | rows×cols 点阵：点面积=比例/强度、颜色=z 值（全正自动顺序 / 跨 0 自动发散）；`size`/`color`/`threshold`（隐藏小点）/`size_label`/`value_label`/`row_side`/`italic_rows`；`col_groups=[{label,cols,color?}]` 列分组带（v8.5.3）；`row_groups=[{label,rows,color?}]` 行分组带（v8.5.4）；色条+尺寸图例（v8.5.0） |
 | 结构 | 层次聚类树 | `-t dendrogram` | `matrix` 行=样本→scipy linkage（`method` ward/average/complete/single×`metric`）；`orientation` top/left/right/bottom；`color_threshold` 分簇着色（以上 muted）；`leaf_font_size`；`linkage_matrix` 预计算（v8.9.0） |
+| 构成 | 矩形树图 | `-t treemap` | squarified 面积∝数值；`items` 或 `labels`+`values[/groups]`，`color_mode=group` 分组着色 / `value` 单色相渐变+色条；格子内直标名称+数值+占比；`label_min_area` 小格免字；≤200 条目（v9.2.0） |
+| 分布 | 六边形密度箱图 | `-t hexbin` | x/y 点云六边形分箱计数、色深=密度（色条）；`gridsize` 5~120/`mincnt`/`cmap`/`extent`；≥30 点与 20 万点双护栏（v9.2.0） |
+| Composition | **Treemap** | `-t treemap` | squarified rectangle tree: area ∝ value; `items` or `labels`+`values`, `groups` group coloring / `color_mode=value` gradient; inline label + share %; `label_min_area` declutter; ≤200 items (v9.2.0) |
+| Distribution | **Hexbin** | `-t hexbin` | hexagonal binning of x/y point cloud, color = bin count (colorbar); `gridsize` 5–120/`mincnt`/`cmap`/`extent`; ≥30 points & ≤200k points guards (v9.2.0) |
 | 富集/排序 | 棒棒糖图 | `-t lollipop` | 细杆+端点圆的排序数值展示；`sizes` 气泡大小、`group` 分组着色、`base` 正负发散、`sort`/`show_values`（GO/KEGG 富集、特征重要性，v8.2.0） |
 | 生存分析 | RMST 限制平均生存时间 | `-t rmst` | 阶梯 S 曲线+τ 截断阴影 AUC+τ 标线；每臂 RMST(95%CI)+ΔRMST 差值（Greenwood 方差）；τ 自动=最小最大随访之半（`--rmst-tau` 指定）；PH 违背/曲线交叉时的无假设对比（v5.9） |
 | 证据综合 | 偏倚风险交通灯图 | `-t rob` | 研究×域交通灯网格（低风险/有一定顾虑/高风险/无信息，中英均可）+摘要占比条；Overall 列只入网格不入摘要（robvis 惯例）；真实示例来自 robvis 包数据（v6.1） |

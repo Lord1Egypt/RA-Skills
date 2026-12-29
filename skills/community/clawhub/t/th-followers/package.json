@@ -1,0 +1,10 @@
+{
+  "name": "th-followers",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Threads粉丝列表 Skill CLI（Threads v1.40.0 插件端采集）",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

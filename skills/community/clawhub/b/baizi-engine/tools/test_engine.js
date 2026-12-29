@@ -40,7 +40,7 @@ assert('跨天回退一日', d3.d===12 && d3.hh===23);
 
 console.log('== 真太阳时 ==');
 const gz = BaziEngine.paipan('广州人','男',1990,1,1,10,0,'广州市','yes');
-assert('广州校正后约09:33', gz.solarInfo.time.getHours()===9 && gz.solarInfo.time.getMinutes()>=30 && gz.solarInfo.time.getMinutes()<=36);
+assert('广州校正后约09:29（含均时差）', gz.solarInfo.time.getHours()===9 && gz.solarInfo.time.getMinutes()>=27 && gz.solarInfo.time.getMinutes()<=32);
 
 console.log('== 流年深度规则 ==');
 const deep = BaziEngine.analyzeLiuDeep(c1, '甲', '辰', '庚午');
@@ -54,7 +54,7 @@ assert('matchLiuDay 为函数', typeof BaziEngine.matchLiuDay==='function');
 console.log('== 时辰映射 & 数据表 ==');
 assert('SHI_CHEN_MAP 子时→0:00', BaziEngine.SHI_CHEN_MAP['子'][0]===0);
 assert('SHI_CHEN_MAP 亥时→22:00', BaziEngine.SHI_CHEN_MAP['亥'][0]===22);
-assert('RULES 共 1001 条', BaziEngine.RULES.length===1001, 'len='+BaziEngine.RULES.length);
+assert('RULES 共 1005 条', BaziEngine.RULES.length===1005, 'len='+BaziEngine.RULES.length);
 assert('JIEQI 覆盖 206 年', Object.keys(BaziEngine.JIEQI.data).length===206, 'len='+Object.keys(BaziEngine.JIEQI.data).length);
 assert('SHENSHA 24 项', BaziEngine.SHENSHA.length===24);
 assert('NAYIN 60 条', Object.keys(BaziEngine.NAYIN).length===60);
@@ -249,6 +249,114 @@ assert('中和 + 真实比肩透干 → career_比肩_中和 命中', biZhong.ha
 // ㉙ 状态计数同样不含日干：只有日干是比肩时「比劫重重」类不成立
 assert('N02 不命中 kin_兄弟_比肩得力（旺衰+比肩条件，日干不算）', !n02.has('kin_兄弟_比肩得力'));
 assert('N02 总命中 = 100 条（v1.3.20 实测，去掉 5 条被日干污染的比肩规则）', n02.size === 100, 'size=' + n02.size);
+
+console.log('== v1.3.21 质量收口回归（跨时区 / 取格 / 多柱神煞 / 组合重数）==');
+// ㉚ 跨时区一致性：UTC / Asia/Shanghai / America/New_York 下排盘必须逐字段一致（防宿主夏令时跳变干扰）
+{
+  const { execFileSync } = require('child_process');
+  const path = require('path');
+  const distPath = path.join(__dirname, '..', 'engine', 'engine.dist.js');
+  const probe = `const E=require(${JSON.stringify(distPath)});const out={};for(const [k,y,m,d,h,mi,p] of [['1986',1986,5,4,1,50,'哈尔滨'],['2020',2020,3,8,1,50,'哈尔滨']]){const c=E.paipan(k,'男',y,m,d,h,mi,p,'yes');out[k]={p:c.pillars.join(' '),useH:c.useH,useMin:c.useMin,age:Number(c.dy.startAge.toFixed(6))};}console.log(JSON.stringify(out));`;
+  const rUtc = execFileSync(process.execPath, ['-e', probe], { env: { ...process.env, TZ: 'UTC' } }).toString().trim();
+  const rSh  = execFileSync(process.execPath, ['-e', probe], { env: { ...process.env, TZ: 'Asia/Shanghai' } }).toString().trim();
+  const rNy  = execFileSync(process.execPath, ['-e', probe], { env: { ...process.env, TZ: 'America/New_York' } }).toString().trim();
+  assert('跨时区一致性（UTC === Asia/Shanghai === America/New_York）', rUtc === rSh && rUtc === rNy, rUtc === rSh ? 'NY diff' : 'SH diff');
+}
+// ㉛ getPattern 排除日干（日干不参与透干取格）
+{
+  const pFix = BaziEngine.paipan('PAT', '男', 1950, 11, 15, 4, 0, '', 'no');
+  assert('1950-11-15（庚寅 丁亥 甲寅 丙寅）月令取格为偏印格（非建禄格）', pFix.pattern === '偏印格', 'got=' + pFix.pattern);
+  const pTrue = BaziEngine.paipan('PAT2', '男', 1950, 2, 22, 10, 0, '', 'no'); // 庚寅 戊寅 戊子 丁巳 → 真建禄格
+  assert('反向哨兵：真建禄格盘仍为建禄格', pTrue.pattern === '建禄格', 'got=' + pTrue.pattern);
+}
+// ㉜ calcShenSha 多柱宫位保留（不丢日柱等后序宫位）
+{
+  const ssMulti = BaziEngine.calcShenSha(['甲午', '丁卯', '辛卯', '庚寅'], '男');
+  const th = ssMulti.find(s => s.name === '桃花');
+  assert('calcShenSha 月日同见桃花时同时保留月柱与日柱', th && th.pos.includes('月柱') && th.pos.includes('日柱'), th ? th.pos : 'none');
+  const cTh = BaziEngine.paipan('TH', '男', 1950, 12, 10, 10, 0, '', 'no'); // 庚寅 戊子 己卯 己巳 → 日柱、月柱同见桃花
+  const cThHit = cTh.shenSha.find(s => s.name === '桃花');
+  assert('实盘月日同见桃花时 evalState(桃花, 日支) 为 true', cThHit && cThHit.pos.includes('日柱') && BaziEngine.evalState('桃花', { 位置: '日支' }, cTh) === true, cThHit ? cThHit.pos : 'none');
+}
+// ㉝ 组合键重数计数：combo_七杀_七杀 需天干至少 2 个七杀
+{
+  const cOne = BaziEngine.paipan('Q1', '男', 1950, 1, 10, 10, 0, '', 'no'); // 己丑 丁丑 乙巳 辛巳 → 仅时干 1 个七杀
+  const q1Cnt = cOne.tens.filter(t => t === '七杀').length;
+  assert('单七杀盘不命中 combo_七杀_七杀', q1Cnt === 1 && !(BaziEngine.matchRules(cOne)['十神组合'] || []).some(r => r.id === 'combo_七杀_七杀'), 'q1Cnt=' + q1Cnt);
+  const q2 = BaziEngine.paipan('Q2', '男', 1950, 4, 19, 10, 0, '', 'no'); // 庚寅 庚辰 甲申 己巳 → 年月双七杀
+  assert('双七杀透干盘命中 combo_七杀_七杀', q2.tens.filter(t => t === '七杀').length >= 2 && (BaziEngine.matchRules(q2)['十神组合'] || []).some(r => r.id === 'combo_七杀_七杀'), q2.tens.join(','));
+}
+
+console.log('== v1.3.22 回归（均时差 / summarizeRules / engine CLI）==');
+// ㉞ 均时差四季极值 + solarCorrection useEot 开关
+{
+  const eFeb = BaziEngine.equationOfTime(new Date(Date.UTC(2026, 1, 11)));
+  const eNov = BaziEngine.equationOfTime(new Date(Date.UTC(2026, 10, 3)));
+  assert('equationOfTime 2月极小约-14.6分、11月极大约+16.4分', eFeb < -13 && eFeb > -16 && eNov > 15 && eNov < 17.5, `feb=${eFeb},nov=${eNov}`);
+  const tNov = new Date(Date.UTC(2026, 10, 3, 12, 0));
+  const cWith = BaziEngine.solarCorrection('北京市', tNov);
+  const cNo   = BaziEngine.solarCorrection('北京市', tNov, { useEot: false });
+  assert('solarCorrection 默认含均时差且 lonDiffMin+eotMin=diffMin', cWith.found && Math.abs((cWith.lonDiffMin + cWith.eotMin) - cWith.diffMin) < 0.05 && cWith.eotMin > 15);
+  assert('solarCorrection({useEot:false}) 关闭均时差时 eotMin=0', cNo.found && cNo.eotMin === 0 && cNo.diffMin === cNo.lonDiffMin);
+}
+// ㉟ summarizeRules 断语分层摘要（不改原 matchRules，每类限量且去重）
+{
+  const m = BaziEngine.matchRules(c1);
+  const rawTotal = Object.values(m).reduce((s, a) => s + a.length, 0);
+  const sum = BaziEngine.summarizeRules(m, { perCat: 2, maxTotal: 12 });
+  assert('summarizeRules totalMatched 与 matchRules 总数一致且精简输出', sum.totalMatched === rawTotal && sum.totalSelected < rawTotal && sum.highlights.length <= 12);
+  const maxPerCat = Math.max(...Object.values(sum.categories).map(c => c.selected.length));
+  assert('summarizeRules 每类条数不超过 perCat=2', maxPerCat <= 2, 'max=' + maxPerCat);
+}
+// ㊱ engine/cli.js 端到端测试（阳历/农历/时辰+流年/错误码）
+{
+  const { execFileSync, spawnSync } = require('child_process');
+  const path = require('path');
+  const cliPath = path.join(__dirname, '..', 'engine', 'cli.js');
+  const out1 = JSON.parse(execFileSync(process.execPath, [cliPath, '--solar', '1990-05-15', '--time', '14:30', '--gender', '男', '--place', '成都', '--year', '2026', '--top', '2', '--json']).toString());
+  assert('cli.js 阳历+成都真太阳时+流年 JSON 完整', out1.ok === true && out1.solarInfo && out1.solarInfo.found && typeof out1.solarInfo.eotMin === 'number' && out1.liunian && out1.liunian.year === 2026 && out1.rulesSummary.perCat === 2);
+  const out2 = JSON.parse(execFileSync(process.execPath, [cliPath, '--lunar', '1990-04-21', '--shichen', '未', '--gender', '女', '--json']).toString());
+  assert('cli.js 农历+时辰模式 JSON 正常且跳过真太阳时', out2.ok === true && out2.input.solar === '1990-05-15' && out2.input.shichen === '未' && out2.solarInfo === null);
+  const bad = spawnSync(process.execPath, [cliPath, '--solar', '1990-02-30', '--time', '10:00', '--gender', '男', '--json'], { encoding: 'utf8' });
+  const badJson = JSON.parse((bad.stdout || '{}').trim());
+  assert('cli.js 非法日期返回非零退出码与 ok:false JSON', bad.status === 1 && badJson.ok === false && /INVALID_DATE/.test(badJson.error));
+}
+
+console.log('== v1.3.23 断语库提纯回归（4 组经典组合喜忌分流 + 置信度梯度）==');
+// ㊲ 4 组经典组合喜忌互斥：同一张盘绝不可能同时命中喜/忌两半
+{
+  const pairs = [
+    ['combo_偏印_食神', 'combo_偏印_食神_制泄'],
+    ['combo_伤官_正官', 'combo_伤官_正官_制官'],
+    ['combo_比劫夺财加重', 'combo_比劫夺财_帮身'],
+    ['combo_比肩_劫财', 'combo_比肩_劫财_帮身'],
+  ];
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  let conflict = 0;
+  const seen = new Set();
+  for (let i = 0; i < 400; i++) {
+    const c = BaziEngine.paipan('P', rnd() < 0.5 ? '男' : '女', 1945 + Math.floor(rnd() * 65), 1 + Math.floor(rnd() * 12), 1 + Math.floor(rnd() * 28), Math.floor(rnd() * 24), 0, '', 'no');
+    if (!c) continue;
+    const ids = new Set((BaziEngine.matchRules(c)['十神组合'] || []).map(r => r.id));
+    for (const [a, b] of pairs) {
+      if (ids.has(a)) seen.add(a);
+      if (ids.has(b)) seen.add(b);
+      if (ids.has(a) && ids.has(b)) conflict++;
+    }
+  }
+  assert('4 组经典组合在 400 盘中喜忌两半 0 冲突', conflict === 0, 'conflict=' + conflict);
+  assert('4 组经典组合共 8 条规则全部可达', seen.size === 8, 'seen=' + seen.size);
+}
+// ㊳ confidence 梯度校准：主类别不再全 0 高置信度
+{
+  const hiByCat = {};
+  for (const r of BaziEngine.RULES) {
+    if (r.confidence === '高') hiByCat[r.category] = (hiByCat[r.category] || 0) + 1;
+  }
+  const coreCats = ['性格', '事业', '财运', '婚姻', '格局', '用神喜忌', '十神组合'];
+  assert('7 大核心主类别均含高置信度规则', coreCats.every(k => (hiByCat[k] || 0) > 0), JSON.stringify(hiByCat));
+}
 
 console.log('\n结果: ' + pass + ' PASS, ' + fail + ' FAIL');
 if (fail > 0) process.exit(1);

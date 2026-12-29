@@ -300,7 +300,7 @@ async def get_pattern(qimen_grid_data: dict, bazi: str):
                 if dragon_back_message not in pattern: pattern.append(dragon_back_message)
 
         for t in three_warrior_get_door:
-            if t.get("heaven") in heaven_list and t.get("earth") in earth_list and door == head_door and head_door in t.get("door") and h in THREE_GENERAL:
+            if t.get("heaven") in heaven_list and t.get("earth") in earth_list and door == head_door and head_door in t.get("door"):
                 if three_warrior_get_door_message not in pattern: pattern.append(three_warrior_get_door_message)
                 break
 
@@ -335,7 +335,7 @@ async def get_pattern(qimen_grid_data: dict, bazi: str):
                     break
 
         for s in tiger_attack_in_grid:
-            if s.get("heaven") in heaven_list and grid_name == s.get("grid_name"):
+            if god == s.get("god") and (s.get("heaven") in heaven_list or s.get("earth") in earth_list):
                 if tiger_attack_in_grid_message not in pattern: pattern.append(tiger_attack_in_grid_message)
                 if tiger_attack_in_grid_solution not in solution: solution.append(tiger_attack_in_grid_solution)
                 break
@@ -483,9 +483,11 @@ async def get_qimeng_door_dict(six_jia_head_position: int, innate_position: int,
                 break
         # find the palace (grid number) where the hour_heaven is in
         bazi_hour_heaven_position = qimeng_heaven_dict.get(hour_heaven)
+        if bazi_hour_heaven_position == QIMEN_CENTER_GRID:
+            bazi_hour_heaven_position = QIMEN_REPLACEMENT_GRID
 
-        # get the order list cockwise shift if yang, anti-cockwise if yin
-        grid_order_list = reorder_list(GRIDS_NUMBER_YANG, bazi_hour_heaven_position, reverse=is_yin)
+        # 甲時 is 伏吟: every door is at home, so the ring runs clockwise in 陰遁 too
+        grid_order_list = reorder_list(GRIDS_NUMBER_YANG, bazi_hour_heaven_position)
         head_door = DOOR[innate_position - 1]
         new_door_list = reorder_list(DOOR, head_door)
 
@@ -506,7 +508,7 @@ async def get_qimeng_door_dict(six_jia_head_position: int, innate_position: int,
         if head_door_position <= 0: head_door_position += 9
     else:
         head_door_position = six_jia_head_position + hour_index
-        if head_door_position >= 9: head_door_position -= 9
+        if head_door_position > 9: head_door_position -= 9
 
     if head_door_position == 5: head_door_position = 2
 

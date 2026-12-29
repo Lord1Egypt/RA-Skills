@@ -6,9 +6,9 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**122 endpoints across 1 platform group(s).**
+**124 endpoints across 1 platform group(s).**
 
-## SofaScore (122)
+## SofaScore (124)
 
 ### `sofascore_categories`
 
@@ -27,6 +27,12 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /sofascore/daily-categories`
 - **What:** SofaScore categories with matches on a date. Returns the categories (countries and international groupings) that have matches for a sport on a date, unchanged in `data.categories`: the category, `totalEvents`, `totalVideos`, `totalEventPlayerStatistics` and the `uniqueTournamentIds` playing that day. `timezone_offset` (UTC offset in seconds, -43200 to 50400) decides which matches fall on the date. Sport keys come from /sofascore/sports.
 - **Params:** `date` (string, **required**) — Calendar date as YYYY-MM-DD; `sport` (string, **required**) — Sport key from /sofascore/sports; `timezone_offset` (integer, optional) — UTC offset in seconds, -43200 to 50400; defaults to 0
+
+### `sofascore_day_matches`
+
+- **HTTP:** `GET /sofascore/day-matches`
+- **What:** SofaScore matches of one day with their data. Returns up to 10 matches per call from one category (such as ITF women's tennis or a country's football) on a UTC date, together with each match's data. Ask for parts (statistics, lineups, incidents, shotmap, odds, point_by_point), and each comes back with its own status: 200 found, 404 SofaScore has none for this match, 503 or 500 not available this time, so get that part from its single-match endpoint. Matches that have not finished, such as postponed ones, are listed with `skipped` and no parts. Follow `next_cursor` to read on. Costs 1 credit for the list, plus the price of each part found: 2 for statistics, lineups, shotmap, odds and point_by_point, 1 for incidents. Missing parts are free. The account needs credits for every requested part when the call starts.
+- **Params:** `category_id` (string, **required**) — Numeric SofaScore category id; `cursor` (string, optional) — next_cursor from the previous response; `date` (string, **required**) — UTC calendar date as YYYY-MM-DD; `page_size` (integer, optional) — Matches per call. Defaults to 5; `parts` (string, optional) — Comma-separated parts to fetch for each finished match: statistics, lineups, incidents, shotmap, odds, point_by_point. Defaults to statistics
 
 ### `sofascore_default_tournaments`
 
@@ -441,6 +447,12 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /sofascore/season-events`
 - **What:** SofaScore season fixtures and results. Returns one page (about 30 events) of every fixture or result of a competition season, with the round of each event. The `direction` enum accepts `next` (upcoming fixtures) and `last` (finished results). Follow `has_next_page` to read further pages: a page past the end, a direction with no events (for example `next` in a finished season) and a season id that does not belong to the competition all answer 404. Get `id` from search and `season` from tournament-seasons.
 - **Params:** `direction` (string, **required**) — Upcoming fixtures or finished results; `id` (string, **required**) — Numeric SofaScore unique-tournament (competition) id; `page` (integer, optional) — Zero-based page number. Defaults to 0; `season` (string, **required**) — Numeric SofaScore season id
+
+### `sofascore_season_matches`
+
+- **HTTP:** `GET /sofascore/season-matches`
+- **What:** SofaScore season matches with their data. Returns up to 10 results of a competition season per call, latest results first, together with each match's data. Ask for parts (statistics, lineups, incidents, shotmap, odds, point_by_point), and each comes back with its own status: 200 found, 404 SofaScore has none for this match, 503 or 500 not available this time, so get that part from its single-match endpoint. Matches that have not finished, such as postponed ones, are listed with `skipped` and no parts. Follow `next_cursor` to read on. Costs 1 credit for the list, plus the price of each part found: 2 for statistics, lineups, shotmap, odds and point_by_point, 1 for incidents. Missing parts are free. The account needs credits for every requested part when the call starts.
+- **Params:** `cursor` (string, optional) — next_cursor from the previous response; `id` (string, **required**) — Numeric SofaScore unique-tournament (competition) id; `page_size` (integer, optional) — Matches per call. Defaults to 5; `parts` (string, optional) — Comma-separated parts to fetch for each finished match: statistics, lineups, incidents, shotmap, odds, point_by_point. Defaults to statistics; `season` (string, **required**) — Numeric SofaScore season id
 
 ### `sofascore_sports`
 

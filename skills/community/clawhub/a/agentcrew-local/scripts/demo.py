@@ -17,6 +17,7 @@ def main():
         raw = subprocess.check_output(
             [sys.executable, "-I", str(cli), "--home", str(home), *map(str, args)],
             timeout=20,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         return json.loads(raw.splitlines()[-1])
 

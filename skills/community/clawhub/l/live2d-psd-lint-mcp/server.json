@@ -1,0 +1,33 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Peternil91/live2d-psd-lint-mcp",
+  "title": "Live2D PSD Lint MCP",
+  "description": "Local MCP server for validating Live2D Cubism PSD layers, L/R symmetry, and rig readiness.",
+  "version": "0.1.1",
+  "websiteUrl": "https://makevtuber.com/",
+  "icons": [
+    {
+      "src": "https://makevtuber.com/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/Peternil91/live2d-psd-lint-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "live2d-psd-lint-mcp",
+      "version": "0.1.1",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

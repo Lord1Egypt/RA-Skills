@@ -2,7 +2,7 @@
 
 Drives a real browser to gather data and complete workflows on sites with no usable API.
 
-Version 1.0.0 · 3 roles · fingerprint `6d578f13dc4cbc53`
+Version 1.0.0 · 3 roles · fingerprint `3374b152eba83049`
 
 ## Roles
 

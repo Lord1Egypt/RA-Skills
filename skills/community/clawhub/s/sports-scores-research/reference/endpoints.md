@@ -9,9 +9,9 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 The endpoint details are split into per-platform references:
 
 - [ESPN (14)](endpoints/01-espn.md)
-- [SofaScore (122)](endpoints/02-sofascore.md)
+- [SofaScore (124)](endpoints/02-sofascore.md)
 - [MLB (66)](endpoints/03-mlb.md)
 - [Strava (4)](endpoints/04-strava.md)
 - [DraftKings Sportsbook (12)](endpoints/05-draftkings-sportsbook.md)
 - [Cricinfo (25)](endpoints/06-cricinfo.md)
-- [Sportskeeda (48)](endpoints/07-sportskeeda.md)
+- [Sportskeeda (46)](endpoints/07-sportskeeda.md)

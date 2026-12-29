@@ -11,6 +11,8 @@ Use live search only for dynamic information that may change and is useful for t
 - high-level transportation planning
 - accommodation planning near the shortlisted city or hospital area
 
+Use only public institution names, service categories, and general destination/logistics terms. Never put names, contact details, passport/ID numbers, record identifiers or personal clinical narrative into search queries; never upload case records to a tool or third party.
+
 ## Do Not Search
 
 - Fudan rankings themselves

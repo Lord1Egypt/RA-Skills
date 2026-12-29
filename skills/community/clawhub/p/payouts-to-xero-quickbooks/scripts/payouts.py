@@ -15,6 +15,7 @@ import csv
 import os
 import sys
 from collections import defaultdict
+from datetime import timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from processor_read import read_processor  # noqa: E402
@@ -72,6 +73,7 @@ def main(argv=None):
         skipped_all += [f"{os.path.basename(p)} {s}" for s in skipped]
         # Shopify (and Stripe activity exports) list payouts only as a payout id on each transaction: add them
         if not any(r["kind"] == "payout" for r in rows) and any(r["payout_id"] for r in rows):
+            first_day = min(r["date"] for r in rows)
             by = defaultdict(list)
             for r in rows:
                 if r["payout_id"] and r.get("payout_status") not in ("pending", "in_transit", "scheduled"):
@@ -80,7 +82,8 @@ def main(argv=None):
                 pdate = max((r["payout_date"] for r in rs if r["payout_date"]), default=max(r["date"] for r in rs))
                 rows.append({"date": pdate, "kind": "payout", "gross": -round(sum(r["net"] for r in rs), 2), "fee": 0.0,
                              "net": -round(sum(r["net"] for r in rs), 2), "currency": cur, "name": proc, "ref": pid,
-                             "payout_id": pid, "payout_date": pdate, "raw_type": "payout (from payout id)", "line": 0, "balance": None})
+                             "payout_id": pid, "payout_date": pdate, "raw_type": "payout (from payout id)", "line": 0, "balance": None,
+                             "partial": min(r["date"] for r in rs) <= first_day + timedelta(days=7)})
             notes.append(f"{os.path.basename(p)}: payouts built from the payout id on each transaction ({len(by)} payouts); "
                          "pending transactions aren't in a payout yet")
         if any(not r["currency"] for r in rows):
@@ -160,6 +163,8 @@ def main(argv=None):
                 inside = [r for r in rows if r["payout_id"] == po["payout_id"] and r is not po and r["kind"] != "payout"]
                 s = round(sum(r["net"] for r in inside), 2)
                 flag = "" if abs(s + po["net"]) < 0.005 else f" **(transactions add up to {s:,.2f})**"
+                if po.get("partial"):
+                    flag += " **(may include sales from before this export: check against the bank deposit)**"
                 rep.append(f"| {po['payout_id']} | {po['date']} | {-po['net']:,.2f} | {len(inside)}{flag} |")
         conv = [r for r in rows if r["kind"] == "conversion"]
         if conv:

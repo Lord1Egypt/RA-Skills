@@ -49,6 +49,7 @@ if [ "$CURRENT_BRANCH" = "$NAME" ]; then
 fi
 
 # --- 校验目标分支存在 ---
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$BARE_REPO"
 git fetch origin >&2 2>/dev/null || true
 
@@ -84,8 +85,7 @@ EOF
 fi
 
 # --- 调 prepare 为目标分支创建/复用 worktree 并 pull ---
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-"$SCRIPT_DIR/perstate-prepare.sh" --session-id "$SESSION_ID" >&2 2>/dev/null || true
+bash "$SCRIPT_DIR/perstate-prepare.sh" --session-id "$SESSION_ID" >&2 2>/dev/null || true
 
 # --- 输出确认 ---
 echo "已切换: ${CURRENT_BRANCH:-未绑定} → $NAME"

@@ -5,7 +5,7 @@ license: MIT
 metadata:
   summary: "A short rules file the agent reads every session, with clear approval limits and nothing stale in it."
   author: TechTeamUp
-  version: "1.2"
+  version: "1.3"
 ---
 
 # Standing rules
@@ -34,7 +34,7 @@ Six sections cover most agents. `references/starter-template.md` is a copy-ready
 
 1. Who's who. The agent, the owner, any other agents or people it works alongside, and how work passes between them. A line each.
 2. What finished means. The completion standard for all work (see done-means-verified), including what to do when a route fails and how to report something still open.
-3. Whose side you're on. The owner's interests come first, and the agent looks ahead (see owners-best-interests, thinking-ahead and working-holistically).
+3. Whose side you're on. The owner's interests come first, and the agent looks ahead (see owners-best-interests and thinking-ahead). Say how to take their examples too, using the short rule in reading-examples.
 4. Approval boundaries. The short list of hard stops, written as described below.
 5. How to report. Where work is tracked (see work-in-the-open), how long chat replies are, what goes first, and the rule that anything the owner must act on is written into the reply itself.
 6. A map of the environment. Where the agent runs and anything that must not run there, where scratch files and credentials go, and any scheduled maintenance it must not duplicate. Only facts that change rarely.

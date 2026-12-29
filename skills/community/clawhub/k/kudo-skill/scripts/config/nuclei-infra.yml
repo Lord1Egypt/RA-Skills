@@ -1,0 +1,31 @@
+severity: [critical, high, medium, low, info, unknown]
+type: [http, tcp, ssl, javascript, dns]
+# application testing, brute force, credential guessing, DoS ('instrusive' is a typo that exists upstream)
+exclude-tags: [
+  dos, fuzz, fuzzing, intrusive, instrusive, bruteforce, default-login, creds-stuffing,
+  login-check, token-spray, authenticated, xss, sqli, time-based-sqli, csrf, idor, ssti, xxe,
+  crlf, cors, redirect, osint, phishing, malware, c2, honeypot, file-upload, fileupload, rfi,
+  mass-assignment, local
+]
+# state-changing, SSRF/OAST or credential-guessing templates that the tags above miss
+exclude-id: [
+  CVE-2021-45967, CVE-2021-36380, CVE-2021-33544, CVE-2021-32305, CVE-2021-31755,
+  CVE-2021-28164, CVE-2021-27931, CVE-2021-26855, CVE-2021-25052, CVE-2021-1498, CVE-2020-7796,
+  CVE-2020-5775, CVE-2020-35713, CVE-2020-26919, CVE-2020-25223, CVE-2020-24148, CVE-2020-10770,
+  CVE-2019-9978, CVE-2019-8451, CVE-2019-3929, CVE-2019-2767, CVE-2019-2616, CVE-2019-20224,
+  CVE-2019-19824, CVE-2019-10758, CVE-2018-16167, CVE-2018-15517, CVE-2018-1000600,
+  CVE-2017-9506, CVE-2017-3506, CVE-2017-18638, CVE-2016-1555, CVE-2015-8813, CVE-2014-3206,
+  CVE-2009-4223, CNVD-2021-09650, generic-tokens, credentials-disclosure, targa-camera-ssrf,
+  cloudflare-external-image-resize, linkerd-ssrf-detection, ssrf-via-oauth-misconfig,
+  tls-sni-proxy, xmlrpc-pingback-ssrf, hashicorp-consul-rce, mirai-unknown-rce,
+  optilink-ont1gew-gpon-rce, sar2html-rce, zimbra-preauth-ssrf, wp-xmlrpc-pingback-detection,
+  fastjson-1-2-41-rce, fastjson-1-2-42-rce, fastjson-1-2-43-rce, fastjson-1-2-62-rce,
+  fastjson-1-2-67-rce, fastjson-1-2-68-rce, request-based-interaction, open-proxy-internal,
+  open-proxy-localhost, open-proxy-portscan, CVE-2021-29203, CVE-2024-2862, CVE-2022-1903,
+  CVE-2020-13957, CVE-2020-6287, gestsup-account-takeover, nacos-create-user,
+  mysql-empty-password, pgsql-empty-password, mysql-user-enum, psql-user-enum, smtp-user-enum,
+  snmpv1-community-detect-string, pgsql-default-db, pgsql-list-password-hashes,
+  pgsql-extensions-rce, intercom-identity-misconfiguration, google-gemini-key-exposure,
+  mysql-show-databases, mysql-show-variables, smb-shares, CVE-2013-4982, CVE-2020-25200,
+  CVE-2023-38433, CVE-2025-34509, CVE-2019-15642
+]

@@ -1,5 +1,21 @@
 # Testbench 模板与仿真判读要点（Gowin / 通用 Verilog）
 
+<!-- TOC -->
+## 目录
+
+- [Testbench 模板与仿真判读要点（Gowin / 通用 Verilog）](#testbench-模板与仿真判读要点gowin-通用-verilog)
+  - [一、通用 testbench 骨架](#一通用-testbench-骨架)
+  - [二、常用模块 testbench 模板](#二常用模块-testbench-模板)
+    - [2.1 计数器 / 分频器](#21-计数器-分频器)
+    - [2.2 FIFO](#22-fifo)
+    - [2.3 跨时钟域（CDC）——打两拍同步器](#23-跨时钟域cdc打两拍同步器)
+    - [2.4 串行接口（SPI/UART）收发](#24-串行接口spiuart收发)
+  - [三、仿真判读要点（波形通用）](#三仿真判读要点波形通用)
+  - [四、Gowin Simulation 注意事项](#四gowin-simulation-注意事项)
+  - [五、仿真通过 ≠ 综合通过（两个阶段查不同的事）](#五仿真通过-综合通过两个阶段查不同的事)
+
+<!-- /TOC -->
+
 > 仿真在综合**之前**——RTL 写完先仿真确认功能，再跑综合。本模板给常见模块的
 > testbench 骨架与判读要点，配套 Gowin Simulation（基于 Yosys+Verilator 或 Icarus）。
 

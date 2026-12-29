@@ -4,7 +4,7 @@ examples_en:
 - Run a mock viva for my smart pill box capstone project
 - What questions target data authenticity in a defense?
 - How should I handle questions I cannot answer?
-version: 1.4.0
+version: 1.4.1
 displayName: Capstone Viva & Defense Prep
 description: "Capstone viva & defense drill: follow-up chains, citation familiarity scan and re-drill pool tracker."
 license: MIT-0

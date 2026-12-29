@@ -34,12 +34,13 @@ cd <工作区目录> && npm run check -- --json && npm run render -- -q delivery
 - 浏览器用 Remotion 和 HyperFrames 各自下载的 chrome-headless-shell，不要把 `REMOTION_BROWSER_EXECUTABLE` 或 `HYPERFRAMES_BROWSER_PATH` 指向完整版 Chrome：软件 WebGL 下完整版 Chrome 渲染地图镜头慢十几倍，HyperFrames 的着色器转场还会变成硬切。没有 GPU 时脚本自动改用软件 WebGL，不用设 `REMOTION_GL`；这时三维镜头（`SpaceZoom`、`CityMassing`、`TerrainFlyover` 等）每个要渲染几分钟到一小时，命令要在后台跑、留足超时。
 - `hyperframes render` 需要完整的 `ffmpeg`/`ffprobe`。
 - 声音：`film.json` 的 `audio`（覆盖全片的成品音轨）会拷到 `assets/geo/` 并生成 `<audio id="film-audio">`，带 1.5 秒淡出。没写 `audio` 时，片长超过 15 秒 `check` 会报 `film_silent`。
-- 生成结果：`assets/geo/*.mp4`（每镜一个）、`compositions/shot-NN.html`（每镜一个子合成，转场是镜头外层 `div` 上的 GSAP `fromTo`）、`index.html`（按 `film.json` 的时间排好）、`assets/gsap.min.js`。镜头画面里已有标题、图例；成片默认把数据来源放在片尾卡（`credits: "end"`），只有 `"credits": "shots"` 或单个镜头出片时才在左下显示来源行；示例数字未换成真数据时仍有“示例数据”角标。
+- 音效：`film.json` 的 `sfx` 事件逐条生成原生 `<audio id="sfx-N">` 定时片段（`data-start` 片头绝对秒、`data-volume` 与 ffmpeg 混音同值），素材拷进 `assets/geo/`。音效尾部越过片尾会被 HyperFrames `lint` 报 `clip_ends_past_root_duration` 并截断——动作点别压在最末尾。进了 HyperFrames 之后，加旁白、配乐、补音效、混音（闪避、carve、自动化包络）都用 HyperFrames 自己的 media-use 体系（Openverse 检索 + 内置 21 条音效库；CC BY 素材要随片署名），与 geo 侧的 sfx 素材互不复用、也不冲突：geo 的 `sfx` 管"导出前已在片里的动作点"，media-use 管"导出后新加的"。
+- 生成结果：`assets/geo/*.mp4`（每镜一个）、`compositions/shot-NN.html`（每镜一个子合成，转场是镜头外层 `div` 上的 GSAP `fromTo`）、`index.html`（按 `film.json` 的时间排好）、`assets/gsap.min.js`。镜头画面里已有标题、图例；成片默认把出版方 `attribution` 放在片尾卡（`credits: "end"`），`notice` 与 attribution 里的免责说明仍留在该地图镜头上；只有 `"credits": "shots"` 或单个镜头出片时才在左下显示完整来源行；示例数字未换成真数据时仍有“示例数据”角标。
 - `film.json` 用了着色器转场（`cinematic-zoom`、`whip-pan` 等）时，还会生成 `assets/hyper-shader.min.js`，`index.html` 里的镜头按着色器转场分成几个 `.scene` 组，由一次 `HyperShader.init` 串起来；组内镜头之间仍是 GSAP 转场。不要再手动调用 `HyperShader.init` 或另加 `.scene`，要换转场就改 `film.json` 后重新生成。
 - 之后照 HyperFrames 的写法往 `index.html` 加字幕和 registry 组件（音轨放进 `film.json` 的 `audio`，不要另加一条重复的配乐）；字幕不压镜头里的图例、信息卡，也不压片尾卡的来源块或左下来源行，逐镜在静帧上确认位置；`assets/geo/manifest.json` 是各镜头数据的来源记录，随工程交付；根的 `data-duration` 是成片长度；旁白比画面长时，在 `film.json` 加卡片或调大卡片的 `seconds`、增加镜头后重新生成，不要只改 `data-duration`（镜头放完后画面会空）。
 - 改镜头内容：回引擎改配置 → `npm run data -- <节>` → 重新运行 `hyperframes.mjs`。只改了 `film.json` 的标题、转场或镜头顺序时可以加 `--reuse`，复用没变的镜头；重跑过 `npm run data`、`blender-render.mjs`，或改过场景代码时不要加。
 - 脚本只覆盖空白示例和它生成后没被改过的 `index.html`。在 `index.html` 里加过字幕、组件后再重新生成会报错：先留副本，加 `--force` 重新生成，再把这些内容加回去。
-- 选镜头、写 `film.json`、转场用法见模板 README；一句话需求对应的镜头组合见 `SKILL.md`。
+- 选镜头、写 `film.json`、转场用法见模板 README；镜头菜单与选型见 `SKILL.md`（按提示词挑选，非固定片单）。
 
 ## 只要一张平面底图时：预烘焙底图
 

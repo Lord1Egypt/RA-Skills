@@ -1,5 +1,90 @@
 # Changelog
 
+## 0.21.2
+
+- Add a community ZIP with `SKILL.md` at the root alongside the folder-based installer. Both layouts use the same payload and build manifest. The packaging allowlist now names each workbench asset.
+- Add an offline ontology handoff demo that checks a temporary monthly exception, source withdrawal, receipt invalidation and continued access to unaffected months.
+- Refresh the English and Chinese entry points, add the project logo, fix documentation links and clarify when the optional local API needs `ONTOLOGY_TOKEN`.
+- Keep the relations/2 format, calculation rules and host authorization behavior from 0.21.1.
+
+### 中文
+
+- 新增社区上传包，根目录直接包含 `SKILL.md`，同时保留带外层目录的安装包。两包文件和构建清单一致，工作台静态资源逐项列入打包清单。
+- 增加离线本体交接示例，演示按月生效的临时口径、知识下架、旧回执失效和未受影响月份的继续查询。
+- 更新中英文使用入口和项目标志，修正失效链接，注明本地只读 API 何时需要 `ONTOLOGY_TOKEN`。
+- 沿用 0.21.1 的 relations/2 格式、计算规则和宿主授权方式。
+
+## 0.21.1
+
+- Compare winning receipt revisions across business months. A conflicting event date or parent reference now blocks the affected results even without a monthly control total.
+- Apply the inclusive receipt cutoff to both revision checks and SQL inputs. Exclude parameter-like text in SQL comments, strings and quoted names from amendment and citation tracking.
+- Restore SQLite authorizer cleanup on Python 3.10 in both calculation runners.
+- Keep the relations/2 format. Rebuild and reapprove affected snapshots with the new runtime. Include the business month in the key when the issuer reuses numbers monthly.
+
+## 0.21.0
+
+- Check parent coverage and repeated parent keys in role aggregates. Support explicit matched-parent scope and per-column reductions.
+- Validate winning evidence revisions during publication and delivery. Isolate affected node-months when configured.
+- Limit temporary rules to an inclusive end month. Publish effective lineage, dated query receipts and revalidation. Withhold dependent results on knowledge withdrawal.
+- Relation format 2 requires rebuilding existing forms and mapping versioned evidence. The prior standalone runtime remains unchanged.
+
+## 0.20.0
+
+- Bind customer catalogs, typed business relationships and effective knowledge to a replayable graph. Expose checked intermediate amounts, aggregation, comparisons and directional joins through a separately authorized local API.
+- Ship a portable runtime. Rebuild affected parameter revisions with prior-period and control checks, retaining earlier releases.
+- Recognize more equivalent calendar and unit expressions in the field dispatcher. Keep original-scope checks. Existing field packages stay on their own runtime until rebuilt.
+
+## 0.19.0
+
+- Require the approved, dated wording of each goal in dispatch. Reject unsupported shared scope and distinguish uncertain language from revoked or stale grants.
+- Check supplied publication metadata in both read paths, including identity, definition, effective date and package.
+- Add a required event record for capabilities that opt in. Recheck its status, isolate evidence failures and reject shared collection or verification credentials.
+- Rebuild and reauthorize affected packages. Register accepted phrases before migrating loosely routed questions. Existing models have no event recorder by default.
+
+## 0.18.0
+
+- Bind per-month dispute deadlines to source coverage, closure, calculation and decision replay.
+- Generate scoped requests for independent originals, check complete rows and require live host confirmation on reads.
+- Validate catalog mappings and handle separately interpreted goals against published capabilities.
+- Rebuild portable applications and renew host approvals. Original receipt checks and calendars require explicit registration.
+
+## 0.17.0
+
+- Check the decision office's closure and recheck current authority on reads, independently of table arrival.
+- Compare full registered rows with an outside archive, including disputes with a valid backup. Preserve contradictions and isolate unaffected capabilities.
+- Surface observed date counterexamples in surveys. Replay cited decision examples during packaging, amendments and inspection.
+- Rebuild portable field packages and renew approvals. Previous unconfigured definitions do not acquire new sources automatically.
+
+## 0.16.1
+
+- Bind declared post-period decision days to both source coverage and a named calculation parameter. Rebuild and requalify field packages. Existing models need explicit configuration for delayed decisions.
+- Require an independent current total before switching to a reserve when primary origin checks contradict one another.
+
+## 0.16.0
+
+- Survey incomplete snapshots, contradictory interpretations, and candidate link coverage before modeling.
+- Verify the reachable upstream graph against independently sourced records for both direct and calibrated output. A qualified reserve may replace an unverified channel. Contradictory verified evidence blocks publication.
+- Support scoped, compositional language and approved wording updates on a prior calculation, with new grant and regression checks.
+- Rebuild field packages from reviewed source and re-accept batches. Default trace mode requires new provenance records. Explicit legacy mode is for offline comparison only.
+
+## 0.15.2
+
+- Require host-supplied evidence of disjoint upstream sources for each calibrated capability in field ask. Grants without origin information still work for current direct reconciliation.
+- Recognize additional short Chinese requests while retaining checks on unregistered qualifiers.
+
+## 0.15.1
+
+- Require unambiguous, populated lookup targets. Detect join multiplication from mismatched key types.
+- Treat requested currency as a unit. Support explicit unit labels on capability results and exclude partial name matches before selecting a meaning.
+- Rebuild and re-accept field packages from their reviewed source models on this runtime. Previous releases remain tied to their original code.
+
+## 0.15.0
+
+- Add `python scripts/close.py field` to pack and inspect dated calculations with registered wording and supporting evidence. Replay examples of questions to accept or decline.
+- Check source fields, business keys, batch completeness and date coverage against a frozen SQLite snapshot. Compare records by business key against independent controls.
+- Check each capability separately with `certify`. Use `ask` to return a checked result within the host's grant for the project, batch, month and release.
+- Allow a previous direct acceptance of the same definition and schema to support later batches without totals. Recompute from current rows and require current independent line records.
+
 ## 0.14.0
 
 - Accept scoped facts and refusals alongside current business inputs. Carry them forward without a shared chat.

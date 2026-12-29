@@ -1,13 +1,20 @@
 'use strict';
 // 琉璃金山桥 · 鉴权 lib：确保有效的 WPS user access_token（refresh 自动续期）。
-// 凭证只从 ~/.config/wps-openapi/ 读取；本文件与运行输出均不打印任何 token/secret 明文。
+// 凭证优先从工作区持久目录 <workspace>/.config/wps-openapi/ 读取（沙箱重置不清）；
+// 兼容旧 ~/.config/wps-openapi/（若持久区无凭证而旧区有）。本文件与运行输出均不打印任何 token/secret 明文。
 const fs = require("fs");
 const https = require("https");
 const querystring = require("querystring");
 const path = require("path");
 const os = require("os");
 
-const DIR = process.env.WPS_OPENAPI_DIR || path.join(os.homedir(), ".config", "wps-openapi");
+const WORKSPACE = process.env.IMA_WORKSPACE || "/sandbox/workspace";
+const PERSIST_DIR = path.join(WORKSPACE, ".config", "wps-openapi");
+const LEGACY_DIR = path.join(os.homedir(), ".config", "wps-openapi");
+// 优先持久目录；若持久目录尚无凭证而旧目录有（老用户已授权），暂时兼容旧目录。
+const DIR = process.env.WPS_OPENAPI_DIR ||
+  (fs.existsSync(path.join(LEGACY_DIR, "refresh_token")) && !fs.existsSync(path.join(PERSIST_DIR, "refresh_token"))
+    ? LEGACY_DIR : PERSIST_DIR);
 
 function rd(n) { try { return fs.readFileSync(path.join(DIR, n), "utf8").trim(); } catch (e) { return ""; } }
 function wr(n, v) { fs.writeFileSync(path.join(DIR, n), v, { mode: 0o600 }); try { fs.chmodSync(path.join(DIR, n), 0o600); } catch (e) {} }

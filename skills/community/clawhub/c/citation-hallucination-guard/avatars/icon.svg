@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="psShieldGrad" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="55%" stop-color="#155E75"/>
+      <stop offset="100%" stop-color="#0F766E"/>
+    </linearGradient>
+    <linearGradient id="psCheckGrad" x1="34" y1="33" x2="50" y2="51" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <!-- Soft Circular Halo Base -->
+  <circle cx="32" cy="32" r="30" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+  <!-- Academic Compliance Shield -->
+  <path d="M32 8.5L13.5 15.2C12.3 15.6 11.5 16.8 11.5 18.1V30.8C11.5 43.3 20.1 53.6 32 57.5C43.9 53.6 52.5 43.3 52.5 30.8V18.1C52.5 16.8 51.7 15.6 50.5 15.2L32 8.5Z" fill="url(#psShieldGrad)"/>
+  <!-- Folded White Manuscript Sheet -->
+  <path d="M21 18.5C21 17.1 22.1 16 23.5 16H36.2L43 22.8V41.5C43 42.9 41.9 44 40.5 44H23.5C22.1 44 21 42.9 21 41.5V18.5Z" fill="#FFFFFF"/>
+  <!-- Folded Dog-Ear Corner -->
+  <path d="M36.2 16V20.8C36.2 21.9 37.1 22.8 38.2 22.8H43L36.2 16Z" fill="#DCE4EE"/>
+  <!-- Manuscript Alignment Bars -->
+  <rect x="25" y="26" width="13.5" height="2.4" rx="1.2" fill="#5B708B"/>
+  <rect x="25" y="31" width="13.5" height="2.4" rx="1.2" fill="#5B708B"/>
+  <rect x="25" y="36" width="9.5" height="2.4" rx="1.2" fill="#7C90A8"/>
+  <!-- Emerald Pass Checkmark Badge with Crisp White Halo -->
+  <circle cx="42" cy="42.5" r="10.2" fill="#FFFFFF"/>
+  <circle cx="42" cy="42.5" r="8.2" fill="url(#psCheckGrad)"/>
+  <path d="M38.2 42.6L40.8 45.2L46.1 39.8" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

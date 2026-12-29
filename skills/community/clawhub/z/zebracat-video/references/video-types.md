@@ -16,11 +16,11 @@ the user's plan can use it, how it is priced), `list_presets` / `zebracat preset
 | Value | Pictures | Best for | Tradeoffs |
 |-------|----------|----------|-----------|
 | `ai_video` | generated video clips, people can speak on camera with lip-sync | ads, stories, UGC, interviews, podcasts, presenters | highest cost; the default for most briefs |
-| `ai_image_video` | AI stills with motion | calm explainers, long narration, budget work | less kinetic |
+| `ai_image_video` | AI stills with motion | calm explainers, long narration, budget work | less kinetic; needs a signed-in account, an API key is refused |
 | `stock` | real b-roll | corporate, how-to, authentic footage | no stylized look |
 | `brainrot` | viral gameplay backgrounds (subway surfers, minecraft…) | viral shorts → use **zebracat-brainrot** | needs a background (`background_video`) |
 | `motion_graphics` | animated type, charts, diagrams, icons | data stories, explainers, product facts, list videos | paid plans only; no visual style |
-| `animation_3d` | a 3D animated film | mascots, kids' stories, product worlds | paid plans only; no visual style |
+| `animation_3d` | made in the 2D motion graphics look for now | the same briefs as `motion_graphics` | paid plans only; no visual style |
 
 **People and characters:** there is no separate "AI Avatar" type any more. A person on camera is an
 `ai_video` with them in it: pass their picture as `uploads: [{url, kind: "person"}]`

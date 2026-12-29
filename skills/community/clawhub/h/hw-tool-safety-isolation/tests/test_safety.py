@@ -61,3 +61,19 @@ def test_static_check_section_is_actionable():
     assert key, "缺检查侧节"
     body = have[key]
     assert len(re.sub(r"\s", "", body)) >= 200, "检查侧内容过薄"
+
+
+if __name__ == "__main__":
+    import sys
+    fns = [(n, v) for n, v in sorted(globals().items())
+           if n.startswith("test_") and callable(v)]
+    failed = 0
+    for name, fn in fns:
+        try:
+            fn()
+            print("  PASS %s" % name)
+        except AssertionError as e:
+            failed += 1
+            print("  FAIL %s: %s" % (name, e))
+    print("自检 %d 项：通过 %d，失败 %d" % (len(fns), len(fns) - failed, failed))
+    sys.exit(1 if failed else 0)

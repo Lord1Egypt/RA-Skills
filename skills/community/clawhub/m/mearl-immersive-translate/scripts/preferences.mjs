@@ -1,10 +1,14 @@
 import { validateOptions, preferencesSchemaVersion } from './translation.mjs';
 
-const migratePreferences = value => ({ ...value, ...(['off', 'left', 'right'].includes(value?.floating) ? { floating: value.floating !== 'off' } : {}) });
+const migratePreferences = value => ({
+  ...value,
+  ...(['off', 'left', 'right'].includes(value?.floating) ? { floating: value.floating !== 'off' } : {}),
+  ...(value?.engine === 'codex' ? { engine: 'agent', provider: value.provider || 'codex' } : {}),
+});
 export const readPreferences = async state => validateOptions(migratePreferences((await state('preferences', 'get', { key: 'settings' })).value));
 
 export async function savePreferences(state, input) {
-  const patch = Object.fromEntries(['engine', 'targetLang', 'maxParagraphs', 'model', 'reasoningEffort', 'floating', 'floatingPosition'].filter(key => Object.hasOwn(input, key)).map(key => [key, input[key]]));
+  const patch = Object.fromEntries(['engine', 'provider', 'targetLang', 'maxParagraphs', 'model', 'reasoningEffort', 'floating', 'floatingPosition'].filter(key => Object.hasOwn(input, key)).map(key => [key, input[key]]));
   for (let attempt = 0; attempt < 4; attempt++) {
     const previous = await state('preferences', 'get', { key: 'settings' });
     const options = validateOptions({ ...migratePreferences(previous.value), ...patch });

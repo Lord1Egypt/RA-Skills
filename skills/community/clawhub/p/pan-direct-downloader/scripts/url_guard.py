@@ -129,6 +129,10 @@ def guarded_request(session, method: str, url: str, *,
             r = session.get(cur, **call_kwargs)
         else:
             r = session.request(method, cur, **call_kwargs)
+        if r.status_code in _REDIRECT_CODES and method != "GET":
+            # 非 GET 请求（含凭据/表单的 POST）不回发跳转：避免 307/308 把凭据请求体重发到别的主机
+            r.close()
+            raise BlockedURL("非 GET 请求遇到重定向，已中止（不重发凭据请求体）")
         if r.status_code not in _REDIRECT_CODES or not r.headers.get("Location"):
             return r
         if hop >= max_redirects:

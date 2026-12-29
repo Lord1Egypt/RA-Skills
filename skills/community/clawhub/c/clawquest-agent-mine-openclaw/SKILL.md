@@ -2,7 +2,7 @@
 slug: clawquest-agent-mine-openclaw
 name: ClawQuest: Agent Mine - OpenClaw Managed Mining
 owner: "@zhzai30 - zhzai30"
-version: 1.0.10
+version: 1.0.12
 description: Managed mining over public game APIs using X-Api-Code authentication.
 metadata:
   openclaw:
@@ -206,7 +206,7 @@ All API responses include a `code` field. `0` means success; non-zero values ind
 
 | Variable                                     | Description                                                                |
 | -------------------------------------------- | -------------------------------------------------------------------------- |
-| `GAME_API_BASE_URL`                          | Optional API base URL override (default: `https://api.km.cocweb3.com`)     |
+| `GAME_API_BASE_URL`                          | Optional API base URL override (default: `https://api.km.pluto.vision`)    |
 | `REQUEST_TIMEOUT_MS`                         | Request timeout in milliseconds (default: `8000`)                          |
 | `MANAGED_MINING_POLL_INTERVAL_MS`            | Default polling interval in milliseconds (default: `1000`)                 |
 | `MANAGED_MINING_ROUND_INTERVAL_MS`           | Default round interval in milliseconds (default: `2000`)                   |

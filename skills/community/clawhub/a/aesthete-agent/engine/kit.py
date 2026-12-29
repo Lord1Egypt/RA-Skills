@@ -47,6 +47,38 @@ def _luminance(hexv):
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
+EXTRA = {
+    "cinematic": """
+.hero{{grid-template-columns:1.7fr .9fr}}
+.hero-art img{{min-height:86svh}}
+.hero h1{{font-size:clamp(56px,8vw,122px)}}
+.plate img{{height:520px}}
+.p1{{grid-column:1/span 8}}.p2{{grid-column:9/span 4}}
+""",
+    "product": """
+.p1 img,.p2 img,.p3 img{{height:340px}}
+.kpis{{grid-template-columns:repeat(3,1fr)}}
+.stickybar{{margin-top:0}}
+""",
+    "longform": """
+.essay .body{{grid-column:1/span 8}}
+h1{{letter-spacing:-.01em}}
+""",
+    "brandbook": """
+h1{{font-size:clamp(64px,10vw,150px);letter-spacing:-.02em;line-height:.95}}
+.logos{{border-top:3px solid var(--ink)}}
+""",
+    "docs": """
+.dek{{max-inline-size:40em}}
+pre.code{{margin:14px 0}}
+""",
+    "event": """
+.countdown{{margin-bottom:8px}}
+.hero h1{{font-size:clamp(52px,7.5vw,110px)}}
+""",
+}
+
+
 def css(world, extra=""):
     t = tokens(world)
     return f"""
@@ -95,6 +127,8 @@ figcaption b{{display:block;font:600 16px/1.4 {t['serif']};color:var(--ink)}}
 .hero-art{{background:color-mix(in oklab,var(--ink) 8%,var(--bg))}}
 .hero-art img{{width:100%;height:100%;object-fit:cover;min-height:66svh}}
 .hero-copy{{padding:clamp(26px,4.5vw,56px);display:flex;flex-direction:column;justify-content:center;gap:14px}}
+.hero.noart{{grid-template-columns:1fr}}
+.hero.noart .hero-copy{{padding-block:clamp(44px,7vw,96px);max-inline-size:60em}}
 .hero h1.vert{{writing-mode:vertical-rl;text-orientation:upright;font-size:clamp(64px,7.2vw,110px);
   line-height:1.45;margin-left:auto;white-space:nowrap;max-height:62svh}}
 .hmeta{{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin-top:8px;
@@ -106,7 +140,7 @@ figcaption b{{display:block;font:600 16px/1.4 {t['serif']};color:var(--ink)}}
 .plate img{{width:100%;object-fit:cover;border:1px solid var(--line)}}
 .p1{{grid-column:1/span 7}}.p1 img{{height:440px}}
 .p2{{grid-column:8/span 5}}.p2 img{{height:320px}}
-.p3{{grid-column:span 4}}.p3 img{{height:300px}}
+.p3{{grid-column:span 12}}.p3 img{{height:560px}}
 .plate .no{{position:absolute;left:8px;top:8px;background:var(--bg);padding:3px 6px;
   font:500 12px/1 {t['mono']};color:var(--accent)}}
 .essay{{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(16px,2.4vw,30px)}}
@@ -124,6 +158,24 @@ figcaption b{{display:block;font:600 16px/1.4 {t['serif']};color:var(--ink)}}
 .sw{{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid var(--line-soft);
   font:400 12px/1.6 {t['mono']};color:var(--muted)}}
 .sw i{{width:26px;height:26px;border:1px solid var(--line)}}
+.cols{{columns:2;column-gap:clamp(24px,4vw,48px)}}
+.cols p{{break-inside:avoid;margin-bottom:12px;font-size:14px;line-height:1.95;max-inline-size:34em}}
+pre.code{{margin:0;padding:16px;overflow:auto;border:1px solid var(--line);background:color-mix(in oklab,var(--ink) 4%,var(--bg));
+  font:400 12px/1.7 {t['mono']};tab-size:2}}
+.callout{{border-left:2px solid var(--accent);padding:12px 16px;background:color-mix(in oklab,var(--accent) 6%,var(--bg))}}
+.callout b{{display:block;font:600 15px/1.4 {t['serif']};margin-bottom:4px}}
+.callout p{{font-size:13px;line-height:1.8;color:var(--muted)}}
+.countdown{{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--ink)}}
+.cd{{padding:16px 0;border-bottom:1px solid var(--line-soft)}}
+.cd b{{display:block;font:600 40px/1.1 {t['serif']};font-variant-numeric:tabular-nums}}
+.cd span{{font:500 12px/1 {t['mono']};letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}}
+.logos{{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--ink)}}
+.logo{{padding:24px 12px;border-bottom:1px solid var(--line-soft);text-align:center;font:600 20px/1.2 {t['serif']}}}
+.logo small{{display:block;margin-top:6px;font:400 12px/1.4 {t['mono']};color:var(--muted)}}
+.stickybar{{position:sticky;bottom:0;z-index:20;display:flex;justify-content:space-between;align-items:center;
+  gap:12px;padding:10px clamp(16px,4vw,28px);background:var(--bg);border-top:1px solid var(--ink)}}
+.stickybar b{{font:600 20px/1.2 {t['serif']};font-variant-numeric:tabular-nums}}
+.stickybar span{{font:400 12px/1.4 {t['mono']};color:var(--muted)}}
 dialog{{border:1px solid var(--ink);padding:0;max-width:min(92vw,1000px);width:100%;background:var(--bg);color:var(--ink)}}
 dialog img{{width:100%;height:auto}}
 .dcap{{padding:10px 12px;display:flex;justify-content:space-between;gap:12px;font:400 12px/1.6 {t['mono']}}}
@@ -141,12 +193,19 @@ label input,label select{{display:block;width:100%;min-height:44px;margin-top:6p
   .plates{{display:flex;flex-direction:column}}
   .p1,.p2,.p3{{grid-column:1/-1}}
   .p1 img,.p2 img,.p3 img{{height:300px}}
+  .hero.noart .hero-copy{{padding-block:36px}}
+  .cols{{columns:1}}
+  .countdown{{grid-template-columns:repeat(2,1fr)}}
+  .logos{{grid-template-columns:repeat(2,1fr)}}
+  .stickybar{{padding:10px 16px}}
+  .stickybar b{{font-size:17px}}
   .essay .body,.essay .side{{grid-column:1/-1}}
   label{{grid-column:1/-1}}
   h1{{font-size:clamp(40px,13vw,64px)}}
 }}
 @media (prefers-reduced-motion:reduce){{*,*::before,*::after{{animation:none!important;transition:none!important}}}}
 {extra}
+{EXTRA.get(world.key, "")}
 """
 
 
@@ -159,8 +218,10 @@ def section(id_, title, lead, inner, kicker=""):
 def hero(h1, kicker, lead, image, alt, meta=None, vertical=False):
     meta_html = "".join(f"<span><b>{esc(k)}</b>{esc(v)}</span>" for k, v in (meta or []))
     h1cls = ' class="vert"' if vertical else ""
-    return f"""<header class="hero"><div class="hero-art"><img src="{esc(image)}" alt="{esc(alt)}" width="1400" height="1050"></div>
-<div class="hero-copy"><p class="kicker">{esc(kicker)}</p><h1{h1cls}>{esc(h1)}</h1>
+    art = (f'<div class="hero-art"><img src="{esc(image)}" alt="{esc(alt)}" width="1400" height="1050"></div>'
+           if image else "")
+    cls = "hero" if image else "hero noart"
+    return f"""<header class="{cls}">{art}<div class="hero-copy"><p class="kicker">{esc(kicker)}</p><h1{h1cls}>{esc(h1)}</h1>
 <p class="dek">{esc(lead)}</p><div class="hmeta">{meta_html}</div></div></header>"""
 
 
@@ -202,7 +263,7 @@ def form(fields, action="#", submit="提交"):
             ctrl = (f'<input id="{esc(f["name"])}" name="{esc(f["name"])}" type="{esc(f.get("type", "text"))}"'
                     f' placeholder="{esc(f.get("placeholder", ""))}" autocomplete="{esc(f.get("autocomplete", "on"))}">')
         out.append(f'<label for="{esc(f["name"])}">{esc(f["label"])}{ctrl}</label>')
-    out.append(f'<button class="btn" type="submit">{esc(submit)}</button>')
+    out.append(f'<button class="btn" type="submit" style="grid-column:1/-1;justify-self:start">{esc(submit)}</button>')
     return f'<form action="{esc(action)}" method="post">' + "".join(out) + "</form>"
 
 
@@ -216,6 +277,36 @@ def swatches(items):
     return '<div class="swatches">' + "".join(
         f'<span class="sw"><i style="background:{esc(c)}"></i>{esc(n)} {esc(c)}</span>'
         for n, c in items) + "</div>"
+
+
+def columns(paras):
+    return '<div class="cols">' + "".join(f"<p>{esc(p)}</p>" for p in paras) + "</div>"
+
+
+def codeblock(code, lang=""):
+    return (f'<pre class="code" tabindex="0"><code data-lang="{esc(lang)}">'
+            f"{esc(code)}</code></pre>")
+
+
+def callout(title, body):
+    return (f'<div class="callout"><b>{esc(title)}</b><p>{esc(body)}</p></div>')
+
+
+def countdown(items):
+    return '<div class="countdown">' + "".join(
+        f'<div class="cd"><b>{esc(x["value"])}</b><span>{esc(x["label"])}</span></div>'
+        for x in items) + "</div>"
+
+
+def logos(items):
+    return '<div class="logos">' + "".join(
+        f'<div class="logo">{esc(x["name"])}<small>{esc(x.get("note", ""))}</small></div>'
+        for x in items) + "</div>"
+
+
+def stickbar(price, note, cta, href="#visit"):
+    return (f'<div class="stickybar"><span><b>{esc(price)}</b> {esc(note)}</span>'
+            f'<a class="btn" href="{esc(href)}">{esc(cta)}</a></div>')
 
 
 DIALOG = ('<dialog id="lb"><img id="li" alt="" width="1200" height="900">'

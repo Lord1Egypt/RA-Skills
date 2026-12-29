@@ -17,7 +17,7 @@ import os
 import re
 import sys
 
-__version__ = "1.2.2"
+__version__ = "1.3.1"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(os.path.dirname(HERE), "assets", "pitfalls.json")

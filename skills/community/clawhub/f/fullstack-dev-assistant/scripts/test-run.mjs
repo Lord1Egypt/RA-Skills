@@ -32,7 +32,7 @@ let minCoverage = null;
 if (minCoverageRaw !== undefined && minCoverageRaw !== true) {
   minCoverage = Number(minCoverageRaw);
   if (!Number.isFinite(minCoverage) || minCoverage < 0 || minCoverage > 100) {
-    console.error(`❌ --min-coverage 需要 0-100 的数字，收到: ${minCoverageRaw}`);
+    console.error(("" + "❌ --min-coverage 需要 0-100 的数字，收到: " + (minCoverageRaw)));
     process.exit(2);
   }
 } else if (minCoverageRaw === true) {
@@ -43,16 +43,16 @@ const coverageRequested = hasFlag('coverage');
 const runStartedAt = Date.now();
 
 const reportResult = (label, result, seconds) => {
-  const output = `${result.stdout}\n${result.stderr}`;
+  const output = ("" + (result.stdout) + "\n" + (result.stderr));
   const summary = output
     .split('\n')
     .filter((line) => /(Tests?|Test Suites|passed|failed|failing|✓|✗|PASS|FAIL|ok |--- FAIL)/i.test(line))
     .slice(-8);
   if (result.ok) {
-    r.ok(`${label} 通过（${seconds}s）`);
+    r.ok(("" + (label) + " 通过（" + (seconds) + "s）"));
     summary.forEach((line) => r.note(line.trim()));
   } else {
-    r.fail(`${label} 失败（${seconds}s，退出码 ${result.status}）`);
+    r.fail(("" + (label) + " 失败（" + (seconds) + "s，退出码 " + (result.status) + "）"));
   }
   // 始终打印尾部，失败时是定位依据
   const tail = output.split('\n').filter(Boolean).slice(-15);
@@ -61,7 +61,7 @@ const reportResult = (label, result, seconds) => {
 };
 
 const runCommand = (label, command) => {
-  r.info(`命令: ${command}`);
+  r.info(("" + "命令: " + (command)));
   const started = Date.now();
   const result = runShell(command, { cwd, timeout });
   return reportResult(label, result, ((Date.now() - started) / 1000).toFixed(1));
@@ -75,7 +75,7 @@ const localEntry = (...parts) => {
 const vitestEntry = () => localEntry('node_modules', 'vitest', 'vitest.mjs');
 const jestEntry = () => localEntry('node_modules', 'jest', 'bin', 'jest.js');
 const runNodeTool = (label, entry, extra) => {
-  r.info(`命令: ${path.relative(cwd, entry).split(path.sep).join('/')} ${extra.join(' ')}`.trim());
+  r.info(("" + "命令: " + (path.relative(cwd, entry).split(path.sep).join('/')) + " " + (extra.join(' '))).trim());
   const started = Date.now();
   const result = run(process.execPath, [entry, ...extra], { cwd, timeout });
   return reportResult(label, result, ((Date.now() - started) / 1000).toFixed(1));
@@ -99,15 +99,15 @@ if (stage && !flag('script')) {
   const candidates = STAGE_SCRIPTS[stage] || [];
   const found = candidates.find((name) => project.scripts && project.scripts[name]);
   if (found) {
-    passed = runCommand(`${stage}: ${found}`, `${project.pm} run ${found}`);
+    passed = runCommand(("" + (stage) + ": " + (found)), ("" + (project.pm) + " run " + (found)));
     ran = true;
   } else if (candidates.length > 0) {
-    r.warn(`没有找到 ${stage} 阶段脚本（建议添加 ${candidates[0]}）；本阶段未执行`);
-    stageUnverified = `${stage} 阶段脚本不存在，本阶段未执行`;
+    r.warn(("" + "没有找到 " + (stage) + " 阶段脚本（建议添加 " + (candidates[0]) + "）；本阶段未执行"));
+    stageUnverified = ("" + (stage) + " 阶段脚本不存在，本阶段未执行");
     ran = true; // 不回退到其它阶段，避免误报
   } else {
-    r.warn(`未知测试阶段: ${stage}（可选: ${Object.keys(STAGE_SCRIPTS).join(', ')}）`);
-    stageUnverified = `未知测试阶段 ${stage}，未执行任何用例`;
+    r.warn(("" + "未知测试阶段: " + (stage) + "（可选: " + (Object.keys(STAGE_SCRIPTS).join(', ')) + "）"));
+    stageUnverified = ("" + "未知测试阶段 " + (stage) + "，未执行任何用例");
     ran = true;
   }
 }
@@ -115,7 +115,7 @@ if (stage && !flag('script')) {
 if (project.type === 'node' && !ran) {
   const scriptRaw = flag('script', project.scripts.test ? 'test' : null);
   if (scriptRaw !== null && scriptRaw !== undefined && !/^[\w:.-]+$/.test(String(scriptRaw))) {
-    console.error(`❌ --script 需要合法的 package.json 脚本名（字母/数字/:/./-），收到: ${scriptRaw}`);
+    console.error(("" + "❌ --script 需要合法的 package.json 脚本名（字母/数字/:/./-），收到: " + (scriptRaw)));
     process.exit(2);
   }
   const script = scriptRaw == null ? null : String(scriptRaw);
@@ -123,7 +123,7 @@ if (project.type === 'node' && !ran) {
     project.scripts.test && /no test specified/i.test(project.scripts.test);
   if (script && !isPlaceholder) {
     const coverage = hasFlag('coverage') ? ' -- --coverage' : '';
-    passed = runCommand(`npm script: ${script}`, `${project.pm} run ${script}${coverage}`);
+    passed = runCommand(("" + "npm script: " + (script)), ("" + (project.pm) + " run " + (script) + (coverage)));
     ran = true;
   } else if (fs.existsSync(path.join(cwd, 'vitest.config.ts')) || fs.existsSync(path.join(cwd, 'vitest.config.js'))) {
     const entry = vitestEntry();
@@ -215,28 +215,28 @@ if (coverageRequested) {
           branches: Number(total.branches && total.branches.pct),
         };
         r.info(
-          `覆盖率（行）${pct}%（语句 ${coverage.statements}% / 函数 ${coverage.functions}% / 分支 ${coverage.branches}%）`,
+          ("" + "覆盖率（行）" + (pct) + "%（语句 " + (coverage.statements) + "% / 函数 " + (coverage.functions) + "% / 分支 " + (coverage.branches) + "%）"),
         );
         if (minCoverage !== null) {
           if (pct < minCoverage) {
             coverageFailed = true;
-            r.fail(`行覆盖率 ${pct}% 低于阈值 ${minCoverage}%`);
+            r.fail(("" + "行覆盖率 " + (pct) + "% 低于阈值 " + (minCoverage) + "%"));
           } else {
-            r.ok(`行覆盖率 ${pct}% ≥ 阈值 ${minCoverage}%`);
+            r.ok(("" + "行覆盖率 " + (pct) + "% ≥ 阈值 " + (minCoverage) + "%"));
           }
         } else {
           r.note('未给 --min-coverage，只报告不设门禁');
         }
       }
     } catch (error) {
-      coverageUnverified = `coverage-summary.json 解析失败: ${error.message}`;
+      coverageUnverified = ("" + "coverage-summary.json 解析失败: " + (error.message));
     }
   }
-  if (coverageUnverified) r.warn(`未验证：${coverageUnverified}。结论是「未验证」，不是通过。`);
+  if (coverageUnverified) r.warn(("" + "未验证：" + (coverageUnverified) + "。结论是「未验证」，不是通过。"));
 }
 
 if (!ran) r.warn('结论是「未验证」：没有执行任何测试，不等于测试通过');
-if (stageUnverified) r.warn(`结论是「未验证」：${stageUnverified}`);
+if (stageUnverified) r.warn(("" + "结论是「未验证」：" + (stageUnverified)));
 
 jsonOut({ ran, passed, coverage, coverageUnverified, minCoverage });
 

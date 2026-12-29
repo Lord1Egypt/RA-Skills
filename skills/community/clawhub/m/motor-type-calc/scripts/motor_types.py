@@ -221,7 +221,63 @@ def main():
     p.add_argument("--actual-rpm", type=float); p.add_argument("--f-rated", type=float)
     p.add_argument("--v-rated", type=float); p.add_argument("--power-kw", type=float)
     p.add_argument("--rpm", type=float)
+    p.add_argument("--input-spec", default=None, metavar="FILE",
+                   help="参数来源 JSON：{\"参数名\": {\"value\": 数, \"unit\": \"单位\", \"source\": \"来源\"}}")
+    p.add_argument("--strict-input", action="store_true",
+                   help="严格 A7 模式：所有非空数值参数必须经 --input-spec 给 {value,unit,source}，拒绝裸数字")
+    p.add_argument("--risk-label", action="store_true",
+                   help="在输出 JSON 中附加风险标签 riskLabel（opt-in，默认输出不变）")
     args = p.parse_args()
+    inputs_used = {}
+    if args.input_spec or args.strict_input:
+        spec = {}
+        if args.input_spec:
+            try:
+                with open(args.input_spec, encoding="utf-8") as fh:
+                    spec = json.load(fh, parse_constant=_input_bad_const)
+            except Exception as exc:
+                return _input_err("--input-spec 读取失败：%s" % exc)
+            if not isinstance(spec, dict):
+                return _input_err("--input-spec 顶层必须是对象")
+        for raw_k, entry in spec.items():
+            k = str(raw_k).lstrip("-").replace("-", "_")
+            if not isinstance(entry, dict) or isinstance(entry.get("value"), bool) or not isinstance(entry.get("value"), (int, float)):
+                return _input_err("参数 %s 必须含数值 value 的 {value,unit,source} 对象" % raw_k)
+            if not math.isfinite(entry["value"]):
+                return _input_err("参数 %s 的 value 不能是 NaN/Infinity" % raw_k)
+            if not str(entry.get("unit") or "").strip() or not str(entry.get("source") or "").strip():
+                return _input_err("参数 %s 的 unit 与 source 不能为空" % raw_k)
+            if not hasattr(args, k):
+                return _input_err("未知参数名 %s" % raw_k)
+            setattr(args, k, entry["value"])
+            inputs_used[k] = {"value": entry["value"], "unit": entry["unit"].strip(), "source": entry["source"].strip()}
+        if args.strict_input:
+            num_acts = {}
+            for _a in p._actions:
+                if _a.type in (int, float):
+                    for _o in _a.option_strings:
+                        num_acts[_o] = _a
+            toks = sys.argv[1:]
+            _i = 0
+            while _i < len(toks):
+                _opt = toks[_i].split("=", 1)[0]
+                if _opt in num_acts:
+                    _act = num_acts[_opt]
+                    _dest = _act.dest
+                    if not _act.required or _dest not in inputs_used:
+                        return _input_err("严格模式拒绝裸数字参数 %s，请用 --input-spec 提供 {value,unit,source}" % _opt)
+                    _raw_v = toks[_i].split("=", 1)[1] if "=" in toks[_i] else (toks[_i + 1] if _i + 1 < len(toks) else "")
+                    try:
+                        _same = float(_raw_v) == float(inputs_used[_dest]["value"])
+                    except Exception:
+                        _same = False
+                    if not _same:
+                        return _input_err("严格模式参数 %s 的命令行裸值与 --input-spec 不一致，禁止静默忽略输入" % _opt)
+                _i += 1
+    for _k, _v in vars(args).items():
+        if (isinstance(_v, float) and not math.isfinite(_v)) or (
+                isinstance(_v, (list, tuple)) and any(isinstance(x, float) and not math.isfinite(x) for x in _v)):
+            return _input_err("参数 --%s 含非有限数值（NaN/Infinity），请输入有限实数" % _k.replace("_", "-"))
     try:
         c = args.calc
         if c == "brushed-speed":
@@ -266,8 +322,33 @@ def main():
     except ValueError as e:
         return _err(str(e))
     r["schema"] = SCHEMA_VERSION
-    print(json.dumps(r, ensure_ascii=False, indent=2))
+    if inputs_used:
+        r["inputsWithSource"] = inputs_used
+    if getattr(args, "risk_label", False):
+        r["riskLabel"] = "Read-Only / Headless"
+    if _result_nonfinite(r):
+        return _input_err("计算结果含非有限数值（NaN/Infinity），拒绝输出非标准 JSON")
+    print(json.dumps(r, ensure_ascii=False, indent=2, allow_nan=False))
     return 0
+
+
+def _input_bad_const(tok):
+    raise ValueError("input-spec 禁止非有限常量 %s" % tok)
+
+
+def _result_nonfinite(obj):
+    if isinstance(obj, float):
+        return not math.isfinite(obj)
+    if isinstance(obj, dict):
+        return any(_result_nonfinite(v) for v in obj.values())
+    if isinstance(obj, (list, tuple)):
+        return any(_result_nonfinite(v) for v in obj)
+    return False
+
+
+def _input_err(msg):
+    print(json.dumps({"error": msg, "code": "E_INPUT_SOURCE"}, ensure_ascii=False))
+    return 2
 
 
 def _err(msg):

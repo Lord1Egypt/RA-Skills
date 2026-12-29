@@ -44,7 +44,11 @@ Evidence: verified 6 · inferred 1 — `api→service` is inferred (factory look
 
 1. Run the mode-appropriate scans once; reuse the IR inventory across sections
    (one scan, many diagrams — see `references/repository-ir.md`).
-2. Validate every URL (`bash scripts/validate.sh <urls…>`) before delivery.
+2. Run local L2 IR and L3 source checks before delivery. Network L1 render checks
+   (`bash scripts/validate.sh <urls…>`) **only when external rendering is permitted**:
+   L1 sends diagram labels to `x-cmd.com`. For confidential repos or when the user
+   has not approved external transmission, skip network L1 and report
+   `L1 skipped (privacy)` — never make L1 a mandatory step.
 3. Deliverables, in increasing permanence:
    - Chat: sections as Markdown + image embeds (default, zero writes).
    - `bash scripts/build_html.sh "Repo Report" repoviz-report.html '<json>'` —

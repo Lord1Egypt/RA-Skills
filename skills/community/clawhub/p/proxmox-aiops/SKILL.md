@@ -226,3 +226,14 @@ Coverage is intentionally focused. **Missing a device, action, or feature you ne
 ## License
 
 MIT — [github.com/AIops-tools/Proxmox-AIops](https://github.com/AIops-tools/Proxmox-AIops)
+
+
+### Sensitive credential input
+
+Prefer `proxmox-aiops secret set <target>` on a terminal or
+`proxmox-aiops secret set <target> --stdin` with an approved redirected source.
+Inject the existing master-password environment variable at runtime; do not
+embed credential values in shell commands or client configuration. Legacy
+`--value` remains documented for compatibility and warns on stderr. Encryption
+protects `secrets.enc`; legacy files, client configuration and backups need
+separate access control and retention handling.

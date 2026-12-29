@@ -1,0 +1,12 @@
+{
+  "v_peak": {
+    "value": 22,
+    "unit": "V",
+    "source": "示波器实测尖峰"
+  },
+  "v_breakdown": {
+    "value": 25,
+    "unit": "V",
+    "source": "MOS 额定耐压"
+  }
+}

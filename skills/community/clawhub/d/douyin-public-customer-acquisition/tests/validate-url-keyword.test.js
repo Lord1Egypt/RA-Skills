@@ -1,14 +1,14 @@
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { extractDouyinUrl } = require("../src/validate/url");
-const { parseDouyinUser } = require("../src/validate/post");
-const { parseDouyinAweme } = require("../src/validate/aweme");
+const { extractDouyinUrl } = require("../scripts/validate/url");
+const { parseDouyinUser } = require("../scripts/validate/post");
+const { parseDouyinAweme } = require("../scripts/validate/aweme");
 const {
   normalizeKeyword,
   isKeywordValid,
   assertSearchOptions,
   assertUserSearchOptions,
-} = require("../src/validate/keyword");
+} = require("../scripts/validate/keyword");
 
 describe("extractDouyinUrl", () => {
   it("extracts pc user url", () => {

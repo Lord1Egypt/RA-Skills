@@ -1207,10 +1207,9 @@ def export_ris(results: list, path: str) -> int:
             for a in re.split(r"[,，;；、]", str(r["authors"])):
                 if a.strip():
                     out.append("AU  - " + a.strip())
-        if csl.get("container"):
-            out.append("JO  - " + csl["container"])
-        if r.get("source"):
-            out.append("PB  - " + str(r["source"])[:200])
+        container = csl.get("container") or r.get("source")
+        if container:
+            out.append("JO  - " + str(container)[:200])
         if csl.get("year") or r.get("year"):
             out.append("PY  - " + str(csl.get("year") or r.get("year")))
         if csl.get("volume"):

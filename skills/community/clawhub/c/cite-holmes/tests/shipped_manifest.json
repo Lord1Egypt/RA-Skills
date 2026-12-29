@@ -4,6 +4,9 @@
   "boundary": "全量测试矩阵（43 个历史版本回归文件）仍留在开发侧不随包——ADR-0010 边界修订见 docs/adr/0011-shipped-sealed-test-subset.md。",
   "files": [
     "_mocks.py",
+    "test_v100000.py",
+    "test_v101000.py",
+    "test_v102000.py",
     "test_v120.py",
     "test_v60000.py",
     "test_v60100.py",
@@ -32,6 +35,7 @@
     "test_v90600.py",
     "test_v90700.py",
     "test_v90800.py",
+    "test_v90900.py",
     "test_verify_refs.py"
   ]
 }

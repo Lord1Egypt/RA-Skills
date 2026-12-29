@@ -26,7 +26,7 @@ if (targets.length === 0) {
     if (!fs.existsSync(full)) continue;
     targets.push(...walkFiles(full, { exts: ['.md'], maxFiles: 50 }));
   }
-  if (targets.length > 0) r.info(`自动发现 ${targets.length} 条决策记录`);
+  if (targets.length > 0) r.info(("" + "自动发现 " + (targets.length) + " 条决策记录"));
 }
 if (targets.length === 0) {
   r.warn('没有找到 ADR（重要决策应记到 docs/adr/NNNN-title.md）');
@@ -79,11 +79,11 @@ for (const file of targets) {
     if (hit) {
       found.push({ section, heading: hit });
       earned += section.weight;
-      r.ok(`包含 ${section.label}`);
+      r.ok(("" + "包含 " + (section.label)));
     } else if (CORE.has(section.key)) {
-      r.fail(`缺少 ${section.label}`);
+      r.fail(("" + "缺少 " + (section.label)));
     } else {
-      r.warn(`缺少 ${section.label}`);
+      r.warn(("" + "缺少 " + (section.label)));
     }
   }
 
@@ -107,17 +107,17 @@ for (const file of targets) {
   score -= Math.min(15, placeholders.length * 5);
   score = Math.max(0, Math.min(100, score));
 
-  if (placeholders.length) r.fail(`未决占位符: ${[...new Set(placeholders)].join(', ')}`);
+  if (placeholders.length) r.fail(("" + "未决占位符: " + ([...new Set(placeholders)].join(', '))));
   if (signs < 2) r.warn('后果没有按 (+)/(-)/(~) 分类');
   if (!hasConcrete) r.warn('验证方式不够具体（要有命令/指标/断言）');
-  if (score < MIN) r.fail(`得分 ${score}/100（低于 ${MIN}）`);
-  else if (score < 90) r.warn(`得分 ${score}/100`);
-  else r.ok(`得分 ${score}/100`);
+  if (score < MIN) r.fail(("" + "得分 " + (score) + "/100（低于 " + (MIN) + "）"));
+  else if (score < 90) r.warn(("" + "得分 " + (score) + "/100"));
+  else r.ok(("" + "得分 " + (score) + "/100"));
   worst = Math.min(worst, score);
 }
 
 // strict 必须走 done()：done 会重算 process.exitCode，之前直接赋值等于没设
 r.done({
   exitWhen: strict && r.counts.warn > 0,
-  extra: ['', `最低分 ${worst}/100（阈值 ${MIN}）`, c.gray('模板: references/decision-playbook.md 第五节。')],
+  extra: ['', ("" + "最低分 " + (worst) + "/100（阈值 " + (MIN) + "）"), c.gray('模板: references/decision-playbook.md 第五节。')],
 });

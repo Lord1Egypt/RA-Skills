@@ -1,0 +1,48 @@
+{
+  "schemaVersion": "1.0",
+  "owner": "clip2md",
+  "slug": "paper-selfcheck",
+  "name": "paper-selfcheck",
+  "displayName": "定稿盾 – 论文 AIGC 自检、防假文献核验与国标 Word 排版",
+  "displayNameEn": "PaperShield – Thesis AIGC Precheck, Citation Audit & GB/T DOCX",
+  "version": "1.2.0",
+  "description": "定稿盾（PaperShield）官方旗舰学术自检技能：面向非涉密毕业论文、课程论文、开题报告、期刊初稿与非涉密公开公文（实验性），提供免登录引文/AIGC 即时试测、0 额度官方示例样稿演练、段落级 AIGC 痕迹定位（遵循 GB 45438-2025 透明标识规范）、中英文参考文献防幻觉跨库核验（GB/T 7714-2015 / APA）、v1/v2 改稿增量复检，以及冻结 m:oMath 数学公式的 GB/T 7713.2-2022 / GB/T 9704-2012 洁净版与 Word 修订对比版 .docx 导出。内置零依赖 Python 3 CLI，同时支持原生 Streamable HTTP MCP。",
+  "descriptionEn": "Official PaperShield flagship academic pre-submission skill for non-confidential theses, course papers, proposals, journal drafts, and experimental public documents. Includes a zero-dependency Python 3 stdlib CLI (instant no-login citation & AIGC trials, 0-quota sample rehearsal, 0600 token auth, upload-slot .docx checks, v1/v2 recheck diff, and formula-safe GB/T 7713.2-2022 / GB/T 9704-2012 clean + Track-Changes .docx export) plus native Streamable HTTP MCP.",
+  "summary": "定稿盾官方旗舰论文自检 Skill（内置零依赖 Python 3 CLI + 原生 Streamable HTTP MCP）：免登录试测、AIGC 痕迹定位、防假文献核验、v1/v2 复检对比与冻结公式国标双版 Word 导出。",
+  "license": "MIT-0",
+  "category": "academic-writing",
+  "keywords": [
+    "paper-selfcheck",
+    "papershield",
+    "aigc-precheck",
+    "citation-verification",
+    "anti-hallucination",
+    "gbt-7713-2-2022",
+    "gbt-7714-2015",
+    "gbt-9704-2012",
+    "gb-45438-2025",
+    "docx-openxml",
+    "mcp"
+  ],
+  "tags": [
+    "paper-selfcheck",
+    "aigc-precheck",
+    "citation-audit",
+    "gbt-7713-2",
+    "papershield"
+  ],
+  "entrySkill": "SKILL.md",
+  "readme": "README.md",
+  "scripts": [
+    "scripts/papershield_cli.py"
+  ],
+  "homepage": "https://paper.clip2md.cn",
+  "guideUrl": "https://paper.clip2md.cn/guides/workbuddy-paper-mcp",
+  "mcpEndpoint": "https://paper.clip2md.cn/mcp",
+  "mcpDependency": {
+    "optional": true,
+    "server": "paper-selfcheck",
+    "endpoint": "https://paper.clip2md.cn/mcp"
+  },
+  "publishCommand": "clawhub publish . --owner clip2md --slug paper-selfcheck --version 1.2.0"
+}

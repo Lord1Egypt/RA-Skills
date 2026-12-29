@@ -4,7 +4,7 @@ description: 管理当前浏览器标签页：智能分组、取消或关闭已�
 install:
   description: 安装并注册浏览器标签管理 Skill、CLI 命令和工具箱页面
   command: npx @mearl/setup plugin "$SKILL_DIR"
-version: "3.14.1"
+version: "3.14.3"
 metadata:
   argument-hint: 'mearl tabs <summary|smart-group|group|remove-group|close-group|close-mearl> [--payload JSON]'
 ---
@@ -27,6 +27,6 @@ mearl tabs close-mearl
 
 - `group` 接收 `groups` 数组。每组包含 `title` 和同一窗口内至少两个未分组的 `tabIds`；执行前重新读取并核对目标，逐组返回结果和失败项。不会把普通标签标记为 Mearl 受控。
 - `remove-group` 用 `summary` 返回的 `groupId`、`windowId`、`title`、`tabIds` 取消分组，保留组内标签页；`close-group` 关闭该分组的全部标签页。两者执行前都会重新核对分组，标题或成员变化时需刷新列表。
-- `close-mearl` 重新读取当前标签页后，关闭当前受控登记中或 favicon 与 Mearl 注入图标精确匹配的 HTTP(S) 标签页，返回关闭数和失败项。扩展重载后仍可识别保留 Mearl favicon 的网页；已导航并更换 favicon 的旧页无法仅凭图标识别。
+- `close-mearl` 重新读取当前标签页后，关闭当前受控登记中的 HTTP(S) 标签页，返回关闭数和失败项。
 
 未注册时，从当前 Skill 实际目录执行 `npx @mearl/setup plugin "$SKILL_DIR"` 后重试。

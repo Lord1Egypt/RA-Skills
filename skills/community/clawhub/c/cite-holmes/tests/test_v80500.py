@@ -143,11 +143,10 @@ class F95_Corpus(unittest.TestCase):
     def _fp_path(self):
         return os.path.join(self.d, "c", "a.json")
 
-    def test_ris_not_claimed(self):
+    def test_ris_corpus_supported(self):
         src = open(os.path.join(SK, "scripts", "ch_cli.py"), encoding="utf-8").read()
-        # 审计必修1：corpus 输入扩展名不含 .ris（无 RIS 导入器；注意 RIS 导出
-        # 合法存在，只锁 corpus 输入面）
-        self.assertIn('_CORPUS_EXTS = (".json", ".bib", ".md")', src)
+        # v10.1.0 F111 RIS 导入器落地后，corpus 输入面纳入 .ris（与导出闭环）
+        self.assertIn('_CORPUS_EXTS = (".json", ".bib", ".ris", ".md")', src)
 
     def test_missing_dir_rc2(self):
         rc = vr.main_with_args(["--corpus", os.path.join(self.d, "nope"),

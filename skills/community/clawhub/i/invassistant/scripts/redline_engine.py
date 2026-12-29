@@ -204,36 +204,34 @@ def check_market(market_data, params=None):
     checks_passed = 0
 
     # QQQ 检查
-    qqq_returns = qqq['Close'].pct_change().dropna()
-    if len(qqq_returns) >= 3:
+    qqq_returns = qqq['Close'].tail(4).pct_change(fill_method=None).iloc[1:]
+    if len(qqq_returns) == 3 and qqq_returns.map(lambda n: pd.notna(n) and abs(n) != float('inf')).all():
         if not all(r < 0 for r in qqq_returns.tail(3)):
             checks_passed += 1
             results.append("✓ QQQ 未连续暴跌")
         else:
             results.append("✗ QQQ 连续3日下跌")
     else:
-        checks_passed += 1
-        results.append("✓ QQQ 数据不足，默认通过")
+        results.append("QQQ has insufficient usable returns")
 
     # VIX 检查
-    latest_vix = vix['Close'].iloc[-1]
-    if latest_vix < vix_threshold:
+    latest_vix = vix['Close'].iloc[-1] if len(vix) and 'Close' in vix else float('nan')
+    if pd.notna(latest_vix) and 0 < latest_vix < vix_threshold:
         checks_passed += 1
         results.append(f"✓ VIX = {latest_vix:.2f} (<{vix_threshold})")
     else:
         results.append(f"✗ VIX = {latest_vix:.2f} (≥{vix_threshold})")
 
     # SPX 检查
-    spx_returns = spx['Close'].pct_change().dropna()
-    if len(spx_returns) >= 3:
+    spx_returns = spx['Close'].tail(4).pct_change(fill_method=None).iloc[1:]
+    if len(spx_returns) == 3 and spx_returns.map(lambda n: pd.notna(n) and abs(n) != float('inf')).all():
         if not all(r < 0 for r in spx_returns.tail(3)):
             checks_passed += 1
             results.append("✓ SPX 未连续暴跌")
         else:
             results.append("✗ SPX 连续3日下跌")
     else:
-        checks_passed += 1
-        results.append("✓ SPX 数据不足，默认通过")
+        results.append("SPX has insufficient usable returns")
 
     passed = checks_passed >= 3
     return passed, "; ".join(results)
@@ -306,6 +304,16 @@ def run_redline_check(df, market_data, params=None, market_params=None):
 
 # ============ 模式B：趋势确认入场 ============
 
+def prior_breakout(df, period):
+    if type(period) is not int or period < 1 or len(df) <= max(period, 5):
+        return float('nan'), float('nan')
+    highs = df['High'].iloc[-period-1:-1]
+    volumes = df['Volume'].iloc[-6:-1]
+    if not highs.map(lambda n: pd.notna(n) and 0 < n < float('inf')).all() or not volumes.map(lambda n: pd.notna(n) and 0 < n < float('inf')).all():
+        return float('nan'), float('nan')
+    return highs.max(), volumes.mean()
+
+
 def check_trend_entry(df, params=None):
     """
     模式B：趋势确认入场 — 四条件全部满足才可入场。
@@ -352,17 +360,16 @@ def check_trend_entry(df, params=None):
             else:
                 failed.append("趋势：价格站上MA" + str(ma_period) + "但均线未向上")
         else:
-            signals.append("✓ 趋势确立：站上MA" + str(ma_period))
+            failed.append('insufficient moving-average series')
     else:
         failed.append("趋势：未站上MA" + str(ma_period))
 
     # 条件2：突破确认 — 突破近N日高点 + 放量
-    high_period = df["High"].tail(break_period).max()
-    vol_avg_5 = df["Volume"].tail(5).mean()
+    high_period, vol_avg_5 = prior_breakout(df, break_period)
     today_vol = latest["Volume"]
     latest_close = close
 
-    if latest_close >= high_period:
+    if latest_close > high_period and vol_avg_5 > 0:
         if today_vol >= vol_avg_5 * vol_surge:
             signals.append(f"✓ 突破确认：突破{break_period}日高点(${high_period:.2f})+放量(量比{today_vol/vol_avg_5:.1f}x)")
         else:
@@ -373,7 +380,7 @@ def check_trend_entry(df, params=None):
 
     # 条件3：基本面支持（需在 params 中手动配置）
     fundamental_ok = params.get("fundamental_ok", False) if params else False
-    if fundamental_ok:
+    if fundamental_ok is True:
         signals.append("✓ 基本面：最近一季营收+利润双增长")
     else:
         failed.append("基本面：未配置 fundamental_ok=true")
@@ -381,7 +388,7 @@ def check_trend_entry(df, params=None):
     # 条件4：估值不离谱（fail-closed：需在 params 中显式配置 valuation_ok=true）
     valuation_ok = params.get("valuation_ok", False) if params else False
     valuation_category = params.get("valuation_category", "standard") if params else "standard"
-    if valuation_ok:
+    if valuation_ok is True:
         if valuation_category == "narrative_growth":
             signals.append("✓ 估值：叙事成长股，已人工确认不离谱（valuation_ok=true）")
         else:
@@ -413,16 +420,16 @@ def determine_entry_mode(market_data, params=None):
     vix_df = market_data.get("^VIX")
     qqq_df = market_data.get("QQQ")
 
-    if vix_df is None:
-        return "mode_a"  # 默认保守
+    if vix_df is None or len(vix_df) < 1 or 'Close' not in vix_df:
+        return 'mode_a'
 
     latest_vix = vix_df["Close"].iloc[-1]
     vix_threshold = params.get("vix_threshold", 25) if params else 25
 
-    if latest_vix > 20:
+    if not pd.notna(latest_vix) or not (0 < latest_vix < 20):
         return "mode_a"
 
-    if qqq_df is not None and len(qqq_df) >= 25:
+    if qqq_df is not None and len(qqq_df) >= 50 and 'Close' in qqq_df:
         qqq = qqq_df.copy()
         qqq["MA50"] = qqq["Close"].rolling(50).mean()
         latest_close = qqq["Close"].iloc[-1]
@@ -434,7 +441,7 @@ def determine_entry_mode(market_data, params=None):
             if pct_change < -5:
                 return "mode_a"
 
-        if pd.notna(latest_ma50) and latest_close <= latest_ma50:
+        if not pd.notna(latest_ma50) or not (latest_close > latest_ma50 > 0):
             return "mode_a"
     else:
         return "mode_a"
@@ -492,13 +499,12 @@ def run_trend_check(df, market_data, params=None, market_params=None):
     # 条件2：突破确认
     trend2_pass = False
     trend2_detail = "未通过"
-    high_period = df_copy["High"].tail(break_period).max()
-    vol_avg_5 = df_copy["Volume"].tail(5).mean()
+    high_period, vol_avg_5 = prior_breakout(df_copy, break_period)
     today_vol = latest["Volume"]
-    if close >= high_period and today_vol >= vol_avg_5 * vol_surge:
+    if close > high_period and vol_avg_5 > 0 and today_vol >= vol_avg_5 * vol_surge:
         trend2_pass = True
         trend2_detail = f"✓ 突破{break_period}日高点+放量(量比{today_vol/vol_avg_5:.1f}x)"
-    elif close >= high_period:
+    elif close > high_period and vol_avg_5 > 0:
         trend2_pass = False  # fail-closed：突破但放量不足不构成确认
         trend2_detail = f"✗ 突破{break_period}日高点但放量不足(量比{today_vol/vol_avg_5:.1f}x < {vol_surge}x)"
         failed_conditions.append("突破未确认（放量不足）")
@@ -507,20 +513,23 @@ def run_trend_check(df, market_data, params=None, market_params=None):
 
     # 条件3：基本面
     fundamental_ok = params.get("fundamental_ok", False) if params else False
-    trend3_pass = fundamental_ok
-    trend3_detail = "✓ 基本面支持" if fundamental_ok else "✗ 未配置基本面确认"
+    trend3_pass = fundamental_ok is True
+    trend3_detail = "✓ 基本面支持" if trend3_pass else "✗ 未配置基本面确认"
 
     # 条件4：估值（fail-closed：需在 params 中显式配置 valuation_ok=true）
     valuation_category = params.get("valuation_category", "standard") if params else "standard"
     valuation_ok = params.get("valuation_ok", False) if params else False
-    if valuation_ok:
+    if valuation_ok is True:
         trend4_pass = True
         trend4_detail = f"✓ 估值确认（类别 {valuation_category}，已人工确认不离谱）"
     else:
         trend4_pass = False
         trend4_detail = f"✗ 未配置估值确认（valuation_ok=true；类别 {valuation_category} 需按对应标尺人工判断后确认）"
 
-    all_passed = trend1_pass and trend2_pass and trend3_pass and trend4_pass
+    regime_passed = determine_entry_mode(market_data, market_params) == 'mode_b'
+    if not regime_passed:
+        failed_conditions.append('market regime not confirmed')
+    all_passed = trend1_pass and trend2_pass and trend3_pass and trend4_pass and regime_passed
 
     entry_size = p.get("entry_size", 0.2)
     if all_passed:

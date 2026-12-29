@@ -2,8 +2,9 @@
 displayName: 电机机械与反馈侧计算
 name: motor-mechatronics-calc
 description: "Motor mechatronics and feedback calculations: resonance, notch filter, encoder resolution, hall table, electrical angle alignment and pole pair count."
-version: 1.0.0
+version: 1.0.1
 license: MIT-0
+allowed-tools: Read, Bash, Glob, Grep
 examples_en:
 - "Compute the resonance frequency of motor and load"
 - "Design a notch filter for a 225 Hz resonance"
@@ -14,7 +15,7 @@ examples_en:
 
 # 电机机械与反馈侧计算
 
-补的是整个电机专家包此前没有工具的两类问题：**机械谐振**（抖动/异响的常见根源）与**位置反馈**（编码器/霍尔/电角度对齐）。诊断树 `vibration-noise`、`encoder-align` 告诉你"去查"，本技能告诉你"怎么算"。
+本工具聚焦电机设计计算中容易缺现成脚本工具的两类问题：**机械谐振**（抖动/异响的常见根源）与**位置反馈**（编码器/霍尔/电角度对齐）。诊断树 `vibration-noise`、`encoder-align` 告诉你"去查"，本技能告诉你"怎么算"。
 
 ## 30 秒上手
 
@@ -73,3 +74,35 @@ python scripts/mechatronics.py --calc pole-pairs --hall-edges 42 --bemf-cycles 7
 ```bash
 python -m pytest tests/test_mechatronics.py -q    # 26 passed
 ```
+
+## Gotchas（踩坑实录）
+
+> 以下条目来自本技能真实测试断言、报错分支与已记录踩坑（标注对应测试文件可追溯）；标「待积累」的条目为当前尚无现场失败样本记录的部分，不虚编。
+
+- **失效**：设计陷波器时陷波频率超过奈奎斯特频率（例如控制周期 1ms 对应奈奎斯特 500Hz，却设 30000Hz）直接抛 `ValueError`  
+  **绕法**：陷波频率必须小于 `1/(2*Ts)`；采样率不够时先提高控制频率或降低陷波目标频率（`test_notch_above_nyquist_rejected` 锁定拒绝，`tests/test_mechatronics.py`）。
+- **失效**：拿霍尔 6 状态查相序时把状态 0 或 7 传进查表，或者统计极对数时传入不是 6 整数倍的霍尔边沿数（如 40 个边沿）  
+  **绕法**：霍尔状态合法值只有 1–6（0 与 7 代表断线/全高故障态，直接拒绝）；电角度 360° 对应 6 个霍尔状态，机械转一圈边沿数须为 6 的整数倍才能用于极对数核对（`test_pole_pairs_edges_not_multiple_of_six_rejected`）。
+- **失效**：算出双惯量谐振/反谐振频率比落在「1/3 反谐振经验口径」内就以为伺服带宽一定达标（测试强制该判定保持 `UNVERIFIED`）  
+  **绕法**：双惯量频率计算只给物理频率比值；带宽可达性判定恒为 `UNVERIFIED`，须结合控制器相位裕度、机械刚性与实测频响伯德图确认。
+
+## 能力边界
+
+- **明确不做**：双惯量带宽可达性不做 PASS 结论（恒为 UNVERIFIED，须实测扫频），不替代机械结构设计与减速器选型；不自动测量机械谐振频率，陷波频率须由外部实测提供。
+- **已知限制**：陷波频率必须小于奈奎斯特频率否则拒绝；霍尔状态 0/7 非法拒绝，边沿数非 6 整数倍拒绝用于极对数推算；霍尔换相表只是常见顺序，实际相序/转向对应关系随安装变化须上机直流对齐校正；Jl/Jm > 10 时谐振与反谐振过近陷波难以分开。
+- **证据强度**：双惯量共振公式、陷波双线性系数与单位圆增益、编码器分辨率与霍尔查表边界经本地手算测试验证 [实测]；1/3 反谐振经验口径标明 [基线]，未经第三方审核，不宣称已审核。
+
+## A7 输入来源契约与 A15 风险标签（可选严格模式，默认用法不变）
+
+- **默认行为不变**：不传 `--input-spec`/`--strict-input`/`--risk-label` 时，CLI 参数、默认计算结果与 JSON 字段与此前完全一致（改造前后默认命令输出逐字节比对一致）。
+- **`--input-spec <json>`**：从 JSON 读取带来源参数，格式为 `{"参数名": {"value": 数值或数值数组, "unit": "单位", "source": "出处"}}`（参数名用选项 `--xxx-yy` 对应的下划线 dest 名 `xxx_yy`）；拒绝空单位、空出处、布尔冒充数字、单值参数塞数组和未知参数名。
+- **`--strict-input`**：开启严格档后，命令行里任何未经 `--input-spec` 提供来源的裸数值参数一律拒绝，输出 `{"error": ..., "code": "E_INPUT_SOURCE"}` 并以**退出码 2** 退出。
+- **严格档示例命令**（在本技能目录执行，读随包示例返回 0）：
+
+  ```bash
+  python scripts/mechatronics.py --calc resonance --strict-input --input-spec examples/a7_input_spec.json
+  ```
+
+- **来源回显**：启用 `--input-spec` 时把实际采用的来源记录回显（本脚本写在结果 JSON 的 `inputsWithSource`；若脚本为多分支输出则输出到 stderr 的 `a7Provenance` JSON 行，不污染 stdout 原有 schema）。
+- **A15 风险标签 `--risk-label`**：传该可选开关时在结果 JSON 附加 `riskLabel`（只读计算输出为 `Read-Only / Headless`；若传入输出文件路径参数则为 `Local-File-Write`）；不传则不加键。
+- **注意**：来源字段非空只代表调用方填写了出处字符串，不代表该来源数值已被物理实测独立证实。

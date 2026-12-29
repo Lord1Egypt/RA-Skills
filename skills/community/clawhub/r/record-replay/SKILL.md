@@ -98,6 +98,8 @@ to do a task and keep it as an automation. You do the task once with AIVane's
 tools; AIVane keeps each step as evidence, and you save the result. This uses
 the user's own AI tool (you), not AIVane AI.
 
+If the local server offers `discover_operations`, search for the action you need before writing a browser script. Query an exact operation name to check its parameters and examples. Confirm the target supports the action. This lookup does not inspect or operate the device.
+
 1. `begin_describe` with `description` (the task in the user's words) and the
    target:
    - website: `start_url` (`http`/`https`), optional `browser` `chrome` or

@@ -19,7 +19,7 @@ Decision Record ledger, which the conductor **alone** writes (A35 single-writer,
 |---|---|---|---|
 | SkillSpec | composer | C-series | A decision object with no implicit voids — every dimension filled, or explicitly unknown (with a discovery plan), or explicitly disputed. Reject is a legal output (C7). |
 | Structure Contract | guidance | S-series | An executable micro-constitution: nouns (materials) + verbs (when read/run) + invariants (what's forbidden), each unit a ten-tuple with provenance. |
-| Evidence Dossier | engineer | E-series | Layered doubt (E-L0..L5) + evaluator-audits-itself + a real red-light history. L0 checks the record only. Separately approved isolated tests and independent receipts support behavioral claims. |
+| Evidence Dossier | engineer | E-series | Layered doubt (E-L0..L5) + evaluator-audits-itself + a real red-light history. The gate re-runs the harness. |
 | Compression Report | zipper | Z-series | Behavior-equivalence VETO first, token gain second (lexicographic). The one optional stage. |
 | Decision Record + Learning Record | conductor | O-series | A complete decision object per gate + a learning record with three live destinations. |
 
@@ -80,7 +80,11 @@ O-L4  fully auto + periodic human spot-check
 ```
 
 Upgrade conditions are **pre-registered** (e.g. O-L1→O-L2: routine checklist N consecutive rounds
-zero disagreement with the human). Any serious incident **auto-demotes one level** (rollback before
+zero disagreement with the human). Between O-L0 and O-L1 sits **standing delegation** (O7/K4/T12②):
+written `standing_delegation` (`granted_by`, `scope`, `expires`, `revocable: true`,
+`ratified_by_owner`) lets O-L0 gates record `adjudicator: "conductor"` (never `"machine"`, never
+impersonating `"human"`), capping `effective_verdict` below `industrial` until owner ratification.
+Any serious incident **auto-demotes one level** (rollback before
 autonomy, PLT-原则24); a demotion records its recovery condition (same pre-registration as upgrade).
 Autonomy is bought by the Evidence Dossier, not by demo polish. Anchors: [PLT-定理5/宪法14/原则24][OAI-粒度表].
 
@@ -93,14 +97,18 @@ semver + staging→canary→prod + a CI eval gate (core regression subset must p
 (small session share on the new version) + "metric regression ⇒ roll back to last-known-good."
 For **low-frequency skills** (few triggers/month), the canary degrades to **shadow-run** (new+old in
 parallel, record-only) with a longer window, not a traffic ratio. Never rsync-overwrite two live
-installs in one step (that was the perl-rewriter double-install incident). Anchors: [WEB-CanaryPrompt][PLT-原则24][SELF-制品雏形].
+installs in one step (that was the perl-rewriter double-install incident). **Public registry publish
+three-gate rule (A39/[SELF-publish-多端回执验真]):** a platform `ok: true` receipt is `V1` dispatch,
+not `V3` truth — package strictly from a `git ls-files` whitelist (no symlinks/traversal), scan for
+plaintext/base64 credentials and local machine paths, and verify per-file SHA-256 against the
+anonymous public API endpoint after publish. Anchors: [WEB-CanaryPrompt][PLT-原则24][SELF-制品雏形][SELF-publish-多端回执验真].
 
 ---
 
 ## 6. Learning Record — three live destinations (O8, P6)
 
 Every pipeline close emits a Learning Record whose lessons go three fixed places, each a
-diff-checkable project-local entry or proposal; editing an external KB is never implicit:
+diff-checkable write:
 1. **Checklist entry** (O4 supply line) — a routine-gate item.
 2. **Gotcha backfill** (S6 supply line) — into the built skill's Gotchas, with provenance.
 3. **KB revision** — may weaken/overturn an existing `skill-philosophy/` article. A long stretch
@@ -110,8 +118,12 @@ diff-checkable project-local entry or proposal; editing an external KB is never 
 
 ## 7. Cross-cutting conventions (library-level L0, S7)
 
-- **Install / naming.** Repo keeps the **bare** name (`skills/skill-creator-max/`, SKILL.md
-  `name: skill-creator-max`). The owner installs only a reviewed, exact release of this one skill in their selected client. Never enumerate or rewrite other installed skills.
+- **Install / naming (multi-root `V3` sync, A39/[SELF-deploy-多根漂移]).** Repo keeps the **bare**
+  name (`skills/skill-creator-max/`, SKILL.md `name: skill-creator-max`). Local installs carry the
+  `vince-` prefix across ALL active host roots (`~/.agents/skills/`, `~/.claude/skills/`,
+  `~/.codex/skills/`, `~/.qoder/skills/`) and verify per-file SHA-256 across every target root on
+  deploy so no root silently lags behind. Use a SAFE targeted name-fixer (exact string, `[ \t]` not
+  `\s`) — the global perl rewriter has mangled common-word names before.
 - **Description limits.** Portable hard limit 1024 chars (Kimi red line [CN-Kimi限制]); 320-char
   target. **Trigger precision beats the 320 target** for an expensive skill — spend chars on
   anti-triggers before trimming. Head prefix zero-dynamic (Z6 cache).

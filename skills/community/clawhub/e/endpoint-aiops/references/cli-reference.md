@@ -14,7 +14,7 @@ endpoint-aiops mcp                       # start the MCP server (stdio transport
 ## Secrets (encrypted store ~/.endpoint-aiops/secrets.enc)
 
 ```bash
-endpoint-aiops secret set <target> [--value <key>]   # store API key (hidden prompt if no --value)
+endpoint-aiops secret set <target> [--stdin] [--value <key>]   # store API key (hidden prompt if no --value)
 endpoint-aiops secret list                            # names only — values never shown
 endpoint-aiops secret rm <target>
 endpoint-aiops secret migrate                         # import legacy plaintext .env (ENDPOINT_<T>_APIKEY)
@@ -45,3 +45,13 @@ endpoint-aiops endpoint reboot <endpoint_id> [--dry-run]                        
 - `--target, -t <name>` — target name from `config.yaml` (omit to use the default/first target)
 - `--dry-run` — print the API call that would be made, change nothing
 - State-changing commands (`endpoint assign-profile`, `endpoint reboot`) require two confirmations
+
+
+## Sensitive credential input
+
+Use `endpoint-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `endpoint-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

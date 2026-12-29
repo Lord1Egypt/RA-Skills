@@ -1089,28 +1089,31 @@ class App:
             self._post("log", f"[{idx}/{len(picked)}] {rel}")
 
             if os.path.exists(dest) and os.path.getsize(dest) == e["size"]:
-                self._post("log", self.t("log_skip"))
-                done_map[e["fid"]] = dest
-                skip += 1
-                done_bytes += e["size"]
-                if recorder:
-                    recorder.add(rel, e["size"], e["size"], ok=True, skipped=True,
-                                 note="已存在，跳过 / already present")
-                continue
-
-            dup = self._find_dup(done_map, e, dest)
-            if dup:
-                os.makedirs(os.path.dirname(dest), exist_ok=True)
-                import shutil
-                shutil.copyfile(dup, dest)
-                self._post("log", self.t("log_copy"))
-                done_map[e["fid"]] = dest
-                skip += 1
-                done_bytes += e["size"]
-                if recorder:
-                    recorder.add(rel, e["size"], e["size"], ok=True, skipped=True,
-                                 note="复用同尺寸文件 / copied from duplicate")
-                continue
+                dig, vok, vinfo = self._verify_existing(qs, e, dest)
+                if vok is False:
+                    # 已存在文件与服务端权威摘要不一致：丢弃后重新下载
+                    self._post("log", self.t("log_verify_fail", info=vinfo))
+                    try:
+                        os.remove(dest)
+                    except OSError:
+                        pass
+                else:
+                    self._post("log", self.t("log_skip"))
+                    if vok is True:
+                        self._post("log", self.t("log_verify_ok", info=vinfo))
+                    else:
+                        self._post("log", self.t("log_verify_unver", info=vinfo))
+                    done_map[e["fid"]] = dest
+                    skip += 1
+                    done_bytes += e["size"]
+                    if recorder:
+                        recorder.add(
+                            rel, e["size"], e["size"], ok=True, skipped=True,
+                            digest=dig, verify_ok=vok, verify_info=vinfo,
+                            note=("已存在，摘要校验通过 / already present, digest verified"
+                                  if vok is True else
+                                  "已存在，未验证 / already present, unverified"))
+                    continue
 
             base_done = done_bytes
             t_file = time.time()
@@ -1160,14 +1163,6 @@ class App:
             self._post("paused", ok, fail, skip, out_root, failed, out_root)
         else:
             self._post("done", ok, fail, skip, out_root, failed, out_root)
-
-    @staticmethod
-    def _find_dup(done_map, entry, dest):
-        for path in done_map.values():
-            if (os.path.basename(path) == os.path.basename(dest)
-                    and os.path.getsize(path) == entry["size"]):
-                return path
-        return None
 
     def _download_auto(self, qs, entry, dest, expect_size, progress_cb,
                        auto_retry=True, parallel=True, max_workers=8, limiter=None, record=None):
@@ -1445,6 +1440,36 @@ class App:
             self.risk_level = 0 if self.risk_workers >= min(8, cap) else 1
             self._post("log", self.t("log_risk_recover", workers=self.risk_workers))
 
+    def _verify_existing(self, qs, entry, dest):
+        """按服务端权威摘要复核已存在的同大小文件，返回 (digest, verify_ok, info)。
+
+        仅发 Range: bytes=0-0 探测响应头，不重新下行文件内容；取得摘要后用
+        verify_digest 与本地文件比对。无法取得摘要或无法计算时 verify_ok=None。
+        """
+        try:
+            url = qs.get_direct_url(entry["fid"], entry["tok"])
+        except url_guard.BlockedURL as ex:
+            return None, None, f"blocked: {str(ex)[:80]}"
+        except Exception as ex:
+            return None, None, f"probe: {str(ex)[:80]}"
+        if not url:
+            return None, None, "no direct url"
+        dig = None
+        try:
+            sess = requests.Session()
+            if isinstance(qs, baidu_dl.BaiduShare):
+                sess.headers.update({"User-Agent": baidu_dl.UA, "Referer": qs.ref})
+                sess.cookies.update(qs.session.cookies)
+            else:
+                sess.headers.update({"User-Agent": GUEST_UA, "Accept": "*/*"})
+            with url_guard.guarded_get(sess, url, headers={"Range": "bytes=0-0"},
+                                       stream=True, timeout=(15, 30)) as r:
+                dig = digest_from_headers(r.headers)
+        except Exception as ex:
+            return None, None, f"probe: {str(ex)[:80]}"
+        ok, info = verify_digest(dest, dig)
+        return dig, ok, info
+
     def _finalize_part(self, part, dest, digest, record=None):
         """校验服务端权威摘要（OSS CRC64 / 百度 MD5 / CRC32）后落盘。"""
         if record is not None:
@@ -1603,7 +1628,26 @@ class App:
     # ------------------------------------------------------------ 导出直链 / 命令
     @staticmethod
     def _q(s):
-        return '"' + str(s).replace('"', '\\"') + '"'
+        """把值包成安全 shell 双引号字符串：转义反斜、双引号、$、`、! 与换行，
+        避免分享方控制的文件名在导出命令被运行时注入命令。"""
+        t = str(s).replace("\r", " ").replace("\n", " ")
+        for ch in ("\\", '"', "$", "`", "!"):
+            t = t.replace(ch, "\\" + ch)
+        return '"' + t + '"'
+
+    @staticmethod
+    def _safe_export_name(s):
+        """导出命令中的文件名白名单：仅保留字母数字（含中文）与空格 . _ - ( ) [ ] + , @ #，
+        其它 shell / PowerShell 元字符（$ ` ' " & | ; < > 等）一律替换为 _，
+        防止分享方控制的文件名在导出命令被粘贴到 PowerShell / POSIX shell 时注入。"""
+        out = []
+        for ch in str(s):
+            if ch.isalnum() or ch in " ._-()[]+,@#":
+                out.append(ch)
+            else:
+                out.append("_")
+        r = "".join(out).strip()
+        return r or "file"
 
     def _export_headers(self):
         """导出命令所需的请求头（百度登录态必须携带 Cookie / Referer）。"""
@@ -1618,24 +1662,28 @@ class App:
     def _format_export(self, pairs, fmt):
         headers = [(k, v) for k, v in self._export_headers() if v]
         lines = [
-            "# 仅官方域名直链（导出前已通过白名单校验）；curl / aria2c 自行跟随跳转，"
-            "无法保留本器的逐跳域名白名单与跨源凭据剥离，如需白名单保护请用本器下载。",
-            "# Official-domain links only (allowlist-checked); curl/aria2c follow redirects "
-            "themselves without the per-hop allowlist or credential stripping.",
+            "# 仅官方域名直链（导出前已通过本器白名单校验）；导出命令已禁用自动跟随跳转"
+            "（curl 不带 -L，aria2c --max-redirect=0），不会跟随白名单外的跳转目标；"
+            "百度直链若需 302 跳转则无法用导出命令下载，请用本器下载。",
+            "# Official-domain links only (allowlist-checked by this app); exported commands do not follow redirects "
+            "(curl without -L, aria2c --max-redirect=0); Baidu links requiring a 302 cannot be fetched by exported "
+            "commands - use this app instead.",
         ]
         for path, url in pairs:
             name = os.path.basename(path)
+            out_name = self._safe_export_name(name)
             if fmt == "urls":
                 lines.append(f"# {path}")
                 lines.append(url)
             elif fmt in ("aria2", "aria2c"):
-                parts = ["aria2c", "-c", "-x8", "-s8", f"--out={self._q(name)}"]
+                parts = ["aria2c", "-c", "-x8", "-s8", "--max-redirect=0",
+                         f"--out={self._q(out_name)}"]
                 for k, v in headers:
                     parts.append(f'--header={self._q(k + ": " + v)}')
                 parts.append(self._q(url))
                 lines.append(" ".join(parts))
             else:
-                parts = ["curl", "-L", "-C", "-", "-o", self._q(name)]
+                parts = ["curl", "-C", "-", "-o", self._q(out_name)]
                 for k, v in headers:
                     parts.extend(["-H", self._q(k + ": " + v)])
                 parts.append(self._q(url))

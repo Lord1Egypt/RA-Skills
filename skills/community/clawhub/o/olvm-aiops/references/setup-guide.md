@@ -95,3 +95,14 @@ uvx --from olvm-aiops olvm-aiops-mcp
 
 Put `OLVM_AIOPS_MASTER_PASSWORD` (and `OLVM_AIOPS_HOME` / `OLVM_AIOPS_CONFIG` if used) in the
 client's `env` block: MCP clients do not inherit your shell profile.
+
+
+### Credential input without command-line values
+
+Use `olvm-aiops secret set <target>` for a hidden terminal prompt, or add `--stdin`
+for redirected credential input. Supply the store master password through the
+existing runtime environment mechanism for noninteractive use. The stdin value
+is limited to 65,536 characters; one final LF/CRLF is removed, while other
+whitespace and embedded newlines are preserved. Protect any source file and
+manage its cleanup separately; the encrypted store does not erase other copies.
+Python text-stream decoding can normalize source line endings.

@@ -19,6 +19,11 @@ import re
 import subprocess
 import sys
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 # 禁止进入公开仓库的路径模式（保持通用，不写出具体业务文档名以免自曝）
 FORBIDDEN = [
     (r"(^|/)HANDOFF\.md$", "内部交接文档（含定价/渠道/卡点等商业信息）"),

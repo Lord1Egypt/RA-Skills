@@ -37,6 +37,7 @@ reload the client. Skip setup when the tools are already present.
   browser task. Tools: `list_automations`, `run_automation`, `get_run`,
   `stop_run`, plus authoring tools `start_recording`, `wait_recording`,
   `begin_describe`, `wait_authoring`, `save_automation`, `cancel_authoring`.
+  On recent desktop versions, `discover_operations` searches for built-in actions and their parameters without accessing the device.
 
 ## Run a saved automation
 

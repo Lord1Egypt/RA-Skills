@@ -3,7 +3,7 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 2,
   "count": 16,
-  "product_count": 168
+  "product_count": 166
  },
  "products": [
   {
@@ -5527,68 +5527,6 @@
     "1年"
    ],
    "highlights": "门诊医疗费用、急诊医疗费用",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 1,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "mi-ping-chengde",
-   "name": "平安保险城德利牙科医疗保险",
-   "company": "平安人寿保险",
-   "type": "医疗险",
-   "subtype": "齿科保险",
-   "premium_per_10k": 42,
-   "min_coverage": 1,
-   "max_coverage": 5,
-   "coverage_period": "1年",
-   "waiting_period": "30天",
-   "key_benefits": [
-    "种植牙费用",
-    "正畸费用",
-    "预防保健"
-   ],
-   "notes": "齿科专项险",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "1年",
-   "payment_choices": [
-    "1年"
-   ],
-   "highlights": "种植牙费用、正畸费用、预防保健",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 1,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "mi-yibao-yake2",
-   "name": "友邦保险悦牙美齿科保险",
-   "company": "友邦保险",
-   "type": "医疗险",
-   "subtype": "齿科保险",
-   "premium_per_10k": 42,
-   "min_coverage": 1,
-   "max_coverage": 5,
-   "coverage_period": "1年",
-   "waiting_period": "30天",
-   "key_benefits": [
-    "种植牙",
-    "正畸",
-    "口腔常规保健"
-   ],
-   "notes": "外资齿科险",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "1年",
-   "payment_choices": [
-    "1年"
-   ],
-   "highlights": "种植牙、正畸、口腔常规保健",
    "coverage_unit": "万元",
    "coverage_period_duration_value": 1,
    "coverage_period_duration_unit": "year",

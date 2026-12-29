@@ -2,7 +2,7 @@
 name: etsy-to-shopify-woocommerce
 description: Convert Etsy listings or a Shopify product export into import-ready Shopify and WooCommerce product CSVs with variants, images, tags and SKUs, and a report of what to check before going live.
 summary: "Etsy to Shopify converter: turn your Etsy listings download (or a Shopify export) into import-ready Shopify and WooCommerce product CSVs with variants, images, tags and SKUs."
-version: "1.0.0"
+version: "1.0.1"
 license: MIT
 tags: ["ecommerce", "small-business", "file-conversion", "data", "shopify", "productivity"]
 keywords: ["etsy to shopify", "etsy to woocommerce", "move etsy shop to shopify", "etsy listings csv", "shopify product csv", "woocommerce product csv import", "shopify to woocommerce", "etsy export", "shopify import products", "product csv converter"]
@@ -26,11 +26,18 @@ plus a row per variation. This skill does that, offline with the standard librar
 - **Writes**: `shopify-products.csv` (Shopify's current product template: URL handle, options, one row per variant
   and per extra image, image positions and alt text), `woocommerce-products.csv` (WooCommerce's built-in importer:
   simple and variable products, variation rows linked by parent SKU, attributes, images, tags) and `report.md`.
-- **Does for you**: plain-text descriptions become HTML paragraphs; every combination of Etsy variations becomes a
-  variant with its own SKU (listing SKU plus the option values); duplicate titles get unique handles; materials go
-  into the description (or tags with `--materials-as-tags`); products import as **drafts** unless `--status active`.
+  A variable product's parent SKU is the listing's own SKU, or its URL handle when it has none (Shopify products
+  never do), so it never repeats a variation's SKU. Simple products without a SKU keep it blank.
+- **Does for you**: plain-text descriptions become HTML paragraphs; HTML-encoded text in Etsy's file (`&#39;`,
+  `&quot;`) is decoded; every combination of Etsy variations becomes a variant with its own SKU (listing SKU plus the
+  option values, with `-2`, `-3` added if two would match); handles are plain ASCII (`creme-brulee-candle`) and
+  unique; materials go into the description (or tags with `--materials-as-tags`); products import as **drafts** unless `--status active`.
 - **Checks**: missing titles, prices or images, titles over Shopify's 255 characters, more than 3 options, SKUs used
-  by two products, and listings priced in a different currency from the new store.
+  more than once anywhere in the file, and listings priced in a different currency from the new store.
+- **Digital downloads**: listings whose title, tags or description say "digital download", "instant download",
+  "printable", "PDF" or "SVG" (or Shopify products with Requires shipping FALSE) are set up with no shipping and no
+  stock tracking (WooCommerce: virtual and downloadable). Etsy's file has no digital flag, so this is a guess: fix it
+  with `--digital "Title or SKU"` / `--physical "Title or SKU"`. The files themselves must be attached in the new store.
 
 ## Steps
 
@@ -40,9 +47,10 @@ plus a row per variation. This skill does that, offline with the standard librar
 2. **Convert.**
    `python scripts/store_convert.py EtsyListingsDownload.csv --out store --vendor "Shop name" --currency USD`
    - One store only: `--to shopify` or `--to woocommerce`. Product type or category: `--type "Ceramics"`.
+   - Digital listings guessed wrong: `--digital "Recipe cards"` or `--physical "Sticker sheet"` (repeatable).
    - Variant stock: Etsy's download has none per variant, so each variant gets the listing's quantity; use
      `--stock zero` to start them at 0 instead.
-3. **Go through `report.md` with them**, especially "Check these variants": Etsy gives no price, stock or SKU per
+3. **Go through `report.md` with them**, especially "Problems", "Digital downloads" and "Check these variants": Etsy gives no price, stock or SKU per
    variant, so variants that cost more (a large size) must be fixed after import.
 4. **Import.** Shopify: Products, Import, choose `shopify-products.csv`. WooCommerce: Products, Import, choose
    `woocommerce-products.csv`, keep the suggested column mapping. Check a few products, then publish.

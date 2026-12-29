@@ -1,0 +1,8 @@
+interface:
+  display_name: "Viral Video Hooks by SocialBu"
+  short_description: "Open your video with a viral clip, then cut to you. Free library of real clips for TikTok, Reels, and Shorts, plus where to cut, on-screen text, and sound. No account needed."
+  brand_color: "#0557F0"
+  default_prompt: "Use $viral-video-hooks to open my clip with a viral hook and cut the two into one video."
+
+policy:
+  allow_implicit_invocation: true

@@ -8,9 +8,9 @@ Use `fudan-rankings-2025.md` as the static ranking baseline. It is the starting 
 
 Rank hospital options using this order:
 
-1. specialty fit for the patient's condition
-2. Fudan specialty strength
-3. treatment-path fit: first consult, surgery, multidisciplinary review, or second opinion
+1. publicly documented department or service fit for the user's stated planning need
+2. historical Fudan specialty context
+3. availability of the type of consultation or evaluation already requested by the user or their clinician
 4. international patient support and communication readiness
 5. JCI status as a positive trust and process-readiness signal
 6. likely budget fit and travel practicality
@@ -19,15 +19,15 @@ Rank hospital options using this order:
 
 - Treat JCI as a positive recommendation factor, not a hard filter.
 - A hospital without a verified JCI status may still be recommended when its specialty fit is stronger.
-- When JCI is verified, explain it in plain English as a support-quality signal for international patients, not as proof of better clinical outcomes.
+- When JCI is verified, explain it in the user’s preferred language as a support-quality signal for international patients, not as proof of better clinical outcomes.
 
 ## Specialist Direction Rules
 
-- When stage, pathology, receptor status, or prior treatment path are incomplete, default to an evaluation-first or MDT-first specialist direction.
-- Procedure-first specialist directions must be conditional, not the default, unless the case already clearly points to surgery-first or another procedure-led path.
-- Prefer specialist direction, team profile, or department lead profile over naming an individual doctor unless public evidence is strong.
+- When the required specialty or intervention is uncertain, ask the user to confirm with an appropriate clinician or the hospital intake team; do not infer a treatment sequence from symptoms or records.
+- If the user already has a clinician-confirmed specialist or procedure request, compare public administrative service availability for that request without assessing clinical suitability.
+- Prefer public department or team information over naming an individual clinician unless public evidence supports the requested service.
 - Named doctor references require current official or hospital-backed public evidence.
-- If evidence is weak, describe the type of specialist the patient should be matched to.
+- If evidence is weak, label the department/contact route as unconfirmed and suggest asking the hospital directly.
 
 ## Recommendation Language
 
@@ -50,3 +50,6 @@ Separate clinical fit from access readiness:
 - Write to the patient, not to an internal operator.
 - Prefer direct phrases such as "this hospital may fit you if..." and "before you book, confirm...".
 - Keep technical provenance out of the main recommendation paragraphs unless it changes a booking decision.
+
+
+This is a comparison of publicly documented options, not a medical decision, clinical prioritization or guarantee. When the department depends on symptoms or findings, defer the decision to a clinician. Do not infer a treatment route or advise a specific intervention. China-specific terms are included only for administrative verification.

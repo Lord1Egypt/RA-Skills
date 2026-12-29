@@ -6,8 +6,7 @@
 
 ## 世界表
 
-已建 6 个(有成品页):nocturne / herbarium / grid / weave / museum / desk。
-计划 6 个:cinerama(电影感) / product(产品电商) / longform(长文杂志) / brandbook(品牌手册) / docs(文档知识库) / event(活动会议)。
+已建 12 个(全部有成品页):nocturne / herbarium / grid / weave / museum / desk(0.63 手写骨架,manifest 复现)+ cinematic / product / longform / brandbook / docs / event(0.69 渲染器页,内容模型复现)。
 
 每个世界在 `engine/worlds.py` 声明:
 - `palette`:bg / ink / accent 三角色 + `arch`(paper-ink / color-field / swiss / duotone / data / cinematic)
@@ -60,9 +59,10 @@ python engine/manifest.py --check   # CI/发版前复算,失败退出 1
 - 0.65:版式原语 + 组件库 + 渲染器已建——`engine/kit.py`(hero/plates/table/essay/form/kpi/swatches)+ `engine/render.py`(`aesthete.doc/1` → 页面,确定性字节);样张 `docs/demo/engine-nocturne.html` 桌面/手机 L1 PASS。
 - 0.66:概念卡 + 惊艳闸已建——`engine/concept.py`(brief→≥3 卡,架构去重)+ `engine/wow.py`(主视觉/签名交互/密度/模块四闸);对比板 `docs/demo/concepts.html` 桌面/手机 L1 PASS。
 - 0.67:L2 语义视觉 diff 已建——`scripts/visual_diff.py` 区块色差+边缘能量、区域分类(整页/配色/字形密度/版式)、尺寸变化单列;真实页面实测:换 accent=minor,删整节=major。
-- 0.68:L3 成对竞技场 + 用户校准(待建)。
-- 0.69:补 6 个计划世界(待建)。
-- 0.70:CLI + golden tests + 发布(待建)。
+- 0.68:L3 成对竞技场 + 用户校准已建——`engine/arena.py` 盲序 A/B、Elo(1200/K32)、多评委投票、一致率;JSON 库可版本化。
+- 0.69:六个新世界已建——cinematic/product/longform/brandbook/docs/event,各一张成品页(w-*.html,1440+390 L1 PASS)+内容模型 JSON;manifest 扩到 12 世界。
+- 0.71:showcase 收录 12 世界——`#worlds` 十二卡(色带/骨架/入口)+Engine samples;`test_v07100` 覆盖闸:每个世界必须有链接且目标存在、meta 声明全部世界色。
+- 0.70:CLI + golden 已建——`engine/cli.py` 七子命令 + `tests/golden/pages.sha`(12 页字节锁)。0.63–0.70 弧线完成:注册表/概念卡/素材/渲染器/概念板/L1-L3/manifest/golden 全链。
 
 ## 硬规则
 

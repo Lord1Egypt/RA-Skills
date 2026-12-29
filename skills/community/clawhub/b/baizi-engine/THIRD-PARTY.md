@@ -31,7 +31,7 @@
 | 许可 | **无许可证声明**（GitHub API `license = null`）→ 依默认规则"保留一切权利" |
 | 本项目使用方式 | `kb/README.md` 曾将其列为数据来源之一（`kb/02-rules/bazi-mbti.md` 与本项目的早期整理存在主题重叠） |
 | 结论 | **作者无权就该项目的表达性内容对外转授许可**，也不得将其纳入商业授权交付包 |
-| 处置 | ① `kb/02-rules/bazi-mbti.md` **已整体重写为本项目原创版本**，并从发布包与商业交付包中排除（见 `tools/build_release_zip.py` 的 `EXCLUDE_SUB`）；② `kb/01-basics/najin.md` 早期版本曾在第三方整理件基础上形成，已于 2026-10 **整体重写**（现版本的结构编排、文字表述与解读均为本项目原创）；③ 两者均与 `kb/04-rules-db/rules.json` 无关（断语库 1000 条中无该来源条目）；④ `kb/README.md` 已移除对本项目的来源引用；⑤ 历史版本处置见 §6 |
+| 处置 | ① `kb/02-rules/bazi-mbti.md` **已整体重写为本项目原创版本**，并从发布包与商业交付包中排除（见 `tools/build_release_zip.py` 的 `EXCLUDE_SUB`）；② `kb/01-basics/najin.md` 早期版本曾在第三方整理件基础上形成，已于 2026-10 **整体重写**（现版本的结构编排、文字表述与解读均为本项目原创）；③ 两者均与 `kb/04-rules-db/rules.json` 无关（断语库 1005 条中无该来源条目）；④ `kb/README.md` 已移除对本项目的来源引用；⑤ 历史版本处置见 §6 |
 | 影响范围 | 不进入交付包、不构成可授权标的 |
 
 ---
@@ -88,7 +88,7 @@
 
 以下为作者原创编译成果，是本项目**唯一可对外授权**的标的：
 
-- `kb/04-rules-db/rules.json`：1000 条结构化断语（触发条件 / 结论 / 古籍出处 / 置信度 / 行动建议）
+- `kb/04-rules-db/rules.json`：1005 条结构化断语（触发条件 / 结论 / 古籍出处 / 置信度 / 行动建议）
 - 质检流水线（`tools/audit_hit_distribution.js`、`check_conflicts.js`、`check_dup_hits.js` 等）
 - 规则条件化编译方法、`suggestion` 行动建议文案、置信度标注
 

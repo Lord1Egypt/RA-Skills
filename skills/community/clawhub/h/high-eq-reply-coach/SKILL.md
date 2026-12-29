@@ -2,8 +2,9 @@
 name: high-eq-reply-coach
 displayName: 高情商回复教练
 description: "Generates reply options when you are stuck: reads chat screenshots or text, detects the scenario, offers three tones with framework notes and risk warnings. 21 scenarios."
-version: 1.1.6
+version: 1.1.7
 license: MIT-0
+allowed-tools: Read, Bash, Glob, Grep
 examples_en:
 - "My boss assigns work after hours in the group chat - how do I decline gracefully"
 - "My partner has given me the silent treatment for three days - how do I break the ice"
@@ -149,3 +150,14 @@ python scripts/reply_check.py --check-draft --text "……"   # 短稿免落文�
 - `references/scenes.md` — 场景库详表（21 场景：识别信号/框架/骨架/雷区）
 - `references/frameworks.md` — 沟通框架手册（PREP/STAR/SBI/NVC/DESC/三明治/暂停技术/撩人三式，含力度分级与例句）
 - `references/refusal_playbook.md` — 拒绝话术库 + 危机转介卡全文（Step 0 配套）
+
+## Gotchas（踩坑实录）
+
+> 以下条目来自 `scripts/reply_check.py` 报错分支与随包测试夹具实测（`tests/draft_good.md` / `tests/draft_no_annot_bad.md` 实跑复核）。
+
+- **失效**：把脚本退出码 1 当成命令/路径参数错误，退出码 2 当成文案不合格（实测 `tests/draft_no_annot_bad.md` 返回 **1**；文件路径不存在返回 **2**）  
+  **绕法**：按退出码分诊——**1 = 草稿内容未过规则**（如缺档或缺注解），**2 = 用法/输入文件错误**（stderr 输出 `[ERROR] 文件不存在`），**0 = 检查通过**。自动化串接不能把所有非零都当「系统故障重试」。
+- **失效**：写一版话术或几版意思重复的草稿就交差（`draft_good.md` 的真实通过标准是「三档齐全、每条有注解、档间不重复、未命中黑名单」）  
+  **绕法**：交付前按四要素自查：三档角度齐全、每档有针对对象的注解、档间不重复、不踩操控/PUA 黑名单词；拿不准先跑 `python scripts/reply_check.py --check-draft <md>`。
+- **失效**：文件不存在时只解析 stdout 找 JSON/结果行（实测文件缺失时 **stdout 为空字符串**，`[ERROR] 文件不存在` 全写在 stderr）  
+  **绕法**：调用脚本后先查退出码与 stderr，退出码非 0 时直接读 stderr 报错原因，不要在空 stdout 上做正则提取。

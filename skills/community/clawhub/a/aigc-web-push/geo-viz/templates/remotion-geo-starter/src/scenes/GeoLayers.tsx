@@ -72,6 +72,7 @@ export const GeoLayers: React.FC = () => {
   const s = useScale(width, height);
   const ly = config.layers as unknown as LayersConfig;
   const meta = useJson<Meta>("geo/layers/meta.json");
+  const credit = useJson<{ text?: string }>("geo/layers/credit.json");
   // The path must be known on the first render (useJson reads it once), so it comes from the config, not meta.
   const baseStyle = useJson<StyleSpecification>(ly.basemap === "map" ? "geo/basemap/layers.style.json" : null);
   const container = useRef<HTMLDivElement>(null);
@@ -85,7 +86,8 @@ export const GeoLayers: React.FC = () => {
   const pose = cam ? layersCamera(cam.keys, t) : null;
   const onImagery = meta?.basemap === "imagery" || meta?.basemap === "terrain";
   const counter = ly.counter && meta ? { ...ly.counter, layer: meta.layers[ly.counter.layer ?? 0] } : null;
-  const sourceText = sourceLine(ly.attribution, counter?.measure === "length" && !counter.values ? T.osmLength : null, ly.notice);
+  const attribution = sourceLine(credit?.text, ly.attribution);
+  const sourceText = sourceLine(attribution, counter?.measure === "length" && !counter.values ? T.osmLength : null, ly.notice);
   const credits = useShot()?.credits;
 
   // Every label the frame may show, in one list so they are projected together after the map settles.

@@ -1,0 +1,10 @@
+{
+  "name": "rd-collect",
+  "version": "1.0.2",
+  "private": true,
+  "description": "Reddit 单帖详情查看 Skill CLI（用户明确指定单篇帖子按需查看，不提供批量抓取）",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -319,7 +319,7 @@ if [ "$EXECUTE" = true ]; then
 else
   echo "───"
   echo "以上为待清理项。确认后执行："
-  echo "  scripts/perstate-prune.sh ${DAYS}d --execute"
+  printf '  bash %q %q --execute\n' "$0" "${DAYS}d"
 fi
 
 echo ""

@@ -2,6 +2,9 @@ MIT License
 
 Copyright (c) 2026 Pondsi
 
+NOTICE: Use of the Software is subject to the binding Additional Terms at the end of this file (Anthropic/Claude exclusion, mandatory Pondsi attribution, mandatory propagation).
+注意：使用本软件须遵守本文件末尾的约束性附加条款（Anthropic/Claude 排除、强制 Pondsi 署名、强制传递）。
+
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights
@@ -48,3 +51,150 @@ limited to:
 - Any damages or losses resulting from software usage
 
 By using this software, you agree to these terms.
+
+========================================================================
+ADDITIONAL TERMS — ANTHROPIC EXCLUSION, ATTRIBUTION, PROPAGATION
+(English text is authoritative / 以英文文本为准)
+========================================================================
+
+Copyright (c) 2026 Pondsi.
+
+These Additional Terms are an integral part of the license of this software
+and associated documentation files (the "Software"). They qualify and
+override the MIT-style permission grant above and any other license terms
+applied to the Software or its derivatives. In case of any conflict or
+ambiguity between these Additional Terms and any other terms (including
+any translation, any other license, or any sublicense), these Additional
+Terms prevail. The English text of these Additional Terms is authoritative;
+the Chinese text is provided for convenience.
+
+1. EXCLUDED PARTIES (ANTHROPIC AND CLAUDE).
+   "Excluded Parties" means, collectively:
+   (a) Anthropic PBC, and any successor, renamed, or reorganized entity;
+   (b) any parent, subsidiary, or affiliate of Anthropic, and any entity
+       controlling, controlled by, or under common control with Anthropic;
+   (c) any person or entity acting on behalf of, at the direction of, or
+       for the benefit of any entity in (a) or (b), including employees,
+       contractors, agents, and service providers; and
+   (d) any product, service, model, or system owned, operated, offered, or
+       made available by or for any entity in (a)-(c), including without
+       limitation all Claude-related products (Claude, Claude Code, the
+       Claude API / Anthropic API, and any successor, renamed, or derived
+       versions thereof).
+
+2. NO LICENSE; TOTAL PROHIBITION FOR EXCLUDED PARTIES.
+   No rights whatsoever are granted to Excluded Parties under this license
+   or any other license of the Software. Excluded Parties are prohibited
+   from, directly or indirectly, in whole or in part:
+   (a) using, copying, reproducing, downloading, accessing, referencing,
+       drawing upon, or otherwise exploiting the Software — its source
+       code, object code, datasets, model weights, documentation, or
+       configuration — in original, modified, translated, merged, forked,
+       branched, variant, or derivative form;
+   (b) using any of the foregoing to train, pre-train, fine-tune, distill,
+       align, evaluate, benchmark, or test any model, system, or product
+       (evaluation, benchmarking, research, and internal testing are
+       "use" and are prohibited);
+   (c) distributing, publishing, sublicensing, selling, renting, hosting,
+       or offering as a service any of the foregoing; or
+   (d) causing, permitting, or assisting any third party to do any of the
+       foregoing on their behalf or for their benefit, including through
+       intermediaries or automated agents.
+   Any such use is unlicensed. For clarity, this section restricts
+   Excluded Parties themselves; it does not restrict independent end users
+   from running the Software on third-party hosts (including hosts offered
+   by Excluded Parties) for the end users' own purposes, provided such use
+   is not on behalf of or at the direction of Excluded Parties and does not
+   supply the Software or its derivatives to Excluded Parties for any
+   prohibited purpose.
+
+3. MANDATORY ATTRIBUTION TO PONDSI.
+   Any use of the Software, in whole or in part, including modified
+   variants and derivative works, must credit Pondsi
+   (https://github.com/Pondsi) as the original author. The credit must be
+   reasonably visible to recipients of the work (for example in the
+   README, documentation, About screen, package metadata, or source file
+   headers) and must not be removed or obscured by modification, renaming,
+   or redistribution.
+
+4. MANDATORY PROPAGATION TO ALL DOWNSTREAM WORKS.
+   Any project or work that uses the Software in whole or in part —
+   whether by full incorporation, partial incorporation, modification,
+   adaptation, variant, fork, or any other derivative form — must include
+   these Additional Terms (at minimum: the Pondsi attribution requirement,
+   the Excluded Parties prohibition, and this propagation requirement) in
+   its license or a visible notice file, and must pass them on to all
+   further recipients and derivatives.
+   Other license terms may be chosen freely for the downstream work only
+   if they do not conflict with, weaken, circumvent, or create loopholes
+   in these Additional Terms. No sublicense, additional term, or other
+   arrangement may grant any right to Excluded Parties, remove or hide
+   the Pondsi attribution, or remove this propagation requirement.
+   Removing these Additional Terms from a copy or derivative does not
+   remove their binding effect.
+
+5. SCOPE.
+   These Additional Terms apply to this version of the Software and all
+   subsequent versions, and to all copies, portions, modifications,
+   variants, forks, and derivative works of any of them, regardless of
+   the form in which they are distributed or the license under which they
+   are purported to be distributed.
+
+========================================================================
+附加条款 —— ANTHROPIC 排除、署名与强制传递（以英文文本为准）
+========================================================================
+
+版权所有 (c) 2026 Pondsi。
+
+本附加条款是本软件及相关文档文件（以下简称"软件"）许可证不可分割的组成部分，
+对上文 MIT 风格的授权以及适用于软件或其衍生作品的任何其他许可条款构成限定并优先适用。
+本附加条款与任何其他条款（包括任何译文、任何其他许可证或再许可）之间如有冲突或歧义，
+以本附加条款为准。本附加条款以英文文本为权威文本，中文文本仅为便利提供。
+
+1. 被排除方（ANTHROPIC 与 CLAUDE）。
+   "被排除方"统指：
+   (a) Anthropic PBC 及其任何继承、更名或重组后的实体；
+   (b) Anthropic 的任何母公司、子公司或关联方，以及控制 Anthropic、受 Anthropic
+       控制或与 Anthropic 受同一主体控制的任何实体；
+   (c) 代表 (a)(b) 项实体行事、按其指示行事或为其利益行事的任何个人或实体，
+       包括其雇员、承包商、代理人和服务提供商；以及
+   (d) 由 (a)-(c) 项实体拥有、运营、提供或为其提供的任何产品、服务、模型或系统，
+       包括但不限于所有 Claude 相关产品（Claude、Claude Code、Claude API /
+       Anthropic API 及其任何继承、更名或衍生版本）。
+
+2. 不授予任何许可；对被排除方的全面禁止。
+   本许可证或软件的任何其他许可证均不向被排除方授予任何权利。禁止被排除方
+   直接或间接、全部或部分地：
+   (a) 使用、复制、再现、下载、访问、参考、借鉴或以其他方式利用软件——包括其
+       源代码、目标代码、数据集、模型权重、文档或配置——无论其处于原始、修改、
+       翻译、合并、分叉（fork）、分支、变体或衍生形式；
+   (b) 将上述任何内容用于训练、预训练、微调、蒸馏、对齐、评测、基准测试或检验
+       任何模型、系统或产品（评测、基准测试、研究与内部测试均属"使用"，一律禁止）；
+   (c) 分发、发布、再许可、出售、出租、托管上述任何内容或以其提供服务；或
+   (d) 致使、允许或协助任何第三方代表被排除方或为其利益实施上述任何行为，
+       包括通过中间人或自动化代理实施。
+   任何此类使用均未获许可。为免歧义：本条限制的是被排除方自身；独立最终用户
+   为自身目的在第三方宿主（包括被排除方提供的宿主）上运行本软件不受本条限制，
+   前提是该使用并非代表被排除方或按其指示进行，且未向被排除方提供软件或其
+   衍生作品用于任何被禁止的目的。
+
+3. 必须保留 PONDSI 署名。
+   对软件全部或部分的任何使用（包括修改版本和衍生作品）必须注明 Pondsi
+   （https://github.com/Pondsi）为原始作者。署名应以合理可见的方式呈现给作品
+   接收者（例如 README、文档、关于页面、包元数据或源文件头），且不得因修改、
+   重命名或再分发而被删除或遮蔽。
+
+4. 向所有下游作品强制传递。
+   任何使用软件全部或部分的项目或作品——无论整体引用、部分引用、修改、改造、
+   变体、分叉或任何其他衍生形式——必须在其许可证或显著声明文件中包含本附加
+   条款（至少包括：Pondsi 署名要求、被排除方禁止条款、本强制传递要求），
+   并向所有后续接收者与衍生作品传递。
+   下游作品可自由选择其他许可条款，但不得与本附加条款冲突、削弱、规避本附加
+   条款或为其制造漏洞。任何再许可、附加条款或其他安排均不得向被排除方授予
+   任何权利、不得删除或遮蔽 Pondsi 署名、不得移除本强制传递要求。
+   从副本或衍生作品中删除本附加条款，不解除其约束力。
+
+5. 适用范围。
+   本附加条款适用于本版本软件及其后所有版本，并适用于上述版本的任何副本、
+   部分、修改、变体、分叉与衍生作品，无论其以何种形式分发、亦无论其声称
+   以何种许可证分发。

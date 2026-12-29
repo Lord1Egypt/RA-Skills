@@ -48,7 +48,7 @@ targets:
     host: 10.0.0.30
     dialect: igel-ums          # sets IMI paths + port 8443 + /umsapi/v3
     scheme: https              # 'http' for a reverse-proxied server
-    verify_ssl: false          # self-signed lab certs only
+    verify_ssl: true           # validate the server certificate
 ```
 
 The wizard asks which **dialect** to use and prints the one it configured.
@@ -113,3 +113,14 @@ endpoint-aiops doctor
 `doctor` checks the config file, the encrypted store and its permissions,
 that an API key is present per target, and (unless `--skip-auth`) connectivity
 by hitting `/version`.
+
+
+### Credential input without command-line values
+
+Use `endpoint-aiops secret set <target>` for a hidden terminal prompt, or add `--stdin`
+for redirected credential input. Supply the store master password through the
+existing runtime environment mechanism for noninteractive use. The stdin value
+is limited to 65,536 characters; one final LF/CRLF is removed, while other
+whitespace and embedded newlines are preserved. Protect any source file and
+manage its cleanup separately; the encrypted store does not erase other copies.
+Python text-stream decoding can normalize source line endings.

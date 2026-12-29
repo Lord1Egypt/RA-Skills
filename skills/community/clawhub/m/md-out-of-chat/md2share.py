@@ -1262,12 +1262,11 @@ def build_long_page(content_html: str, title: str = "md2view", width: int = 750)
 
 
 def _run_chrome(chrome: str, extra_args: list[str], timeout: int):
-    """跑一次无头 Chrome，先按常规参数，失败了再补 --no-sandbox 重试。
+    """在保留浏览器沙箱的前提下跑一次无头 Chrome。
 
-    为什么不一上来就 --no-sandbox：它会关掉 Chrome 的进程沙箱。对一个只渲染
-    用户自己 markdown 的本地工具来说风险不大，但没必要默认关——先按正常参数试，
-    只有在受限环境（容器、CI、某些公司策略机）里报错时才降级重试。
-    每次都用一次性的 user-data-dir，绝不碰用户已登录的 Chrome 配置。
+    渲染的 Markdown 与图片可能来自不可信来源，因此绝不自动追加
+    ``--no-sandbox``。启动或截图失败时由调用方降级为 HTML 输出。
+    每次使用一次性 user-data-dir，不读取用户已登录的浏览器配置。
     """
     import shutil as _shutil
     import subprocess
@@ -1278,21 +1277,18 @@ def _run_chrome(chrome: str, extra_args: list[str], timeout: int):
             '--disable-extensions', '--disable-background-networking',
             '--disable-sync', '--virtual-time-budget=4000']
 
-    last_err = None
-    for extra in ([], ['--no-sandbox', '--disable-dev-shm-usage']):
-        profile = tempfile.mkdtemp(prefix='md2share-chrome-')
-        try:
-            cmd = base + [f'--user-data-dir={profile}'] + extra + extra_args
-            r = subprocess.run(cmd, capture_output=True, timeout=timeout)
-            if r.returncode == 0:
-                return r
-            last_err = (r.stderr or b'').decode('utf-8', 'ignore')[-300:]
-        except (subprocess.TimeoutExpired, OSError) as e:
-            last_err = str(e)
-        finally:
-            _shutil.rmtree(profile, ignore_errors=True)
-    if last_err:
-        print(f"[md2share] Chrome 执行失败：{last_err}", file=sys.stderr)
+    profile = tempfile.mkdtemp(prefix='md2share-chrome-')
+    try:
+        cmd = base + [f'--user-data-dir={profile}'] + extra_args
+        r = subprocess.run(cmd, capture_output=True, timeout=timeout)
+        if r.returncode == 0:
+            return r
+        last_err = (r.stderr or b'').decode('utf-8', 'ignore')[-300:]
+    except (subprocess.TimeoutExpired, OSError) as e:
+        last_err = str(e)
+    finally:
+        _shutil.rmtree(profile, ignore_errors=True)
+    print(f"[md2share] Chrome 执行失败：{last_err}", file=sys.stderr)
     return None
 
 

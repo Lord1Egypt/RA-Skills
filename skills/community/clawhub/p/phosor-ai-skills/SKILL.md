@@ -4,8 +4,8 @@ description: Create videos with MiniMax H3 or Turbo (text-to-video, image-to-vid
 license: MIT-0
 metadata:
   author: phosor.ai
-  version: "2.0.0"
-  api_version: "v1.7.0"
+  version: "2.1.0"
+  api_version: "v1.8.0"
   homepage: https://phosor.ai
 ---
 
@@ -147,7 +147,7 @@ Rules an agent must follow:
   `stream`, `stream_options`, `response_format`, `tools`, `tool_choice`, `enable_thinking`, `seed`,
   `presence_penalty`, `frequency_penalty`, `n`=1, `user`). Any other field returns `400 invalid_request`.
 - Limits: 64K-token context, `max_tokens` 1–8192 (default 1024), at most 2 images per request.
-- Cost: USD 0.03 per 1M input tokens and USD 0.18 per 1M output tokens (30 / 180 credits).
+- Cost: USD 0.03 per 1M uncached input tokens, USD 0.0015 per 1M reported cache hits and USD 0.18 per 1M output tokens (30 / 1.5 / 180 credits).
   Credits for the estimated input plus `max_tokens` are reserved up front, then settled to actual use —
   keep `max_tokens` close to what you need. Thinking tokens are billed as output. Read
   `usage.credits_charged` from the response.
@@ -392,6 +392,8 @@ The `poll` command checks all locally-tracked pending jobs and removes completed
 
 ## MiniMax H3 Pricing (per output second)
 
+Use `--resolution-tier 2k` with enabled Standard or Turbo T2V, I2V or R2V in any of the five supported aspect ratios. R2V uses a separate reference video rate and requires a fixed ratio at 2K. [Output sizes and request example](references/api.md#minimax-h3-model-ids) · [Live rates](https://phosor.ai/api/v1/pricing/config)
+
 MiniMax H3 charges per output second. Confirm currently effective rates with [GET /api/v1/pricing/config](https://phosor.ai/api/v1/pricing/config).
 
 1000 credits = USD 1. Prices and billing are in USD.
@@ -403,7 +405,7 @@ MiniMax H3 charges per output second. Confirm currently effective rates with [GE
 | `reference-to-video` | $0.0045 | $0.012 | 4.5 | 12 |
 | `reference-to-video/turbo` | $0.006 | $0.012 | 6 | 12 |
 
-Use `--resolution-tier 2k` with enabled Standard or Turbo T2V, I2V or R2V in any of the five supported aspect ratios. Standard and Turbo 2K output each cost $0.024 per second (24 credits) for T2V, I2V and R2V when available. Turbo 2K charges twice the corresponding Turbo 768p rate for output and reference video. R2V uses a separate reference video rate and requires a fixed ratio at 2K. [Output sizes and request example](references/api.md#minimax-h3-model-ids) · [Live rates](https://phosor.ai/api/v1/pricing/config)
+Standard and Turbo 2K output each cost $0.024 per second (24 credits) for T2V, I2V and R2V when available. Turbo 2K charges twice the corresponding Turbo 768p rate for output and reference video.
 
 Reference-to-video adds reference inputs to the output charge:
 
@@ -417,16 +419,18 @@ Reference-to-video adds reference inputs to the output charge:
 | `reference-to-video/turbo` | 2K | $0.024 | first 5 free, then $0.0025 each | $0 | $0.024 |
 
 ```text
+input_billable_seconds = decimal_half_up(sum(actual_reference_video_seconds), 0)
+output_billable_seconds = decimal_half_up(requested_output_seconds, 0)
 inputs_usd = round(max(image_count - free_image_count, 0) * image_rate
                    + audio_count * audio_rate
-                   + round(sum(actual_reference_video_seconds), 3) * reference_video_rate, 6)
+                   + input_billable_seconds * reference_video_rate, 6)
 total_usd = output_billable_seconds * output_rate + inputs_usd
 total_credits = decimal_half_up(total_usd * 1000, 2)
 ```
 
-Reference video uses the actual combined duration of all clips, even when longer than the output; it is not capped at output duration. Reference audio remains free. Final credit charges use decimal ROUND_HALF_UP to two places; reference-duration rounding is unchanged.
+For new H3 and H3 Turbo videos, sum the measured reference durations before rounding once. Round the requested output separately. Both use whole seconds with 0.5 rounded up. Reference duration can exceed output duration. Encoded file length does not change the bill. Successful usage reports these same input and output seconds. Reference audio remains free. Final credits use decimal ROUND_HALF_UP to two places.
 
-Turbo 768p example: 5 output seconds + 9 images + 14.75 reference-video seconds + 3 audio clips = USD 0.247.
+Turbo 768p example: 5 output seconds + 9 images + 14.75 reference-video seconds (15 billed) + 3 audio clips = USD 0.25.
 
 Existing task charges remain as recorded; current rates do not reprice past tasks.
 
@@ -488,9 +492,9 @@ configuration is not proof of submission availability or successful delivery.
 | Model | Input | Output | Input credits | Output credits |
 |-------|-------|--------|---------------|----------------|
 | `qwen4-35b-a3b` | $0.03 | $0.18 | 30 | 180 |
+| `qwen4-35b-a3b-uncensored` | $0.03 | $0.18 | 30 | 180 |
 
-Billed on actual `usage` (cached input at the input rate, thinking tokens as output);
-each response reports `usage.credits_charged`.
+Reported cache hits (`usage.prompt_tokens_details.cached_tokens`) cost $0.0015 per 1M tokens (1.5 credits) for both models. Other input uses the regular input rate. Thinking tokens count as output. See `usage.credits_charged`.
 
 ## Audio Pricing
 

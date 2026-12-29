@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "iterate-skill"
-version = "3.25.1"
+version = "3.26.0"
 description = "Iterate skill CLI — onboarding and project knowledge management for the iterate AI coding assistant skill."
 readme = "README.md"
 requires-python = ">=3.10"

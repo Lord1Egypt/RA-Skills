@@ -21,7 +21,7 @@ metadata: {"openclaw":{"requires":{"anyBins":["vmware-audit","uvx"]},"optional":
 
 > **Disclaimer**: This is a community-maintained open-source project and is **not affiliated with, endorsed by, or sponsored by VMware, Inc. or Broadcom Inc.** "VMware" and "vSphere" are trademarks of Broadcom. Source code is publicly auditable at [github.com/vmware-skills/VMware-Policy](https://github.com/vmware-skills/VMware-Policy) under the MIT license.
 
-Unified audit logging, policy enforcement, and input sanitization -- the infrastructure layer for the entire VMware MCP skill family.
+Unified audit logging, policy enforcement, and input sanitization -- the infrastructure layer for the entire VMware [MCP](https://github.com/vmware-skills/marketplace/blob/main/docs/mcp-guide.md) skill family.
 
 > **Infrastructure dependency**: Every other package in the VMware skill family depends on vmware-policy. It is auto-installed and provides the `@vmware_tool` decorator, `sanitize()`, and the shared audit database.
 > **Family**: [vmware-aiops](https://github.com/vmware-skills/VMware-AIops) (VM lifecycle), [vmware-monitor](https://github.com/vmware-skills/VMware-Monitor) (read-only monitoring), [vmware-storage](https://github.com/vmware-skills/VMware-Storage) (iSCSI/vSAN), [vmware-vks](https://github.com/vmware-skills/VMware-VKS) (Tanzu Kubernetes), [vmware-nsx](https://github.com/vmware-skills/VMware-NSX) (NSX networking), [vmware-nsx-security](https://github.com/vmware-skills/VMware-NSX-Security) (DFW/firewall), [vmware-aria](https://github.com/vmware-skills/VMware-Aria) (metrics/alerts/capacity), [vmware-avi](https://github.com/vmware-skills/VMware-AVI) (AVI/ALB/AKO).
@@ -40,7 +40,7 @@ Unified audit logging, policy enforcement, and input sanitization -- the infrast
 ## Quick Install
 
 ```bash
-uv tool install vmware-policy==1.26.1
+uv tool install vmware-policy==1.27.0
 vmware-audit stats          # verify installation
 ```
 
@@ -217,7 +217,7 @@ Multiple concurrent skill processes can write to the same audit.db via WAL mode.
 ## Setup
 
 ```bash
-uv tool install vmware-policy==1.26.1
+uv tool install vmware-policy==1.27.0
 mkdir -p ~/.vmware
 ```
 

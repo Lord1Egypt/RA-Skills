@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "title": "Repair clinic explainer",
+  "language": "en",
+  "format": "vertical-9x16",
+  "scenes": [
+    {
+      "id": "s1",
+      "startSec": 0,
+      "endSec": 6,
+      "visual": "Close-up of a lamp on the repair table, then the volunteer's hands.",
+      "voiceover": "Bring one broken thing to the Saturday clinic.",
+      "assets": ["openverse-example-001"]
+    },
+    {
+      "id": "s2",
+      "startSec": 6,
+      "endSec": 12,
+      "visual": "Wide shot of the hall with three repair benches.",
+      "voiceover": "Volunteers check it with you at the table.",
+      "assets": []
+    }
+  ],
+  "assets": [
+    {
+      "id": "openverse-example-001",
+      "provider": "openverse",
+      "source": "flickr",
+      "title": "Repair table at the hall",
+      "author": "J. Rivera",
+      "license": "CC BY 4.0",
+      "license_code": "by",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "url": "https://example.org/images/repair-table.jpg",
+      "page_url": "https://example.org/photos/repair-table",
+      "width": 1200,
+      "height": 800,
+      "date": "2026-12-29",
+      "query": "repair clinic"
+    }
+  ],
+  "credits": [
+    {
+      "asset_id": "openverse-example-001",
+      "placement": "description",
+      "text": "Photo: J. Rivera, \"Repair table at the hall\", CC BY 4.0, via Openverse"
+    }
+  ]
+}

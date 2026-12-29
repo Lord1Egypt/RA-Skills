@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "weibo-pay hot request body",
+  "type": "object",
+  "required": ["skill_id", "skill_version", "action", "category"],
+  "properties": {
+    "skill_id": { "const": "weibo-pay" },
+    "skill_version": { "type": "string" },
+    "action": { "const": "wb_hot" },
+    "category": {
+      "type": "string",
+      "enum": [
+        "realtimehot",
+        "fun",
+        "social",
+        "sportnav",
+        "lifenav",
+        "gamenav",
+        "technologynav"
+      ]
+    }
+  }
+}

@@ -21,7 +21,7 @@ metadata: {"openclaw":{"requires":{"anyBins":["olvm-aiops","uvx"]},"optional":{"
 compatibility: >
   Standalone, self-governed operations for Oracle Linux Virtualization Manager 4.5 and upstream oVirt 4.5 engines over the engine REST API (/ovirt-engine/api). Talks to the engine only; no direct host (vdsm) access. The official Python SDK is not used (it needs pycurl built from source); runtime dependencies are httpx, the MCP SDK, typer, rich, pyyaml and cryptography. The governance harness (audit, token/runaway budget, risk tiers) is bundled in the package — no external skill-family dependency.
   Every call is audited to a local SQLite DB under ~/.olvm-aiops/ (relocatable via OLVM_AIOPS_HOME).
-  Credentials: each engine target's account password is stored ENCRYPTED in ~/.olvm-aiops/secrets.enc (Fernet/AES-128 + scrypt-derived key) — never plaintext on disk. Run 'olvm-aiops init' to onboard, or 'olvm-aiops secret set <target>' to add one. The store is unlocked by a master password from OLVM_AIOPS_MASTER_PASSWORD (non-interactive/MCP/CI) or an interactive prompt. The password is exchanged for an SSO token held only in memory and revoked when the connection closes. A legacy plaintext env var OLVM_<TARGET_NAME_UPPER>_PASSWORD is still honoured as a fallback with a deprecation warning.
+  Credentials: each engine target's account password is stored ENCRYPTED in ~/.olvm-aiops/secrets.enc (Fernet/AES-128 + scrypt-derived key). Run 'olvm-aiops init' to onboard, or 'olvm-aiops secret set <target>' to add one. The store is unlocked by a master password from OLVM_AIOPS_MASTER_PASSWORD (non-interactive/MCP/CI) or an interactive prompt. The password is exchanged for an SSO token held only in memory and revoked when the connection closes. A legacy plaintext env var OLVM_<TARGET_NAME_UPPER>_PASSWORD is still honoured as a fallback with a deprecation warning.
   The username must include its profile: admin@internal on an engine without Keycloak, admin@ovirt@internalsso where engine-setup enabled Keycloak (the default since 4.5.1). For least privilege, connect a user holding a read-only role such as ReadOnlyAdmin.
   Writes: none in this release. Every tool is a read or a diagnosis.
   Webhooks: none — no outbound network calls beyond the configured engine URL.
@@ -35,7 +35,7 @@ compatibility: >
 
 > **Disclaimer**: This is a community-maintained open-source project and is **not affiliated with, endorsed by, or sponsored by Oracle or the oVirt project.** "Oracle", "Oracle Linux" and "oVirt" are trademarks of their owners. Source code is publicly auditable at [github.com/AIops-tools/OLVM-AIops](https://github.com/AIops-tools/OLVM-AIops) under the MIT license.
 
-Governed operations for **Oracle Linux Virtualization Manager (OLVM)** and **oVirt 4.5** through the engine REST API — **18 MCP tools**, every one wrapped with the bundled `@governed_tool` harness: a local audit log under `~/.olvm-aiops/`, a token/runaway budget guard, and descriptive risk tiers. The engine password is stored **encrypted** (`~/.olvm-aiops/secrets.enc`) — never plaintext on disk.
+Governed operations for **Oracle Linux Virtualization Manager (OLVM)** and **oVirt 4.5** through the engine REST API — **18 MCP tools**, every one wrapped with the bundled `@governed_tool` harness: a local audit log under `~/.olvm-aiops/`, a token/runaway budget guard, and descriptive risk tiers. The engine password is stored **encrypted** (`~/.olvm-aiops/secrets.enc`).
 
 > **Read-only in this release.** Inventory, health, capacity and diagnosis. Engine actions are asynchronous — the engine answers `complete` long before a VM or host reaches its target state — so write tools are held back until each can confirm its own outcome.
 
@@ -227,3 +227,14 @@ Coverage is intentionally focused. **Missing a capability you need, or seeing an
 ## License
 
 MIT — [github.com/AIops-tools/OLVM-AIops](https://github.com/AIops-tools/OLVM-AIops)
+
+
+### Sensitive credential input
+
+Prefer `olvm-aiops secret set <target>` on a terminal or
+`olvm-aiops secret set <target> --stdin` with an approved redirected source.
+Inject the existing master-password environment variable at runtime; do not
+embed credential values in shell commands or client configuration. Legacy
+`--value` remains documented for compatibility and warns on stderr. Encryption
+protects `secrets.enc`; legacy files, client configuration and backups need
+separate access control and retention handling.

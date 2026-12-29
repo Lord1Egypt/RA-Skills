@@ -87,7 +87,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `sec_financials`
 
 - **HTTP:** `GET /sec/financials`
-- **What:** Normalized income statement, balance sheet, or cash flow. Returns a company's financial statements across recent periods, resolving EDGAR's inconsistent XBRL tags to a stable schema. Provide cik or ticker.
+- **What:** Normalized income statement, balance sheet, or cash flow. Returns a company's financial statements across recent periods, resolving EDGAR's inconsistent XBRL tags to a stable schema. Periods are newest first and carry the company's own fiscal year. Provide cik or ticker.
 - **Params:** `cik` (string, optional) — SEC CIK (numeric or zero-padded); `limit` (integer, optional) — Number of periods, default 5, max 20; `period` (string, optional) — Period basis, default annual; `statement` (string, optional) — Statement, default income; `ticker` (string, optional) — Ticker symbol (alternative to cik)
 
 ### `sec_frames`
@@ -100,7 +100,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 
 - **HTTP:** `GET /sec/full-text-search`
 - **What:** Full-text search across EDGAR filings. Searches the full text of SEC EDGAR filings, filtered by form and date, with pagination. Free where incumbents gate full-text search behind paid tiers.
-- **Params:** `forms` (string, optional) — Filter by form types, comma-separated; `from` (string, optional) — Earliest filing date (YYYY-MM-DD); `page` (integer, optional) — 1-based page number, default 1; `q` (string, **required**) — Search query (supports quoted phrases); `to` (string, optional) — Latest filing date (YYYY-MM-DD)
+- **Params:** `forms` (string, optional) — Filter by form types, comma-separated; `from` (string, optional) — Earliest filing date (YYYY-MM-DD). Works on its own: without `to`, results run up to today; `page` (integer, optional) — 1-based page number, default 1; `q` (string, **required**) — Search query (supports quoted phrases); `to` (string, optional) — Latest filing date (YYYY-MM-DD). Works on its own: without `from`, results start at the oldest indexed filing
 
 ### `sec_insider`
 

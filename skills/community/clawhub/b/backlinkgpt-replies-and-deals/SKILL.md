@@ -2,8 +2,8 @@
 name: replies-and-deals
 description: Handle BacklinkGPT link outreach replies and placement deals only for a specific link-building request or the reply step of an authorized BacklinkGPT routine. Check publisher quotes against hard price limits, track deals and verify invoices. Sharing any billing details requires explicit approval for the recipient and fields.
 metadata:
-  version: "3.2.7"
-  updated: "2026-12-20"
+  version: "3.4.0"
+  updated: "2026-12-29"
 ---
 
 # Replies and deals
@@ -47,6 +47,8 @@ For Slack, WhatsApp, X, cross-channel deals or importing message history, read [
 | "It's live" | Verify with `link-integrity` before anything is recorded or paid |
 | "We'll get back to you", "forwarded it" | Nothing unless they asked something; `create_reminder` 5 days out (or their date) for one nudge |
 | A meeting request | Never pick a slot; draft with a placeholder for the user's times |
+| A podcast or interview host says yes | Numbered item: a draft with a placeholder for the speaker's times. Once a date is agreed, ask for a link in the show notes and `create_reminder` for after the episode airs |
+| A host wants a fee for the guest slot | Numbered item, never section 5 and never covered by a standing approval: recommend passing |
 | LinkedIn "thanks for connecting" | The planned first message |
 
 After our own decline, a reply that only thanks us needs no answer. Detailed moves and example replies: `references/reply-playbook.md`.
@@ -64,7 +66,7 @@ Full rules, counter math, the seller and AI-citation reads and scripts: `referen
 3. **Never pay for** what the policy's `neverPayFor` lists (by default nofollow, sponsored, ugc, rented and expiring links). One payment for a permanent followed link; answer a monthly fee with a one-time price, or pass.
 4. **Evaluate sellers.** Check visibility and citations for the exact page. These signals can help prioritize a placement within the cap. They never increase the cap.
 5. **Terms complete** only when their own messages confirm the price (one-time), the link type (followed, or the label the policy accepts), the duration (permanent or a stated term), and the exact page and position. Before that, ask only for what is missing, and say yes to nothing.
-6. **No money ever** for universities, schools, libraries, hospitals, government bodies, charities, or ask-first competitors (`seed_only`: trade only).
+6. **No money ever** for universities, schools, libraries, hospitals, government bodies, charities, or ask-first competitors (`seed_only`: trade only). A guest slot on a podcast or interview series only with the user's yes to that one fee.
 7. Every amount in a reply is their quote, your counter, or a number both sides named. Never say a price was agreed that they didn't accept, never say when a payment happens, never quote their DR or traffic back to them (one exception: numbers that push a price down, in a counter the user approved).
 
 **Price limit.** Use the lower of the page walk-away and the workspace maximum. After currency conversion and rounding, no counter, acceptance or offer may exceed this limit. If either cap is zero, ask for a free mention or pass, even after earlier offers. If the cap or exchange rate is uncertain, ask before quoting. Apply this rule to every example and standing approval. Keep the limit private.
@@ -83,13 +85,13 @@ One deal per thread, kept on the thread, never in notes:
 
 ## 7. Writing the reply
 
-Answer what they asked, in their order. Under 120 words (longer only to hand over a snippet). Same register and sign-off as earlier in the thread. Never "I checked" unless you did. Run the claim and style checks from `write-link-pitch`, then `check_draft` with the `conversationId`.
+Answer what they asked, in their order. Under 120 words (longer only to hand over a snippet). Same register and sign-off as earlier in the thread. Never "I checked" unless you did. Run the claim and style checks from `write-link-pitch`, then `check_draft` with the `conversationId`. For a thread without an engagement (logged from the user's own mailbox) pass `prospectUrl`, `targetPageUrl` and `contactEmail` instead, with `inThread: true` on each message, or the check rejects the user's own link. It then doesn't know what the publisher wrote: an error on a link or address they gave in this thread is expected, so keep it.
 
 ## 8. Send
 
 - **Sender connected**: `reply_to_conversation` sends immediately, outside the send window, with no undo. Show the exact text first in a chat; in a scheduled run only what a standing approval covers.
 - Omit `connectedAccountId` for an assigned thread. A different ID or a disconnected original sender returns 400. Never retry with another account. After deletion, only a connected mailbox matching the saved From address can resume email replies. Use the original app for LinkedIn or if the address is unknown. Ask the user to restore the original connection or reply in the original app.
-- **No sender, or a thread in the user's own mailbox**: the user replies from there; log both sides with `log_manual_touch`.
+- **No connected sender, or a thread that lives in the user's own mailbox**: the reply goes out from that mailbox, sent by the user or by you through your client's email connector. You send only in a chat with the user, after they approved the exact text, under the rules in `write-link-pitch` → `references/own-mailbox.md` (never retry an unclear send). Log both sides with `log_manual_touch`: their message as `inbound`, ours once it went out. BacklinkGPT notices no answer there, so set a reminder to look for one.
 - Afterwards: `set_reply_state` (done, or later with a date), a reminder for any promised date, the deal updated.
 
 ## 9. Silence after our answer

@@ -1,7 +1,7 @@
 ---
 name: tech-content-review-panel
 description: Reads a finished tech/AI/industry long-form article from several optional reader perspectives and returns observations for the author to adjudicate. Use when the author wants a few more pairs of eyes on a complete draft. Factual and originality verification is the only hard check; perspective findings are feedback, not verdicts, and are not written into standing rules.
-version: "1.3.5"
+version: "1.3.6"
 agent_created: true
 read_when:
   - "多视角阅读 / 换几个人读一遍 / 读稿反馈"
@@ -99,6 +99,8 @@ One specialist's evidenced factual objection is enough. Two readers agreeing on 
 ### Step 7 — Targeted reread, then stop
 
 Reread only the affected passages: confirm the factual or spec fix is correct, the core message and scope still read correctly, and no new factual error was introduced. Stop when the core message, intended scope and technical level are understood. Do not loop until every perspective is satisfied.
+
+For each accepted finding that changed a fact, citation, or technical boundary, keep a short record of the original locator, changed passage, evidence, and outcome: `resolved`, `still unverified`, or `superseded by the new passage`. Check the nearest dependent claim when a fix changes its premise. An author's decision to retain a qualified statement is not new evidence: preserve the uncertainty instead of marking the underlying claim verified. Leave optional comments outside this record unless the author adopted them.
 
 ### Step 8 — No automatic rule-making
 

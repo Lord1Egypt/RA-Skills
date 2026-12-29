@@ -96,6 +96,20 @@ def build_zip(paths, out_path, names=None, rels=None, password="", zipper=None, 
     warning / warning_code / error。失败时 error 说明原因，failed 逐条记录失败项。
     """
     out_path = os.path.abspath(out_path)
+    # 源文件只读保证：拒绝输出路径与任一输入同指一个文件（含符号链接/硬链接）
+    out_real = os.path.realpath(out_path)
+    for p in paths or []:
+        if not isinstance(p, str) or not p:
+            continue
+        try:
+            if os.path.realpath(os.path.abspath(p)) == out_real:
+                return _fail(out_path, "output_overlaps_input")
+            if os.path.isfile(p) and os.path.isfile(out_path) and os.path.samefile(p, out_path):
+                return _fail(out_path, "output_overlaps_input")
+        except OSError:
+            continue
+    if os.path.lexists(out_path):
+        return _fail(out_path, "output_already_exists")
     module = _resolve_zipper(zipper)
     use_aes = bool(password) and module is not None and hasattr(module, "AESZipFile")
     if password and not use_aes:
@@ -183,7 +197,26 @@ def build_zip(paths, out_path, names=None, rels=None, password="", zipper=None, 
                      total_bytes=total_bytes, files=saved)
 
     try:
-        os.replace(tmp_path, out_path)
+        if os.path.lexists(out_path):
+            try:
+                os.remove(tmp_path)
+            except Exception:
+                pass
+            return _fail(out_path, "output_already_exists", n=len(saved),
+                         total_bytes=sum(x["size"] for x in saved), files=saved)
+        # 原子发布且不覆盖既有文件：link 成功后删除临时文件，失败则查重再回退
+        try:
+            os.link(tmp_path, out_path)
+            os.remove(tmp_path)
+        except (OSError, AttributeError):
+            if os.path.lexists(out_path):
+                try:
+                    os.remove(tmp_path)
+                except Exception:
+                    pass
+                return _fail(out_path, "output_already_exists", n=len(saved),
+                             total_bytes=sum(x["size"] for x in saved), files=saved)
+            os.replace(tmp_path, out_path)
     except Exception as e:
         try:
             os.remove(tmp_path)

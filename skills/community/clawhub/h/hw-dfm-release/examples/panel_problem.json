@@ -1,0 +1,13 @@
+{
+  "railWidthMm": 3.0,
+  "vcutEdgeDistMm": 0.2,
+  "cncEdgeDistMm": 0.1,
+  "innerSlotTraceDistMm": 0.1,
+  "minGrooveMm": 0.5,
+  "panelGapMm": 0.5,
+  "boardLengthMm": 480,
+  "railWidthOfMachineMm": 460,
+  "railPosition": "short_ends",
+  "hasCastellated": true,
+  "vcutAtCastellated": true
+}

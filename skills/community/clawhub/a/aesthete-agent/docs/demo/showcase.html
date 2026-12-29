@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="aesthete-palette" content="F5F2EB,E9E6DC,18191D,505257,616367,90423E,0B0D11,EAE8E1">
+<meta name="aesthete-palette" content="F5F2EB,E9E6DC,18191D,505257,616367,90423E,0B0D11,EAE8E1,#0B1620,#EDE4D3,#E0673F,#F4F0E6,#1F2A22,#7A2E2A,#F2F2EE,#101214,#1F3FBF,#2B1A2A,#E8DCC6,#D99A2B,#F1E8D8,#1C1A17,#963426,#F4F0E8,#17201D,#A84632,#0A0A0C,#F2EEE6,#E8A33D,#F5F1EA,#1B1A18,#B4472F,#F3EFE6,#1A1816,#A63A2B,#F2F0EA,#141414,#F6F5F1,#1A1C1E,#2F6F4E,#12151C,#ECE7DC">
 <title>aesthete-agent — Gallery 2026</title>
 <style>
 *{box-sizing:border-box;margin:0}
@@ -47,6 +47,19 @@ h1{font:600 clamp(42px,6.4vw,84px)/1.08 "Songti SC","Noto Serif CJK SC","Noto Se
 .metrics{display:flex;gap:32px;margin:18px 0 16px}
 .metrics b{display:block;font:600 34px/1 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;color:#18191D;font-variant-numeric:tabular-nums}
 .metrics span{display:block;margin-top:6px;font:400 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:#616367}
+.worlds{padding:clamp(48px,7vw,88px) 0;border-top:1px solid var(--line)}
+.wgrid{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(18px,3vw,40px) clamp(16px,2.5vw,32px)}
+.wcard{grid-column:span 4;border-top:2px solid;padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.wcard:nth-child(3n+1){grid-column:span 5}.wcard:nth-child(3n+2){grid-column:span 4}.wcard:nth-child(3n){grid-column:span 3}
+.wtop{display:flex;justify-content:space-between;gap:10px;font:400 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.12em;color:#616367}
+.wcard h3{font:600 clamp(19px,2vw,26px)/1.2 "Songti SC","Noto Serif CJK SC","STSong",serif;color:#18191D}
+.wcard .en{font:400 12px/1.5 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.1em;color:#616367;text-transform:uppercase}
+.chips{display:flex;height:28px;margin:4px 0 2px;border:1px solid var(--line-strong)}
+.chips i{flex:1}
+.wcard p{font-size:12px;line-height:1.7;color:#505257}
+.wcard .go{margin-top:auto;font-size:12px}
+.eng{margin-top:clamp(28px,4vw,44px);padding-top:18px;border-top:1px solid var(--line)}
+@media (max-width:900px){.wgrid{display:block}.wcard{margin-top:22px}}
 .scenes{padding:clamp(56px,8vw,96px) 0;border-top:1px solid var(--line)}
 .shead{display:flex;justify-content:space-between;align-items:baseline;gap:24px;flex-wrap:wrap;margin-bottom:24px}
 .shead h2{font:600 clamp(28px,3.4vw,40px)/1.2 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;color:#18191D}
@@ -85,7 +98,7 @@ footer{border-top:1px solid var(--line);padding:30px 0;font-size:12px;line-heigh
 <a class="skip" href="#main">跳到主内容</a>
 <header><div class="wrap hbar">
   <a class="brand" href="../">aesthete-agent<small>Frontend aesthetics, proof-tested</small></a>
-  <nav class="nav" aria-label="主导航"><a href="#directions">Directions</a><a href="#scenes">Scenes</a><a href="../">&larr; Overview</a><a href="https://github.com/docsor1212/aesthete-agent">GitHub</a></nav>
+  <nav class="nav" aria-label="主导航"><a href="#directions">Directions</a><a href="#worlds">Worlds</a><a href="#scenes">Scenes</a><a href="../">&larr; Overview</a><a href="https://github.com/docsor1212/aesthete-agent">GitHub</a></nav>
 </div></header>
 <main id="main">
 <section class="hero"><div class="wrap">
@@ -161,6 +174,61 @@ footer{border-top:1px solid var(--line);padding:30px 0;font-size:12px;line-heigh
   </article>
 </div></section>
 
+<section class="worlds" id="worlds"><div class="wrap">
+<div class="shead"><h2>Twelve visual worlds</h2><p>十二个世界，十二套骨架：色彩、字体、版式三者都不同。前六个是手写骨架页，后六个由内容模型渲染；每一页都能由源复现。</p></div>
+<div class="wgrid"><article class="wcard"><div class="wtop"><span>01</span><span>color-field / serif-vertical</span></div>
+<h3>夜与花 / 夜间展览</h3><div class="en">nocturne · medium · image</div>
+<div class="chips"><i style="background:#0B1620"></i><i style="background:#EDE4D3"></i><i style="background:#E0673F"></i></div>
+<p>展览·夜间 — 版式骨架：rail / hero-split / plate-strip</p>
+<a class="go" href="nocturne-hokusai.html">打开 nocturne &rarr;</a></article><article class="wcard"><div class="wtop"><span>02</span><span>paper-ink / serif-editorial</span></div>
+<h3>植物档案 / 目录</h3><div class="en">herbarium · high · plate</div>
+<div class="chips"><i style="background:#F4F0E6"></i><i style="background:#1F2A22"></i><i style="background:#7A2E2A"></i></div>
+<p>档案·目录 — 版式骨架：header-search / hero-split / catalog-grid</p>
+<a class="go" href="herbarium.html">打开 herbarium &rarr;</a></article><article class="wcard"><div class="wtop"><span>03</span><span>swiss / sans-grotesk</span></div>
+<h3>建筑档案 / 瑞士网格</h3><div class="en">grid · high · type</div>
+<div class="chips"><i style="background:#F2F2EE"></i><i style="background:#101214"></i><i style="background:#1F3FBF"></i></div>
+<p>建筑·摄影 — 版式骨架：mast / hero-type / plate-strip</p>
+<a class="go" href="grid-arch.html">打开 grid &rarr;</a></article><article class="wcard"><div class="wtop"><span>04</span><span>duotone / serif-vertical</span></div>
+<h3>织造档案 / 纹样</h3><div class="en">weave · high · image</div>
+<div class="chips"><i style="background:#2B1A2A"></i><i style="background:#E8DCC6"></i><i style="background:#D99A2B"></i></div>
+<p>织物·纹样 — 版式骨架：header / hero-split / pattern-wall</p>
+<a class="go" href="weave-textile.html">打开 weave &rarr;</a></article><article class="wcard"><div class="wtop"><span>05</span><span>paper-ink / serif-editorial</span></div>
+<h3>展览页 / 纸墨</h3><div class="en">museum · high · image</div>
+<div class="chips"><i style="background:#F1E8D8"></i><i style="background:#1C1A17"></i><i style="background:#963426"></i></div>
+<p>展览·美术馆 — 版式骨架：header / hero-split / works-grid</p>
+<a class="go" href="museum-hokusai.html">打开 museum &rarr;</a></article><article class="wcard"><div class="wtop"><span>06</span><span>data / sans-ui</span></div>
+<h3>循证前沿 / 数据台</h3><div class="en">desk · very-high · data</div>
+<div class="chips"><i style="background:#F4F0E8"></i><i style="background:#17201D"></i><i style="background:#A84632"></i></div>
+<p>数据·研究 — 版式骨架：sidebar / topbar / hero-data</p>
+<a class="go" href="evidence-desk.html">打开 desk &rarr;</a></article><article class="wcard"><div class="wtop"><span>07</span><span>cinematic / serif-display</span></div>
+<h3>电影感 / 影像叙事</h3><div class="en">cinematic · low · image</div>
+<div class="chips"><i style="background:#0A0A0C"></i><i style="background:#F2EEE6"></i><i style="background:#E8A33D"></i></div>
+<p>品牌片·发布 — 版式骨架：fullbleed-hero / scene-stack / credits</p>
+<a class="go" href="w-cinematic.html">打开 cinematic &rarr;</a></article><article class="wcard"><div class="wtop"><span>08</span><span>paper-ink / sans-ui</span></div>
+<h3>产品 / 电商</h3><div class="en">product · high · product</div>
+<div class="chips"><i style="background:#F5F1EA"></i><i style="background:#1B1A18"></i><i style="background:#B4472F"></i></div>
+<p>产品·电商 — 版式骨架：header-cart / hero-product / gallery</p>
+<a class="go" href="w-product.html">打开 product &rarr;</a></article><article class="wcard"><div class="wtop"><span>09</span><span>paper-ink / serif-editorial</span></div>
+<h3>长文 / 杂志</h3><div class="en">longform · very-high · type</div>
+<div class="chips"><i style="background:#F3EFE6"></i><i style="background:#1A1816"></i><i style="background:#A63A2B"></i></div>
+<p>长文·杂志 — 版式骨架：masthead / lead / columns</p>
+<a class="go" href="w-longform.html">打开 longform &rarr;</a></article><article class="wcard"><div class="wtop"><span>10</span><span>swiss / sans-grotesk</span></div>
+<h3>品牌手册</h3><div class="en">brandbook · high · type</div>
+<div class="chips"><i style="background:#F2F0EA"></i><i style="background:#141414"></i><i style="background:#1F3FBF"></i></div>
+<p>品牌·规范 — 版式骨架：cover / logo-grid / color-system</p>
+<a class="go" href="w-brandbook.html">打开 brandbook &rarr;</a></article><article class="wcard"><div class="wtop"><span>11</span><span>paper-ink / sans-ui</span></div>
+<h3>文档 / 知识库</h3><div class="en">docs · very-high · type</div>
+<div class="chips"><i style="background:#F6F5F1"></i><i style="background:#1A1C1E"></i><i style="background:#2F6F4E"></i></div>
+<p>文档·知识库 — 版式骨架：sidebar-nav / topbar-search / toc</p>
+<a class="go" href="w-docs.html">打开 docs &rarr;</a></article><article class="wcard"><div class="wtop"><span>12</span><span>color-field / sans-grotesk</span></div>
+<h3>活动 / 会议</h3><div class="en">event · high · image</div>
+<div class="chips"><i style="background:#12151C"></i><i style="background:#ECE7DC"></i><i style="background:#E0673F"></i></div>
+<p>会议·活动 — 版式骨架：hero-countdown / schedule / speakers</p>
+<a class="go" href="w-event.html">打开 event &rarr;</a></article></div>
+<div class="eng"><div class="shead"><h2>Engine samples</h2><p>brief → 三张概念卡 → 选世界 → 内容模型 → 渲染 → 四闸。</p></div>
+<div class="sgrid"><a class="slink" href="concepts.html"><span>A</span><b>概念板 — 三个方向</b></a>
+<a class="slink" href="engine-nocturne.html"><span>B</span><b>渲染器样张 — JSON 生成的夜与花</b></a></div></div>
+</div></section>
 <section class="scenes" id="scenes"><div class="wrap">
   <div class="shead">
     <h2>十幕场景</h2>

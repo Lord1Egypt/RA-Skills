@@ -2,7 +2,7 @@
 name: google-takeout-photos-fixer
 description: Fix wrong dates on a Google Photos Takeout. Matches photos and videos to their JSON sidecars, restores dates and GPS, and sorts copies into year folders, offline.
 summary: "Google Takeout photos fixer: match every photo and video to its JSON sidecar, restore the real dates and GPS, and sort copies into year folders for Apple Photos, Immich or a drive."
-version: "1.0.0"
+version: "1.0.1"
 license: MIT
 tags: ["photos", "personal", "file-conversion", "data", "cleanup", "productivity"]
 keywords: ["google takeout photos", "google photos takeout json", "takeout dates wrong", "supplemental-metadata json", "google photos export", "fix photo dates", "exif date", "move google photos to icloud", "google photos to immich", "photo metadata"]
@@ -25,13 +25,15 @@ writes fixed copies and never changes the Takeout. Runs offline with the standar
 - **Matches** each photo or video to its sidecar through Google's naming quirks: `.json` vs
   `.supplemental-metadata.json` and its shortened forms (`.supplemental-me.json`), long names cut short, copy
   numbers in odd places (`IMG.jpg(1).json` for `IMG(1).jpg`), `-edited` copies, and the video half of Live and
-  Motion photos. With no sidecar it uses the camera's EXIF date, then a date in the file name
+  Motion photos (including Pixel `PXL_....MP` files). With no sidecar it uses the camera's EXIF date, then a date in the file name
   (`PXL_20230101_101010`, `IMG-20200101-WA0001`, screenshots).
 - **Writes**: copies with the right file date; an EXIF date (with time-zone offset) and GPS in JPEGs that had no
-  EXIF; the creation time in MP4/MOV videos that had none. Copies go into `2019/`, `2019/2019-06/`, the original
-  album folders or one folder. Photos that appear in an album and a year folder are kept once.
+  EXIF, and the date alone in JPEGs whose EXIF had no date; the creation time in MP4/MOV videos that had none.
+  Copies go into `2019/`, `2019/2019-06/`, the original album folders or one folder. Photos that appear in an album
+  and a year folder are kept once, except with `--layout albums`, where every album keeps its own copy.
 - **Reports**: `takeout-report.md` (where each date came from, EXIF and video fixes, camera dates that disagree
-  with Google's, sidecars with no photo, files with no date) and `takeout-files.csv` (one row per file).
+  with Google's, sidecars with no photo, files with no date, and a
+  warning when many files have no sidecar, which usually means a missing zip part) and `takeout-files.csv` (one row per file).
 
 Use it when someone has downloaded Google Photos through Takeout and the dates are wrong, wants to move to Apple
 Photos, iCloud, Immich, a NAS, an external drive or another cloud, or wants their library sorted by year.
@@ -41,7 +43,7 @@ Photos, iCloud, Immich, a NAS, an external drive or another cloud, or wants thei
 1. **Get all the parts.** Ask how many zips Takeout made (`takeout-...-001.zip`, `-002.zip`...) and use all of them;
    missing parts are the main cause of "sidecar with no photo". There is no need to unzip them.
 2. **Check the time zone.** EXIF times have no time zone, so the skill writes local times for `--tz` (default: this
-   computer's zone) and stores the offset. If the photos were mostly taken elsewhere, ask, and pass `--tz Area/City`.
+   computer's zone, with the daylight-saving offset that applied on each photo's date) and stores the offset. If the photos were mostly taken elsewhere, ask, and pass `--tz Area/City`.
 3. **Try a dry run on a big library** to see the counts:
    `python scripts/takeout_fix.py takeout-*.zip --out "Photos fixed" --dry-run`
 4. **Run it.**
@@ -55,8 +57,10 @@ Photos, iCloud, Immich, a NAS, an external drive or another cloud, or wants thei
 ## Rules
 
 - Never edit the Takeout itself; work on copies.
-- Existing camera EXIF is never rewritten (moving it can corrupt maker notes and edits). Those photos keep their
-  camera date inside, and get Google's date as the file date; the report lists any that disagree by over two days.
+- Existing camera EXIF is never rewritten in place (moving it can corrupt maker notes and edits). Photos with a
+  camera date keep it, and get Google's date as the file date; the report lists any that disagree by over two days.
+  When the EXIF has no date, the date goes into new copies of its directories appended after it, so no existing byte
+  moves; if that can't be done safely, the report lists the file as left unchanged.
 - HEIC, PNG, RAW and other formats get the right file date only; most photo apps read that when there is no EXIF.
 - Locations are personal: mention `--no-gps` if the photos will be shared.
 

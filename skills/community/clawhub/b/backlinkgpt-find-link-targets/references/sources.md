@@ -51,7 +51,29 @@ For a dead competitor link, verify the error and record it with the date in the 
 
 ## 6. Resource pages
 
-On a prospect site worth working, `map_site` (metered, one call per site, `search: "resources"` or `"write for us"`) lists its URLs with titles, so you find its resource and contributor pages without reading the site page by page. Queries: `<topic> resources`, `useful tools for <audience>`, `<topic> "recommended tools"`, `<niche> directory`. Curated directories count; pay-to-list directories and link farms don't.
+On a prospect site worth working, `map_site` (metered, one call per site, `search: "resources"`) lists its URLs with titles, so you find its resource pages without reading the site page by page. Queries: `<topic> resources`, `useful tools for <audience>`, `<topic> "recommended tools"`, `<niche> directory`. Curated directories count; pay-to-list directories and link farms don't.
+
+## 7. Articles the user's data can refresh
+
+Only when the user has a published page with their own figures (a report, a survey, a statistics page) that states its method and date. Without one, skip this source.
+
+1. That page is the target page. If `list_target_pages` doesn't have it, ask the user to add it first.
+2. List the two or three figures on it an outsider would quote, each with its date.
+3. Search for articles that quote the same measure: `<topic> statistics`, `<topic> benchmarks`, `average <measure> <year>`, `"<older figure>" <topic>`.
+4. Keep a page only when the measure, the unit, the country and the kind of people measured are the same. The source will differ: the user's customers are not the panel of the other survey, so theirs is a second data point, never a correction or an update of the old one.
+5. Prefer pages an editor keeps up to date (statistics lists, guides with a year in the title). A dated news story is a one-off: note its author for a data pitch about their next piece instead.
+
+Put both figures in the rationale: theirs with its source and year, the user's with its date and URL.
+
+## 8. Podcasts and interview series
+
+Only with the user's yes. Read `get_agent_state` namespace `routine`, key `guest-slots`: `{ "asked": "<date>", "appear": true, "speaker": "Jane Doe, Founder", "topics": ["..."] }`. No entry: ask in a chat with the user whether they want to appear, who would speak and on which two or three topics, and save the entry once they answered, a no as `appear: false`. A scheduled run never asks: without `appear: true`, a speaker and topics it skips this source.
+
+- Queries: `<topic> podcast`, `<audience> podcast interview founder`, `<niche> "be a guest"`, `<niche> founder interview series`. Shows where a competitor's founder appeared (`competitor-gap.md` section 4) are the best leads. Tag those `guest_slot` too and name the competitor after it.
+- Keep a show when it had an episode or interview in the last 60 days, books outside guests, talks to the user's buyers about one of the saved topics and links its guests from the show notes or the article.
+- Drop shows that charge guests, unless the user asked for paid slots, and shows that only interview customers or staff.
+- Save the page with the guest details, or the show's own page. Not the listing in a podcast app: nobody there can add a link.
+- The target page is the home page, or the target page on the topic when there is one.
 
 ## Revisit pass (monthly)
 

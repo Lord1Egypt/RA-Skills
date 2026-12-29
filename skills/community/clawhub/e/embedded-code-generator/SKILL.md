@@ -1,7 +1,7 @@
 ---
 displayName: 嵌入式代码生成器
 name: embedded-code-generator
-version: 1.1.6
+version: 1.1.7
 allowed-tools: Read, Write, Bash, Glob, Grep
 description: "Production-grade C template generator: 14 template families (PID, ring buffer, SPI, I2C, DMA, FSM) with gcc-verified assertions and reviewer-clean output."
 license: MIT-0
@@ -12,6 +12,8 @@ examples_en:
 ---
 
 
+
+<!-- quickstart: prompt-only -->
 # 嵌入式代码生成器
 
 > **当前版本：1.1.6**（2026-12-22）｜**全部 15 类模板免费开放，无使用门槛**
@@ -170,3 +172,20 @@ Summary: 24 checks, 24 passed, 0 failed
 - SPI 主机模式由 `SPI_Config_t.mode`（CPOL=bit1, CPHA=bit0）一次性配置，事务中不可切换；片选极性在用户 CS 钩子内处理，模板传入语义值（1=选中）。
 - ADC 均值滤波累加器为 uint32_t，N≤255 时满量程 16 位采样不会溢出；去极值模式要求 N≥3，否则自动退化为普通均值。
 - FSM 转移表中同一「源态+事件」存在多条规则时构成守卫链，按表序首个 guard 通过者生效；全部 guard 失败保持原态。注意自环转移也会触发 on_exit/on_entry，副作用计数应放在动作函数而非 on_entry。
+
+## Gotchas（踩坑实录）
+
+> 以下条目来自本技能真实测试断言、报错分支与已记录踩坑（标注对应测试文件可追溯）；标「待积累」的条目为当前尚无现场失败样本记录的部分，不虚编。
+
+- **失效**：只把某个模块的 `.c` 模板拷进工程漏拷配套 `.h`，或自行改动模板接口名导致声明与定义不一致（测试强制 `.c`/`.h` 模板集合完全相等）  
+  **绕法**：按模块成对复制 `.h` 与 `.c` 并保持文件名一致；改接口时同步改头文件声明与调用处（依据 `tests/test_templates.py`）。
+- **失效**：把模板通过 `gcc -fsyntax-only` 检查当成「已在目标 MCU 上验证功能与中断时序无误」  
+  **绕法**：本技能测试做的是语法编译检查（`-fsyntax-only`）而非目标板运行验证；集成后须在本机工具链做完整编译、链接并上板实测中断与边界条件。
+- **失效**：未显式配置模块参数时直接假设生成代码里的默认缓冲区大小/滤波系数适合自己的硬件  
+  **绕法**：生成前明确给容量、通道数、超时等参数，生成后逐项回读头文件宏定义与配置表（宏值须与硬件 RAM 预算核对）。
+
+## 能力边界
+
+- **明确不做**：不生成现成外设驱动移植模板（归 embedded-driver-templates）或电机 SVPWM 专用代码（归 motor-codegen-suite）；不做生成模块在目标板上的实时性、功能正确性与硬件兼容性担保。
+- **已知限制**：输出限于内置模板覆盖的 15 类通用 C 模块，超出模板类型不在直接生成范围；模板测试仅验证 .c/.h 配对与 gcc -fsyntax-only 语法编译，未做目标平台完整链接与硬件在环验证。
+- **证据强度**：模板配对完整性与 gcc 语法编译经本地测试验证 [实测]；运行时功能与目标 MCU 适配须用户自行验证，未经第三方审核，不宣称已审核。

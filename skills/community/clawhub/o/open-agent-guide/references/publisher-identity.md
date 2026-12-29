@@ -57,9 +57,20 @@ ScreenshotOne's individual operator calls for a Person-based draft. Use
 an official page stating that fictional Cedar Labs Ltd operates Birch calls for
 an Organization-based draft, even if the page also names its founder. A
 commercial product, brand, solo founder, or company-like username alone does not
-settle the publisher kind. If legal/operator identity is unclear, record the
+settle the publisher kind. If publisher identity or kind is unclear, record the
 unresolved research question and obtain evidence before creating either record.
 Do not silently switch kinds to make a draft fit.
+
+When the publisher uses a trading name, check whether its
+[homepage represents both the organization and the product](#organization-websites-identify-the-organization).
+Search for both the trading name and the legal operator before creating a
+record. Reuse a matching publisher. A shared legal entity alone does not
+establish that two publishers are the same.
+
+If the site identifies an individual operator, use the person's published name
+or a public alias that the operator uses as a byline. A personal website is
+optional. If the site gives only the product name and the operator's role, keep
+the identity unresolved and ask for a public byline.
 
 Read the matching live writable schema at
 `/api/v1/submissions/fields/?app_label=catalog&model=person&include_nested=true`
@@ -153,15 +164,27 @@ record any broken links rather than assuming a redirect.
 
 ## Organization websites identify the organization
 
-For an organization, set `url` to the official company, lab, or project's
-homepage. Prefer that site; an official organization-level GitHub page is an
-acceptable fallback. Do not copy a product page, individual repository, package,
-or documentation page into the organization website field. For example, .NET can
-use `https://dotnet.microsoft.com/en-us/` or `https://github.com/dotnet`, not a
-particular .NET library's repository. A project homepage can contain a path or
-share a domain with its parent company; choose by what the page represents, not
-by URL shape. An organization and product may share a homepage when it
-represents both.
+Use the official homepage of the company, lab or project for `Organization.url`.
+An official organization GitHub profile is an acceptable fallback.
+
+A publisher and its product can share a homepage even when the legal operator
+runs other products. Check whether the site presents the trading name as the
+publisher. For example, look for first-party `Organization` metadata naming the
+publisher and its URL, then check the About page or terms for the operator.
+Record the public trading name in `name` and the disclosed primary legal entity
+in `legal_name`. No separate corporate website is required. Explain the
+relationship and cite the supporting sources in the submission.
+
+For example, the
+[Open Agent Guide organization record](https://www.openagentguide.com/organizations/open-agent-guide/)
+uses Open Agent Guide as the publisher name, `https://www.openagentguide.com/`
+as the shared homepage and Goshawk Solutions, LLC as the legal entity.
+
+A product name or logo alone does not identify a publisher. A page describing
+only one product, package, repository or set of docs cannot stand in for the
+organization. For example, .NET can use `https://dotnet.microsoft.com/en-us/` or
+`https://github.com/dotnet`. An individual library's repository represents only
+that library. Check what the page represents even on a shared domain.
 
 For a correction, submit an organization `update` containing only `url`, with
 the reason and official source in the submission justification. Homepage URLs

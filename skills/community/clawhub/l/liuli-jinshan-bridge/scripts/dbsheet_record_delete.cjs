@@ -15,9 +15,8 @@ function post(pth, tok, obj) {
   });
 }
 (async () => {
-  const FILE_ID = process.argv[2];
-  if (!FILE_ID) { console.error("请传入你的多维表 file_id（第一个参数）"); process.exitCode = 1; return; }
-  const SHEET = process.argv[3] || "1";
+  const FILE_ID = process.argv[2], SHEET = process.argv[3];
+  if (!FILE_ID || !SHEET) { console.error("用法: node dbsheet_record_delete.cjs <file_id> <sheet_id> <id1,id2,...>"); process.exit(2); }
   const ids = (process.argv[4] || "").split(",").map(s => s.trim()).filter(Boolean);
   if (!ids.length) { console.error("缺少要删除的 record_id"); process.exitCode = 1; return; }
   const tok = await ensureToken();

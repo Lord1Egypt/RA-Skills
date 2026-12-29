@@ -77,6 +77,10 @@ img,video{max-width:100%;border-radius:6px;display:block;margin:3px 0}audio{widt
             continue
         parts = []
         for f in m["files"]:
+            if re.match(r"https?://", f):  # a link to a file online (Slack, Discord CDN), not a file in the export
+                short = f.split("?")[0].rstrip("/").rsplit("/", 1)[-1] or f
+                parts.append(f'<div class="note">[{media_kind(short)}: <a href="{html.escape(f)}">{html.escape(short)}</a>]</div>')
+                continue
             data = media(f)
             ext = os.path.splitext(f)[1].lower()
             kind = media_kind(f)
@@ -156,7 +160,7 @@ def safe(s):
 
 
 def kind_of(m):
-    return "system" if not m["sender"] else "deleted" if m["deleted"] else "media" if m["files"] or m["omitted"] else "text"
+    return "system" if not m["sender"] else "deleted" if m["deleted"] else "media" if m["files"] or m["omitted"] or m.get("view_once") else "text"
 
 
 def write_csv(msgs, base):
@@ -164,7 +168,8 @@ def write_csv(msgs, base):
         w = csv.writer(f)
         w.writerow(["date", "time", "datetime", "sender", "message", "attachments", "type", "edited"])
         for m in msgs:
-            w.writerow([m["ts"].date().isoformat(), m["ts"].strftime("%H:%M:%S"), m["ts"].isoformat(), m["sender"] or "",
+            w.writerow([m["ts"].date().isoformat(), m["ts"].strftime("%H:%M:%S"),
+                        m["ts"].replace(microsecond=0).isoformat(), m["sender"] or "",
                         "" if m["deleted"] else m["text"], "; ".join(m["files"]), kind_of(m), "yes" if m["edited"] else ""])
 
 
@@ -182,4 +187,4 @@ def write_md(msgs, base, title, meta):
 
 def write_json(msgs, base, head):
     with open(base + ".json", "w", encoding="utf-8") as f:
-        json.dump(dict(head, messages=[dict(m, ts=m["ts"].isoformat()) for m in msgs]), f, ensure_ascii=False, indent=1)
+        json.dump(dict(head, messages=[dict(m, ts=m["ts"].replace(microsecond=0).isoformat()) for m in msgs]), f, ensure_ascii=False, indent=1)

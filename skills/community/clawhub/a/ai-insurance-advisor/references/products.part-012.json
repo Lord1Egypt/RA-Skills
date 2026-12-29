@@ -3,9 +3,42 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 12,
   "count": 16,
-  "product_count": 137
+  "product_count": 138
  },
  "products": [
+  {
+   "id": "NEW_1563",
+   "name": "太保寿福祥教育金保险",
+   "company": "太平洋人寿",
+   "type": "年金险",
+   "subtype": "教育金",
+   "premium_per_10k": 272,
+   "min_coverage": 5,
+   "max_coverage": 100,
+   "coverage_period": "至80周岁",
+   "waiting_period": "0天",
+   "key_benefits": [
+    "教育金保障",
+    "满期金"
+   ],
+   "notes": "养老年金，锁定长期收益",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "payment_term": "10年",
+   "payment_choices": [
+    "趸交",
+    "3年",
+    "5年",
+    "10年"
+   ],
+   "highlights": "教育金保障、满期金",
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 80,
+   "coverage_period_duration_unit": "to_age",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
   {
    "id": "NEW_1564",
    "name": "太保寿永宁终身寿险",

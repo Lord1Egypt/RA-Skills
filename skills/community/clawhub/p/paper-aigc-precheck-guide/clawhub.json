@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "owner": "clip2md",
+  "slug": "paper-aigc-precheck-guide",
+  "name": "paper-aigc-precheck-guide",
+  "displayName": "毕业论文送审前 AIGC 痕迹与学术规范自查清单",
+  "displayNameEn": "Pre-Submission Thesis AIGC Trace & Integrity Checklist",
+  "version": "1.2.0",
+  "summary": "遵循 GB 45438-2025 透明标识规范的免登录送审前五维学术规范自查清单，支持衔接定稿盾（paper-selfcheck）完成段落级定位与 v1/v2 改稿复检对比。",
+  "license": "MIT",
+  "category": "academic-writing",
+  "tags": [
+    "thesis-precheck",
+    "gb-45438-2025",
+    "academic-integrity",
+    "aigc-audit",
+    "papershield"
+  ],
+  "entrySkill": "SKILL.md",
+  "readme": "README.md",
+  "homepage": "https://paper.example.com/guides/aigc-selfcheck-gb45438",
+  "guideUrl": "https://paper.example.com/guides/workbuddy-paper-mcp",
+  "mcpDependency": {
+    "optional": true,
+    "server": "paper-selfcheck",
+    "endpoint": "https://paper.example.com/mcp"
+  },
+  "publishCommand": "clawhub publish . --owner clip2md --slug paper-aigc-precheck-guide --version 1.2.0"
+}

@@ -4,10 +4,11 @@
     "apiBase": "缺省 https://api.pcloud.ac.cn/openAccessService",
     "openId": "扫码得到的微信 openId；禁止编造或共用他人 config",
     "skillKey": "向导签发，与 openId 绑定；推送与音乐搜索必带；重新扫码会轮换",
-    "autoUpdate": "可选；false 关闭推送前版本检查（默认开启；落后先问是否升级，不自动覆盖文件）",
+    "autoUpdate": "可选；false 关闭推送前版本检查（默认对照 GitHub + SkillHub 取较高版；落后先问是否升级）",
     "accounts": "可用公众号；selected:true 为默认；推送可用 name 或 appId",
     "instances": "可用云电脑；selected:true 为默认；推送可用 name 或 instanceId",
-    "defaultTargetScope": "向导固定 all；CLI 可覆盖为 environment | account"
+    "defaultTargetScope": "向导固定 all；CLI 可覆盖为 environment | account",
+    "geoKeys": "可选；地图 Key 集中存放（amapWebKey / amapSecurityJsCode / amapWebServiceKey / tiandituTk）。Agent 新建作品时同步进作品 credentials.json；机器级存储 ~/.cache/geo-viz/credentials.json 优先于本处被脚本直接读取"
   },
   "version": 1,
   "description": "内容生成与全网推送（公众号 + 云电脑）",
@@ -16,6 +17,12 @@
   "skillKey": "请用向导扫码后生成，勿手写",
   "autoUpdate": true,
   "defaultTargetScope": "all",
+  "geoKeys": {
+    "amapWebKey": "",
+    "amapSecurityJsCode": "",
+    "amapWebServiceKey": "",
+    "tiandituTk": ""
+  },
   "accounts": [
     {
       "name": "我的订阅号",

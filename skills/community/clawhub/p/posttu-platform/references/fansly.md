@@ -87,7 +87,7 @@ Report a Fansly user. Reports a Fansly user with a message and reason.
 List Fansly followers. Lists the creator's Fansly followers.
 
 - Scope: `fansly:read`
-- REST: `GET /api/v1/fansly/followers`
+- REST: `POST /api/v1/fansly/followers`
 - Params: `channelId` (Required), `before` (Optional), `after` (Optional), `limit` (Optional), `offset` (Optional), `lastSeenAfter` (Optional), `search` (Optional)
 
 ## Posts
@@ -198,7 +198,7 @@ List Fansly media vaults. Fetches the media vault albums of the channel.
 List Fansly vault album media. Fetches media inside a vault album with media type filter, search and time-window pagination.
 
 - Scope: `fansly:read`
-- REST: `GET /api/v1/fansly/vault/folders`
+- REST: `POST /api/v1/fansly/vault/folders`
 - Params: `channelId` (Required), `vaultId` (Required), `params` (Optional)
 ### `fansly_media_get`
 
@@ -240,7 +240,7 @@ Get Fansly media purchase history. Fetches buyer purchase order history for a Fa
 List Fansly media offers by location. Fetches media offers shared within a specific location such as a direct message conversation.
 
 - Scope: `fansly:read`
-- REST: `GET /api/v1/fansly/media/offers/location`
+- REST: `POST /api/v1/fansly/media/offers/location`
 - Params: `channelId` (Required), `locationId` (Required), `locationType` (Optional), `accountId` (Optional), `mediaType` (Optional), `before` (Optional), `after` (Optional), `limit` (Optional), `offset` (Optional)
 ### `fansly_media_delete`
 
@@ -264,7 +264,7 @@ Create a Fansly vault album. Creates a vault album; the payload is forwarded to 
 List Fansly walls. Fetches the profile walls of the channel, optionally correlated to posts.
 
 - Scope: `fansly:read`
-- REST: `GET /api/v1/fansly/walls`
+- REST: `POST /api/v1/fansly/walls`
 - Params: `channelId` (Required), `correlationPostIds` (Optional)
 ### `fansly_walls_create`
 
@@ -323,7 +323,7 @@ Acknowledge Fansly messages. Marks messages as delivered (type 1) or read (type 
 List Fansly conversations. Lists messaging conversations with search, tier, list and pagination filters.
 
 - Scope: `fansly:read`
-- REST: `GET /api/v1/fansly/conversations/messages`
+- REST: `POST /api/v1/fansly/conversations/messages`
 - Params: `channelId` (Required), `limit` (Optional), `offset` (Optional), `sortOrder` (Optional), `subscriptionTierId` (Optional), `listIds` (Optional), `search` (Optional), `ngsw-bypass` (Optional), `flags` (Optional)
 ### `fansly_conversations_message`
 
@@ -410,7 +410,7 @@ Cancel a scheduled Fansly broadcast. Cancels a scheduled broadcast by ID.
 List Fansly subscribers. Lists the channel's subscribers with search, tier and list filters.
 
 - Scope: `fansly:read`
-- REST: `GET /api/v1/fansly/subscribers`
+- REST: `POST /api/v1/fansly/subscribers`
 - Params: `channelId` (Required), `limit` (Optional), `offset` (Optional), `query` (Optional), `tierId` (Optional), `listIds` (Optional)
 ### `fansly_subscribers_details`
 
@@ -500,7 +500,7 @@ List Fansly wallets. Fetches all wallets of the creator.
 List Fansly wallet transactions. Fetches wallet transaction history for a date range with pagination.
 
 - Scope: `fansly:read`
-- REST: `GET /api/v1/fansly/wallet/transactions`
+- REST: `POST /api/v1/fansly/wallet/transactions`
 - Params: `channelId` (Required), `before` (Optional), `after` (Optional), `limit` (Optional), `offset` (Optional)
 
 ## Earnings
@@ -517,21 +517,21 @@ Get Fansly earnings summary. Fetches the creator's earnings summary.
 List Fansly earnings transactions. Fetches earnings transaction history for a date range with pagination.
 
 - Scope: `fansly:read`
-- REST: `GET /api/v1/fansly/earnings/transactions`
+- REST: `POST /api/v1/fansly/earnings/transactions`
 - Params: `channelId` (Required), `before` (Optional), `after` (Optional), `limit` (Optional), `offset` (Optional)
 ### `fansly_earnings_stats`
 
 Get Fansly earnings stats. Fetches historical earnings stats for a date range.
 
 - Scope: `fansly:read`
-- REST: `GET /api/v1/fansly/earnings/stats`
+- REST: `POST /api/v1/fansly/earnings/stats`
 - Params: `channelId` (Required), `before` (Optional), `after` (Optional)
 ### `fansly_earnings_stats_monthly`
 
 Get Fansly monthly earnings stats. Fetches monthly-aggregated earnings stats for a date range.
 
 - Scope: `fansly:read`
-- REST: `GET /api/v1/fansly/earnings/stats/monthly`
+- REST: `POST /api/v1/fansly/earnings/stats/monthly`
 - Params: `channelId` (Required), `before` (Optional), `after` (Optional)
 
 ## Analytics
@@ -548,14 +548,14 @@ Query Fansly analytics. Runs a Fansly analytics dataset query for post, profile 
 Get Fansly media offer stats. Fetches media offer interaction stats; the payload is forwarded to the Fansly API.
 
 - Scope: `fansly:read`
-- REST: `GET /api/v1/fansly/analytics/media-offer`
+- REST: `POST /api/v1/fansly/analytics/media-offer`
 - Params: `channelId` (Required), `mediaOfferId` (Required), `afterDate` (Required), `beforeDate` (Required), `period` (Optional)
 ### `fansly_analytics_media_offer_new`
 
 Get Fansly media offer stats (new). Fetches media offer interaction stats from the new dataset.
 
 - Scope: `fansly:read`
-- REST: `GET /api/v1/fansly/analytics/media-offer/new`
+- REST: `POST /api/v1/fansly/analytics/media-offer/new`
 - Params: `channelId` (Required), `mediaOfferId` (Required), `afterDate` (Required), `beforeDate` (Required), `period` (Optional)
 ### `fansly_analytics_broadcast`
 
@@ -576,14 +576,14 @@ Get deleted Fansly broadcast stats. Fetches paginated statistics for deleted bro
 Get Fansly creator media detail stats. Fetches detailed analytics for a single media offer, including totals, daily and hourly series, viewer retention, and tag performance.
 
 - Scope: `fansly:read`
-- REST: `GET /api/v1/fansly/analytics/media/detail`
+- REST: `POST /api/v1/fansly/analytics/media/detail`
 - Params: `channelId` (Required), `mediaOfferId` (Required), `source` (Optional), `after` (Optional), `before` (Optional), `overwriteAccountId` (Optional)
 ### `fansly_analytics_media_top`
 
 Get Fansly creator top media stats. Fetches top-performing media offers for a date range ranked by views, unique viewers, watch time, or completed views.
 
 - Scope: `fansly:read`
-- REST: `GET /api/v1/fansly/analytics/media/top`
+- REST: `POST /api/v1/fansly/analytics/media/top`
 - Params: `channelId` (Required), `source` (Optional), `mediaType` (Optional), `after` (Optional), `before` (Optional), `orderBy` (Optional), `limit` (Optional), `overwriteAccountId` (Optional)
 
 ## Lists

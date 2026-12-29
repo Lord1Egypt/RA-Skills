@@ -1,0 +1,3281 @@
+/* Filtmall Skill v3.1.0 Single-Card SPA Runtime (Vanilla ES2020, zero external CDN) */
+(() => {
+'use strict';
+var qrcode = function() {
+var _U=b=>{var s=atob(b),o=[],i=0,n;for(;i<s.length;){n=s.charCodeAt(i++);o.push([...s.slice(i,i+n)].map(c=>c.charCodeAt(0)));i+=n}return o};var qrcode=function(_t2,_ec){var PAD0=0xEC;var PAD1=0x11;var _ty=_t2;var _el=_EC[_ec];var _mo=null;var _mc=0;var _dc=null;var _dl=[];let _th={};var _mi=function(test,_mp){_mc=_ty*4+17;_mo=function(_m2){var modules=Array(_m2);for(var R=0;R<_m2;R++){modules[R]=Array(_m2);for(var C=0;C<_m2;C++){modules[R][C]=null;}}return modules;}(_mc);_pp(0,0);_pp(_mc-7,0);_pp(0,_mc-7);_ap();_tp();_ti(test,_mp);if(_ty>=7){_tn(test);}if(_dc==null){_dc=_cd(_ty,_el,_dl);}_md(_dc,_mp);};var _pp=function(R,C){for(var r=-1;r<=7;r++){if(R+r<=-1||_mc<=R+r)continue;for(var c=-1;c<=7;c++){if(C+c<=-1||_mc<=C+c)continue;if((0<=r&&r<=6&&(c==0||c==6))||(0<=c&&c<=6&&(r==0||r==6))||(2<=r&&r<=4&&2<=c&&c<=4)){_mo[R+r][C+c]=true;}else{_mo[R+r][C+c]=false;}}}};var _bm=function(){var minLostPoint=0;var P=0;for(let i=0;i<8;i++){_mi(true,i);var _lo=_QU._lp(_th);if(i==0||minLostPoint>_lo){minLostPoint=_lo;P=i;}}return P;};var _tp=function(){for(var r=8;r<_mc-8;r++){if(_mo[r][6]!=null){continue;}_mo[r][6]=(r%2==0);}for(var c=8;c<_mc-8;c++){if(_mo[6][c]!=null){continue;}_mo[6][c]=(c%2==0);}};var _ap=function(){var pos=_QU._gp(_ty);for(let i=0;i<pos.length;i++){for(var j=0;j<pos.length;j++){var R=pos[i];var C=pos[j];if(_mo[R][C]!=null){continue;}for(var r=-2;r<=2;r++){for(var c=-2;c<=2;c++){if(r==-2||r==2||c==-2||c==2||(r==0&&c==0)){_mo[R+r][C+c]=true;}else{_mo[R+r][C+c]=false;}}}}}};var _tn=function(test){var bits=_QU._bn(_ty);for(let i=0;i<18;i++){var mod=(!test&&((bits>>i)&1)==1);_mo[((i/3)|0)][i%3+_mc-8-3]=mod;}for(let i=0;i<18;i++){var mod=(!test&&((bits>>i)&1)==1);_mo[i%3+_mc-8-3][((i/3)|0)]=mod;}};var _ti=function(test,_mp){var data=(_el<<3)|_mp;var bits=_QU._bi(data);for(let i=0;i<15;i++){var mod=(!test&&((bits>>i)&1)==1);if(i<6){_mo[i][8]=mod;}else if(i<8){_mo[i+1][8]=mod;}else{_mo[_mc-15+i][8]=mod;}}for(let i=0;i<15;i++){var mod=(!test&&((bits>>i)&1)==1);if(i<8){_mo[8][_mc-i-1]=mod;}else if(i<9){_mo[8][15-i-1+1]=mod;}else{_mo[8][15-i-1]=mod;}}_mo[_mc-8][8]=(!test);};var _md=function(data,_mp){var inc=-1;var R=_mc-1;var _bx=7;var _by=0;var maskFunc=_QU._mf(_mp);for(var C=_mc-1;C>0;C-=2){if(C==6)C--;while(true){for(var c=0;c<2;c++){if(_mo[R][C-c]==null){var U=false;if(_by<data.length){U=(((data[_by]>>>_bx)&1)==1);}var M=maskFunc(R,C-c);if(M){U=!U;}_mo[R][C-c]=U;_bx--;if(_bx==-1){_by++;_bx=7;}}}R+=inc;if(R<0||_mc<=R){R-=inc;inc=-inc;break;}}}};var _cb=function(B,_rk){var O=0;var _xd=0;var _xe=0;var _dd=Array(_rk.length);var _ed=Array(_rk.length);for(var r=0;r<_rk.length;r++){var _d1=_rk[r]._da;var _e1=_rk[r]._to-_d1;_xd=Math.max(_xd,_d1);_xe=Math.max(_xe,_e1);_dd[r]=Array(_d1);for(let i=0;i<_dd[r].length;i++){_dd[r][i]=0xff&B._gf()[i+O];}O+=_d1;var _p1=_QU._ep(_e1);var _p2=_Pl(_dd[r],_p1._gl()-1);var _p3=_p2.mod(_p1);_ed[r]=Array(_p1._gl()-1);for(let i=0;i<_ed[r].length;i++){var _mx=i+_p3._gl()-_ed[r].length;_ed[r][i]=(_mx>=0)?_p3._ga(_mx):0;}}var _tc=0;for(let i=0;i<_rk.length;i++){_tc+=_rk[i]._to;}var data=Array(_tc);var X=0;for(let i=0;i<_xd;i++){for(var r=0;r<_rk.length;r++){if(i<_dd[r].length){data[X]=_dd[r][i];X++;}}}for(let i=0;i<_xe;i++){for(var r=0;r<_rk.length;r++){if(i<_ed[r].length){data[X]=_ed[r][i];X++;}}}return data;};var _cd=function(_t2,_ec,dataList){var _rk=_RS._rs(_t2,_ec);var B=_Bb();for(let i=0;i<dataList.length;i++){var data=dataList[i];B.put(data._gm(),4);B.put(data._gl(),_QU._gb(data._gm(),_t2));data.write(B);}var _td=0;for(let i=0;i<_rk.length;i++){_td+=_rk[i]._da;}if(B._gb()>_td*8){throw 1;}if(B._gb()+4<=_td*8){B.put(0,4);}while(B._gb()%8!=0){B._pb(false);}while(true){if(B._gb()>=_td*8){break;}B.put(PAD0,8);if(B._gb()>=_td*8){break;}B.put(PAD1,8);}return _cb(B,_rk);};_th.addData=function(d){_dl.push(_B8(String(d)));_dc=null;};_th.isDark=(R,C)=>_mo[R][C];_th.getModuleCount=()=>_mc;_th.make=function(){if(_ty<1){var _t2=1;for(;_t2<40;_t2++){var _rk=_RS._rs(_t2,_el);var B=_Bb();for(let i=0;i<_dl.length;i++){var data=_dl[i];B.put(data._gm(),4);B.put(data._gl(),_QU._gb(data._gm(),_t2));data.write(B);}var _td=0;for(let i=0;i<_rk.length;i++){_td+=_rk[i]._da;}if(B._gb()<=_td*8){break;}}_ty=_t2;}_mi(false,_bm());};return _th;};qrcode.stringToBytes=function(s){var u=[],i=0,c;for(;i<s.length;i++){c=s.charCodeAt(i);if(c<128)u.push(c);else if(c<2048)u.push(192|(c>>6),128|(c&63));else if(c<55296||c>=57344)u.push(224|(c>>12),128|((c>>6)&63),128|(c&63));else{i++;c=65536+(((c&1023)<<10)|(s.charCodeAt(i)&1023));u.push(240|(c>>18),128|((c>>12)&63),128|((c>>6)&63),128|(c&63));}}return u;};var _EC={L:1,M:0,Q:3,H:2};var _QU=function(){var _PT=_U('AAIGEgIGFgIGGgIGHgIGIgMGFiYDBhgqAwYaLgMGHDIDBh42AwYgOgMGIj4EBhouQgQGGjBGBAYaMkoEBh42TgQGHjhSBAYeOlYEBiI+WgUGHDJIXgUGGjJKYgUGHjZOZgUGHDZQagUGIDpUbgUGHjpWcgUGIj5adgYGGjJKYnoGBh42TmZ+BgYaNE5oggYGHjhSbIYGBiI8VnCKBgYeOlZyjgYGIj5adpIHBh42TmZ+lgcGGDJMZoCaBwYcNlBqhJ4HBiA6VG6IogcGGjZSboqmBwYeOlZyjqo=');var G15=1335;var G18=7973;var _G5=21522;let _th={};var _bd=d=>{let D=0;while(d){D++;d>>>=1}return D};_th._bi=function(data){var d=data<<10;while(_bd(d)-_bd(G15)>=0){d^=(G15<<(_bd(d)-_bd(G15)));}return ((data<<10)|d)^_G5;};_th._bn=function(data){var d=data<<12;while(_bd(d)-_bd(G18)>=0){d^=(G18<<(_bd(d)-_bd(G18)));}return (data<<12)|d;};_th._gp=t=>_PT[t-1];_th._mf=m=>[(i,j)=>(i+j)%2==0,(i,j)=>i%2==0,(i,j)=>j%3==0,(i,j)=>(i+j)%3==0,(i,j)=>((i>>1)+((j/3)|0))%2==0,(i,j)=>i*j%2+i*j%3==0,(i,j)=>(i*j%2+i*j%3)%2==0,(i,j)=>(i*j%3+(i+j)%2)%2==0][m];_th._ep=function(_el2){var a=_Pl([1],0);for(let i=0;i<_el2;i++){a=a._mu(_Pl([1,_QM.gexp(i)],0));}return a;};_th._gb=(m,t)=>t<10?8:16;_th._lp=function(qrcode){var _m2=qrcode.getModuleCount();var _lo=0;for(var R=0;R<_m2;R++){for(var C=0;C<_m2;C++){var _sc=0;var U=qrcode.isDark(R,C);for(var r=-1;r<=1;r++){if(R+r<0||_m2<=R+r){continue;}for(var c=-1;c<=1;c++){if(C+c<0||_m2<=C+c){continue;}if(r==0&&c==0){continue;}if(U==qrcode.isDark(R+r,C+c)){_sc++;}}}if(_sc>5){_lo+=(3+_sc-5);}}};for(var R=0;R<_m2-1;R++){for(var C=0;C<_m2-1;C++){var K=0;if(qrcode.isDark(R,C))K++;if(qrcode.isDark(R+1,C))K++;if(qrcode.isDark(R,C+1))K++;if(qrcode.isDark(R+1,C+1))K++;if(K==0||K==4){_lo+=3;}}}for(var R=0;R<_m2;R++){for(var C=0;C<_m2-6;C++){if(qrcode.isDark(R,C)&&!qrcode.isDark(R,C+1)&&qrcode.isDark(R,C+2)&&qrcode.isDark(R,C+3)&&qrcode.isDark(R,C+4)&&!qrcode.isDark(R,C+5)&&qrcode.isDark(R,C+6)){_lo+=40;}}}for(var C=0;C<_m2;C++){for(var R=0;R<_m2-6;R++){if(qrcode.isDark(R,C)&&!qrcode.isDark(R+1,C)&&qrcode.isDark(R+2,C)&&qrcode.isDark(R+3,C)&&qrcode.isDark(R+4,C)&&!qrcode.isDark(R+5,C)&&qrcode.isDark(R+6,C)){_lo+=40;}}}var _dk=0;for(var C=0;C<_m2;C++){for(var R=0;R<_m2;R++){if(qrcode.isDark(R,C)){_dk++;}}}var A=Math.abs(100*_dk/_m2/_m2-50)/5;_lo+=A*10;return _lo;};return _th;}();var _QM=function(){var _ET=Array(256);var _LT=Array(256);for(let i=0;i<8;i++){_ET[i]=1<<i;}for(var i=8;i<256;i++){_ET[i]=_ET[i-4]^_ET[i-5]^_ET[i-6]^_ET[i-8];}for(let i=0;i<255;i++){_LT[_ET[i]]=i;}let _th={};_th.glog=function(n){return _LT[n];};_th.gexp=function(n){while(n<0){n+=255;}while(n>=256){n-=255;}return _ET[n];};return _th;}();function _Pl(num,shift){var _num=function(){var O=0;while(O<num.length&&num[O]==0){O++;}var _num=Array(num.length-O+shift);for(let i=0;i<num.length-O;i++){_num[i]=num[i+O];}return _num;}();let _th={};_th._ga=X=>_num[X];_th._gl=()=>_num.length;_th._mu=function(e){var num=Array(_th._gl()+e._gl()-1);for(let i=0;i<_th._gl();i++){for(var j=0;j<e._gl();j++){num[i+j]^=_QM.gexp(_QM.glog(_th._ga(i))+_QM.glog(e._ga(j)));}}return _Pl(num,0);};_th.mod=function(e){if(_th._gl()-e._gl()<0){return _th;}var A=_QM.glog(_th._ga(0))-_QM.glog(e._ga(0));var num=Array(_th._gl());for(let i=0;i<_th._gl();i++){num[i]=_th._ga(i);}for(let i=0;i<e._gl();i++){num[i]^=_QM.gexp(_QM.glog(e._ga(i))+A);}return _Pl(num,0).mod(e);};return _th;};var _RS=function(){var _RB=_U('AwEaEwMBGhADARoNAwEaCQMBLCIDASwcAwEsFgMBLBADAUY3AwFGLAMCIxEDAiMNAwFkUAMCMiADAjIYAwQZCQMBhmwDAkMrBgIhDwIiEAYCIQsCIgwDAlZEAwQrGwMEKxMDBCsPAwJiTgMEMR8GAiAOBCEPBgQnDQEoDgMCeWEGAjwmAj0nBgQoEgIpEwYEKA4CKQ8DApJ0BgM6JAI7JQYEJBAEJREGBCQMBCUNBgJWRAJXRQYERSsBRiwGBisTAiwUBgYrDwIsEAMEZVEGAVAyBFEzBgQyFgQzFwYDJAwIJQ0GAnRcAnVdBgY6JAI7JQYELhQGLxUGByoOBCsPAwSFawYIOyUBPCYGCCwUBC0VBgwhCwQiDAYDkXMBknQGBEAoBUEpBgskEAUlEQYLJAwFJQ0GBW1XAW5YBgVBKQVCKgYFNhgHNxkGCyQMByUNBgV6YgF7YwYHSS0DSi4GDysTAiwUBgMtDw0uEAYBh2sFiGwGCkouAUsvBgEyFg8zFwYCKg4RKw8GBZZ4AZd5BglFKwRGLAYRMhYBMxcGAioOEysPBgONcQSOcgYDRiwLRy0GES8VBDAWBgknDRAoDgYDh2sFiGwGA0MpDUQqBg82GAU3GQYPKw8KLBAGBJB0BJF1AxFEKgYRMhYGMxcGEy4QBi8RBgKLbweMcAMRSi4GBzYYEDcZAyIlDQYEl3kFmHoGBEsvDkwwBgs2GA43GQYQLQ8OLhAGBpN1BJR2BgZJLQ5KLgYLNhgQNxkGHi4QAi8RBgiEagSFawYISy8NTDAGBzYYFjcZBhYtDw0uEAYKjnICj3MGE0ouBEsvBhwyFgYzFwYhLhAELxEGCJh6BJl7BhZJLQNKLgYINRcaNhgGDC0PHC4QBgOTdQqUdgYDSS0XSi4GBDYYHzcZBgstDx8uEAYHknQHk3UGFUktB0ouBgE1FyU2GAYTLQ8aLhAGBZFzCpJ0BhNLLwpMMAYPNhgZNxkGFy0PGS4QBg2RcwOSdAYCSi4dSy8GKjYYATcZBhctDxwuEAMRkXMGCkouF0svBgo2GCM3GQYTLQ8jLhAGEZFzAZJ0Bg5KLhVLLwYdNhgTNxkGCy0PLi4QBg2RcwaSdAYOSi4XSy8GLDYYBzcZBjsuEAEvEQYMl3kHmHoGDEsvGkwwBic2GA43GQYWLQ8pLhAGBpd5Dph6BgZLLyJMMAYuNhgKNxkGAi0PQC4QBhGYegSZewYdSi4OSy8GMTYYCjcZBhgtDy4uEAYEmHoSmXsGDUouIEsvBjA2GA43GQYqLQ8gLhAGFJN1BJR2BihLLwdMMAYrNhgWNxkGCi0PQy4QBhOUdgaVdwYSSy8fTDAGIjYYIjcZBhQtDz0uEA==');var _Rb=function(_to,_da){let _th={};_th._to=_to;_th._da=_da;return _th;};let _th={};var _rt=(t,e)=>_RB[(t-1)*4+[1,0,3,2][e]];_th._rs=function(_t2,_ec){var _r1=_rt(_t2,_ec);var length=_r1.length/3;var Q=[];for(let i=0;i<length;i++){var K=_r1[i*3+0];var _to=_r1[i*3+1];var _da=_r1[i*3+2];for(var j=0;j<K;j++){Q.push(_Rb(_to,_da));}}return Q;};return _th;}();var _Bb=function(){var _bf=[];var _ln=0;let _th={};_th._gf=()=>_bf;_th.put=function(num,length){for(let i=0;i<length;i++){_th._pb(((num>>>(length-i-1))&1)==1);}};_th._gb=()=>_ln;_th._pb=function(bit){var _fx=((_ln/8)|0);if(_bf.length<=_fx){_bf.push(0);}if(bit){_bf[_fx]|=(0x80>>>(_ln%8));}_ln++;};return _th;};var _B8=function(data){var _mode=4;var _data=data;var _bs=qrcode.stringToBytes(data);let _th={};_th._gm=()=>_mode;_th._gl=()=>_bs.length;_th.write=function(B){for(let i=0;i<_bs.length;i++){B.put(_bs[i],8);}};return _th;};
+return qrcode; }();
+const REDUCED = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ESC_MAP[c]);
+const EXT = 'target="_blank" rel="noopener noreferrer"';
+const ga = (el, k) => el.getAttribute(k);
+const waitHtml = (m) => `<div class="sd-wait">${sieveSvg('spin')}<span>${esc(m)}</span></div>`;
+const safeHttps = (u) => {
+const s = String(u || '').trim();
+return /^https:\/\/[^\s<>"'\x00-\x1f]+$/i.test(s) ? s : '';
+};
+const photoOf = (u) => {
+const s = String(u || '').trim();
+if (!s) return '';
+if (/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s)) return s;
+const h = safeHttps(s);
+if (!h) return '';
+return h.replace(/^https:\/\/g\.search\d*\.alicdn\.com\/img\/(?:(bao\/uploaded\/)i\d\/)?([^?]+).*$/i, 'https://img.alicdn.com/$1$2');
+};
+const imgTag = (url, cls, alt) => {
+const src = photoOf(url);
+if (!src) return '';
+return `<img${cls ? ` class="${cls}"` : ''} src="${esc(src)}" alt="${esc(alt || '')}" referrerpolicy="no-referrer" draggable="false">`;
+};
+const numVal = (v) => {
+const n = Number(String(v == null ? '' : v).replace(/[^\d.-]/g, ''));
+return Number.isFinite(n) ? n : 0;
+};
+const toCents = (v) => {
+if (v == null || v === '') return null;
+if (typeof v === 'object' && v.minor_units != null) {
+const m = Number(v.minor_units);
+return Number.isFinite(m) ? Math.round(m) : null;
+}
+const n = Number(String(v).replace(/[^\d.-]/g, ''));
+return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
+};
+const yuanText = (v) => {
+if (v == null || v === '') return '';
+const s = String(v).trim().replace(/^￥/, '¥').replace(/^(?=\d)/, '¥');
+return s.replace(/(\.\d)0$/, '$1').replace(/\.00$/, '').replace(/\.0$/, '');
+};
+const yuanOf = (fen) => (Number.isFinite(fen) ? yuanText((fen / 100).toFixed(2)) : '待核价');
+const hidePhone = (v) => String(v || '').replace(/(\d{3})\d{4}(\d{4})/, '$1****$2');
+const formatRegion = (raw) => {
+const parts = String(raw || '').split(/[,，\s]+/).filter(Boolean);
+if (parts.length >= 2 && parts[0] === parts[1]) parts.splice(1, 1);
+return parts.join(' ');
+};
+const whereTo = (a) => [formatRegion(a?.region_path || a?.regionPath || ''), a?.detail || ''].filter(Boolean).join(' ');
+const reqId = () => `r_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+const copyText = async (text) => {
+const str = String(text || '');
+if (!str) return false;
+try {
+if (navigator.clipboard && navigator.clipboard.writeText) {
+await navigator.clipboard.writeText(str);
+return true;
+}
+} catch {}
+try {
+const ta = document.createElement('textarea');
+ta.value = str;
+ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+document.body.appendChild(ta);
+ta.select();
+const ok = document.execCommand('copy');
+ta.remove();
+return Boolean(ok);
+} catch { return false; }
+};
+const HEX_PATH = 'M12 2.6 20.2 7.3v9.4L12 21.4 3.8 16.7V7.3z';
+const SIEVE_PATHS = [[0, 0], [0, -8.2], [7.1, -4.1], [7.1, 4.1], [0, 8.2], [-7.1, 4.1], [-7.1, -4.1]].map(([x, y], k) => {
+const pts = Array.from({ length: 6 }, (_, i) => {
+const a = (Math.PI / 3) * i;
+return `${i ? 'L' : 'M'}${(12 + x + 3.9 * Math.cos(a)).toFixed(2)} ${(12 + y + 3.9 * Math.sin(a)).toFixed(2)}`;
+}).join('') + 'z';
+return `<path style="--k:${k}" d="${pts}"/>`;
+}).join('');
+const sieveSvg = (cls = 'spin') => `<svg class="sieve ${cls}" viewBox="0 0 24 24" aria-hidden="true">${SIEVE_PATHS}</svg>`;
+const hexMark = (kind) => `<svg viewBox="0 0 24 24" class="${kind}" aria-hidden="true"><path d="${HEX_PATH}"/></svg>`;
+const IC = {
+back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>',
+bag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5h13l-1 11h-11zM9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg>',
+user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 19.5c1.6-3.4 4.2-5 7-5s5.4 1.6 7 5"/></svg>',
+minus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"/></svg>',
+plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10M12 7v10"/></svg>',
+bin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12M10 8V6h4v2M8 8l.8 11h6.4L16 8"/></svg>',
+};
+function renderQrSvg(value, label) {
+const url = safeHttps(value);
+if (!url) return '<p class="hint">暂无可验证的官方链接，请核对订单后操作。</p>';
+try {
+const code = qrcode(0, 'M');
+code.addData(url);
+code.make();
+const n = code.getModuleCount();
+let d = '';
+for (let y = 0; y < n; y++) {
+for (let x = 0; x < n; x++) {
+if (code.isDark(y, x)) d += `M${x + 4} ${y + 4}h1v1h-1z`;
+}
+}
+return `<svg class="qr-svg" role="img" aria-label="${esc(label || '二维码')}" viewBox="0 0 ${n + 8} ${n + 8}" shape-rendering="crispEdges" stroke="none" stroke-width="0"><rect width="100%" height="100%" fill="#fff" stroke="none" stroke-width="0"/><path d="${d}" fill="#000" stroke="none" stroke-width="0"/></svg>`;
+} catch {
+return '<p class="hint">暂时无法生成二维码，请直接点击下方官方链接。</p>';
+}
+}
+const SHIPPING_LABELS = {
+VIRTUAL_NO_SHIPPING: '虚拟商品免物流',
+DEFAULT_FREE: '包邮',
+NATIONWIDE_FREE: '包邮',
+AREA_LIMITED_FREE: '指定地区包邮，其余以结算为准',
+CHARGED: '运费以结算为准',
+NOT_SUPPORTED: '暂不支持配送',
+UNKNOWN: '运费以结算为准',
+};
+const RETURN_LABELS = {
+SUPPORTED: '支持七天无理由退货，个人原因退货运费自付',
+NOT_APPLICABLE: '不支持七天无理由退货',
+};
+const UNEASY_RE = /不适|刺痛|泛红|过敏|刺激|闷痘|爆痘|发痒|异味|难吃|太咸|太甜|偏硬|拉肚子|起皮|脱皮/;
+function isSampleExpired(s, now = Date.now()) {
+if (!s || typeof s !== 'object') return true;
+if (typeof s.expired === 'boolean') return s.expired;
+const vu = s.valid_until || s.validUntil;
+if (vu) {
+const t = Date.parse(vu);
+if (Number.isFinite(t) && t <= now) return true;
+}
+const ca = s.compared_at || s.comparedAt;
+if (!ca) return true;
+const ct = Date.parse(String(ca).replace(/^(\d{4}-\d{2}-\d{2})$/, '$1T00:00:00+08:00'));
+if (!Number.isFinite(ct)) return true;
+const ageDays = (now - ct) / 86400000;
+return ageDays < 0 || ageDays > 90;
+}
+function filterSamples(samples, priceNow) {
+const nowPrice = numVal(priceNow);
+return (Array.isArray(samples) ? samples : []).filter((s) => {
+if (!s || s.same_spec === false || s.sameSpec === false) return false;
+const comp = numVal(s.comparison_price ?? s.comparisonPrice);
+const plat = String(s.platform_name || s.platformName || '').trim();
+if (!plat || comp <= 0) return false;
+if (nowPrice > 0 && comp > nowPrice * 5) return false;
+return true;
+});
+}
+function bestLiveSaving(samples, priceNow) {
+const live = filterSamples(samples, priceNow).filter((s) => !isSampleExpired(s) && s.spec_checked !== false);
+if (!live.length) return null;
+const nowCents = toCents(priceNow);
+const best = [...live].sort((a, b) => numVal(a.comparison_price ?? a.comparisonPrice) - numVal(b.comparison_price ?? b.comparisonPrice))[0];
+const compCents = toCents(best.comparison_price ?? best.comparisonPrice);
+if (!nowCents || !compCents || compCents <= nowCents) return null;
+const diff = yuanOf(compCents - nowCents);
+return {
+diff,
+platform: best.platform_name || best.platformName || '',
+compText: yuanOf(compCents),
+url: safeHttps(best.source_url || best.sourceUrl || best.url),
+};
+}
+function knowListOf(item, spu, sku) {
+const out = [];
+const alerts = item.alerts || sku?.alerts || [];
+for (const a of alerts) {
+if (a) out.push({ bad: true, brief: a, full: a });
+}
+const ret = sku?.trust?.return_status || sku?.return_status || spu?.return_status || item.return_status || item.trust?.service_guarantees?.return_status || '';
+if (ret === 'NOT_APPLICABLE') out.push({ bad: true, brief: RETURN_LABELS.NOT_APPLICABLE, full: RETURN_LABELS.NOT_APPLICABLE });
+else if (ret === 'SUPPORTED') out.push({ bad: false, brief: '', full: RETURN_LABELS.SUPPORTED });
+const scope = spu?.shipping_scope || sku?.shipping_scope || item.shipping_scope || '';
+if (scope && SHIPPING_LABELS[scope]) {
+out.push({ bad: scope === 'NOT_SUPPORTED', brief: scope === 'NOT_SUPPORTED' ? SHIPPING_LABELS[scope] : '', full: SHIPPING_LABELS[scope] });
+} else if (typeof (spu?.free_shipping ?? item.free_shipping) === 'boolean') {
+const f = spu?.free_shipping ?? item.free_shipping;
+out.push({ bad: false, brief: '', full: f ? '包邮' : '运费以结算为准' });
+}
+const promise = sku?.trust?.delivery_promise || sku?.trust?.shipping_promise || sku?.shipping_promise || item.trust?.service_guarantees?.shipping_promise || '';
+if (promise) out.push({ bad: false, brief: '', full: promise });
+return out;
+}
+function normalizeSpecs(skus) {
+return (Array.isArray(skus) ? skus : []).filter((s) => s && (s.sku_id || s.skuId)).map((s) => {
+const id = String(s.sku_id || s.skuId);
+const qty = s.quantity != null ? Number(s.quantity) : (s.stock != null ? Number(s.stock) : null);
+let values = [];
+if (Array.isArray(s.values) && s.values.length) {
+values = s.values.map((pair) => [String(pair[0] || '规格'), String(pair[1] || '')]).filter((p) => p[1]);
+} else if (s.specs && typeof s.specs === 'object') {
+values = Object.entries(s.specs).filter(([, v]) => Boolean(v)).map(([k, v]) => [String(k), String(v)]);
+} else if (s.spec || s.spec_summary) {
+values = [['规格', String(s.spec || s.spec_summary)]];
+}
+return {
+skuId: id,
+price: s.price != null ? yuanText(s.price) : '',
+priceCents: toCents(s.price_cents != null ? s.price_cents / 100 : s.price),
+stock: Number.isFinite(qty) ? qty : null,
+image: photoOf(s.image || s.thumbnail || ''),
+values,
+specText: values.map(([, v]) => v).join(' ') || String(s.spec || ''),
+};
+});
+}
+function pickSpecTarget(all, now, rowIdx, val) {
+const fit = all.filter((o) => o.values[rowIdx] && o.values[rowIdx][1] === val);
+return fit.find((o) => o.values.every(([, v], r) => r === rowIdx || v === (now.values[r] && now.values[r][1])))
+|| fit.find((o) => o.stock !== 0)
+|| fit[0];
+}
+function loadInitialState() {
+const el = document.getElementById('sd-initial-state');
+if (el && el.textContent) {
+try { return JSON.parse(el.textContent); } catch {}
+}
+return window.__INITIAL_STATE__ || {};
+}
+const boot = loadInitialState();
+window.__INITIAL_STATE__ = boot;
+const normalizeBase = (b) => {
+const s = String(b || '').trim();
+if (!s) return '';
+return s.endsWith('/') ? s : s + '/';
+};
+const state = {
+rev: Number(boot.rev || 1),
+turnId: String(boot.turn_id || boot.turnId || ''),
+cardMode: String(boot.cardMode || boot.card_mode || 'multi'),
+view: String(boot.view || 'welcome'),
+payload: boot.payload || {},
+liveBase: normalizeBase(boot.liveBase || boot.live_base || ''),
+environment: String(boot.environment || 'prod'),
+mcpSigned: Boolean(boot.mcpSigned ?? boot.mcp_signed),
+a2aSigned: Boolean(boot.a2aSigned ?? boot.a2a_signed),
+a2aAuthUrl: safeHttps(boot.a2aAuthUrl || boot.a2a_auth_url || ''),
+a2aDismissed: false,
+memberTail: String(boot.memberTail || boot.member_tail || ''),
+chatSummary: String(boot.chatSummary || boot.chat_summary || ''),
+online: false,
+connecting: Boolean(boot.liveBase || boot.live_base),
+pageStack: [],
+afterAuth: null,
+rootTradeKind: String(boot.view === 'standalone_commerce' ? (boot.payload?.kind || 'cart') : ''),
+rootHydrated: false,
+trioOpen: -1,
+inDetail: false,
+detailBackLabel: '',
+studyTab: 'sides',
+activeCite: 0,
+exp: {
+idx: -1,
+item: null,
+spu: null,
+sku: null,
+selectedSkuId: '',
+initialSkuId: '',
+galleryIdx: 0,
+loading: false,
+error: '',
+serviceFallbackUrl: '',
+},
+sheet: {
+open: false,
+tab: 'cart',
+stage: 'cart',
+cart: [],
+cartInvalid: [],
+cartLoaded: false,
+cartError: '',
+busy: '',
+notice: '',
+homes: null,
+pickHome: false,
+bill: null,
+order: null,
+orders: null,
+ordersMore: false,
+ordersPage: 1,
+orderBucket: 'all',
+showCancelled: false,
+sales: [],
+parcels: {},
+orderDetails: {},
+activeOrderSn: '',
+returning: false,
+returnState: { itemIdx: 0, type: '', terms: null, reasons: null, reason: '', words: '' },
+returnAddress: null,
+showAllTraces: false,
+serviceFallbackUrl: '',
+serviceFallbackOrderSn: '',
+mineCounts: {},
+auth: null,
+wantAdd: null,
+addressForm: null,
+addressReturnTo: 'check',
+},
+};
+const isMulti = () => state.cardMode === 'multi';
+function titleOfState(view, payload) {
+const map = {
+welcome: '筛电购物',
+recommendations: payload?.title || '商品推荐',
+detail: payload?.title || '商品详情',
+compare: '商品对比',
+candidates: '站外候选确认',
+analysis: payload?.title ? `分析：${payload.title}` : '选购分析',
+standalone_commerce: payload?.title || '购物服务',
+};
+return String(payload?.history_title || map[view] || '筛电购物').slice(0, 28);
+}
+const CACHE_TTL = 10 * 60 * 1000;
+const spuCache = new Map();
+const skuCache = new Map();
+const spuPending = new Map();
+const skuPending = new Map();
+const inFlight = new Set();
+const twiceMap = new Map();
+let toastTimer = null;
+let payPollTimer = null;
+let authPollTimer = null;
+function cacheGet(map, k) {
+const hit = map.get(k);
+if (!hit) return null;
+if (Date.now() - hit.at > CACHE_TTL) { map.delete(k); return null; }
+return hit.val;
+}
+function cacheSet(map, k, val) {
+if (map.size > 160) map.delete(map.keys().next().value);
+map.set(k, { val, at: Date.now() });
+}
+function savePendingTrade() {
+try {
+const key = `sd_trade_${state.liveBase || 'local'}`;
+if ((SH.stage === 'pay' || SH.stage === 'unknown') && SH.order) {
+sessionStorage.setItem(key, JSON.stringify({ stage: SH.stage, order: SH.order }));
+} else {
+sessionStorage.removeItem(key);
+}
+} catch {}
+}
+function restorePendingTrade() {
+try {
+const raw = sessionStorage.getItem(`sd_trade_${state.liveBase || 'local'}`);
+if (!raw) return;
+const saved = JSON.parse(raw);
+if (saved && (saved.stage === 'pay' || saved.stage === 'unknown') && saved.order) {
+SH.stage = saved.stage;
+SH.order = saved.order;
+}
+} catch {}
+}
+const payCache = new Map();
+const payCacheKey = () => `sd_pay_cache_${state.environment}`;
+function syncPayCache() {
+try { sessionStorage.setItem(payCacheKey(), JSON.stringify([...payCache.entries()].slice(-50))); } catch {}
+}
+function savePayEntry(sn, entry) {
+const k = String(sn || '').trim();
+if (!k || (!entry?.payUrl && !entry?.id)) return;
+payCache.delete(k);
+payCache.set(k, { payUrl: safeHttps(entry.payUrl), id: String(entry.id || ''), totalCents: Number(entry.totalCents || 0), detour: Boolean(entry.detour) });
+if (payCache.size > 50) payCache.delete(payCache.keys().next().value);
+syncPayCache();
+}
+function dropPayEntry(sn) {
+const k = String(sn || '').trim();
+if (!k || !payCache.has(k)) return;
+payCache.delete(k);
+syncPayCache();
+}
+try {
+const raw = sessionStorage.getItem(payCacheKey());
+if (raw) {
+for (const [k, v] of JSON.parse(raw)) {
+if (k && v && (v.payUrl || v.id)) payCache.set(String(k), { payUrl: safeHttps(v.payUrl), id: String(v.id || ''), totalCents: Number(v.totalCents || 0), detour: Boolean(v.detour) });
+}
+}
+} catch {}
+restorePendingTrade();
+const toastEl = document.createElement('div');
+toastEl.className = 'sd-toast';
+toastEl.setAttribute('role', 'status');
+toastEl.hidden = true;
+document.body.appendChild(toastEl);
+function showToast(text, opts = {}) {
+clearTimeout(toastTimer);
+toastEl.textContent = '';
+const sp = document.createElement('span');
+sp.textContent = text;
+toastEl.appendChild(sp);
+if (opts.label && typeof opts.onAction === 'function') {
+const b = document.createElement('button');
+b.type = 'button';
+b.textContent = opts.label;
+b.addEventListener('click', () => { toastEl.hidden = true; opts.onAction(); });
+toastEl.appendChild(b);
+}
+toastEl.hidden = false;
+if (!opts.stay) toastTimer = setTimeout(() => { toastEl.hidden = true; }, opts.ms || 4200);
+}
+async function offlineFallback(cmdText) {
+const ok = await copyText(cmdText);
+const brief = cmdText.length > 22 ? `${cmdText.slice(0, 22)}…` : cmdText;
+showToast(ok ? `已复制「${brief}」，粘贴到对话发送即可` : '本地服务已断开，请直接回复对话继续', { ms: 5000 });
+}
+async function rawFetch(path, body, timeoutMs = 15000) {
+if (!state.liveBase) throw Object.assign(new Error('offline'), { offline: true });
+const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+const t = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+try {
+const res = await fetch(state.liveBase + path, {
+method: body !== undefined ? 'POST' : 'GET',
+headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+body: body !== undefined ? JSON.stringify(body) : undefined,
+signal: ctrl ? ctrl.signal : undefined,
+});
+if (!res.ok) {
+let data = {};
+try { data = await res.json(); } catch {}
+const err = new Error(data.message || `HTTP ${res.status}`);
+err.status = res.status;
+err.code = data.code || '';
+err.authRequired = Boolean(data.auth_required || res.status === 401);
+throw err;
+}
+return await res.json();
+} catch (err) {
+if (err && (err.name === 'TypeError' || err.name === 'AbortError')) {
+if (err.name === 'TypeError' && !state.connecting) {
+state.online = false;
+renderChrome();
+schedulePingRetry(5000);
+}
+err.network = true;
+}
+throw err;
+} finally {
+if (t) clearTimeout(t);
+}
+}
+async function api(action, payload = {}, opts = {}) {
+const res = await rawFetch(`api/${action}`, payload, opts.timeout || 15000);
+if (typeof res.mcp_signed === 'boolean') state.mcpSigned = res.mcp_signed;
+if (res.ok === false) {
+const err = new Error(res.message || '操作暂时没有成功');
+err.code = res.code || '';
+err.authRequired = Boolean(res.auth_required || /auth|login|token/i.test(res.code || ''));
+err.retryable = Boolean(res.retryable);
+throw err;
+}
+return res.data !== undefined ? res.data : res;
+}
+let es = null;
+let sseErrors = 0;
+let pollTimer = null;
+let pingRetryTimer = null;
+let pingAttempts = 0;
+function markOnline(p) {
+const wasOnline = state.online;
+state.online = true;
+state.connecting = false;
+clearTimeout(pingRetryTimer);
+pingRetryTimer = null;
+if (p && typeof p === 'object') {
+const mcp = p.mcp_signed ?? p.mcpSigned;
+const a2a = p.a2a_signed ?? p.a2aSigned;
+if (typeof mcp === 'boolean') state.mcpSigned = mcp;
+if (typeof a2a === 'boolean') {
+state.a2aSigned = a2a;
+if (a2a) state.a2aAuthUrl = '';
+}
+const tail = p.member_tail ?? p.memberTail;
+if (tail) state.memberTail = String(tail);
+}
+renderChrome();
+if (SH.open && SH.stage === 'a2a_auth') renderSheet();
+if (!wasOnline) {
+if (state.mcpSigned) refreshCartQuiet();
+if (state.rootTradeKind && !state.rootHydrated) {
+state.rootHydrated = true;
+hydrateRootTrade();
+} else {
+prefetchRecommendations();
+if ((state.trioOpen >= 0 || state.inDetail || (document.getElementById('sd-trio-open') && state.exp.item)) && (!state.exp.spu || !state.exp.sku)) {
+const it = state.exp.item || {};
+const gId = String(it.goods_id || it.goodsId || '');
+const sId = String(state.exp.selectedSkuId || it.sku_id || it.skuId || '');
+if (gId || sId) loadExpandedData(gId, sId);
+}
+}
+}
+}
+function schedulePingRetry(delay) {
+clearTimeout(pingRetryTimer);
+if (!state.liveBase || state.online) return;
+pingRetryTimer = setTimeout(tryPing, delay);
+}
+function syncSingleRev(p) {
+if (!isMulti() && p && Number(p.rev || 0) > state.rev) rawFetch(`state?since=${state.rev}`, undefined, 5000).then((r) => { if (r && r.changed) applyIncomingState(r); }).catch(() => {});
+}
+async function tryPing() {
+if (!state.liveBase || state.online) return;
+pingAttempts += 1;
+try {
+const p = await rawFetch('ping', undefined, 900);
+markOnline(p);
+syncSingleRev(p);
+} catch {
+if (pingAttempts < 3) {
+schedulePingRetry(450);
+} else {
+state.connecting = false;
+state.online = false;
+renderChrome();
+if (SH.open) renderSheet();
+schedulePingRetry(5000);
+}
+}
+}
+async function probeOnline(timeoutMs = 1200) {
+if (state.online) return true;
+if (!state.liveBase) return false;
+try {
+const p = await rawFetch('ping', undefined, timeoutMs);
+markOnline(p);
+return true;
+} catch {
+return false;
+}
+}
+function applyIncomingState(data) {
+if (!data || typeof data !== 'object') return;
+if (isMulti()) return;
+const nextRev = Number(data.rev || 0);
+if (!nextRev || nextRev <= state.rev) { renderChrome(); return; }
+state.rev = nextRev;
+state.view = String(data.view || state.view);
+state.payload = data.payload || {};
+state.trioOpen = -1;
+state.inDetail = false;
+state.exp.idx = -1;
+state.studyTab = 'sides';
+state.activeCite = 0;
+renderChrome();
+renderStage();
+if (state.online) prefetchRecommendations();
+}
+function startPoll() {
+clearTimeout(pollTimer);
+if (!state.liveBase) return;
+const tick = async () => {
+try {
+if (isMulti()) {
+const p = await rawFetch('ping', undefined, 4000);
+markOnline(p);
+} else {
+const res = await rawFetch(`state?since=${state.rev}`, undefined, 5000);
+if (!state.online) markOnline(res);
+if (res && res.changed) applyIncomingState(res);
+}
+} catch {
+if (state.online) { state.online = false; renderChrome(); }
+}
+pollTimer = setTimeout(tick, document.hidden ? 15000 : (isMulti() ? 10000 : 2000));
+};
+pollTimer = setTimeout(tick, 1200);
+}
+function connectLive() {
+if (es) { try { es.close(); } catch {} es = null; }
+clearTimeout(pollTimer);
+clearTimeout(pingRetryTimer);
+if (!state.liveBase) { state.online = false; state.connecting = false; renderChrome(); return; }
+state.connecting = !state.online;
+pingAttempts = 0;
+sseErrors = 0;
+renderChrome();
+tryPing();
+if (typeof EventSource !== 'function') { startPoll(); return; }
+try {
+es = new EventSource(`${state.liveBase}events?since=${state.rev}`);
+es.onopen = () => {
+sseErrors = 0;
+markOnline(null);
+rawFetch('ping', undefined, 2500).then((p) => { markOnline(p); syncSingleRev(p); }).catch(() => {});
+};
+es.addEventListener('ready', (ev) => {
+sseErrors = 0;
+let p = null;
+try { p = JSON.parse(ev.data); } catch {}
+markOnline(p);
+syncSingleRev(p);
+});
+es.addEventListener('state', (ev) => {
+sseErrors = 0;
+if (!state.online) markOnline(null);
+if (!isMulti()) { try { applyIncomingState(JSON.parse(ev.data)); } catch {} }
+});
+es.onmessage = (ev) => {
+sseErrors = 0;
+if (!state.online) markOnline(null);
+if (!isMulti()) { try { applyIncomingState(JSON.parse(ev.data)); } catch {} }
+};
+es.onerror = () => {
+sseErrors += 1;
+if (sseErrors >= 2) {
+try { es.close(); } catch {}
+es = null;
+startPoll();
+}
+};
+} catch {
+startPoll();
+}
+}
+document.addEventListener('visibilitychange', () => {
+if (document.hidden || !state.liveBase) return;
+rawFetch('ping', undefined, 2500).then((p) => {
+markOnline(p);
+if (state.mcpSigned) refreshCartQuiet();
+}).catch(() => {});
+});
+function handleTwice(key, onConfirmed) {
+const prev = twiceMap.get(key);
+const now = Date.now();
+if (!prev || now - prev.at >= 4000) {
+if (prev) clearTimeout(prev.timer);
+const timer = setTimeout(() => { twiceMap.delete(key); renderSheet(); }, 4000);
+twiceMap.set(key, { at: now, timer });
+renderSheet();
+return;
+}
+if (now - prev.at < 300) return;
+clearTimeout(prev.timer);
+twiceMap.delete(key);
+onConfirmed();
+}
+const isArmed = (key) => {
+const hit = twiceMap.get(key);
+return Boolean(hit && Date.now() - hit.at < 4000);
+};
+const SH = state.sheet;
+const rootEl = document.getElementById('sd-root') || (() => {
+const d = document.createElement('div');
+d.id = 'sd-root';
+d.className = 'sd sd-single-card';
+document.body.appendChild(d);
+return d;
+})();
+rootEl.innerHTML = '<div class="sd-shell"><section class="sd-face"><header class="sd-top" id="sd-chrome"></header><div id="sd-a2a"></div><main class="sd-stage-wrap" id="sd-stage"></main></section></div><div id="sd-sheet-host"></div>';
+const chromeEl = document.getElementById('sd-chrome');
+const a2aEl = document.getElementById('sd-a2a');
+const stageEl = document.getElementById('sd-stage');
+const sheetHostEl = document.getElementById('sd-sheet-host');
+const scrollTop = () => { try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch {} };
+document.addEventListener('error', (ev) => {
+const t = ev.target;
+if (t && t.tagName === 'IMG') t.hidden = true;
+}, true);
+function cartTotalCount() {
+return (SH.cart || []).reduce((n, item) => n + (Number(item.quantity) || 0), 0);
+}
+function activeSnap() {
+return { rev: state.rev, view: state.view, payload: state.payload, title: titleOfState(state.view, state.payload) };
+}
+const getA2aAuthUrl = () => safeHttps(state.a2aAuthUrl || state.payload?.url || state.payload?.raw_data?.a2a_auth_url || '');
+function tradeHeading() {
+const sh = state.sheet;
+if (sh.stage === 'a2a_auth') return '筛电对话授权';
+if (sh.stage === 'auth') return '登录筛电';
+if (sh.stage === 'address_form') return '新增收货地址';
+if (sh.stage === 'address_pick') return '选择收货地址';
+if (sh.stage === 'check') return '确认订单';
+if (sh.stage === 'pay') return `待付款 ${yuanOf(sh.order?.totalCents)}`;
+if (sh.stage === 'paid' || sh.stage === 'closed' || sh.stage === 'unknown') return '订单状态';
+if (sh.stage === 'customer_service') return '联系客服';
+if (sh.tab === 'bought') {
+if (sh.activeOrderSn && sh.returning) return '申请售后';
+if (sh.activeOrderSn) return state.rootTradeKind === 'logistics' ? '物流' : (state.rootTradeKind === 'after_sale' ? '售后' : '订单详情');
+return '我的订单';
+}
+if (sh.tab === 'address') return '收货地址';
+if (sh.tab === 'me') return '账号与订单';
+return '购物车';
+}
+function renderChrome() {
+const snap = activeSnap();
+const count = cartTotalCount();
+const expandedRec = !SH.open && !state.inDetail && snap.view === 'recommendations' && state.trioOpen >= 0;
+const canPopPage = state.pageStack.length > 0;
+const shared = !SH.open && !state.inDetail && snap.view === 'recommendations' && !expandedRec && Array.isArray(snap.payload?.shared) ? snap.payload.shared : [];
+const recCount = snap.view === 'recommendations' && Array.isArray(snap.payload?.items) ? snap.payload.items.length : 0;
+const isAnalysisRoot = !SH.open && !state.inDetail && snap.view === 'analysis';
+const aboutTerms = isAnalysisRoot
+? [snap.payload?.in_stock ?? snap.payload?.here ? '筛电在售' : '筛电未上架']
+: (shared.length ? [`${recCount} 款均符合`, ...shared] : []);
+const heading = SH.open ? tradeHeading() : (state.inDetail ? '商品详情' : (isAnalysisRoot ? '选购分析' : (snap.view === 'recommendations' ? (snap.payload?.title || '推荐') : snap.title)));
+const backLbl = state.inDetail && state.detailBackLabel ? state.detailBackLabel : '';
+const backBtn = canPopPage
+? (backLbl ? `<button type="button" class="sd-back-btn labeled" data-mc="back" aria-label="${esc(backLbl)}">${IC.back}<span>${esc(backLbl)}</span></button>` : `<button type="button" class="sd-back-btn" data-mc="back" aria-label="返回上一页">${IC.back}</button>`)
+: (expandedRec
+? `<button type="button" class="sd-back-btn" data-trio="close" aria-label="返回全部推荐">${IC.back}</button>`
+: '');
+const hideLogin = state.mcpSigned || (SH.open && SH.stage === 'auth');
+const cartOn = SH.open && SH.tab === 'cart' && !['auth', 'a2a_auth', 'customer_service'].includes(SH.stage);
+const boughtOn = SH.open && ['bought', 'address', 'me'].includes(SH.tab);
+chromeEl.innerHTML = `
+<div class="sd-brand">
+${backBtn}
+<h1>${esc(heading)}</h1>
+${aboutTerms.length ? `<p class="sd-about">${aboutTerms.map((s) => `<span>${esc(s)}</span>`).join('')}</p>` : ''}
+${state.online ? '' : (state.connecting ? '<span class="sd-conn-pill" role="status">连接中…</span>' : '<button type="button" class="sd-offline-pill" data-chrome="reconnect" role="status">本地服务已断开 · 重连</button>')}
+</div>
+<div class="sd-chrome-right">
+${!hideLogin ? `<button type="button" class="sd-pill-btn hot" data-chrome="login">${IC.user}<span>登录</span></button>` : ''}
+<button type="button" class="sd-pill-btn${cartOn ? ' on' : ''}" data-chrome="cart"${cartOn ? ' aria-current="page"' : ''}>${IC.bag}<span>购物车</span><span class="badge">${count || ''}</span></button>
+<button type="button" class="sd-pill-btn${boughtOn ? ' on' : ''}" data-chrome="bought"${boughtOn ? ' aria-current="page"' : ''}><span>订单·我的</span></button>
+</div>`;
+if (state.a2aAuthUrl && !state.a2aDismissed && !(SH.open && SH.stage === 'a2a_auth')) {
+a2aEl.innerHTML = `<div class="sd-a2a-banner" role="region" aria-label="对话授权提示"><span>对话检索需要完成一次筛电授权（不影响当前卡片购物车操作）</span><a href="${esc(state.a2aAuthUrl)}" ${EXT}>前往授权</a><button type="button" data-chrome="dismiss-a2a">稍后</button></div>`;
+} else {
+a2aEl.innerHTML = '';
+}
+}
+function renderWelcome(p) {
+const tries = (Array.isArray(p.tries) ? p.tries : []).map((row) => {
+const line = Array.isArray(row) ? row[0] : (row?.line || row?.text || '');
+const note = Array.isArray(row) ? row[1] : (row?.note || '');
+return `<button type="button" data-copy-prompt="${esc(line)}"><b>${esc(line)}</b>${note ? `<span>${esc(note)}</span>` : ''}</button>`;
+}).join('');
+return `<section class="sd-welcome">${sieveSvg('static')}<h2>${esc(p.title || '筛电购物助手')}</h2><p>${esc(p.intro || '按你的要求筛商品、核对成分参数、比价，也可以直接在卡片里选规格、加购、结算和查单。')}</p>${tries ? `<div class="tries">${tries}</div>` : ''}</section>`;
+}
+function formatAvailability(raw) {
+const s = String(raw || '').trim();
+const lo = s.toLowerCase();
+if (!s || ['in_stock', 'available', '有货', '现货', '有库存'].includes(lo)) return '';
+if (lo === 'low_stock' || lo === 'limited' || lo === 'scarce') return '库存紧张';
+if (lo === 'out_of_stock' || lo === 'sold_out' || lo === 'unavailable') return '暂时无货';
+if (lo === 'off_shelf') return '已下架';
+return s;
+}
+const FOLD_LONG = 96;
+const foldText = (text) => {
+const s = String(text || '').trim();
+return s.length > FOLD_LONG ? `<details class="fold-text"><summary><span class="cut">${esc(s)}</span><u>展开</u></summary></details>` : esc(s);
+};
+function trioBuyInfo(item) {
+const kindsCount = Number(item.kinds || item.sku_count || (item.specs && item.specs.length) || 1);
+const hasSku = Boolean(item.sku_id || item.skuId);
+const cartRow = (SH.cart || []).find((c) => String(c.skuId) === String(item.sku_id || item.skuId));
+const label = item.sold ? '暂时没货' : (cartRow ? `已在购物车 (${cartRow.quantity})` : (kindsCount > 1 || !hasSku ? '选规格' : '加入购物车'));
+const action = item.sold ? '' : (cartRow ? 'open-cart' : (kindsCount > 1 || !hasSku ? 'open' : 'quick-add'));
+return { label, action, cartRow, kindsCount };
+}
+function trioMustHtml(item) {
+const knows = knowListOf(item, item._spu || null, item._sku || null);
+const bads = knows.filter((x) => x.brief);
+return bads.map((x) => esc(x.brief)).join('<br>');
+}
+function patchTrioCardMeta(idx) {
+const snap = activeSnap();
+const item = (snap.payload?.items || [])[idx];
+if (!item) return;
+const cardEl = stageEl.querySelector(`[data-trio-card="${idx}"]`);
+if (!cardEl) return;
+const mustEl = cardEl.querySelector('.trio-must');
+if (mustEl) mustEl.innerHTML = trioMustHtml(item);
+const saveEl = cardEl.querySelector('.trio-save');
+if (saveEl) {
+const save = bestLiveSaving(item.samples || item.price_samples, item.price);
+saveEl.innerHTML = save ? `<b>省 ${esc(save.diff)}</b>${esc(save.platform)}同款 ${esc(save.compText)}` : '';
+}
+const info = trioBuyInfo(item);
+cardEl.querySelectorAll('.buy').forEach((buyBtn) => {
+const isInline = buyBtn.classList.contains('buy-inline');
+buyBtn.className = `buy${isInline ? ' buy-inline' : ''}${item.sold ? ' sold' : ''}${info.cartRow ? ' has' : ''}`;
+buyBtn.setAttribute('data-trio', info.action);
+buyBtn.disabled = Boolean(item.sold);
+buyBtn.textContent = info.label;
+});
+}
+function syncVisibleCartButtons() {
+if (state.inDetail) { patchExpandedSections(); return; }
+const snap = activeSnap();
+if (snap.view === 'recommendations') {
+const items = Array.isArray(snap.payload?.items) ? snap.payload.items : [];
+items.forEach((_, idx) => patchTrioCardMeta(idx));
+if (state.trioOpen >= 0 || items.length === 1) patchExpandedSections();
+} else if (snap.view === 'analysis' && !SH.open) {
+renderStage();
+}
+}
+function renderTrioCard(item, idx) {
+const price = yuanText(item.price) || '待核价';
+const save = bestLiveSaving(item.samples || item.price_samples, item.price);
+const mustHtml = trioMustHtml(item);
+const availText = formatAvailability(item.availability);
+const info = trioBuyInfo(item);
+const photoHtml = imgTag(item.image || item.thumbnail, '', item.title) || '<div class="photo-empty">暂无图片</div>';
+const hits = (item.good || item.hit_tags || []).slice(0, 3);
+const offs = (item.off || []).slice(0, Math.max(0, 3 - hits.length));
+const butLine = (item.but && item.but[0]) || (item.caveat ? String(item.caveat).split(/[；;。\n]/)[0] : '');
+const factsHtml = [
+...hits.map((t) => `<li class="yes">${hexMark('yes')}<span>${esc(t)}</span></li>`),
+...offs.map((t) => `<li class="ask">${hexMark('ask')}<span>${esc(t)}</span></li>`),
+...(butLine ? [`<li class="no">${hexMark('no')}<span><b>留意</b>${esc(butLine)}</span></li>`] : []),
+].join('');
+return `<article class="trio-card" data-trio-card="${idx}" data-trio="open" data-idx="${idx}">
+<div class="trio-photo">${photoHtml}<span class="trio-no">${idx + 1}</span></div>
+<div class="trio-meta">
+<h3 class="trio-title">${esc(item.short_name || item.title || '商品')}</h3>
+${item.sub ? `<p class="trio-sub">${esc(item.sub)}</p>` : ''}
+<div class="trio-cash-row">
+<p class="trio-cash"><span class="yen">${esc(price)}</span>${item.unit_price ? `<small>${esc(item.unit_price)}</small>` : ''}${item.origin_price ? `<small><s>${esc(yuanText(item.origin_price))}</s></small>` : ''}${availText ? `<small class="gone">${esc(availText)}</small>` : ''}</p>
+<button type="button" class="buy buy-inline${item.sold ? ' sold' : ''}${info.cartRow ? ' has' : ''}" data-trio="${info.action}" data-idx="${idx}"${item.sold ? ' disabled' : ''}>${esc(info.label)}</button>
+</div>
+</div>
+<div class="trio-body">
+<p class="trio-save">${save ? `<b>省 ${esc(save.diff)}</b>${esc(save.platform)}同款 ${esc(save.compText)}` : ''}</p>
+<p class="trio-must">${mustHtml}</p>
+${factsHtml ? `<ul class="facts">${factsHtml}</ul>` : ''}
+<div class="trio-acts">
+<button type="button" class="buy${item.sold ? ' sold' : ''}${info.cartRow ? ' has' : ''}" data-trio="${info.action}" data-idx="${idx}"${item.sold ? ' disabled' : ''}>${esc(info.label)}</button>
+<button type="button" class="ask" data-trio="ask" data-idx="${idx}">问问它</button>
+</div>
+</div>
+</article>`;
+}
+function renderTrioStrip(item, idx) {
+const price = yuanText(item.price) || '';
+const photoHtml = imgTag(item.image || item.thumbnail, '', item.title) || '<div class="photo-empty">暂无</div>';
+return `<button type="button" class="trio-strip" data-trio="open" data-idx="${idx}" aria-label="查看第 ${idx + 1} 款 ${esc(item.title || '')}">${photoHtml}<span class="trio-no">${idx + 1}</span><b>${esc(price)}</b></button>`;
+}
+function expSlotMap(ctx) {
+const d = buildDetailParts(ctx);
+const mainSrc = d.gallery[Math.min(ctx.galleryIdx || 0, Math.max(0, d.gallery.length - 1))] || '';
+return {
+titleText: d.detTitle,
+vnoteText: d.variantNote,
+media: `<div class="exp-main-photo">${mainSrc ? imgTag(mainSrc, 'det-shot', d.detTitle) : '<div class="photo-empty" style="min-height:200px">暂无主图</div>'}</div>${d.gallery.length > 1 ? `<div class="exp-thumbs">${d.gallery.map((g, i) => `<button type="button" class="${i === (ctx.galleryIdx || 0) ? 'on' : ''}" data-exp-img="${i}" aria-label="看第 ${i + 1} 张图">${imgTag(g, 'det-shot', '')}</button>`).join('')}</div>` : ''}`,
+price: `${esc(d.currentPrice)}${Number.isFinite(d.currentStock) && d.currentStock > 0 && d.currentStock <= 10 ? `<small class="gone">仅剩 ${d.currentStock} 件</small>` : ''}`,
+picker: d.pickerHtml.replace(/data-det-sku=/g, 'data-exp-sku='),
+know: d.knowHtml,
+facts: d.detFactsHtml ? `<ul class="facts">${d.detFactsHtml}</ul>` : '',
+acts: `${d.activeCartRow ? `<span class="count"><button type="button" data-exp-qty="-1" aria-label="少一件"${SH.busy ? ' disabled' : ''}>${d.activeCartRow.quantity > 1 ? IC.minus : IC.bin}</button><span>${d.activeCartRow.quantity}</span><button type="button" data-exp-qty="1" aria-label="多一件"${SH.busy || d.activeCartRow.quantity >= 99 ? ' disabled' : ''}>${IC.plus}</button></span>` : `<button type="button" class="det-buy" data-exp="add"${d.soldOut ? ' disabled' : ''}>${d.soldOut ? '暂时没货' : '加入购物车'}</button>`}<button type="button" class="det-ask" data-exp="ask">问问它</button>${ctx.serviceFallbackUrl ? `<a class="det-sub" href="${esc(ctx.serviceFallbackUrl)}" ${EXT}>问商家 ↗</a>` : '<button type="button" class="det-sub" data-exp="ask-seller">问商家</button>'}${d.mallUrl ? `<a class="det-sub" href="${esc(d.mallUrl)}" ${EXT}>去商城看 ↗</a>` : ''}`,
+loading: `${ctx.loading ? `<div class="fetching">${sieveSvg('spin')}<span>正在读取完整规格与评价…</span></div>` : ''}${ctx.error ? `<p class="variant-note">${esc(ctx.error)}</p>` : ''}`,
+csfb: '',
+more: `${(d.cmpRows.length || d.paramRows) ? `<h4>参数</h4><dl>${d.cmpRows.length ? `<div><dt>比价</dt><dd>${d.cmpRows.join('<br>')}</dd></div>` : ''}${d.paramRows}</dl>` : ''}${d.voicesHtml}${d.tailRows ? `<dl class="tail">${d.tailRows}</dl>` : ''}`,
+tales: d.detailImages.length ? `<details class="extra-fold"><summary>展开商品详情图 (${d.detailImages.length} 张)</summary><div class="exp-tales">${d.detailImages.slice(0, 12).map((u) => imgTag(u, 'det-tale', '')).join('')}</div></details>` : '',
+};
+}
+function renderExpandedCard(ctx) {
+const s = expSlotMap(ctx);
+ctx._slots = { ...s };
+return `<article class="trio-open" id="sd-trio-open" data-exp-idx="${ctx.idx}">
+<div class="exp-top">
+<div class="exp-media" data-exp-slot="media">${s.media}</div>
+<div class="exp-info">
+<h2 data-exp-slot="title">${esc(s.titleText)}</h2>
+<p class="price" data-exp-slot="price">${s.price}</p>
+<div data-exp-slot="picker">${s.picker}</div>
+<p class="variant-note" data-exp-slot="vnote">${esc(s.vnoteText)}</p>
+<div data-exp-slot="know">${s.know}</div>
+<div data-exp-slot="facts">${s.facts}</div>
+<div class="exp-acts" data-exp-slot="acts">${s.acts}</div>
+<div data-exp-slot="csfb">${s.csfb}</div>
+<div data-exp-slot="loading">${s.loading}</div>
+</div>
+</div>
+</article>`;
+}
+function renderExpandedDeep(ctx) {
+const s = ctx._slots || expSlotMap(ctx);
+return `<section class="exp-deep" id="sd-exp-deep"><div class="more" data-exp-slot="more">${s.more}</div><div data-exp-slot="tales">${s.tales}</div></section>`;
+}
+function patchExpandedSections() {
+const host = document.getElementById('sd-trio-open');
+if (!host || !state.exp.item) return;
+const deep = document.getElementById('sd-exp-deep');
+const s = expSlotMap(state.exp);
+const prev = state.exp._slots || (state.exp._slots = {});
+const titleEl = host.querySelector('[data-exp-slot="title"]');
+if (titleEl && titleEl.textContent !== s.titleText) titleEl.textContent = s.titleText;
+const vEl = host.querySelector('[data-exp-slot="vnote"]');
+if (vEl && vEl.textContent !== s.vnoteText) vEl.textContent = s.vnoteText;
+for (const name of ['media', 'price', 'picker', 'know', 'facts', 'acts', 'csfb', 'loading', 'more', 'tales']) {
+const el = (name === 'more' || name === 'tales' ? deep : host)?.querySelector(`[data-exp-slot="${name}"]`);
+const html = s[name];
+if (!el || prev[name] === html) continue;
+const opened = new Set([...el.querySelectorAll('details[open] .cut')].map((n) => n.textContent));
+const foldOpen = Boolean(el.querySelector('details.extra-fold[open]'));
+prev[name] = html;
+el.innerHTML = html;
+if (opened.size) {
+el.querySelectorAll('details.fold-text').forEach((det) => {
+const cut = det.querySelector('.cut');
+if (cut && opened.has(cut.textContent)) det.open = true;
+});
+}
+if (foldOpen) { const f = el.querySelector('details.extra-fold'); if (f) f.open = true; }
+}
+}
+function animateFlipRect(el, srcRect) {
+if (!el || !srcRect || REDUCED() || typeof el.animate !== 'function') return;
+const end = el.getBoundingClientRect();
+if (end.width < 10 || end.height < 10) return;
+const dx = srcRect.left - end.left;
+const dy = srcRect.top - end.top;
+const sx = Math.max(0.25, srcRect.width / end.width);
+const sy = Math.max(0.25, srcRect.height / end.height);
+el.animate(
+[{ transformOrigin: 'top left', transform: `translate(${dx}px,${dy}px) scale(${sx},${sy})`, opacity: 0.78 }, { transformOrigin: 'top left', transform: 'none', opacity: 1 }],
+{ duration: 320, easing: 'cubic-bezier(.3,.9,.25,1)' }
+);
+}
+function openTrioItem(idx, sourceEl) {
+const snap = activeSnap();
+const items = Array.isArray(snap.payload?.items) ? snap.payload.items : [];
+const item = items[idx];
+if (!item) return;
+const srcRect = sourceEl ? sourceEl.getBoundingClientRect() : null;
+const goodsId = String(item.goods_id || item.goodsId || '');
+const skuId = String(item.sku_id || item.skuId || '');
+const cachedSpu = goodsId ? cacheGet(spuCache, goodsId) : null;
+const cachedSku = skuId ? cacheGet(skuCache, `${skuId}|${goodsId}`) : null;
+const needFetch = Boolean((state.online || state.liveBase) && ((goodsId && !cachedSpu) || (skuId && !cachedSku)));
+state.trioOpen = idx;
+state.exp = {
+idx,
+item,
+spu: cachedSpu || item._spu || null,
+sku: cachedSku || item._sku || null,
+selectedSkuId: skuId,
+initialSkuId: skuId,
+galleryIdx: 0,
+loading: needFetch,
+error: '',
+serviceFallbackUrl: '',
+};
+renderChrome();
+renderStage();
+animateFlipRect(document.getElementById('sd-trio-open'), srcRect);
+if (state.exp.spu) {
+const specs = normalizeSpecs(state.exp.spu.skus);
+if (!state.exp.selectedSkuId && specs.length) state.exp.selectedSkuId = specs[0].skuId;
+prefetchSiblings(goodsId, specs, state.exp.selectedSkuId);
+}
+if (needFetch) {
+if (state.online) loadExpandedData(goodsId, skuId);
+else if (state.liveBase) {
+probeOnline(1200).then((ok) => {
+if (ok && state.trioOpen === idx) loadExpandedData(goodsId, skuId);
+else if (!ok && state.trioOpen === idx) { state.exp.loading = false; patchExpandedSections(); }
+});
+}
+}
+}
+async function loadExpandedData(goodsId, skuId) {
+const myIdx = state.trioOpen;
+const myDet = state.inDetail;
+const myItem = state.exp.item;
+const mySku = String(skuId || '');
+const alive = () => state.exp.item === myItem && (myDet ? state.inDetail : state.trioOpen === myIdx);
+const cachedSpu = goodsId ? cacheGet(spuCache, goodsId) : null;
+const cachedSku = skuId ? cacheGet(skuCache, `${skuId}|${goodsId}`) : null;
+if (cachedSpu && state.exp.spu !== cachedSpu) {
+state.exp.spu = cachedSpu;
+const specs = normalizeSpecs(cachedSpu.skus);
+if (!state.exp.selectedSkuId && specs.length) state.exp.selectedSkuId = specs[0].skuId;
+prefetchSiblings(goodsId, specs, state.exp.selectedSkuId);
+}
+if (cachedSku && state.exp.sku !== cachedSku) state.exp.sku = cachedSku;
+if ((!goodsId || cachedSpu) && (!skuId || cachedSku)) {
+state.exp.loading = false;
+state.exp.error = '';
+patchExpandedSections();
+return;
+}
+state.exp.loading = true;
+state.exp.error = '';
+patchExpandedSections();
+const spuP = (goodsId && !cachedSpu) ? fetchSpu(goodsId).then((spu) => {
+if (!spu || !alive()) return spu;
+state.exp.spu = spu;
+const specs = normalizeSpecs(spu.skus);
+if (!state.exp.selectedSkuId && specs.length) state.exp.selectedSkuId = specs[0].skuId;
+prefetchSiblings(goodsId, specs, state.exp.selectedSkuId);
+patchExpandedSections();
+return spu;
+}) : Promise.resolve(cachedSpu);
+const skuP = (skuId && !cachedSku) ? fetchSku(skuId, goodsId, false).then((sku) => {
+if (!sku || !alive() || state.exp.selectedSkuId !== mySku) return sku;
+state.exp.sku = sku;
+patchExpandedSections();
+return sku;
+}) : Promise.resolve(cachedSku);
+const [spuRes, skuRes] = await Promise.allSettled([spuP, skuP]);
+if (alive() && state.exp.selectedSkuId === mySku) {
+if (spuRes.status === 'rejected' && skuRes.status === 'rejected') state.exp.error = '详情读取超时，已展示基础信息';
+state.exp.loading = false;
+patchExpandedSections();
+}
+}
+function closeTrioItem() {
+if (state.trioOpen < 0) return;
+const prevIdx = state.trioOpen;
+const openEl = document.getElementById('sd-trio-open');
+const srcRect = openEl ? openEl.getBoundingClientRect() : null;
+state.trioOpen = -1;
+state.exp.idx = -1;
+renderChrome();
+renderStage();
+animateFlipRect(stageEl.querySelector(`[data-trio-card="${prevIdx}"]`), srcRect);
+}
+function renderRecommendations(p) {
+const items = Array.isArray(p.items) ? p.items : [];
+if (!items.length) return '<section class="sd-welcome"><p class="hint">暂无推荐商品</p></section>';
+const main = items.slice(0, 3);
+const extra = items.slice(3);
+if (state.trioOpen >= items.length) state.trioOpen = -1;
+if (items.length === 1 && state.trioOpen < 0) {
+const item = items[0];
+const gId = String(item.goods_id || item.goodsId || '');
+const sId = String(item.sku_id || item.skuId || '');
+const keep = state.exp.item === item;
+const curSku = (keep && state.exp.selectedSkuId) ? state.exp.selectedSkuId : sId;
+state.exp = {
+idx: 0,
+item,
+spu: (gId ? cacheGet(spuCache, gId) : null) || (keep ? state.exp.spu : null) || item._spu || null,
+sku: (curSku ? cacheGet(skuCache, `${curSku}|${gId}`) : null) || (keep && curSku === state.exp.selectedSkuId ? state.exp.sku : null) || (curSku === sId ? item._sku : null) || null,
+selectedSkuId: curSku,
+initialSkuId: sId,
+galleryIdx: keep ? (state.exp.galleryIdx || 0) : 0,
+loading: false,
+error: '',
+serviceFallbackUrl: keep ? (state.exp.serviceFallbackUrl || '') : '',
+};
+return `<div class="trio expanded" id="sd-trio">${renderExpandedCard(state.exp)}</div>${renderExpandedDeep(state.exp)}`;
+}
+if (state.trioOpen >= 0) {
+const openIdx = state.trioOpen;
+const mainExpanded = openIdx < main.length;
+const cells = mainExpanded
+? main.map((it, i) => (i === openIdx ? renderExpandedCard(state.exp) : renderTrioStrip(it, i))).join('')
+: renderExpandedCard(state.exp);
+return `<div class="trio expanded" id="sd-trio">${cells}</div>${renderExpandedDeep(state.exp)}`;
+}
+const extraHtml = extra.length ? `<details class="extra-fold"><summary>再看 ${extra.length} 款</summary><div class="trio" style="--n:${Math.min(3, extra.length)}">${extra.map((it, j) => renderTrioCard(it, j + 3)).join('')}</div></details>` : '';
+return `<div class="trio" id="sd-trio" style="--n:${main.length}">${main.map((it, i) => renderTrioCard(it, i)).join('')}</div>${extraHtml}`;
+}
+function renderCompare(p) {
+const items = Array.isArray(p.items) ? p.items : [];
+if (items.length < 2) return '<section class="sd-welcome"><p class="hint">暂无可对比的商品</p></section>';
+const normFacts = (list) => (Array.isArray(list) ? list : []).filter((d) => d && (d[0] || d.label)).map((d) => [String(Array.isArray(d) ? d[0] : d.label), String((Array.isArray(d) ? d[1] : d.value) || '—')]);
+let hasMoreParams = false;
+const allMaps = items.map((item) => {
+const f = normFacts(item.front_facts || (Array.isArray(item.facts) ? item.facts.slice(0, 5) : []));
+const all = normFacts(item.facts);
+if (all.length > f.length) hasMoreParams = true;
+return new Map(all);
+});
+const allKeys = [];
+allMaps.forEach((m) => m.forEach((_, k) => { if (!allKeys.includes(k)) allKeys.push(k); }));
+const shortNames = items.map((it, idx) => String(it.short_name || it.title || `第 ${idx + 1} 款`).slice(0, 14));
+const cols = items.map((item, idx) => {
+const dims = normFacts(Array.isArray(item.front_facts) ? item.front_facts : (Array.isArray(item.facts) ? item.facts.slice(0, 5) : []));
+const rawImg = imgTag(item.image || item.thumbnail, 'cmp-img', item.title);
+const img = rawImg ? `<span class="cmp-photo">${rawImg}</span>` : '<i class="cmp-img cmp-img-empty" aria-hidden="true"></i>';
+const price = yuanText(item.price);
+const save = bestLiveSaving(item.samples || item.price_samples, item.price);
+const hasIds = Boolean((item.goods_id || item.goodsId) && (item.sku_id || item.skuId));
+const link = safeHttps(item.url);
+return `<article>
+<header class="cmp-head">${img}<div class="cmp-meta">${price ? `<span class="cmp-price">${esc(price)}</span>` : ''}${save ? `<span class="save"><b>省 ${esc(save.diff)}</b> ${esc(save.platform)} ${esc(save.compText)}</span>` : ''}<h4 class="cmp-title" title="${esc(item.title || '')}">${esc(item.title || '商品')}</h4></div></header>
+${dims.length ? `<dl class="cmp-dims">${dims.map(([k, v]) => `<div><dt title="${esc(k)}">${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+${(item.reason || item.caveat) ? `<div class="cmp-notes">${item.reason ? `<p class="cmp-reason">${esc(item.reason)}</p>` : ''}${item.caveat ? `<p class="cmp-caveat"><b>留意：</b>${esc(item.caveat)}</p>` : ''}</div>` : ''}
+<div class="cmp-foot">
+${hasIds ? `<button type="button" class="btn-dark" data-cmp-detail="${idx}">看详情</button><button type="button" class="btn-light" data-cmp-add="${idx}">加入购物车</button>` : (link ? `<a class="btn-light" href="${esc(link)}" ${EXT}>查看商品</a>` : '')}
+</div>
+</article>`;
+}).join('');
+const allTable = hasMoreParams && allKeys.length ? `<details class="cmp-all"><summary>展开全部参数对比 (${allKeys.length} 项)</summary><div class="cmp-all-box" style="--cols:${items.length}"><div class="cmp-all-head"><span>参数</span>${shortNames.map((n) => `<span>${esc(n)}</span>`).join('')}</div><dl>${allKeys.map((k) => `<div class="cmp-all-row"><dt>${esc(k)}</dt>${allMaps.map((m, i) => `<dd data-name="${esc(shortNames[i])}">${esc(m.get(k) || '—')}</dd>`).join('')}</div>`).join('')}</dl></div></details>` : '';
+return `<section class="compare-card" aria-label="商品对比"><div class="cmp-grid">${cols}</div>${allTable}</section>`;
+}
+function renderCandidates(p) {
+const items = (Array.isArray(p.items) ? p.items : []).slice(0, 6);
+const one = items.length === 1;
+const prices = items.map((x) => numVal(x.price)).filter((n) => n > 0).sort((a, b) => a - b);
+const spreadWarn = prices.length > 1 && prices[prices.length - 1] >= prices[0] * 1.8
+? `价格从 ¥${prices[0]} 到 ¥${prices[prices.length - 1]}，差得比较多，可能是小样或不同规格，先打开看看。`
+: '';
+return `<section class="study options" aria-label="站外候选">
+<div><h3>${one ? '是这一个吗？' : '你要看的是哪一个？'}</h3><p style="font-size:13px;color:var(--soft)">筛电没有卖这款。先认准具体商品再深度分析，大约一分钟。</p></div>
+${spreadWarn ? `<p class="warn-spread">${esc(spreadWarn)}</p>` : ''}
+<ul>${items.map((it, i) => {
+const no = it.no || i + 1;
+const url = safeHttps(it.url);
+const th = imgTag(it.image, '', it.title);
+return `<li>${th ? `<span class="cand-thumb">${th}</span>` : ''}<div><b>${esc(it.title)}</b><small>${!one ? `<span>第 ${no} 个</span>` : ''}${it.shop ? `<span>${esc(it.shop)}</span>` : ''}<span>${it.price ? esc(yuanText(it.price)) : '未提供价格'}</span>${url ? `<a href="${esc(url)}" ${EXT}>${esc(it.open || '打开商品页')} ↗</a>` : ''}</small></div><button type="button" data-study-cand="${i}">分析这个</button></li>`;
+}).join('')}</ul>
+<p style="font-size:13px;color:var(--soft)">${one ? '不是的话' : '都不是的话'}，可以直接在左侧对话发送商品链接。</p>
+</section>`;
+}
+function citeHtml(text, citations) {
+const validNos = new Set((citations || []).map((c) => Number(c.index || c.no)));
+return esc(text).replace(/\s*\[(\d{1,2})\]/g, (_, num) => {
+const n = Number(num);
+return validNos.has(n) ? `<button type="button" class="ref" data-cite-no="${n}" aria-label="看来源 ${n}">${n}</button>` : '';
+});
+}
+function splitSayLine(text) {
+const clean = String(text || '').trim().replace(/[。；]\s*((?:\[\d+\])*)$/, '$1');
+const parts = clean.split(/(?<=[，；：])(?![^（“]*[）”])/);
+let head = parts[0] || '';
+for (let i = 1; i < parts.length; i++) {
+const zh = (head.match(/[\u4e00-\u9fff]/g) || []).length;
+if ((zh >= 5 && !/^\D{0,6}\d[^，]*[，；：]$/.test(head)) || head.length + parts[i].length > 40) break;
+head += parts[i];
+}
+const lead = head.replace(/[，；：]+$/, '');
+return [lead, clean.slice(head.length).trim()];
+}
+function renderAnalysis(p) {
+const citations = Array.isArray(p.citations) ? p.citations : [];
+const figures = Array.isArray(p.figures) ? p.figures : [];
+const claims = Array.isArray(p.depuffs) ? p.depuffs : [];
+const pros = Array.isArray(p.pros) ? p.pros : [];
+const cons = Array.isArray(p.cons) ? p.cons : [];
+const facts = Array.isArray(p.facts) ? p.facts : [];
+const inStock = Boolean(p.in_stock ?? p.here);
+const link = safeHttps(p.url);
+const gId = String(p.goods_id || p.goodsId || '');
+const sId = String(p.sku_id || p.skuId || '');
+const hasDetailIds = inStock && Boolean(gId || sId);
+const cartRow = sId ? (SH.cart || []).find((c) => String(c.skuId) === sId) : null;
+const rawTitle = String(p.title || '');
+const platMatch = !inStock ? rawTitle.match(/[（(][^（）()]*(淘宝|天猫|京东|拼多多|抖音|小红书)/) : null;
+const cleanTitle = inStock ? rawTitle : rawTitle.replace(/\s*[（(][^（）()]*(?:淘宝|天猫|京东|拼多多|抖音|小红书|[¥￥]|\d+元)[^（）()]*[）)]\s*$/, '');
+const lead = p.verdict_lead || p.summary || cleanTitle || '';
+let rest = p.verdict_rest || '';
+if (!rest && p.verdict_lead && p.summary && p.summary !== p.verdict_lead) {
+rest = p.summary.startsWith(p.verdict_lead) ? p.summary.slice(p.verdict_lead.length).replace(/^[，；。、\s]+/, '') : p.summary;
+}
+const tabs = [];
+if (pros.length || cons.length || p.caveat) tabs.push(['sides', '优点与不足']);
+if (claims.length) tabs.push(['claims', `宣传核对 ${claims.length}`]);
+if (facts.length || p.version) tabs.push(['facts', '查到的事实']);
+if (citations.length) tabs.push(['sources', `来源 ${citations.length}`]);
+const curTab = tabs.some(([k]) => k === state.studyTab) ? state.studyTab : (tabs[0]?.[0] || 'sides');
+const sayRows = (list, cls) => `<ul class="says ${cls}">${list.map((txt) => {
+const [h, r] = splitSayLine(txt);
+return `<li>${hexMark(cls === 'plus' ? 'yes' : 'no')}${citeHtml(h, citations)}${r ? `<p>${citeHtml(r, citations)}</p>` : ''}</li>`;
+}).join('')}</ul>`;
+let panelHtml = '';
+if (curTab === 'sides') {
+panelHtml = `<div class="sides">
+${pros.length ? `<div><h3>优点</h3>${sayRows(pros, 'plus')}</div>` : ''}
+${(cons.length || p.caveat) ? `<div><h3>购买前留意</h3>${cons.length ? sayRows(cons, 'minus') : ''}${p.caveat ? `<p class="${cons.length ? 'tail' : ''}">${citeHtml(p.caveat, citations)}</p>` : ''}</div>` : ''}
+</div>`;
+} else if (curTab === 'claims') {
+panelHtml = claims.map((c) => {
+const claim = Array.isArray(c) ? c[0] : (c.claim || '');
+const real = Array.isArray(c) ? c[1] : (c.reality || '');
+const stamp = Array.isArray(c) ? '' : (c.stamp || '');
+const qClaim = /“/.test(claim) ? claim : `“${claim}”`;
+return `<div class="fcard-depuff-item"><h3>${citeHtml(qClaim, citations)}${stamp ? `<span class="stamp${stamp === '属实' ? ' ok' : ''}">${esc(stamp)}</span>` : ''}</h3><p>${citeHtml(real, citations)}</p></div>`;
+}).join('');
+} else if (curTab === 'facts') {
+panelHtml = `<dl class="known">${p.version ? `<div><dt>核对的款式</dt><dd>${esc(p.version)}</dd></div>` : ''}${facts.map((txt) => {
+const m = String(txt || '').match(/^([^：，。；]{2,14}?)(?:（[^）]*）)?：(.+)$/s);
+return m ? `<div><dt>${esc(m[1])}</dt><dd>${citeHtml(m[2], citations)}</dd></div>` : `<div class="plain"><dd>${citeHtml(txt, citations)}</dd></div>`;
+}).join('')}</dl>`;
+} else if (curTab === 'sources') {
+panelHtml = `<ol class="sources">${citations.map((c) => {
+const no = Number(c.index || c.no);
+const u = safeHttps(c.url);
+return `<li data-no="${no}" class="${state.activeCite === no ? 'on' : ''}"><i>${no}</i><div>${u ? `<a href="${esc(u)}" ${EXT}>${esc(c.title)} ↗</a>` : `<span>${esc(c.title)}</span>`}${c.note || c.kind ? `<small>${esc([c.kind, c.note].filter(Boolean).join(' · '))}</small>` : ''}</div></li>`;
+}).join('')}</ol>`;
+}
+const photoEl = imgTag(p.image || p.thumbnail, '', cleanTitle);
+const expectPhoto = Boolean(photoEl || (inStock && gId && (state.online || state.connecting)));
+const offerHtml = inStock
+? `<div class="offer">${p.price ? `<span class="yen">${esc(yuanText(p.price))}</span>` : ''}<div class="offer-acts">${hasDetailIds ? '<button type="button" class="detail-jump" data-analysis-detail="1">查看商品</button>' : ''}${hasDetailIds ? (cartRow ? `<button type="button" class="out-link" data-chrome="cart">已在购物车 (${cartRow.quantity})</button>` : '<button type="button" class="out-link" data-analysis-add="1">加入购物车</button>') : ''}${link ? `<a class="out-link" href="${esc(link)}" ${EXT}>去商城看 ↗</a>` : ''}</div></div>`
+: ((p.price || link) ? `<div class="offer">${p.price ? `<span class="yen">${esc(yuanText(p.price))}</span>` : ''}<span class="quiet">${esc(p.offer?.shop || platMatch?.[1] || '站外参考价')}</span>${link ? `<div class="offer-acts"><a class="out-link" href="${esc(link)}" ${EXT}>${esc(p.offer?.open || '打开商品页')} ↗</a></div>` : ''}</div>` : '');
+return `<section class="study" id="sd-study" aria-label="选购分析">
+<div class="subject${expectPhoto ? '' : ' bare'}">
+${expectPhoto ? `<span class="subject-photo" id="sd-study-photo">${photoEl || '<div class="photo-empty">加载中</div>'}</span>` : ''}
+<div>
+<h3 class="name">${esc(cleanTitle)}</h3>
+<h2 class="verdict">${citeHtml(lead, citations)}</h2>
+${rest ? `<p class="rest">${citeHtml(rest, citations)}</p>` : ''}
+${offerHtml}
+</div>
+</div>
+${figures.length ? `<div><div class="figures">${figures.map(([k, v]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('')}</div>${p.figures_note ? `<p style="font-size:12px;color:var(--soft);margin-top:6px">${esc(p.figures_note)}</p>` : ''}</div>` : ''}
+${tabs.length ? `<div><div class="mc-tabs" role="tablist">${tabs.map(([k, lbl]) => `<button type="button" role="tab" data-study-tab="${k}" aria-selected="${curTab === k}">${esc(lbl)}</button>`).join('')}</div><div class="tab-panel" style="margin-top:10px">${panelHtml}</div></div>` : ''}
+</section>`;
+}
+function renderStandaloneCommerce(p) {
+return renderOfflineTradeSnapshot(p);
+}
+function renderStage() {
+if (SH.open) { renderSheet(); return; }
+if (state.inDetail && state.exp.item) {
+stageEl.innerHTML = `<div class="trio expanded" id="sd-trio">${renderExpandedCard(state.exp)}</div>${renderExpandedDeep(state.exp)}`;
+return;
+}
+const snap = activeSnap();
+const view = snap.view;
+const p = snap.payload || {};
+if (view === 'welcome') stageEl.innerHTML = renderWelcome(p);
+else if (view === 'recommendations') stageEl.innerHTML = renderRecommendations(p);
+else if (view === 'compare') stageEl.innerHTML = renderCompare(p);
+else if (view === 'candidates') stageEl.innerHTML = renderCandidates(p);
+else if (view === 'analysis') stageEl.innerHTML = renderAnalysis(p);
+else if (view === 'detail') {
+stageEl.innerHTML = renderRecommendations({ items: [p], summary: '' });
+} else stageEl.innerHTML = renderStandaloneCommerce(p);
+}
+async function fetchSpu(goodsId) {
+const key = String(goodsId || '');
+if (!key) return null;
+const cached = cacheGet(spuCache, key);
+if (cached) return cached;
+if (spuPending.has(key)) return spuPending.get(key);
+const p = api('spu_detail', { goods_id: key }).then((data) => {
+if (data) cacheSet(spuCache, key, data);
+return data;
+}).finally(() => spuPending.delete(key));
+spuPending.set(key, p);
+return p;
+}
+async function fetchSku(skuId, goodsId, bypassCache = false, skipEnrich = false) {
+const key = `${skuId || ''}|${goodsId || ''}`;
+if (!bypassCache) {
+const cached = cacheGet(skuCache, key);
+if (cached) return cached;
+if (!skipEnrich && skuPending.has(key)) return skuPending.get(key);
+}
+const p = api('sku_detail', { sku_id: String(skuId || ''), goods_id: String(goodsId || ''), bypass_cache: Boolean(bypassCache), ...(skipEnrich ? { skip_enrich: true } : {}) }).then((data) => {
+if (data && !skipEnrich) cacheSet(skuCache, key, data);
+return data;
+}).finally(() => { if (!bypassCache && !skipEnrich) skuPending.delete(key); });
+if (!bypassCache && !skipEnrich) skuPending.set(key, p);
+return p;
+}
+function prefetchSiblings(goodsId, specs, activeSkuId) {
+const others = (specs || []).filter((s) => s.skuId !== String(activeSkuId)).slice(0, 6);
+others.forEach((s) => {
+const key = `${s.skuId}|${goodsId || ''}`;
+if (!cacheGet(skuCache, key)) {
+fetchSku(s.skuId, goodsId, false).catch(() => {});
+}
+});
+}
+function prefetchRecommendations() {
+if (!state.online) return;
+const snap = activeSnap();
+const view = snap.view;
+const p = snap.payload || {};
+const list = (view === 'recommendations' || view === 'compare')
+? (Array.isArray(p.items) ? p.items.slice(0, 3) : [])
+: ((view === 'detail' || (view === 'analysis' && (p.in_stock ?? p.here))) && p ? [p] : []);
+list.forEach((item, idx) => {
+if (!item) return;
+const gId = String(item.goods_id || item.goodsId || '');
+const sId = String(item.sku_id || item.skuId || '');
+if (gId) {
+fetchSpu(gId).then((spu) => {
+if (!spu) return;
+item._spu = spu;
+const specs = normalizeSpecs(spu.skus);
+if (specs.length) item.kinds = specs.length;
+if (spu.shipping_scope) item.shipping_scope = spu.shipping_scope;
+if (view === 'recommendations') {
+patchTrioCardMeta(idx);
+if ((state.trioOpen === idx || (list.length === 1 && idx === 0)) && state.exp.item === item) {
+state.exp.spu = spu;
+if (!state.exp.selectedSkuId && specs.length) state.exp.selectedSkuId = specs[0].skuId;
+patchExpandedSections();
+}
+} else if (view === 'analysis' && !item.image && !item.thumbnail) {
+const pic = photoOf((Array.isArray(spu.gallery_images) && spu.gallery_images[0]) || spu.image || spu.thumbnail || spu.skus?.[0]?.image || '');
+const box = document.getElementById('sd-study-photo');
+if (pic) {
+item.image = pic;
+if (box) box.innerHTML = imgTag(pic, '', item.title || '') || box.innerHTML;
+} else if (box && !box.querySelector('img')) {
+const subj = box.closest('.subject');
+box.remove();
+if (subj) subj.classList.add('bare');
+}
+}
+if (specs.length > 1) prefetchSiblings(gId, specs, sId || specs[0].skuId);
+}).catch(() => {
+if (view === 'analysis' && !item.image && !item.thumbnail) {
+const box = document.getElementById('sd-study-photo');
+if (box && !box.querySelector('img')) {
+const subj = box.closest('.subject');
+box.remove();
+if (subj) subj.classList.add('bare');
+}
+}
+});
+}
+if (sId) {
+fetchSku(sId, gId, false).then((sku) => {
+if (!sku) return;
+item._sku = sku;
+if (sku?.trust?.return_status) item.return_status = sku.trust.return_status;
+if (Array.isArray(sku.comparisons) && sku.comparisons.length) item.samples = sku.comparisons;
+if (view === 'recommendations') {
+patchTrioCardMeta(idx);
+if ((state.trioOpen === idx || (list.length === 1 && idx === 0)) && state.exp.item === item && state.exp.selectedSkuId === sId) {
+state.exp.sku = sku;
+patchExpandedSections();
+}
+}
+}).catch(() => {});
+}
+});
+}
+const PARAM_NAMES = {
+'箱包外部尺寸': '尺寸', '箱包外部材质': '面料', '容纳电脑尺寸': '电脑', '内部结构': '里面有', '颜色分类': '颜色', '闭合方式': '开口',
+'是否有水壶预留仓': '水壶', '自重': '重量', '防水程度': '防水', '配料表': '配料', '营养成分表': '每 100 克', '保质期（月）': '保质期',
+'生产企业名称': '生产商', '生产许可证编号': '生产许可', '产品标准号': '执行标准', '食品工艺': '做法', '食用方法': '吃法', '储存方法': '存放',
+'备案/批准文号/注册证号': '备案', '使用方法': '用法', '产品形态': '质地', '鞋垫材质': '鞋垫', '鞋面内里材质': '内里', '鞋制作工艺': '做工', '鞋头款式': '鞋头',
+};
+const PARAM_ORDER = ['功效', '适合肤质', '尺寸', '重量', '电脑', '容量', '面料', '鞋面材质', '鞋底材质', '鞋跟高度', '配料', '每 100 克', '成分', '其余', '使用部位', '面膜类型', '净含量', '保质期', '生产日期', '吃法', '用法', '存放', '备案'];
+const PARAM_MAKER = ['生产商', '生产许可', '产地'];
+const PARAM_SKIP = new Set(['吊牌价（元）', '有无夹层', '是否为有机食品', '箱包外袋种类', '包装类型', '适用场景', '货号', '商品条形码', '产品标准号', '产品执行的标准编号', '注册人/备案人的名称', '注册人/备案人的地址', '生产企业地址', '规格类型', '是否临期', '是否为特殊用途化妆品', '使用注意事项']);
+function parseRawParam(p) {
+if (Array.isArray(p)) return [String(p[0] || '').trim(), String(p[1] || '').trim()];
+if (p && typeof p === 'object') {
+const k = String(p.label || p.name || '').trim();
+const v = Array.isArray(p.values) ? p.values.join('、') : String(p.value || p.text || '').trim();
+return [k, v];
+}
+const s = String(p || '').trim();
+if (!s) return ['', ''];
+const m = s.match(/^([^\s:：]{1,16})[\s:：]+(.+)$/);
+return m ? [m[1].trim(), m[2].trim()] : ['', s];
+}
+function cleanParamVal(rawKey, rawVal) {
+let v = String(rawVal || '').trim();
+if (rawKey === '保质期（月）' && /^\d+$/.test(v)) return `${v} 个月`;
+if (rawKey === '自重') return v.replace(/^([\d.]+)\s*g$/i, '$1 克');
+if (rawKey === '箱包外部尺寸' && /^[\d.]+(\*[\d.]+)+$/.test(v)) return `${v.replace(/\*/g, ' × ')} 厘米`;
+return v.replace(/^配料[：:]/, '').replace(/^\[|\]$/g, '').replace(/"/g, '').replace(/,(?!\d-)/g, '、');
+}
+function normalizeDetailParams(rawList, rec) {
+const seen = new Map();
+const maker = [];
+for (const entry of (Array.isArray(rawList) ? rawList : [])) {
+const [rawK, rawV] = parseRawParam(entry);
+if (!rawV || (rawK && PARAM_SKIP.has(rawK))) continue;
+const k = PARAM_NAMES[rawK] || rawK || '说明';
+const v = cleanParamVal(rawK, rawV);
+if (!v) continue;
+if (PARAM_MAKER.includes(k)) {
+maker.push([k, v]);
+} else if (!seen.has(k)) {
+seen.set(k, v);
+}
+}
+const orderOf = (name) => {
+const i = PARAM_ORDER.indexOf(name);
+return i >= 0 ? i : PARAM_ORDER.indexOf('其余');
+};
+const main = [...seen.entries()].sort(([a], [b]) => orderOf(a) - orderOf(b));
+const recNo = String(rec?.record_no || rec?.number || rec?.no || '').trim();
+const recUrl = safeHttps(rec?.url || rec?.public_url || (Array.isArray(rec?.items) ? (rec.items.find((x) => x && (x.public_url || x.url))?.public_url || rec.items.find((x) => x && (x.public_url || x.url))?.url || '') : ''));
+const recCode = String(rec?.record_no_origin || rec?.origin || '').trim();
+const recOrigin = recCode === 'EVIDENCE' ? '官方核验' : (recCode === 'MERCHANT' ? '商家申报' : String(rec?.origin_label || ''));
+const recIdx = main.findIndex(([k]) => k === '备案' || k === '备案/许可');
+if (recNo || recUrl) {
+const val = recNo || (recIdx >= 0 ? main[recIdx][1] : '药监局备案信息');
+const row = ['备案', val, recUrl, recUrl ? '去药监局核对' : '', recOrigin];
+if (recIdx >= 0) main[recIdx] = row;
+else main.push(row);
+}
+maker.sort(([a], [b]) => PARAM_MAKER.indexOf(a) - PARAM_MAKER.indexOf(b));
+return { main, maker: maker.map(([, v]) => v) };
+}
+function openDetailPage(item, backLabel) {
+if (!item) return;
+pushCurrentPage();
+const goodsId = String(item.goods_id || item.goodsId || '');
+const skuId = String(item.sku_id || item.skuId || '');
+const cachedSpu = goodsId ? cacheGet(spuCache, goodsId) : null;
+const cachedSku = skuId ? cacheGet(skuCache, `${skuId}|${goodsId}`) : null;
+const needFetch = Boolean((state.online || state.liveBase) && ((goodsId && !cachedSpu) || (skuId && !cachedSku)));
+SH.open = false;
+state.inDetail = true;
+state.detailBackLabel = backLabel || '返回';
+state.trioOpen = -1;
+state.exp = {
+idx: -1,
+item: { ...item },
+spu: cachedSpu || item._spu || null,
+sku: cachedSku || item._sku || null,
+selectedSkuId: skuId,
+initialSkuId: skuId,
+galleryIdx: 0,
+loading: needFetch,
+error: '',
+serviceFallbackUrl: '',
+};
+renderChrome();
+renderStage();
+scrollTop();
+if (state.exp.spu) {
+const specs = normalizeSpecs(state.exp.spu.skus);
+if (!state.exp.selectedSkuId && specs.length) state.exp.selectedSkuId = specs[0].skuId;
+prefetchSiblings(goodsId, specs, state.exp.selectedSkuId);
+}
+if (needFetch) {
+if (state.online) loadExpandedData(goodsId, skuId);
+else if (state.liveBase) {
+probeOnline(1200).then((ok) => {
+if (ok && state.inDetail && (!state.exp.spu || !state.exp.sku)) loadExpandedData(goodsId, skuId);
+else if (!ok && state.inDetail) { state.exp.loading = false; patchExpandedSections(); }
+});
+}
+}
+}
+function buildDetailParts(ctx) {
+const { item = {}, spu, sku, selectedSkuId, initialSkuId } = ctx;
+const specs = normalizeSpecs(spu?.skus || item.specs || []);
+const activeSpec = specs.find((s) => s.skuId === String(selectedSkuId)) || specs[0] || null;
+const currentPrice = activeSpec?.price || yuanText(sku?.price ?? item.price) || '待核价';
+const currentStock = activeSpec?.stock ?? sku?.stock ?? sku?.quantity ?? null;
+const soldOut = currentStock === 0 || Boolean(item.sold && currentStock == null);
+const liveGallery = [
+...(activeSpec?.image ? [activeSpec.image] : []),
+...(Array.isArray(spu?.gallery_images) ? spu.gallery_images : []),
+...(Array.isArray(sku?.gallery_images) ? sku.gallery_images : []),
+].map(photoOf).filter((u, i, arr) => u && arr.indexOf(u) === i);
+const gallery = liveGallery.length ? liveGallery : [item.image || item.thumbnail].map(photoOf).filter(Boolean);
+const detailImages = (Array.isArray(spu?.detail_images) ? spu.detail_images : (Array.isArray(sku?.detail_images) ? sku.detail_images : [])).map(photoOf).filter((u, i, arr) => u && arr.indexOf(u) === i && !gallery.includes(u));
+let pickerHtml = '';
+if (specs.length > 1 && activeSpec && activeSpec.values.length) {
+const dimNames = activeSpec.values.map(([k]) => k);
+pickerHtml = `<div class="picker">${dimNames.map((dimName, rowIdx) => {
+const vals = [...new Set(specs.map((o) => o.values[rowIdx] && o.values[rowIdx][1]).filter(Boolean))];
+if (vals.length < 2 && dimNames.length > 1) return '';
+const lbl = /默认|规格/.test(dimName) || !dimName ? '规格' : dimName;
+return `<div class="specs" role="radiogroup" aria-label="${esc(lbl)}">${dimNames.length > 1 ? `<em>${esc(lbl)}</em>` : ''}<span>${vals.map((val) => {
+const hit = pickSpecTarget(specs, activeSpec, rowIdx, val);
+const checked = activeSpec.values[rowIdx] && activeSpec.values[rowIdx][1] === val;
+return `<button type="button" role="radio" data-det-sku="${esc(hit.skuId)}" aria-checked="${checked}"${hit.stock === 0 ? ' disabled title="暂时没货"' : ''}>${esc(val)}</button>`;
+}).join('')}</span></div>`;
+}).join('')}</div>`;
+}
+const variantNote = (initialSkuId && selectedSkuId && String(selectedSkuId) !== String(initialSkuId))
+? (soldOut ? '这个规格暂时没货' : `原推荐针对${item.spec || '初始规格'}，换款后请核对参数与价格。`)
+: '';
+const knows = knowListOf(item, spu, sku);
+const knowHtml = knows.length ? `<div class="know">${knows.map((k) => `<p class="${k.bad ? 'bad' : ''}">${esc(k.full)}</p>`).join('')}</div>` : '';
+const fullCaveats = item.caveat ? String(item.caveat).split(/[；;\n]+/).map((s) => s.trim()).filter(Boolean) : (item.but || []);
+const detFactsHtml = [
+...(item.good || item.hit_tags || []).map((t) => `<li class="yes">${hexMark('yes')}<span>${esc(t)}</span></li>`),
+...(item.off || []).map((t) => `<li class="ask">${hexMark('ask')}<span>${esc(t)}</span></li>`),
+...fullCaveats.map((t) => `<li class="no">${hexMark('no')}<span>${esc(t)}</span></li>`),
+].join('');
+const rawSamples = sku?.comparisons || sku?.samples || sku?.price_samples || item.samples || item.price_samples || [];
+const usable = filterSamples(rawSamples, currentPrice);
+const cmpRows = usable.map((s) => {
+const expired = isSampleExpired(s);
+const compCents = toCents(s.comparison_price ?? s.comparisonPrice);
+const nowCents = toCents(currentPrice);
+const diff = (!expired && nowCents && compCents && compCents > nowCents && s.spec_checked !== false) ? `，预计可省 ${yuanOf(compCents - nowCents)}` : '';
+const plat = s.platform_name || s.platformName || '';
+const url = safeHttps(s.source_url || s.sourceUrl || s.url);
+const txt = `${plat}同款同规格 ${yuanOf(compCents)}${diff}${expired ? '（历史参考）' : ''}`;
+return url ? `${esc(txt)}　<a href="${esc(url)}" ${EXT}>看来源</a>` : esc(txt);
+});
+const spuBrandId = String(spu?.brand_id || sku?.brand_id || item.brand_id || '');
+const authList = Array.isArray(sku?.trust?.brand_authorizations) ? sku.trust.brand_authorizations : (Array.isArray(sku?.brand_authorizations) ? sku.brand_authorizations : []);
+const brandAuth = authList.find((a) => a && String(a.status || '').toUpperCase() === 'APPROVED' && (!spuBrandId || String(a.brand_id || '') === spuBrandId));
+const rawApproved = sku?.trust?.approved_brand;
+const approvedBrand = (rawApproved && typeof rawApproved === 'object' ? (rawApproved.brand_name || rawApproved.name || '') : (typeof rawApproved === 'string' ? rawApproved : ''))
+|| (sku?.trust && 'approved_brand' in sku.trust ? '' : (brandAuth?.brand_name || brandAuth?.name || sku?.trust?.authorized_brand || ''));
+const storeName = sku?.store_name || sku?.trust?.store_name || spu?.store_name || item.trust?.store_name || '';
+const storeMeta = [
+storeName,
+(sku?.license_verified || sku?.trust?.license_verified || item.trust?.license_verified) ? '营业执照已核验' : '',
+approvedBrand ? `已获「${approvedBrand}」授权` : '',
+].filter(Boolean).join(' · ');
+const rawParams = Array.isArray(sku?.params) && sku.params.length ? sku.params : (Array.isArray(item.params) && item.params.length ? item.params : (Array.isArray(item.dimensions) ? item.dimensions : []));
+const rec = sku?.record || sku?.regulatory_evidence || item.certificate || null;
+const { main: mainParams, maker: makerVals } = normalizeDetailParams(rawParams, rec);
+const paramRows = mainParams.map(([k, v, linkUrl, linkLabel, origin]) => {
+if (linkUrl && linkLabel) return `<div><dt>${esc(k)}</dt><dd>${esc(v)}　<a href="${esc(linkUrl)}" ${EXT}>${esc(linkLabel)}</a></dd></div>`;
+if (k === '备案' && origin) return `<div><dt>${esc(k)}</dt><dd>${esc(v)}（${esc(origin)}）</dd></div>`;
+return `<div><dt>${esc(k)}</dt><dd>${foldText(v)}</dd></div>`;
+}).join('');
+const voices = sku?.voices || sku?.reviews || item.voices || null;
+let voicesHtml = '';
+if (voices) {
+let bought = Array.isArray(voices.bought) ? voices.bought : [];
+let triedRaw = Array.isArray(voices.tried) ? voices.tried : [];
+if (!bought.length && !triedRaw.length && Array.isArray(voices.rows) && voices.rows.length) {
+bought = voices.rows.filter((r) => r && /已购|买家/.test(String(r.kind || ''))).map((r) => ({ words: r.text || r.words || '', spec: r.spec || '', day: r.date || r.day || '' }));
+triedRaw = voices.rows.filter((r) => r && !/已购|买家/.test(String(r.kind || ''))).map((r) => ({ words: r.text || r.words || '', spec: r.spec || '', day: r.date || r.day || '', uneasy: r.uneasy, other_spec: typeof r.other_spec === 'boolean' ? r.other_spec : (typeof r.other === 'boolean' ? r.other : null) }));
+}
+const boughtTotal = Number(voices.bought_total ?? voices.boughtTotal ?? bought.length);
+const liked = Number(voices.liked ?? NaN);
+const likedPct = boughtTotal >= 5 && Number.isFinite(liked) ? `<small>好评率 ${Math.round((liked / boughtTotal) * 100)}%</small>` : '';
+const curSpecStr = activeSpec?.specText || item.spec || '';
+const isVoiceUneasy = (v) => (typeof v?.uneasy === 'boolean' ? v.uneasy : UNEASY_RE.test(v?.words || v?.content || ''));
+const tried = [...triedRaw].sort((a, b) => Number(isVoiceUneasy(b)) - Number(isVoiceUneasy(a)));
+if (bought.length) {
+voicesHtml += `<section class="voices"><h4>买家评价 ${boughtTotal} 条${likedPct}</h4>${bought.slice(0, 6).map((v) => {
+const text = v.words || v.content || '';
+const meta = [v.spec || v.sku_spec, v.day || v.published_at].filter(Boolean).join(' · ');
+return `<blockquote>${foldText(text)}${meta ? `<small>${esc(meta)}</small>` : ''}</blockquote>`;
+}).join('')}</section>`;
+}
+if (tried.length) {
+voicesHtml += `<section class="voices"><h4>试用反馈<small>筛电邀请试用，不是买家评价</small></h4>${tried.slice(0, 6).map((v) => {
+const text = v.words || v.content || '';
+const spec = v.spec || v.sku_spec || '';
+const uneasy = isVoiceUneasy(v);
+const cross = typeof v.other_spec === 'boolean' ? v.other_spec : Boolean(spec && curSpecStr && !/^默认(?:规格)?$/.test(curSpecStr) && !curSpecStr.includes(spec) && !spec.includes(curSpecStr));
+const meta = [spec, v.day || v.published_at, v.benefit_disclosure].filter(Boolean).join(' · ');
+return `<blockquote>${uneasy ? '<span class="uneasy-tag">需留意体验</span>' : ''}${cross ? '<span class="cross-tag">其他规格反馈</span>' : ''}${foldText(text)}${meta ? `<small>${esc(meta)}</small>` : ''}</blockquote>`;
+}).join('')}</section>`;
+}
+}
+const tailRows = [
+storeMeta ? `<div><dt>店铺</dt><dd>${esc(storeMeta)}</dd></div>` : '',
+makerVals.length ? `<div><dt>生产</dt><dd>${esc(makerVals.join(' · '))}</dd></div>` : '',
+].filter(Boolean).join('');
+const mallUrl = safeHttps(sku?.url || item.url);
+const detTitle = spu?.title || item.title || '商品';
+const activeCartRow = (SH.cart || []).find((c) => String(c.skuId) === String(selectedSkuId));
+return { detTitle, currentPrice, currentStock, soldOut, activeSpec, gallery, detailImages, pickerHtml, variantNote, knowHtml, detFactsHtml, cmpRows, paramRows, voicesHtml, tailRows, mallUrl, activeCartRow };
+}
+function normalizeCartResponse(data) {
+const rawItems = Array.isArray(data?.items) ? data.items : (Array.isArray(data?.cart?.items) ? data.cart.items : []);
+const valid = [];
+const invalid = Array.isArray(data?.invalid_items) ? data.invalid_items.slice() : [];
+for (const r of rawItems) {
+if (!r) continue;
+const row = {
+skuId: String(r.sku_id || r.skuId || ''),
+goodsId: String(r.goods_id || r.goodsId || ''),
+title: String(r.title || r.name || '商品'),
+spec: String(r.spec || r.spec_summary || ''),
+price: r.price != null ? yuanText(r.price) : (r.price_cents != null ? yuanOf(Number(r.price_cents)) : ''),
+priceCents: r.price_cents != null ? Number(r.price_cents) : toCents(r.price),
+quantity: Number(r.quantity || 1),
+checked: Boolean(r.checked),
+image: photoOf(r.thumbnail || r.image || ''),
+invalid: Boolean(r.invalid || r.disabled || r.status === 'invalid' || r.stock === 0),
+reason: String(r.invalid_reason || r.reason || ''),
+};
+if (row.invalid) invalid.push(row);
+else valid.push(row);
+}
+SH.cart = valid;
+SH.cartInvalid = invalid;
+SH.cartLoaded = true;
+SH.cartError = '';
+}
+async function refreshCartQuiet() {
+try {
+const data = await api('cart_get', {});
+normalizeCartResponse(data);
+renderChrome();
+syncVisibleCartButtons();
+if (SH.open && SH.tab === 'cart' && SH.stage === 'cart') renderSheet();
+} catch {}
+}
+async function loadCart() {
+SH.busy = 'cart_load';
+SH.cartError = '';
+renderSheet();
+try {
+const data = await api('cart_get', {});
+normalizeCartResponse(data);
+} catch (e) {
+if (e.authRequired) { openAuthView(); return; }
+SH.cartError = e.message || '没读到购物车';
+} finally {
+SH.busy = '';
+renderChrome();
+syncVisibleCartButtons();
+renderSheet();
+}
+}
+async function addToCart(skuId, goodsId, title, priceText) {
+if (!state.online && !(await probeOnline(1200))) return offlineFallback(`把「${title}」加入购物车`);
+const priceCents = toCents(priceText);
+if (!state.mcpSigned) {
+SH.wantAdd = { skuId: String(skuId), goodsId: String(goodsId || ''), title, priceText: yuanText(priceText), priceCents };
+openSheet('cart', 'auth');
+return;
+}
+const lock = `cart_add:${skuId}`;
+if (inFlight.has(lock)) return;
+inFlight.add(lock);
+showToast('正在加入购物车…', { stay: true });
+try {
+const data = await api('cart_add', { sku_id: String(skuId), goods_id: String(goodsId || ''), quantity: 1, cover: false, client_req_id: reqId() });
+if (data && (data.items || data.cart)) normalizeCartResponse(data);
+else await refreshCartQuiet();
+renderChrome();
+syncVisibleCartButtons();
+if (SH.open) renderSheet();
+showToast('已加入购物车');
+} catch (e) {
+if (e.authRequired) {
+state.mcpSigned = false;
+SH.wantAdd = { skuId: String(skuId), goodsId: String(goodsId || ''), title, priceText: yuanText(priceText), priceCents };
+openSheet('cart', 'auth');
+return;
+}
+showToast(e.message || '没加入成功，请看一眼购物车');
+} finally {
+inFlight.delete(lock);
+}
+}
+async function mutateCart(skuId, patch) {
+if (state.sheet.busy) return;
+const prev = SH.cart.map((x) => ({ ...x }));
+const idx = SH.cart.findIndex((x) => x.skuId === String(skuId));
+if (idx < 0) return;
+const item = SH.cart[idx];
+if (patch.remove || (patch.quantity != null && patch.quantity <= 0)) {
+SH.cart.splice(idx, 1);
+} else {
+if (patch.quantity != null) item.quantity = patch.quantity;
+if (patch.checked != null) item.checked = patch.checked;
+}
+SH.busy = `row:${skuId}`;
+SH.notice = '';
+renderChrome();
+renderSheet();
+syncVisibleCartButtons();
+try {
+const action = (patch.remove || (patch.quantity != null && patch.quantity <= 0)) ? 'cart_remove' : 'cart_update';
+const body = action === 'cart_remove'
+? { sku_id: String(skuId), client_req_id: reqId() }
+: { sku_id: String(skuId), ...(patch.quantity != null ? { quantity: patch.quantity } : {}), ...(patch.checked != null ? { checked: patch.checked } : {}), client_req_id: reqId() };
+const data = await api(action, body);
+if (data && (data.items || data.cart)) normalizeCartResponse(data);
+else await refreshCartQuiet();
+} catch (e) {
+SH.cart = prev;
+if (e.authRequired) { openAuthView(); return; }
+SH.notice = e.message || '没确认改好，已恢复原状态';
+refreshCartQuiet();
+} finally {
+SH.busy = '';
+renderChrome();
+renderSheet();
+syncVisibleCartButtons();
+}
+}
+function stopAuthPoll() { clearInterval(authPollTimer); authPollTimer = null; }
+async function openAuthView() {
+stopAuthPoll();
+SH.open = true;
+SH.stage = 'auth';
+SH.notice = '';
+SH.auth = null;
+SH.busy = 'auth_start';
+renderSheet();
+try {
+const data = await api('auth_start', {});
+SH.auth = data;
+SH.busy = '';
+renderSheet();
+const intervalMs = Math.max(4000, Number(data.interval || 5) * 1000);
+let left = 90;
+authPollTimer = setInterval(() => {
+if (document.hidden || !SH.open || SH.stage !== 'auth') return;
+if (--left <= 0) { stopAuthPoll(); return; }
+pollAuth(false);
+}, intervalMs);
+} catch (e) {
+SH.busy = '';
+SH.notice = e.message || '暂时没拿到登录二维码，请重试';
+renderSheet();
+}
+}
+async function pollAuth(manual) {
+if (inFlight.has('auth_poll')) return;
+inFlight.add('auth_poll');
+if (manual) { SH.busy = 'auth_poll'; SH.notice = ''; renderSheet(); }
+try {
+const data = await api('auth_poll', {});
+if (data.signed || data.status === 'authorized' || data.mcp_signed) {
+stopAuthPoll();
+state.mcpSigned = true;
+if (data.member_tail) state.memberTail = data.member_tail;
+await onAuthComplete();
+return;
+}
+if (data.status === 'expired' || data.status === 'denied') {
+stopAuthPoll();
+SH.notice = data.status === 'expired' ? '二维码已过期，请重新获取' : '已取消授权';
+} else if (manual) {
+SH.notice = '还没登录好，扫码确认后再点一次';
+}
+} catch (e) {
+if (['AUTH_EXPIRED', 'AUTH_DENIED', 'AUTH_REQUIRED'].includes(e.code)) {
+stopAuthPoll();
+SH.notice = e.message || '登录码已失效，请重新获取';
+} else if (manual) {
+SH.notice = e.message || '暂时没连上筛电，请再试一次';
+}
+} finally {
+inFlight.delete('auth_poll');
+if (manual) SH.busy = '';
+renderChrome();
+renderSheet();
+}
+}
+async function onAuthComplete() {
+const want = SH.wantAdd;
+const nextTarget = state.afterAuth;
+SH.wantAdd = null;
+state.afterAuth = null;
+SH.notice = '';
+if (want && want.skuId) {
+SH.stage = 'cart';
+SH.tab = 'cart';
+SH.busy = 'want_add';
+renderSheet();
+try {
+const d = await fetchSku(want.skuId, want.goodsId, true, true).catch(() => null);
+const sameSku = Boolean(d && String(d.sku_id || d.skuId || '') === String(want.skuId));
+const liveCents = sameSku ? toCents(d.price_cents != null ? d.price_cents / 100 : d.price) : null;
+const liveStock = sameSku ? (d.stock ?? d.quantity) : null;
+if (!sameSku || !liveCents || !want.priceCents || liveCents !== want.priceCents || liveStock === 0) {
+await loadCart();
+SH.notice = (!liveCents || !want.priceCents)
+? '暂时查不到价格，未加购'
+: (liveStock === 0
+? '这款暂时缺货，未加购'
+: `价格变了：刚才 ${yuanOf(want.priceCents)}，现在 ${yuanOf(liveCents)}，未加购`);
+renderSheet();
+return;
+}
+const added = await api('cart_add', { sku_id: want.skuId, goods_id: want.goodsId, quantity: 1, cover: false, client_req_id: reqId() });
+if (added && (added.items || added.cart)) normalizeCartResponse(added);
+else await loadCart();
+SH.notice = '登录成功，已自动加入购物车';
+} catch (e) {
+await loadCart();
+SH.notice = '登录好了，刚才那件没确认加进去，请看一眼购物车';
+} finally {
+SH.busy = '';
+renderChrome();
+renderSheet();
+}
+return;
+}
+if (nextTarget) {
+await enterTradeTarget(nextTarget.tab, nextTarget.stage, nextTarget.orderSn);
+return;
+}
+SH.stage = 'cart';
+SH.tab = 'cart';
+await loadCart();
+}
+function stopPayPoll() { clearInterval(payPollTimer); payPollTimer = null; }
+function startPayPoll() {
+stopPayPoll();
+let left = 75;
+payPollTimer = setInterval(() => {
+if (document.hidden || SH.stage !== 'pay') return;
+if (--left <= 0) {
+stopPayPoll();
+SH.notice = '先不自动查了，付好了点一下「我付好了」';
+renderSheet();
+return;
+}
+checkPayStatus(true);
+}, 8000);
+}
+async function startCheckout() {
+if (!state.online && !(await probeOnline(1200))) return offlineFallback('用购物车里选中的商品结算，先给我核对');
+if (SH.order && (SH.stage === 'pay' || SH.stage === 'unknown')) {
+renderSheet();
+return;
+}
+SH.busy = 'checkout';
+SH.notice = '';
+renderSheet();
+try {
+const [addrRes, prepRes] = await Promise.all([
+api('address_list', {}),
+api('checkout_prepare', { way: 'CART' }),
+]);
+const homes = addrRes?.items || addrRes?.homes || addrRes?.addresses || prepRes?.homes || [];
+SH.homes = homes;
+SH.bill = prepRes;
+if (!homes.length) {
+openAddressForm('check');
+return;
+}
+SH.pickHome = false;
+SH.stage = 'check';
+} catch (e) {
+if (e.authRequired) { openAuthView(); return; }
+SH.notice = e.message || '结算预览失败，请刷新购物车';
+} finally {
+SH.busy = '';
+renderSheet();
+}
+}
+async function selectCheckoutHome(addressId) {
+SH.busy = 'home';
+SH.pickHome = false;
+SH.notice = '';
+renderSheet();
+try {
+const res = await api('checkout_select_address', {
+checkout_session_id: SH.bill?.checkout_session_id || '',
+address_id: String(addressId),
+way: 'CART',
+});
+SH.bill = res;
+} catch (e) {
+SH.notice = e.message || '切换地址失败';
+} finally {
+SH.busy = '';
+renderSheet();
+}
+}
+async function submitCheckout() {
+const bill = SH.bill;
+if (!bill || !bill.preview_signature) {
+SH.notice = '报价已失效，请重新核对金额';
+SH.stage = 'cart';
+renderSheet();
+return;
+}
+const sig = bill.preview_signature;
+bill.preview_signature = ''; // Single-use preview lock!
+const billTotalCents = Number(bill.amounts?.total_cents ?? bill.total_cents ?? 0);
+const billAddrId = String(bill.address_id || bill.address?.address_id || bill.address?.addressId || '');
+SH.busy = 'submit';
+SH.notice = '';
+renderSheet();
+try {
+const res = await api('checkout_submit', {
+checkout_session_id: bill.checkout_session_id || '',
+preview_signature: sig,
+address_id: billAddrId,
+expected_total_cents: billTotalCents,
+client_req_id: reqId(),
+});
+const payUrl = safeHttps(res.payment_url || res.pay_url || res.payUrl || '');
+SH.order = {
+sn: res.order_sn || res.orderSn || '',
+id: res.checkout_session_id || bill.checkout_session_id || '',
+payUrl,
+totalCents: Number(res.amounts?.total_cents ?? res.total_cents ?? billTotalCents),
+detour: Boolean(res.detour),
+maybeOrders: res.orders || res.maybe_orders || [],
+};
+const st = res.status || res.payment_status || 'unpaid';
+if (res.reconciled || st === 'reconciled') {
+SH.stage = payUrl ? 'pay' : 'unknown';
+SH.notice = res.message || '订单可能已创建，已为你核对待付款订单，请勿重复提交';
+} else {
+SH.stage = st === 'paid' ? 'paid' : st === 'closed' ? 'closed' : st === 'unknown' ? 'unknown' : 'pay';
+}
+savePendingTrade();
+if (SH.stage === 'paid' || SH.stage === 'closed') dropPayEntry(SH.order.sn);
+else if (SH.order.sn && (SH.order.payUrl || SH.order.id)) savePayEntry(SH.order.sn, SH.order);
+if (SH.stage === 'pay' && SH.order.payUrl) startPayPoll();
+if (SH.stage !== 'unknown') refreshCartQuiet();
+} catch (e) {
+SH.order = { sn: '', id: bill.checkout_session_id || '', payUrl: '', totalCents: billTotalCents };
+SH.stage = 'unknown';
+SH.notice = e.message || '结果尚未确认，请先查看购物车或订单，避免重复操作';
+savePendingTrade();
+} finally {
+SH.busy = '';
+renderSheet();
+}
+}
+async function checkPayStatus(quiet) {
+const ord = SH.order;
+if (!ord) return;
+if (!quiet) { SH.busy = 'ask_pay'; SH.notice = ''; renderSheet(); }
+try {
+const res = await api('checkout_status', { checkout_session_id: ord.id || '', order_sn: ord.sn || '' });
+const st = res.status || 'unknown';
+if (res.order_sn) ord.sn = res.order_sn;
+if (st === 'paid' || st === 'closed') {
+stopPayPoll();
+dropPayEntry(ord.sn);
+SH.stage = st;
+SH.notice = '';
+savePendingTrade();
+} else if (!quiet) {
+SH.notice = st === 'unpaid' ? '还没收到付款，完成支付后再点一次' : '付款状态待确认，请稍后再查';
+}
+} catch (e) {
+if (!quiet) SH.notice = e.message || '暂时没查到状态，请稍后再试';
+} finally {
+if (!quiet) SH.busy = '';
+renderSheet();
+}
+}
+const regionLevelCache = new Map();
+async function loadRegionChildren(parentId) {
+const k = String(parentId || '0');
+if (regionLevelCache.has(k)) return regionLevelCache.get(k);
+const data = await api('address_regions', { parent_id: k });
+const list = (data?.items || data?.regions || (Array.isArray(data) ? data : [])).map((r) => ({
+id: String(r.id || r.code || ''),
+name: String(r.name || r.label || ''),
+})).filter((r) => r.id && r.name);
+regionLevelCache.set(k, list);
+return list;
+}
+function openAddressForm(returnTo) {
+SH.addressReturnTo = returnTo || 'check';
+SH.stage = 'address_form';
+SH.notice = '';
+SH.addressForm = {
+raw: '',
+name: '',
+mobile: '',
+detail: '',
+region: [],
+options: [],
+pickingRegion: true,
+loadingRegion: false,
+tried: false,
+};
+renderSheet();
+loadRegionLevel([]);
+}
+async function loadRegionLevel(prefix) {
+const f = SH.addressForm;
+if (!f) return;
+f.region = prefix;
+f.options = [];
+f.loadingRegion = true;
+f.pickingRegion = true;
+renderSheet();
+try {
+const parentId = prefix.length ? prefix[prefix.length - 1].id : '0';
+const opts = await loadRegionChildren(parentId);
+if (SH.addressForm !== f) return;
+f.options = opts;
+if (!opts.length && prefix.length >= 3) f.pickingRegion = false;
+} catch {
+if (SH.addressForm === f) SH.notice = '没读到地区列表，请重试';
+} finally {
+if (SH.addressForm === f) { f.loadingRegion = false; renderSheet(); }
+}
+}
+async function smartParseAddress(rawText) {
+const f = SH.addressForm;
+if (!f) return;
+const text = String(rawText || '').trim();
+if (text.length < 6) return;
+f.loadingRegion = true;
+renderSheet();
+try {
+const parsed = await api('address_parse', { text });
+if (SH.addressForm !== f) return;
+if (parsed && (parsed.name || parsed.mobile || parsed.region_path || parsed.detail)) {
+if (parsed.name) f.name = parsed.name;
+if (parsed.mobile) f.mobile = parsed.mobile;
+if (parsed.detail) f.detail = parsed.detail;
+const rNames = String(parsed.region_path || '').split(',').filter(Boolean);
+const rIds = String(parsed.region_id_path || '').split(',').filter(Boolean);
+if (rNames.length >= 3) {
+f.region = rNames.map((n, i) => ({ id: rIds[i] || '', name: n }));
+f.options = Array.isArray(parsed.street_candidates) ? parsed.street_candidates : [];
+f.pickingRegion = f.options.length > 0;
+f.loadingRegion = false;
+renderSheet();
+return;
+}
+}
+} catch {}
+const mobMatch = text.match(/1[3-9]\d{9}/);
+if (mobMatch) f.mobile = mobMatch[0];
+let rest = text.replace(/1[3-9]\d{9}/g, ' ').replace(/收货人|收件人|姓名|手机|电话|地址|[:：]/g, ' ').trim();
+const path = [];
+let opts = [];
+try {
+opts = await loadRegionChildren('0');
+const bare = (n) => n.replace(/(特别行政区|自治区|自治州|地区|省|市|区|县|街道|镇|乡)$/, '');
+while (path.length < 4 && opts.length) {
+let hit = opts.find((o) => rest.includes(o.name)) || (path.length < 3 && opts.find((o) => bare(o.name).length > 1 && rest.includes(bare(o.name)))) || (opts.length === 1 ? opts[0] : null);
+if (!hit) break;
+path.push(hit);
+rest = rest.split(hit.name).join(' ');
+if (bare(hit.name).length > 1) rest = rest.split(bare(hit.name)).join(' ');
+opts = path.length < 4 ? await loadRegionChildren(hit.id) : [];
+}
+} catch {}
+if (SH.addressForm !== f) return;
+f.region = path;
+f.options = path.length < 4 ? opts : [];
+f.pickingRegion = path.length < 3 || f.options.length > 0;
+const tokens = rest.split(/[\s,，;；]+/).filter(Boolean);
+if (!f.name && tokens.length && tokens[0].length <= 6) f.name = tokens.shift();
+f.detail = tokens.join(' ').trim();
+f.loadingRegion = false;
+renderSheet();
+}
+async function saveAddressForm() {
+const f = SH.addressForm;
+if (!f) return;
+f.tried = true;
+const okMobile = /^1[3-9]\d{9}$/.test(f.mobile.trim());
+const regionDone = f.region.length >= 3 && f.options.length === 0;
+if (!f.name.trim() || !okMobile || !f.detail.trim() || !regionDone) {
+SH.notice = !regionDone ? '请选完整省市区（有街道时需选街道）' : '请补全姓名、11位手机号和详细地址';
+renderSheet();
+return;
+}
+SH.busy = 'addr_save';
+SH.notice = '';
+renderSheet();
+try {
+const res = await api('address_create', {
+name: f.name.trim(),
+mobile: f.mobile.trim(),
+region_path: f.region.map((r) => r.name).join(','),
+region_id_path: f.region.map((r) => r.id).join(','),
+detail: f.detail.trim(),
+client_req_id: reqId(),
+});
+const list = res?.items || res?.homes || res?.addresses || [];
+SH.homes = list;
+SH.addressForm = null;
+if (state.pageStack.length) state.pageStack.pop();
+if (SH.addressReturnTo === 'check') {
+const newest = res?.address || list[0];
+SH.stage = 'check';
+if (newest && SH.bill?.checkout_session_id) await selectCheckoutHome(newest.address_id || newest.addressId);
+else await startCheckout();
+} else {
+SH.stage = 'cart';
+SH.tab = SH.addressReturnTo === 'address' ? 'address' : 'me';
+}
+} catch (e) {
+SH.notice = e.message || '地址没存上，请检查省市区和手机号';
+} finally {
+SH.busy = '';
+renderSheet();
+}
+}
+async function loadOrders(group = 'all', page = 1, displayBucket = group) {
+const firstLoad = !SH.orders;
+SH.busy = 'orders';
+SH.orderBucket = displayBucket;
+SH.notice = '';
+if (firstLoad || page === 1) renderSheet();
+try {
+const [ordRes, saleRes] = await Promise.allSettled([
+api('order_list', { status: group, page }),
+api('after_sale_list', {}),
+]);
+if (ordRes.status === 'rejected') throw ordRes.reason;
+const list = ordRes.value?.orders || [];
+SH.orders = page === 1 ? list : [...(SH.orders || []), ...list.filter((o) => !(SH.orders || []).some((x) => (x.order_sn || x.orderSn) === (o.order_sn || o.orderSn)))];
+SH.ordersMore = Boolean(ordRes.value?.page?.has_more || ordRes.value?.has_more || ordRes.value?.more);
+SH.ordersPage = page;
+if (saleRes.status === 'fulfilled') SH.sales = saleRes.value?.after_sales || saleRes.value?.items || saleRes.value?.sales || [];
+} catch (e) {
+if (e.authRequired) { openAuthView(); return; }
+SH.notice = e.message || '没读到订单';
+} finally {
+SH.busy = '';
+renderSheet();
+}
+}
+async function openOrderDetail(orderSn) {
+SH.activeOrderSn = String(orderSn);
+SH.returning = false;
+SH.showAllTraces = false;
+SH.serviceFallbackUrl = '';
+SH.serviceFallbackOrderSn = '';
+SH.returnAddress = null;
+SH.notice = '';
+renderSheet();
+const [det, log] = await Promise.allSettled([
+api('order_get', { order_sn: String(orderSn) }),
+api('logistics_get', { order_sn: String(orderSn) }),
+]);
+if (det.status === 'fulfilled' && det.value) {
+SH.orderDetails[orderSn] = det.value.order || det.value;
+}
+if (log.status === 'fulfilled' && log.value) {
+SH.parcels[orderSn] = log.value;
+}
+const sale = (SH.sales || []).find((s) => String(s.order_sn || s.orderSn) === String(orderSn) && (s.service_status || s.state) !== 'BUYER_CANCEL' && s.state !== 'withdrawn');
+const sStat = String(sale?.service_status || sale?.state || '');
+const withGoods = sale ? (sale.service_type ? sale.service_type === 'RETURN_GOODS' : sale.with_goods !== false) : false;
+if (sale && (sStat === 'BUYER_RETURN' || sStat === 'PASS' || sStat === 'returning' || sStat === 'agreed') && withGoods) {
+api('after_sale_return_address', { after_sale_sn: sale.after_sale_sn || sale.sn }).then((addr) => {
+SH.returnAddress = addr || { failed: true };
+renderSheet();
+}).catch(() => {
+SH.returnAddress = { failed: true };
+renderSheet();
+});
+}
+renderSheet();
+}
+async function loadMine() {
+const firstLoad = !SH.homes;
+SH.busy = 'mine';
+SH.notice = '';
+if (firstLoad) renderSheet();
+try {
+const addrRes = await api('address_list', {});
+SH.homes = addrRes?.items || addrRes?.homes || addrRes?.addresses || [];
+if (SH.tab === 'address') renderSheet();
+const buckets = ['unpaid', 'paid', 'delivered'];
+const res = await Promise.allSettled([
+...buckets.map((b) => api('order_list', { status: b, page: 1 })),
+api('after_sale_list', {}),
+]);
+buckets.forEach((b, i) => {
+if (res[i].status === 'fulfilled') {
+const r = res[i].value;
+SH.mineCounts[b] = `${(r.orders || []).length}${(r.page?.has_more || r.has_more) ? '+' : ''}`;
+}
+});
+if (res[3].status === 'fulfilled') {
+const sales = res[3].value?.after_sales || res[3].value?.items || res[3].value?.sales || [];
+SH.sales = sales;
+SH.mineCounts.back = String(sales.filter((s) => {
+const st = String(s?.service_status || s?.state || '');
+return s && !['BUYER_CANCEL', 'COMPLETE', 'REFUSE', 'withdrawn', 'refunded'].includes(st);
+}).length);
+}
+} catch (e) {
+if (e.authRequired) { openAuthView(); return; }
+SH.notice = e.message || '没读到账号信息';
+} finally {
+SH.busy = '';
+renderSheet();
+}
+}
+async function openCustomerService(params, knownUrl, scope) {
+const fbPrompt = params?.order_sn ? `帮我联系订单 ${params.order_sn} 的商家客服` : (params?.title ? `帮我联系「${params.title}」的商家客服` : '帮我联系商家客服');
+if (scope === 'exp') state.exp.serviceFallbackUrl = '';
+else { SH.serviceFallbackUrl = ''; SH.serviceFallbackOrderSn = ''; }
+const direct = safeHttps(knownUrl);
+if (direct) {
+window.open(direct, '_blank', 'noopener,noreferrer');
+return;
+}
+if (!state.liveBase || (!state.online && !(await probeOnline(1200)))) {
+offlineFallback(fbPrompt);
+return;
+}
+showToast('正在获取商家客服…', { stay: true });
+try {
+const res = await api('customer_service_open', params);
+if (res?.needs_agent_auth || res?.status === 'needs_agent_auth') {
+const pr = String(res.prompt || fbPrompt);
+const ok = await copyText(pr);
+const brief = pr.length > 22 ? `${pr.slice(0, 22)}…` : pr;
+showToast(ok ? `已复制「${brief}」，粘贴到对话发给助手获取客服授权` : (res.message || '未获得客服直连授权，请在对话中联系客服'), { ms: 5500 });
+return;
+}
+const target = safeHttps(res?.url);
+if (!target) {
+showToast(res?.message || '暂时没拿到商家客服链接，请稍后再试');
+return;
+}
+window.open(target, '_blank', 'noopener,noreferrer');
+if (scope === 'exp') {
+if (String(state.exp.item?.goods_id || state.exp.item?.goodsId || '') === String(params?.goods_id || '')) {
+state.exp.serviceFallbackUrl = target;
+if (!SH.open) patchExpandedSections();
+}
+} else {
+SH.serviceFallbackUrl = target;
+SH.serviceFallbackOrderSn = String(params?.order_sn || '');
+if (SH.open) renderSheet();
+}
+showToast('已打开商家客服');
+} catch (e) {
+showToast(e?.message || '暂时没拿到商家客服链接，请稍后再试');
+}
+}
+function snapshotCurrentPage() {
+if (SH.open) {
+return {
+kind: 'trade',
+tab: SH.tab,
+stage: SH.stage,
+activeOrderSn: SH.activeOrderSn,
+returning: SH.returning,
+};
+}
+if (state.inDetail && state.exp.item) {
+return { kind: 'detail', item: state.exp.item, backLabel: state.detailBackLabel };
+}
+return { kind: 'stage', view: state.view, payload: state.payload };
+}
+function pushCurrentPage() {
+const snap = snapshotCurrentPage();
+const top = state.pageStack[state.pageStack.length - 1];
+if (top && JSON.stringify(top) === JSON.stringify(snap)) return;
+state.pageStack.push(snap);
+if (state.pageStack.length > 16) state.pageStack = state.pageStack.slice(-16);
+scrollTop();
+}
+function popPage() {
+if (!state.pageStack.length) {
+if (state.trioOpen >= 0) closeTrioItem();
+return;
+}
+stopAuthPoll();
+stopPayPoll();
+const prev = state.pageStack.pop();
+if (prev.kind === 'detail' && prev.item) {
+SH.open = false;
+state.inDetail = true;
+state.detailBackLabel = prev.backLabel || '返回';
+renderChrome();
+renderStage();
+scrollTop();
+return;
+}
+if (prev.kind === 'stage' || prev.kind === 'candidates') {
+SH.open = false;
+SH.notice = '';
+state.inDetail = false;
+state.detailBackLabel = '';
+if (prev.kind === 'candidates') {
+state.view = 'candidates';
+state.payload = prev.payload;
+}
+renderChrome();
+renderStage();
+scrollTop();
+return;
+}
+state.inDetail = false;
+SH.open = true;
+SH.tab = prev.tab || 'cart';
+SH.stage = prev.stage || 'cart';
+SH.activeOrderSn = prev.activeOrderSn || '';
+SH.returning = Boolean(prev.returning);
+SH.notice = '';
+renderChrome();
+renderSheet();
+scrollTop();
+}
+async function enterTradeTarget(tab, stage, orderSn) {
+SH.open = true;
+SH.tab = tab || 'cart';
+SH.stage = stage || 'cart';
+SH.activeOrderSn = orderSn || '';
+SH.returning = false;
+SH.notice = '';
+if (stage === 'customer_service' || stage === 'a2a_auth') { renderChrome(); renderSheet(); return; }
+if (stage === 'auth') { openAuthView(); return; }
+if (!state.mcpSigned) {
+state.afterAuth = { tab: SH.tab, stage: SH.stage, orderSn: orderSn || '' };
+openAuthView();
+return;
+}
+if (stage === 'check') { await startCheckout(); return; }
+if (tab === 'address') { await loadMine(); return; }
+if (tab === 'bought') {
+if (orderSn) {
+await loadOrders('all', 1);
+await openOrderDetail(orderSn);
+return;
+}
+await loadOrders(SH.orderBucket || 'all', 1);
+return;
+}
+if (tab === 'me') { await loadMine(); return; }
+await loadCart();
+}
+async function hydrateRootTrade() {
+const kind = state.rootTradeKind;
+if (!kind) return;
+if (kind === 'auth' && getA2aAuthUrl()) {
+SH.open = true;
+SH.tab = 'cart';
+SH.stage = 'a2a_auth';
+renderSheet();
+return;
+}
+const raw = state.payload?.raw_data || {};
+const ordSn = String(raw.order_sn || raw.order_id || state.payload?.order_sn || '');
+const map = {
+cart: ['cart', 'cart', ''],
+checkout: ['cart', 'check', ''],
+address: ['address', 'cart', ''],
+orders: ['bought', 'cart', ''],
+logistics: ['bought', 'cart', ordSn],
+after_sale: ['bought', 'cart', ordSn],
+customer_service: ['cart', 'customer_service', ordSn],
+auth: ['cart', 'auth', ''],
+};
+const [tab, stage, sn] = map[kind] || ['cart', 'cart', ''];
+await enterTradeTarget(tab, stage, sn);
+}
+function bootRootTradeView() {
+const kind = state.rootTradeKind;
+if (!kind) return;
+if (kind === 'auth' && getA2aAuthUrl()) {
+SH.open = true;
+SH.tab = 'cart';
+SH.stage = 'a2a_auth';
+SH.activeOrderSn = '';
+return;
+}
+const raw = state.payload?.raw_data || {};
+const ordSn = String(raw.order_sn || raw.order_id || state.payload?.order_sn || '');
+const map = {
+cart: ['cart', 'cart'],
+checkout: ['cart', 'check'],
+address: ['address', 'cart'],
+orders: ['bought', 'cart'],
+logistics: ['bought', 'cart'],
+after_sale: ['bought', 'cart'],
+customer_service: ['cart', 'customer_service'],
+auth: ['cart', 'auth'],
+};
+const [tab, stage] = map[kind] || ['cart', 'cart'];
+SH.open = true;
+SH.tab = tab;
+SH.stage = stage;
+SH.activeOrderSn = ordSn;
+}
+async function openSheet(tab, stage, opts = {}) {
+if (stage !== 'customer_service' && !state.online && !(await probeOnline(1200))) {
+return offlineFallback(tab === 'bought' ? '查看我的筛电订单' : (tab === 'me' || tab === 'address') ? '查看我的筛电收货地址' : '查看我的筛电购物车');
+}
+if (!opts.replace) pushCurrentPage();
+await enterTradeTarget(tab || 'cart', stage || 'cart', opts.orderSn || '');
+}
+function closeSheet() {
+if (state.pageStack.length) { popPage(); return; }
+if (state.rootTradeKind) return;
+SH.open = false;
+stopAuthPoll();
+stopPayPoll();
+renderChrome();
+renderStage();
+}
+function mcThumbHtml(src, alt, small) {
+const inner = imgTag(src, '', alt) || '<div class="photo-empty" style="font-size:11px">无图</div>';
+return `<span class="mc-thumb${small ? ' sm' : ''}">${inner}</span>`;
+}
+function findOrd(sn) {
+const s = String(sn || '');
+const base = (SH.orders || []).find((o) => String(o.order_sn || o.orderSn) === s) || {};
+const det = SH.orderDetails[s] || {};
+const merged = { ...base, ...det };
+const bItems = Array.isArray(base.items) ? base.items : [];
+const dItems = Array.isArray(det.items) ? det.items : [];
+if (dItems.length && bItems.length) {
+merged.items = dItems.map((it, i) => {
+const ois = String(it?.order_item_sn || it?.orderItemSn || '');
+const sku = String(it?.sku_id || it?.skuId || '');
+const gid = String(it?.goods_id || it?.goodsId || '');
+const hit = (ois && bItems.find((b) => String(b?.order_item_sn || b?.orderItemSn || '') === ois))
+|| (sku && bItems.find((b) => String(b?.sku_id || b?.skuId || '') === sku))
+|| (gid && bItems.find((b) => String(b?.goods_id || b?.goodsId || '') === gid))
+|| bItems[i] || {};
+const img = it?.image || it?.thumbnail || hit.image || hit.thumbnail || '';
+const spec = (it?.spec && it.spec !== '默认') ? it.spec : (hit.spec || it?.spec || '');
+return { ...hit, ...it, image: img, thumbnail: img, spec };
+});
+} else if (!dItems.length && bItems.length) {
+merged.items = bItems;
+}
+return merged;
+}
+function boughtListHtml(items, opts = {}) {
+return `<ul class="bought">${(items || []).map((it) => {
+const tag = opts.check && typeof it.checked === 'boolean' ? `<small style="color:${it.checked ? 'var(--hot-ink)' : 'var(--soft)'};margin-right:6px">${it.checked ? '已选' : '未选'}</small>` : '';
+const pr = opts.cents ? yuanOf((it.price_cents ?? toCents(it.price) ?? 0) * (it.quantity || 1)) : yuanText(it.price || opts.fallbackAmt);
+return `<li>${mcThumbHtml(it.image || it.thumbnail, it.title, true)}<p>${tag}${esc(it.title)}${it.spec && it.spec !== '默认' ? `<small class="line-spec">${esc(it.spec)}</small>` : ''}</p><b>${esc(pr)}${it.quantity > 1 ? `<small>× ${it.quantity}</small>` : ''}</b></li>`;
+}).join('')}</ul>`;
+}
+function startOrderPay(sn, push) {
+const ord = findOrd(sn);
+const cached = payCache.get(String(sn || ''));
+if (push) pushCurrentPage();
+SH.activeOrderSn = sn;
+SH.busy = 'pay';
+SH.notice = '';
+renderSheet();
+const csIn = cached?.id || ord.checkout_session_id || '';
+api('order_pay', { order_sn: sn, checkout_session_id: csIn }).then((res) => {
+const totalCents = Number(res.total_cents || ord.amount_cents || toCents(ord.amount) || cached?.totalCents || 0);
+if (res.status === 'paid' || res.status === 'closed') {
+dropPayEntry(sn);
+SH.order = { sn, id: '', payUrl: '', totalCents, detour: false };
+SH.stage = res.status;
+savePendingTrade();
+return;
+}
+const apiUrl = safeHttps(res.payment_url || res.pay_url || res.payUrl);
+const directUrl = apiUrl || cached?.payUrl || safeHttps(ord?.payment_url);
+const detourUrl = !directUrl ? safeHttps(ord?.detail_url || ord?.order_detail_url || ord?.order_url || ord?.url) : '';
+const payUrl = directUrl || detourUrl;
+const detour = Boolean(detourUrl || (apiUrl ? res.detour : cached?.detour));
+const id = res.checkout_session_id || csIn;
+SH.order = { sn, id, payUrl, totalCents, detour };
+if (payUrl || id) savePayEntry(sn, SH.order);
+SH.stage = 'pay';
+savePendingTrade();
+if (payUrl) startPayPoll();
+}).catch((e) => { SH.notice = e.message || '暂时拿不到付款入口'; }).finally(() => { SH.busy = ''; renderSheet(); });
+}
+function loadReturnInfo(itemSn) {
+if (!itemSn) { SH.returnState.terms = { lost: true }; renderSheet(); return; }
+api('after_sale_apply_info', { order_item_sn: itemSn }).then((info) => {
+SH.returnState.terms = info || { lost: true };
+renderSheet();
+}).catch((e) => {
+SH.returnState.terms = /not_allowed/i.test(e.code || e.message || '') ? { over: true } : { lost: true };
+renderSheet();
+});
+}
+function cleanPlainSummary(raw) {
+return String(raw || '')
+.replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&')
+.replace(/\{\s*"默认"\s*:\s*"默认"\s*\}/g, '')
+.replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+.replace(/^#{1,6}\s+/gm, '')
+.replace(/\\\*/g, '*')
+.replace(/\*\*(.*?)\*\*/g, '$1')
+.replace(/^\s*[-*•]\s+/gm, '')
+.replace(/\n{2,}/g, ' · ')
+.replace(/\n/g, ' ')
+.replace(/\s{2,}/g, ' ')
+.trim();
+}
+function renderOfflineTradeSnapshot(override) {
+const p = override || state.payload || {};
+const isCart = p.kind === 'cart';
+const isAddr = p.kind === 'address';
+const isOrders = p.kind === 'orders';
+const items = Array.isArray(p.items) ? p.items : [];
+const link = safeHttps(p.url);
+const cleanSum = cleanPlainSummary(p.summary);
+const summary = isAddr
+? ((cleanSum && !/收货地址|管理地址/.test(cleanSum)) ? cleanSum : (state.connecting ? '正在连接本地服务，以下为当前快照…' : (items.length ? `共 ${items.length} 个收货地址，本地服务暂未连接。` : '本地服务暂未连接，点击上方「重连」即可实时管理收货地址。')))
+: isOrders
+? ((cleanSum && cleanSum.length <= 60 && !/[{}]/.test(cleanSum)) ? cleanSum : (items.length ? `共 ${items.length} 笔订单` : (state.connecting ? '正在连接本地服务，以下为当前快照…' : '暂无订单快照。')))
+: (cleanSum || (state.connecting ? '正在连接本地服务，以下为当前快照…' : '本地服务暂未连接，以下为最近一次快照。点击上方「重连」即可实时操作。'));
+const listHtml = isAddr
+? (items.length ? `<div class="homes grid-two" style="margin-bottom:12px">${items.map((a) => {
+const isDef = Boolean(a.is_default || a.isDefault);
+const addrLine = whereTo(a) || [a.region || a.region_display, a.detail || a.address].filter(Boolean).join(' ');
+return `<div class="home${isDef ? ' on' : ''}"><b>${esc(a.name || a.recipient_name || '')}<span>${esc(hidePhone(a.mobile || a.mobile_display || ''))}</span><em>${isDef ? '默认' : ''}</em></b>${addrLine ? `<p>${esc(addrLine)}</p>` : ''}</div>`;
+}).join('')}</div>` : '')
+: isOrders
+? (items.length ? `<div class="mc-order-list" style="margin-bottom:12px">${items.map((o) => {
+const stU = String(o.raw_status || o.phase || '').toUpperCase();
+const stL = String(o.status || stU || '处理中');
+const cls = (stU === 'UNPAID' || stU === 'PROCURE_UNPAID' || /待付/.test(stL)) ? ' act' : ((stU === 'CANCELLED' || stU === 'COMPLETED' || /取消|关闭|完成/.test(stL)) ? ' past' : '');
+const oTitle = (o.title || o.masked_sn || o.order_sn || '订单') + (Number(o.item_count || 0) > 1 ? ` 等 ${o.item_count} 款` : '');
+const oSpec = String(o.spec || '').replace(/^\s*\{\s*"默认"\s*:\s*"默认"\s*\}\s*$/, '').trim();
+const oMeta = [oSpec && oSpec !== '默认' ? oSpec : '', Number(o.quantity || 0) > 1 ? `共 ${o.quantity} 件` : '', o.created_at || '', o.masked_sn || ''].filter(Boolean).join(' · ');
+const payU = safeHttps(o.payment_url);
+const detU = safeHttps(o.url);
+return `<article class="mc-order-card${cls}" style="background:var(--card)"><div class="mc-order-top" style="cursor:default">${mcThumbHtml(o.image || o.thumbnail, o.title, true)}<span class="tell"><b>${esc(stL)}</b><span>${esc(oTitle)}</span>${oMeta ? `<span class="line-spec">${esc(oMeta)}</span>` : ''}</span><span class="cost">${esc(yuanText(o.amount || o.total))}</span></div>${payU || detU ? `<div class="mc-order-acts">${payU ? `<a class="mc-main" style="min-width:84px;min-height:32px;padding:0 14px;font-size:13px" href="${esc(payU)}" ${EXT}>去付款 ↗</a>` : ''}${detU ? `<a class="mc-minor" style="min-height:32px;padding:0 12px;font-size:13px" href="${esc(detU)}" ${EXT}>订单详情 ↗</a>` : ''}</div>` : ''}</article>`;
+}).join('')}</div>` : '')
+: (items.length ? boughtListHtml(items, { check: true }) : '');
+return `<div class="mc-page"><div class="mc-tile">
+<h3>${esc(p.title || tradeHeading())}</h3>
+<p style="font-size:14px;color:var(--soft);margin-bottom:12px">${esc(summary)}</p>
+${listHtml}
+<div class="mc-foot">
+${isCart ? '<button type="button" class="mc-main" data-chrome="offline-retry">在购物车里管理</button>' : '<button type="button" class="mc-main" data-chrome="offline-retry">重新连接并查看</button>'}
+${link ? `<a class="mc-minor" href="${esc(link)}" ${EXT}>在筛电打开 ↗</a>` : ''}
+</div>
+</div></div>`;
+}
+function renderSheet() {
+sheetHostEl.innerHTML = '';
+if (!SH.open) { renderChrome(); renderStage(); return; }
+renderChrome();
+const sh = state.sheet;
+let bodyHtml = '';
+let footHtml = '';
+const subTabs = `<div class="mc-tabs" role="tablist">
+<button type="button" role="tab" data-sh-tab="bought" aria-selected="${sh.tab === 'bought'}">我的订单</button>
+<button type="button" role="tab" data-sh-tab="address" aria-selected="${sh.tab === 'address'}">收货地址</button>
+<button type="button" role="tab" data-sh-tab="me" aria-selected="${sh.tab === 'me'}">账号</button>
+</div>`;
+if (!state.online && state.rootTradeKind && !sh.cartLoaded && !sh.orders && !sh.bill && sh.stage !== 'customer_service' && sh.stage !== 'a2a_auth') {
+stageEl.innerHTML = renderOfflineTradeSnapshot();
+return;
+}
+if (sh.stage === 'a2a_auth') {
+const a2aUrl = getA2aAuthUrl();
+bodyHtml = state.a2aSigned
+? `<div class="mc-tile mc-auth">${sieveSvg('static')}<h2>对话授权已完成</h2>
+<p style="color:var(--soft);font-size:14px">已授权筛电商城对话检索，可回到左侧对话继续操作</p>
+<button type="button" class="mc-main" data-a2a-done="1">复制「已登录」继续对话</button>
+</div>`
+: `<div class="mc-tile mc-auth">${sieveSvg('static')}<h2>完成筛电对话授权</h2>
+<p style="color:var(--soft);font-size:14px">扫码或点击下方按钮完成本次对话的筛电商城授权${state.mcpSigned ? '（卡片内购物车/订单已登录，无需重复登录）' : ''}</p>
+${a2aUrl ? `<div class="qr-box">${renderQrSvg(a2aUrl, '筛电对话授权二维码')}<p>使用手机扫码或点击下方按钮打开官方授权页</p></div>
+<a class="mc-main" href="${esc(a2aUrl)}" ${EXT}>前往完成授权 ↗</a>` : '<p class="mc-hint">未获取到对话授权链接，请在左侧对话重试</p>'}
+<button type="button" class="mc-minor" data-a2a-done="1">我已授权，复制「已登录」</button>
+</div>`;
+} else if (sh.stage === 'auth') {
+const a = sh.auth;
+const authUrl = safeHttps(a?.verification_url || a?.pc_url);
+const qrUrl = authUrl || '';
+bodyHtml = `<div class="mc-tile mc-auth">${sieveSvg('static')}<h2>登录筛电</h2>
+${sh.wantAdd ? '<p style="color:var(--hot-ink);font-size:13.5px">登录后会先核对价格与库存，无变动则自动加购</p>' : '<p style="color:var(--soft);font-size:14px">购物车、订单、收货地址和下单需要登录后使用</p>'}
+${a ? `<div class="qr-box">
+${renderQrSvg(qrUrl, '登录筛电二维码')}
+${a.user_code ? `<div class="user-code">${esc(a.user_code)}</div>` : ''}
+<p>使用手机扫码或打开下方链接完成筛电账号授权</p>
+<div class="mc-links">
+${authUrl ? `<a href="${esc(authUrl)}" ${EXT}>打开筛电登录页 ↗</a>` : ''}
+</div>
+</div>` : waitHtml('正在获取登录二维码…')}
+<button type="button" class="mc-main" data-sh="auth-poll"${sh.busy === 'auth_poll' ? ' disabled' : ''}>${sh.busy === 'auth_poll' ? `${sieveSvg('spin')}<span>正在核对…</span>` : '我登录好了'}</button>
+<div class="mc-links"><button type="button" data-sh="auth-restart">刷新二维码</button>${state.pageStack.length ? '<button type="button" data-sh="auth-cancel">取消登录</button>' : ''}</div>
+</div>`;
+} else if (sh.stage === 'customer_service') {
+const p = state.payload || {};
+const raw = p.raw_data || {};
+const knownUrl = safeHttps(p.url || raw.url || raw.customer_service_url || sh.serviceFallbackUrl);
+bodyHtml = `<div class="mc-tile">
+<h3>${esc(p.title || '联系商家客服')}</h3>
+<p style="font-size:14px;color:var(--soft);margin-bottom:14px">${esc(p.summary || '点击下方按钮直接打开筛电商家客服会话窗口。')}</p>
+${raw.order_sn ? `<p style="font-size:13px;color:var(--soft);margin-bottom:10px">关联订单：${esc(raw.order_sn)}</p>` : ''}
+<div class="mc-foot">
+${knownUrl ? `<a class="mc-main" href="${esc(knownUrl)}" ${EXT}>打开商家客服 ↗</a>` : '<button type="button" class="mc-main" data-sh="cs-open">获取商家客服</button>'}
+</div>
+</div>`;
+} else if (sh.stage === 'address_form') {
+const f = sh.addressForm || { raw: '', name: '', mobile: '', detail: '', region: [], options: [], pickingRegion: true };
+const lvlPrompt = ['请选择省份', '请选择城市', '请选择区县', '请选择街道'][f.region.length] || '';
+const regionDone = f.region.length >= 3 && f.options.length === 0;
+bodyHtml = `<div class="mc-tile"><div class="where">
+<textarea rows="2" id="sd-addr-raw" placeholder="粘贴姓名、手机号、地址，自动识别">${esc(f.raw)}</textarea>
+<div class="split">
+<input id="sd-addr-name" placeholder="收件人" value="${esc(f.name)}" class="${f.tried && !f.name.trim() ? 'gap' : ''}">
+<input id="sd-addr-mobile" placeholder="11位手机号" inputmode="tel" value="${esc(f.mobile)}" class="${f.tried && !/^1[3-9]\d{9}$/.test(f.mobile.trim()) ? 'gap' : ''}">
+<div class="region-box">
+${regionDone && !f.pickingRegion ? `<button type="button" class="region-summary" data-sh="addr-reopen"><span>${esc(f.region.map((r) => r.name).join(' '))}</span><em>修改</em></button>` : `
+<div class="region-crumbs">${f.region.map((r, i) => `<button type="button" data-reg-back="${i}">${esc(r.name)}</button><span>›</span>`).join('')}<span class="active">${esc(lvlPrompt)}</span></div>
+${f.loadingRegion ? `<div class="fetching">${sieveSvg('spin')}<span>读取地区…</span></div>` : (f.options.length ? `<div class="region-grid">${f.options.map((o) => `<button type="button" class="chip" data-reg-pick="${esc(o.id)}" data-reg-name="${esc(o.name)}">${esc(o.name)}</button>`).join('')}</div>` : '')}`}
+</div>
+<input id="sd-addr-detail" class="wide${f.tried && !f.detail.trim() ? ' gap' : ''}" placeholder="详细地址（楼栋、门牌号）" value="${esc(f.detail)}">
+</div>
+</div>
+<div class="mc-foot" style="margin-top:14px">
+<button type="button" class="mc-minor" data-sh="addr-back">取消</button>
+<button type="button" class="mc-main" data-sh="addr-save"${sh.busy === 'addr_save' ? ' disabled' : ''}>${sh.busy === 'addr_save' ? `${sieveSvg('spin')}<span>正在保存…</span>` : '保存并使用'}</button>
+</div></div>`;
+} else if (sh.stage === 'address_pick') {
+const homes = sh.homes || [];
+const curId = String(sh.bill?.address_id || sh.bill?.address?.address_id || '');
+bodyHtml = `<div class="homes grid-two">
+${homes.map((a) => {
+const aid = String(a.address_id || a.addressId || '');
+const on = aid && aid === curId;
+const isDef = Boolean(a.is_default || a.isDefault);
+return `<button type="button" class="home${on ? ' on' : ''}" data-sh="pick-home" data-addr-id="${esc(aid)}"><b>${esc(a.name || a.recipient_name || '')}<span>${esc(hidePhone(a.mobile || a.mobile_display || ''))}</span><em>${on ? '本次已选中' : (isDef ? '默认' : '选择')}</em></b><p>${esc(whereTo(a))}</p></button>`;
+}).join('')}
+<button type="button" class="home new" data-sh="add-home-check">${IC.plus}<span>新增收货地址</span></button>
+</div>`;
+} else if (sh.stage === 'check') {
+const bill = sh.bill || {};
+const homes = sh.homes || [];
+const curHome = homes.find((h) => String(h.address_id || h.addressId) === String(bill.address_id || '')) || bill.address || homes.find((h) => h.is_default || h.isDefault) || homes[0];
+const picks = Array.isArray(bill.items) ? bill.items : [];
+const amt = bill.amounts || bill;
+const totalCents = Number(amt.total_cents ?? 0);
+const goodsCents = amt.goods_cents;
+const shipCents = amt.shipping_cents;
+const discCents = amt.discount_cents;
+const armed = isArmed('checkout_submit');
+bodyHtml = sh.busy === 'checkout' && !sh.bill ? waitHtml('正在核对结算金额…') : `<div class="mc-two">
+<div style="display:grid;gap:12px">
+<div class="mc-tile">
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><h3>收货地址</h3><button type="button" class="mc-minor" style="min-height:30px;padding:0 12px;font-size:13px" data-sh="${curHome ? 'pick-address-page' : 'add-home-check'}">${curHome ? '更换地址' : '添加地址'}</button></div>
+${curHome ? `<p style="font-weight:600">${esc(curHome.name || curHome.recipient_name || '')} <span style="font-weight:400;color:var(--soft)">${esc(hidePhone(curHome.mobile || curHome.mobile_display || ''))}</span></p><p style="color:var(--soft);font-size:13.5px;margin-top:2px">${esc(whereTo(curHome))}</p>` : '<p style="color:var(--soft);font-size:13.5px">还没有收货地址，请先添加</p>'}
+</div>
+<div class="mc-tile">
+<h3>商品清单 (${picks.length})</h3>
+${boughtListHtml(picks, { cents: true })}
+</div>
+</div>
+<div class="mc-tile bill">
+<h3>费用明细</h3>
+<dl>
+${goodsCents != null ? `<div><dt>商品金额</dt><dd>${esc(yuanOf(goodsCents))}</dd></div>` : ''}
+${shipCents != null ? `<div><dt>运费</dt><dd>${shipCents ? esc(yuanOf(shipCents)) : '免运费'}</dd></div>` : ''}
+${discCents ? `<div><dt>优惠</dt><dd>−${esc(yuanOf(discCents))}</dd></div>` : ''}
+<div style="margin-top:6px;padding-top:8px;border-top:1px solid var(--line)"><dt>应付</dt><dd><strong>${esc(yuanOf(totalCents))}</strong></dd></div>
+</dl>
+<button type="button" class="mc-main wide${armed ? ' armed' : ''}" style="margin-top:12px" data-sh="checkout-submit"${sh.busy || !curHome ? ' disabled' : ''}>${sh.busy === 'submit' ? `${sieveSvg('spin')}<span>正在提交…</span>` : (armed ? '再点一次，正式下单' : `提交订单 ${esc(yuanOf(totalCents))}`)}</button>
+</div>
+</div>`;
+} else if (sh.stage === 'pay') {
+const payUrl = safeHttps(sh.order?.payUrl);
+bodyHtml = sh.busy === 'pay' && !payUrl ? waitHtml('正在获取收银台二维码…') : `<div class="mc-tile qr-box">
+<strong>${esc(yuanOf(sh.order?.totalCents))}</strong>
+${payUrl ? `${renderQrSvg(payUrl, '筛电收银台二维码')}<p>${sh.order?.detour ? '在订单页中点击「立即付款」' : '手机扫码或点击下方官方收银台链接完成支付'}</p><div class="mc-links" style="margin:8px 0"><a href="${esc(payUrl)}" ${EXT}>打开官方收银台 ↗</a></div>` : '<p class="mc-hint">订单已建好，请前往订单页付款</p>'}
+<button type="button" class="mc-main" data-sh="pay-check"${sh.busy === 'ask_pay' ? ' disabled' : ''}>${sh.busy === 'ask_pay' ? `${sieveSvg('spin')}<span>正在查询…</span>` : '我付好了'}</button>
+</div>`;
+} else if (sh.stage === 'paid' || sh.stage === 'closed' || sh.stage === 'unknown') {
+const sayMap = { paid: '付好了', closed: '这一单已关闭', unknown: '结果尚未确认，请先查看订单，避免重复下单' };
+bodyHtml = `<div class="mc-tile paying-end">${sieveSvg('static')}<strong>${esc(sayMap[sh.stage])}</strong>${sh.stage === 'paid' ? `<p>${esc(yuanOf(sh.order?.totalCents))}</p>` : ''}
+<div class="mc-links" style="margin-top:16px">
+<button type="button" class="mc-main" data-sh="go-orders">${sh.stage === 'paid' ? '看看到哪了' : '去看订单'}</button>
+${sh.stage === 'unknown' ? '<button type="button" class="mc-minor" data-sh="pay-check">再查一次付款状态</button>' : ''}
+</div></div>`;
+} else if (sh.tab === 'cart') {
+if (sh.busy === 'cart_load' && !sh.cartLoaded) {
+bodyHtml = waitHtml('正在读取购物车…');
+} else if (sh.cartError && !sh.cart.length) {
+bodyHtml = `<div class="mc-tile"><p class="mc-hint">${esc(sh.cartError)}</p><div class="mc-links"><button type="button" class="mc-main" data-sh="cart-reload">重新读取</button></div></div>`;
+} else if (!sh.cart.length && !sh.cartInvalid.length) {
+bodyHtml = '<div class="mc-tile"><p class="mc-hint">购物车还是空的</p></div>';
+} else {
+const chosen = sh.cart.filter((i) => i.checked);
+const chosenQty = chosen.reduce((a, i) => a + (Number(i.quantity) || 0), 0);
+const sumCents = chosen.every((i) => i.priceCents != null) ? chosen.reduce((a, i) => a + i.priceCents * i.quantity, 0) : null;
+bodyHtml = `<ul class="lines">${sh.cart.map((it) => `<li class="${it.checked ? '' : 'off'}${sh.busy === `row:${it.skuId}` ? ' wait' : ''}">
+<button type="button" class="tick" role="checkbox" aria-checked="${it.checked}" aria-label="勾选 ${esc(it.title)}" data-cart-toggle="${esc(it.skuId)}"${sh.busy ? ' disabled' : ''}>${hexMark(it.checked ? 'yes' : 'no')}</button>
+${mcThumbHtml(it.image, it.title, false)}
+<div class="about">
+<p>${esc(it.title)}${it.spec && it.spec !== '默认' ? `<small class="line-spec">${esc(it.spec)}</small>` : ''}</p>
+<div><b>${esc(it.price || '待核价')}</b><span class="count">
+<button type="button" data-cart-qty="${esc(it.skuId)}" data-delta="-1" aria-label="${it.quantity > 1 ? '少一件' : '删除'}"${sh.busy ? ' disabled' : ''}>${it.quantity > 1 ? IC.minus : IC.bin}</button>
+<span>${it.quantity}</span>
+<button type="button" data-cart-qty="${esc(it.skuId)}" data-delta="1" aria-label="多一件"${sh.busy || it.quantity >= 99 ? ' disabled' : ''}>${IC.plus}</button>
+</span></div>
+</div>
+</li>`).join('')}</ul>
+${sh.cartInvalid.length ? `<div class="invalid-head"><span>失效/无货商品 (${sh.cartInvalid.length})</span></div><ul class="lines">${sh.cartInvalid.map((it) => `<li class="off">${mcThumbHtml(it.image, it.title, false)}<div class="about"><p>${esc(it.title)}</p><small class="line-spec">${esc(it.reason || '已失效或无货')}</small></div><button type="button" class="mc-minor" style="min-height:32px;padding:0 12px" data-cart-rm="${esc(it.skuId)}">删除</button></li>`).join('')}</ul>` : ''}`;
+footHtml = `<div class="mc-foot">
+<div class="mc-total">已选 ${chosenQty} 件<b>${sumCents != null ? esc(yuanOf(sumCents)) : '待核价'}</b></div>
+<button type="button" class="mc-main" data-sh="start-checkout"${!chosen.length || sh.busy ? ' disabled' : ''}>${sh.busy === 'checkout' ? `${sieveSvg('spin')}<span>正在核对金额…</span>` : (!chosen.length ? '勾上要买的商品' : '去结算')}</button>
+</div>`;
+}
+} else if (sh.tab === 'bought') {
+if (sh.activeOrderSn && sh.returning) {
+const ord = findOrd(sh.activeOrderSn);
+const ordItems = Array.isArray(ord.items) ? ord.items : [];
+const rs = sh.returnState;
+const armed = isArmed('after_sale_create');
+const h5RetUrl = safeHttps(ord.order_detail_url || ord.order_url || ord.url);
+const terms = rs.terms;
+const stuck = Boolean(terms && (terms.over || terms.lost));
+const allowGoods = terms ? terms.return_goods !== false : true;
+const allowMoney = terms ? terms.return_money !== false : true;
+bodyHtml = `<div class="mc-tile back-out">
+${ordItems.length > 1 ? `<ul class="bought">${ordItems.map((it, idx) => `<li style="opacity:${idx === rs.itemIdx ? 1 : .45}"><button type="button" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left" data-ret-item="${idx}">${mcThumbHtml(it.image || it.thumbnail, it.title, true)}<p>${esc(it.title)}</p><b>${esc(yuanText(it.price || ord.amount))}</b></button></li>`).join('')}</ul>` : ''}
+${!terms ? waitHtml('正在核对售后条件…') : (stuck ? `<p class="mc-hint">${terms.over ? '这一单当前不能申请售后，有问题可先问商家' : '这一单请前往筛电订单页发起售后'}</p>` : `
+<div class="homes two">
+${allowGoods ? `<button type="button" class="home${rs.type === 'goods' ? ' on' : ''}" data-ret-type="goods"><b>退货退款</b><p>东西寄回去</p></button>` : ''}
+${allowMoney ? `<button type="button" class="home${rs.type === 'money' ? ' on' : ''}" data-ret-type="money"><b>仅退款</b><p>不用寄回</p></button>` : ''}
+</div>
+${rs.reasons && rs.reasons.length ? `<div class="roads">${rs.reasons.map((r) => `<button type="button" class="chip${rs.reason === r ? ' on' : ''}" data-ret-reason="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : (rs.type ? '<p class="mc-hint">正在读取原因…</p>' : '')}
+<textarea rows="2" id="sd-ret-words" placeholder="补充说明（可选）">${esc(rs.words)}</textarea>`)}
+<div class="mc-foot">
+<button type="button" class="mc-minor" data-sh="return-back">返回订单</button>
+${stuck ? (!terms.over && h5RetUrl ? `<a class="mc-main" href="${esc(h5RetUrl)}" ${EXT}>去筛电退 ↗</a>` : '') : `<button type="button" class="mc-main${armed ? ' armed' : ''}" data-sh="ret-submit"${!terms || !rs.type || !rs.reason || sh.busy ? ' disabled' : ''}>${armed ? '再点一次，正式申请' : `提交售后申请${terms?.max_refund_text ? ` ${esc(terms.max_refund_text)}` : ''}`}</button>`}
+</div></div>`;
+} else if (sh.activeOrderSn) {
+const ord = findOrd(sh.activeOrderSn);
+const sn = String(ord.order_sn || ord.orderSn || sh.activeOrderSn);
+const rawSt = String(ord.raw_status || ord.phase || '').toUpperCase();
+const isUnpaid = rawSt === 'UNPAID' || rawSt === 'PROCURE_UNPAID';
+const isCancelled = rawSt === 'CANCELLED';
+const isReceived = rawSt === 'COMPLETED' || rawSt === 'TAKE' || rawSt === 'RECEIVED';
+const sale = (sh.sales || []).find((s) => String(s.order_sn || s.orderSn) === sn && !['BUYER_CANCEL', 'withdrawn'].includes(String(s.service_status || s.state || '')));
+const sStat = String(sale?.service_status || sale?.state || '');
+const withGoods = sale ? (sale.service_type ? sale.service_type === 'RETURN_GOODS' : sale.with_goods !== false) : false;
+const parcel = sh.parcels[sn] || {};
+const pkgs = Array.isArray(parcel.packages) && parcel.packages.length ? parcel.packages : (Array.isArray(parcel.traces || parcel.path) && (parcel.traces || parcel.path).length ? [{ logistics_name: '快递', logistics_no: '', traces: parcel.traces || parcel.path }] : []);
+const isBuyerReturn = Boolean(sale && ['BUYER_RETURN', 'PASS', 'returning', 'agreed'].includes(sStat) && withGoods);
+const steps = withGoods ? ['提了申请', '商家同意', '寄回商品', '退款完成'] : ['提了申请', '商家同意', '退款完成'];
+const stepIdx = sale ? Number(sale.step ?? ({ APPLY: 1, applied: 1, PASS: 2, agreed: 2, BUYER_RETURN: 2, returning: 2, SELLER_CONFIRM: 3, checking: 3, WAIT_REFUND: 3, refunding: 3, COMPLETE: 4, refunded: 4 }[sStat] || 1)) : 0;
+const h5FillUrl = safeHttps(sh.returnAddress?.h5_fill_url || ord.order_detail_url || ord.order_url || ord.url);
+const retAddrText = sh.returnAddress ? (sh.returnAddress.copy_text || sh.returnAddress.full_text || [sh.returnAddress.consignee || sh.returnAddress.name, sh.returnAddress.mobile, sh.returnAddress.region, sh.returnAddress.detail || sh.returnAddress.address].filter(Boolean).join(' ')) : '';
+const cancelArmed = isArmed(`order_cancel:${sn}`);
+const dropSaleArmed = sale ? isArmed(`sale_cancel:${sale.after_sale_sn || sale.sn}`) : false;
+const ordDetailUrl = safeHttps(ord.order_detail_url || ord.order_url || ord.url);
+const ordCsUrl = safeHttps(ord.customer_service_url || parcel.customer_service_url || (sh.serviceFallbackUrl && (!sh.serviceFallbackOrderSn || sh.serviceFallbackOrderSn === sn) ? sh.serviceFallbackUrl : ''));
+let mainBtn = '';
+const linkBtns = [ordCsUrl ? `<a class="mc-minor" href="${esc(ordCsUrl)}" ${EXT}>问商家 ↗</a>` : '<button type="button" class="mc-minor" data-sh="order-service">问商家</button>'];
+if (ordDetailUrl) linkBtns.push(`<a class="mc-minor" href="${esc(ordDetailUrl)}" ${EXT}>订单详情 ↗</a>`);
+if (isBuyerReturn && h5FillUrl) mainBtn = `<a class="mc-main" href="${esc(h5FillUrl)}" ${EXT}>去筛电填快递单号 ↗</a>`;
+else if (isUnpaid) {
+mainBtn = `<button type="button" class="mc-main" data-sh="order-pay">去付款 ${esc(yuanText(ord.amount))}</button>`;
+linkBtns.push(`<button type="button" class="mc-minor${cancelArmed ? ' armed' : ''}" data-sh="order-cancel">${cancelArmed ? '再点一次，取消这单' : '取消订单'}</button>`);
+} else if (isCancelled || isReceived) mainBtn = '<button type="button" class="mc-main" data-sh="order-buy-again">再买一次</button>';
+if (sale && (sStat === 'APPLY' || sStat === 'applied' || isBuyerReturn)) {
+linkBtns.push(`<button type="button" class="mc-minor${dropSaleArmed ? ' armed' : ''}" data-sh="sale-cancel">${dropSaleArmed ? '再点一次，撤回售后' : '撤回售后'}</button>`);
+} else if (!sale && !isUnpaid && !isCancelled) {
+linkBtns.push('<button type="button" class="mc-minor" data-sh="start-return">申请售后</button>');
+}
+bodyHtml = `<div class="mc-two one">
+<div style="display:grid;gap:12px">
+${pkgs.length ? `<div class="mc-tile"><h3>物流轨迹</h3>${pkgs.map((pkg) => {
+const trs = pkg.traces || [];
+const shown = sh.showAllTraces ? trs : trs.slice(0, 4);
+return `${pkg.logistics_no ? `<p style="font-size:13px;color:var(--soft);margin-bottom:8px">${esc(pkg.logistics_name || '快递')} <button type="button" class="copy" data-copy-text="${esc(pkg.logistics_no)}">${esc(pkg.logistics_no)}</button></p>` : ''}${shown.length ? `<ol class="way">${shown.map((tr, i) => `<li>${hexMark(i ? 'no' : 'yes')}<p>${esc(tr.description || tr.text || '')}</p>${tr.time ? `<time>${esc(tr.time)}</time>` : ''}</li>`).join('')}</ol>` : '<p style="font-size:13px;color:var(--soft)">暂无物流轨迹</p>'}${!sh.showAllTraces && trs.length > 4 ? `<button type="button" class="copy" data-sh="more-traces" style="margin-top:8px">展开更早 ${trs.length - 4} 条轨迹</button>` : ''}`;
+}).join('')}</div>` : ''}
+<div class="mc-tile">
+<h3>商品与订单信息</h3>
+${boughtListHtml(ord.items || [], { fallbackAmt: ord.amount })}
+<dl>
+${ord.address ? `<div><dt>收货人</dt><dd>${esc([ord.address.name, hidePhone(ord.address.mobile)].filter(Boolean).join(' '))}<br>${esc(ord.address.region_display ? `${ord.address.region_display} ${ord.address.detail || ''}`.trim() : whereTo(ord.address))}</dd></div>` : ''}
+<div><dt>金额</dt><dd>${esc(yuanText(ord.amount || ord.total_amount))}</dd></div>
+<div><dt>订单号</dt><dd><button type="button" class="copy" data-copy-text="${esc(sn)}">${esc(sn)}</button></dd></div>
+</dl>
+</div>
+</div>
+<div style="display:grid;gap:12px">
+<div class="mc-tile">
+<h3>${esc(ord.status || ord.status_text || sale?.status_text || '订单状态')}</h3>
+${sale ? `<ol class="steps" style="--n:${steps.length}">${steps.map((lbl, i) => `<li class="${i < stepIdx ? 'done' : i === stepIdx ? 'next' : ''}">${hexMark(i < stepIdx ? 'yes' : 'no')}${esc(lbl)}</li>`).join('')}</ol>
+<p style="font-size:13px;color:var(--soft);margin-bottom:10px">${sale.actual_refund_confirmed ? `实际到账：${esc(sale.actual_refund_text || yuanText(sale.actual_refund_amount))}` : '实际到账：尚未确认'}</p>` : ''}
+${isBuyerReturn ? `<div class="send-back">${sh.returnAddress ? (sh.returnAddress.failed ? '<p style="font-size:13.5px;color:var(--soft)">没读到商家的退货地址，先问问商家</p>' : `<div class="home" style="background:var(--card)"><b>${esc(sh.returnAddress.consignee || sh.returnAddress.name || '商家退货地址')}<span>${esc(sh.returnAddress.mobile || '')}</span></b><p>${esc([sh.returnAddress.region, sh.returnAddress.detail || sh.returnAddress.address].filter(Boolean).join(' ') || retAddrText)}</p><button type="button" class="copy" data-copy-text="${esc(retAddrText)}">复制退货地址</button></div>`) : '<p style="font-size:13px;color:var(--soft)">正在读取商家退货地址…</p>'}</div>` : ''}
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${mainBtn}${linkBtns.join('')}</div>
+</div>
+</div>
+</div>`;
+} else {
+const buckets = [['all', '全部'], ['unpaid', '待付款'], ['paid', '待发货'], ['delivered', '待收货'], ['completed', '已完成'], ['after_sale', '售后']];
+const allList = sh.orders || [];
+const isCancelRow = (o) => String(o.raw_status || o.phase || '').toUpperCase() === 'CANCELLED';
+const saleOrderSns = new Set((sh.sales || []).map((s) => String(s.order_sn || s.orderSn || '')));
+const filtered = sh.orderBucket === 'after_sale'
+? allList.filter((o) => saleOrderSns.has(String(o.order_sn || o.orderSn || '')))
+: (sh.orderBucket === 'completed'
+? allList.filter((o) => ['COMPLETED', 'TAKE', 'RECEIVED'].includes(String(o.raw_status || o.phase || '').toUpperCase()))
+: allList.filter((o) => sh.showCancelled || !isCancelRow(o)));
+const cancelled = allList.filter(isCancelRow);
+bodyHtml = `${subTabs}<div class="bucket-bar">${buckets.map(([k, lbl]) => `<button type="button" class="${sh.orderBucket === k ? 'on' : ''}" data-bucket="${k}">${lbl}</button>`).join('')}</div>
+${sh.busy === 'orders' && !sh.orders ? waitHtml('正在读取订单…') : (!filtered.length ? '<div class="mc-tile"><p class="mc-hint">暂无订单</p></div>' : `<div class="mc-order-list">${filtered.map((o) => {
+const sn = String(o.order_sn || o.orderSn || '');
+const first = (o.items || [])[0] || {};
+const stU = String(o.raw_status || o.phase || '').toUpperCase();
+const isUnp = stU === 'UNPAID' || stU === 'PROCURE_UNPAID';
+const isPast = stU === 'CANCELLED' || stU === 'COMPLETED';
+return `<article class="mc-order-card${isUnp ? ' act' : (isPast ? ' past' : '')}">
+<button type="button" class="mc-order-top" data-open-order="${esc(sn)}">
+${mcThumbHtml(first.image || first.thumbnail, first.title, false)}
+<span class="tell"><b>${esc(o.status || o.status_text || stU || '处理中')}</b><span>${esc(first.title || '商品')}${(o.items || []).length > 1 ? ` 等 ${o.items.length} 件` : ''}</span></span>
+<span class="cost">${esc(yuanText(o.amount || o.total_amount))}</span>
+</button>
+<div class="mc-order-acts">
+<button type="button" class="mc-minor" data-open-order="${esc(sn)}">查看详情</button>
+${isUnp ? `<button type="button" class="mc-main" style="min-width:96px;min-height:36px;padding:0 16px;font-size:13.5px" data-ord-pay="${esc(sn)}">去支付</button>` : `<button type="button" class="mc-minor" data-open-order="${esc(sn)}">查看物流</button>`}
+${sh.serviceFallbackUrl && sh.serviceFallbackOrderSn === sn ? `<a class="mc-minor" href="${esc(sh.serviceFallbackUrl)}" ${EXT}>问商家 ↗</a>` : `<button type="button" class="mc-minor" data-ord-service="${esc(sn)}">问商家</button>`}
+</div>
+</article>`;
+}).join('')}</div>`)}
+<div class="mc-links">${!sh.showCancelled && cancelled.length ? `<button type="button" data-sh="show-cancelled">显示已取消 (${cancelled.length})</button>` : ''}${sh.ordersMore ? '<button type="button" data-sh="orders-more">加载更早订单</button>' : ''}</div>`;
+}
+} else if (sh.tab === 'address') {
+const homes = sh.homes || [];
+bodyHtml = `${subTabs}${sh.busy === 'mine' && !sh.homes ? waitHtml('正在读取收货地址…') : `<div class="homes grid-two">
+${homes.map((a) => {
+const aid = String(a.address_id || a.addressId || '');
+const isDef = Boolean(a.is_default || a.isDefault);
+const delArmed = isArmed(`addr_del:${aid}`);
+return `<div class="home${isDef ? ' on' : ''}"><b>${esc(a.name || a.recipient_name || '')}<span>${esc(hidePhone(a.mobile || a.mobile_display || ''))}</span><em>${isDef ? '默认' : ''}</em></b><p>${esc(whereTo(a))}</p><div class="home-acts">${!isDef ? `<button type="button" data-addr-def="${esc(aid)}">设为默认</button>` : ''}<button type="button" class="${delArmed ? 'armed' : ''}" data-addr-del="${esc(aid)}">${delArmed ? '再点一次删除' : '删除'}</button></div></div>`;
+}).join('')}
+<button type="button" class="home new" data-sh="add-home-me">${IC.plus}<span>新增收货地址</span></button>
+</div>`}`;
+} else if (sh.tab === 'me') {
+const c = sh.mineCounts;
+const outArmed = isArmed('auth_logout');
+bodyHtml = `${subTabs}<div class="tally">
+${[['unpaid', '待付款'], ['paid', '待发货'], ['delivered', '在路上'], ['back', '售后中']].map(([k, lbl]) => `<button type="button" class="${/^[1-9]/.test(c[k] || '') ? 'has' : ''}" data-mine-bucket="${k}"><b>${esc(c[k] ?? '—')}</b><span>${lbl}</span></button>`).join('')}
+</div>
+<div class="leave"><span>已登录筛电账号${state.memberTail ? `（尾号 ${esc(state.memberTail)}）` : ''}</span><button type="button" class="${outArmed ? 'armed' : ''}" data-sh="logout">${outArmed ? '再点一次，退出' : '退出登录'}</button></div>`;
+}
+const sy = window.scrollY;
+stageEl.innerHTML = `<div class="mc-page">${sh.notice ? `<p class="mc-notice" role="status">${esc(sh.notice)}</p>` : ''}${bodyHtml}${footHtml}</div>`;
+if (sy > 0 && Math.abs(window.scrollY - sy) > 2) { try { window.scrollTo({ top: sy, behavior: 'instant' }); } catch {} }
+}
+document.addEventListener('click', async (ev) => {
+const t = ev.target;
+if (!(t instanceof Element)) return;
+const mcBtn = t.closest('[data-mc]');
+if (mcBtn) {
+if (ga(mcBtn, 'data-mc') === 'back') popPage();
+return;
+}
+const chromeBtn = t.closest('[data-chrome]');
+if (chromeBtn) {
+const act = ga(chromeBtn, 'data-chrome');
+if (act === 'dismiss-a2a') { state.a2aDismissed = true; renderChrome(); return; }
+if (act === 'reconnect') {
+await copyText('请重新启动筛电购物卡片的本地实时服务');
+showToast('已复制重连指令，粘贴到左侧对话发送即可恢复实时交互', { ms: 6000 });
+chromeBtn.textContent = '已复制 · 去左侧发送';
+clearTimeout(chromeBtn._t);
+chromeBtn._t = setTimeout(() => { if (chromeBtn.isConnected) chromeBtn.textContent = '本地服务已断开 · 重连'; }, 3000);
+return;
+}
+if (act === 'offline-retry') {
+connectLive();
+const ok = await probeOnline(1500);
+if (ok) {
+if (state.rootTradeKind) { state.rootHydrated = true; await hydrateRootTrade(); }
+else await openSheet('cart', 'cart');
+} else {
+offlineFallback(state.rootTradeKind === 'orders' ? '查看我的筛电订单' : '查看我的筛电购物车');
+}
+return;
+}
+if (act === 'login') { if (SH.open && SH.stage === 'auth') return; openSheet('cart', 'auth'); return; }
+if (act === 'cart') { if (SH.open && SH.tab === 'cart' && SH.stage === 'cart') return; openSheet('cart', 'cart'); return; }
+if (act === 'bought') { if (SH.open && ['bought', 'address', 'me'].includes(SH.tab) && !SH.activeOrderSn && SH.stage === 'cart') return; openSheet('bought', 'cart'); return; }
+return;
+}
+const a2aDone = t.closest('[data-a2a-done]');
+if (a2aDone) {
+await copyText('已登录');
+showToast('已复制「已登录」，粘贴到左侧对话发送即可继续', { ms: 5000 });
+const prevTxt = a2aDone.textContent;
+a2aDone.textContent = '已复制，去左侧发送';
+clearTimeout(a2aDone._t);
+a2aDone._t = setTimeout(() => { if (a2aDone.isConnected) a2aDone.textContent = prevTxt; }, 2500);
+return;
+}
+const promptBtn = t.closest('[data-copy-prompt]');
+if (promptBtn) {
+const text = ga(promptBtn, 'data-copy-prompt') || '';
+await copyText(text);
+showToast(`已复制「${text}」，可粘贴到左侧对话发送`);
+return;
+}
+const copyBtn = t.closest('[data-copy-text]');
+if (copyBtn) {
+const text = ga(copyBtn, 'data-copy-text') || '';
+await copyText(text);
+showToast('已复制到剪贴板');
+return;
+}
+const expSku = t.closest('[data-exp-sku]');
+if (expSku && !expSku.disabled) {
+const nextSku = ga(expSku, 'data-exp-sku');
+if (nextSku && nextSku !== state.exp.selectedSkuId) {
+state.exp.selectedSkuId = nextSku;
+state.exp.galleryIdx = 0;
+const gId = state.exp.item?.goods_id || state.exp.item?.goodsId || '';
+loadExpandedData(gId, nextSku);
+}
+return;
+}
+const expImg = t.closest('[data-exp-img]');
+if (expImg) { state.exp.galleryIdx = Number(ga(expImg, 'data-exp-img')); patchExpandedSections(); return; }
+const expQty = t.closest('[data-exp-qty]');
+if (expQty) {
+const skuId = state.exp.selectedSkuId;
+const cur = (SH.cart || []).find((c) => c.skuId === String(skuId));
+if (cur) mutateCart(skuId, { quantity: cur.quantity + Number(ga(expQty, 'data-exp-qty')) });
+return;
+}
+const expBtn = t.closest('[data-exp]');
+if (expBtn) {
+const act = ga(expBtn, 'data-exp');
+if (act === 'add') {
+const { item, spu, sku, selectedSkuId } = state.exp;
+const specs = normalizeSpecs(spu?.skus || []);
+const activeSpec = specs.find((s) => s.skuId === String(selectedSkuId));
+addToCart(selectedSkuId || item?.sku_id, item?.goods_id || item?.goodsId, spu?.title || item?.title, activeSpec?.price || sku?.price || item?.price);
+return;
+}
+if (act === 'ask') {
+const name = state.exp.spu?.title || state.exp.item?.title || state.exp.item?.name || '这款商品';
+await copyText(name);
+showToast(`已复制「${name}」，可粘贴到左侧对话继续提问`);
+return;
+}
+if (act === 'ask-seller') {
+const { item, spu, sku, selectedSkuId } = state.exp;
+openCustomerService({ scene: 'product', goods_id: String(item?.goods_id || item?.goodsId || ''), sku_id: String(selectedSkuId || ''), store_id: String(spu?.store_id || sku?.store_id || item?.store_id || ''), title: spu?.title || item?.title || '' }, sku?.customer_service_url || sku?.service_url || item?.service_url, 'exp');
+return;
+}
+}
+const trioBtn = t.closest('[data-trio]');
+if (trioBtn) {
+const act = ga(trioBtn, 'data-trio');
+if (act === 'close') { closeTrioItem(); return; }
+if (act === 'open-cart') { openSheet('cart', 'cart'); return; }
+const snap = activeSnap();
+const items = Array.isArray(snap.payload?.items) ? snap.payload.items : [];
+const idx = Number(ga(trioBtn, 'data-idx'));
+const item = items[idx];
+if (!item) return;
+if (act === 'open') {
+openTrioItem(idx, trioBtn.closest('.trio-card,.trio-strip') || trioBtn);
+} else if (act === 'quick-add') {
+addToCart(item.sku_id || item.skuId, item.goods_id || item.goodsId, item.title, item.price);
+} else if (act === 'ask') {
+const name = item._spu?.title || item.title || item.name || '这款商品';
+await copyText(name);
+showToast(`已复制「${name}」，可粘贴到左侧对话继续提问`);
+}
+return;
+}
+const cmpDet = t.closest('[data-cmp-detail]');
+if (cmpDet) {
+const item = (activeSnap().payload?.items || [])[Number(ga(cmpDet, 'data-cmp-detail'))];
+if (item) openDetailPage(item, '返回对比');
+return;
+}
+const cmpAdd = t.closest('[data-cmp-add]');
+if (cmpAdd) {
+const item = (activeSnap().payload?.items || [])[Number(ga(cmpAdd, 'data-cmp-add'))];
+if (item) addToCart(item.sku_id || item.skuId, item.goods_id || item.goodsId, item.title, item.price);
+return;
+}
+const studyCand = t.closest('[data-study-cand]');
+if (studyCand) {
+const idx = Number(ga(studyCand, 'data-study-cand'));
+const item = (activeSnap().payload?.items || [])[idx];
+if (!item) return;
+const cmd = `就看第 ${item.no || idx + 1} 个：${item.title}`;
+await copyText(cmd);
+showToast(`已复制「${cmd}」，粘贴到左侧对话框发送即可开始深度分析`, { ms: 5000 });
+studyCand.classList.add('copied');
+studyCand.textContent = '已复制，去左侧发送';
+clearTimeout(studyCand._t);
+studyCand._t = setTimeout(() => { studyCand.classList.remove('copied'); studyCand.textContent = '分析这个'; }, 2500);
+return;
+}
+const studyTabBtn = t.closest('[data-study-tab]');
+if (studyTabBtn) {
+const next = ga(studyTabBtn, 'data-study-tab');
+if (next && next !== state.studyTab) {
+state.studyTab = next;
+state.activeCite = 0;
+renderStage();
+}
+return;
+}
+const citeBtn = t.closest('[data-cite-no]');
+if (citeBtn) {
+const no = Number(ga(citeBtn, 'data-cite-no'));
+state.studyTab = 'sources';
+state.activeCite = no;
+renderStage();
+const target = stageEl.querySelector(`[data-no="${no}"]`);
+if (target && target.scrollIntoView) target.scrollIntoView({ block: 'nearest', behavior: REDUCED() ? 'instant' : 'smooth' });
+return;
+}
+const anaDet = t.closest('[data-analysis-detail]');
+if (anaDet) {
+openDetailPage(activeSnap().payload, '返回分析');
+return;
+}
+const anaAdd = t.closest('[data-analysis-add]');
+if (anaAdd) {
+const p = activeSnap().payload || {};
+addToCart(p.sku_id || p.skuId, p.goods_id || p.goodsId, p.title, p.price);
+return;
+}
+const tabBtn = t.closest('[data-sh-tab]');
+if (tabBtn) {
+const tab = ga(tabBtn, 'data-sh-tab');
+if (tab === SH.tab && SH.stage === 'cart' && !SH.activeOrderSn) return;
+SH.tab = tab;
+SH.stage = 'cart';
+SH.activeOrderSn = '';
+SH.returning = false;
+SH.notice = '';
+renderSheet();
+if (tab === 'cart') loadCart();
+else if (tab === 'bought') loadOrders(SH.orderBucket === 'completed' || SH.orderBucket === 'after_sale' ? 'all' : (SH.orderBucket || 'all'), 1, SH.orderBucket || 'all');
+else if (tab === 'address' || tab === 'me') loadMine();
+return;
+}
+const cartToggle = t.closest('[data-cart-toggle]');
+if (cartToggle) {
+const id = ga(cartToggle, 'data-cart-toggle');
+const row = SH.cart.find((c) => c.skuId === id);
+if (row) mutateCart(id, { checked: !row.checked });
+return;
+}
+const cartQty = t.closest('[data-cart-qty]');
+if (cartQty) {
+const id = ga(cartQty, 'data-cart-qty');
+const delta = Number(ga(cartQty, 'data-delta'));
+const row = SH.cart.find((c) => c.skuId === id);
+if (row) mutateCart(id, { quantity: row.quantity + delta });
+return;
+}
+const cartRm = t.closest('[data-cart-rm]');
+if (cartRm) {
+const id = ga(cartRm, 'data-cart-rm');
+api('cart_remove', { sku_id: id, client_req_id: reqId() }).then(() => loadCart()).catch(() => loadCart());
+return;
+}
+const regPick = t.closest('[data-reg-pick]');
+if (regPick && SH.addressForm) {
+const id = ga(regPick, 'data-reg-pick');
+const name = ga(regPick, 'data-reg-name');
+const next = [...SH.addressForm.region, { id, name }];
+if (next.length >= 4) {
+SH.addressForm.region = next;
+SH.addressForm.options = [];
+SH.addressForm.pickingRegion = false;
+renderSheet();
+} else {
+loadRegionLevel(next);
+}
+return;
+}
+const regBack = t.closest('[data-reg-back]');
+if (regBack && SH.addressForm) {
+loadRegionLevel(SH.addressForm.region.slice(0, Number(ga(regBack, 'data-reg-back'))));
+return;
+}
+const bucketBtn = t.closest('[data-bucket]');
+if (bucketBtn) {
+const bk = ga(bucketBtn, 'data-bucket');
+if (bk === 'completed' || bk === 'after_sale') loadOrders('all', 1, bk);
+else loadOrders(bk, 1, bk);
+return;
+}
+const mineBucket = t.closest('[data-mine-bucket]');
+if (mineBucket) {
+const b = ga(mineBucket, 'data-mine-bucket');
+SH.tab = 'bought';
+SH.activeOrderSn = '';
+if (b === 'back') loadOrders('all', 1, 'after_sale');
+else loadOrders(b, 1, b);
+return;
+}
+const openOrd = t.closest('[data-open-order]');
+if (openOrd) { pushCurrentPage(); openOrderDetail(ga(openOrd, 'data-open-order')); return; }
+const ordPayBtn = t.closest('[data-ord-pay]');
+if (ordPayBtn) { startOrderPay(ga(ordPayBtn, 'data-ord-pay'), true); return; }
+const ordSvcBtn = t.closest('[data-ord-service]');
+if (ordSvcBtn) {
+const sn = ga(ordSvcBtn, 'data-ord-service');
+const ord = findOrd(sn);
+const parcel = SH.parcels[sn] || {};
+openCustomerService({ scene: 'order', order_sn: sn, store_id: String(ord.store_id || ord.storeId || '') }, ord.customer_service_url || parcel.customer_service_url, 'order');
+return;
+}
+const addrDef = t.closest('[data-addr-def]');
+if (addrDef) {
+const aid = ga(addrDef, 'data-addr-def');
+api('address_update', { address_id: aid, is_default: true, client_req_id: reqId() }).then(() => loadMine()).catch((e) => { SH.notice = e.message || '设置默认地址失败'; renderSheet(); });
+return;
+}
+const addrDel = t.closest('[data-addr-del]');
+if (addrDel) {
+const aid = ga(addrDel, 'data-addr-del');
+handleTwice(`addr_del:${aid}`, () => {
+api('address_delete', { address_id: aid, confirm: true, client_req_id: reqId() }).then(() => loadMine()).catch((e) => { SH.notice = e.message || '删除失败'; renderSheet(); });
+});
+return;
+}
+const retItem = t.closest('[data-ret-item]');
+if (retItem) {
+const idx = Number(ga(retItem, 'data-ret-item'));
+const ord = findOrd(SH.activeOrderSn);
+SH.returnState = { itemIdx: idx, type: '', terms: null, reasons: null, reason: '', words: '' };
+renderSheet();
+const it = (ord.items || [])[idx] || {};
+loadReturnInfo(it.order_item_sn || it.orderItemSn || '');
+return;
+}
+const retType = t.closest('[data-ret-type]');
+if (retType) {
+const tp = ga(retType, 'data-ret-type');
+SH.returnState.type = tp;
+SH.returnState.reason = '';
+SH.returnState.reasons = null;
+renderSheet();
+api('after_sale_reasons', { service_type: tp === 'goods' ? 'RETURN_GOODS' : 'RETURN_MONEY' }).then((r) => {
+SH.returnState.reasons = r?.reasons || r?.items || [];
+renderSheet();
+}).catch(() => { SH.returnState.reasons = ['不想要了', '与描述不符', '质量问题']; renderSheet(); });
+return;
+}
+const retReason = t.closest('[data-ret-reason]');
+if (retReason) { SH.returnState.reason = ga(retReason, 'data-ret-reason'); renderSheet(); return; }
+const shBtn = t.closest('[data-sh]');
+if (shBtn) {
+const act = ga(shBtn, 'data-sh');
+if (act === 'close') { closeSheet(); return; }
+if (act === 'back-cart') { stopPayPoll(); SH.stage = 'cart'; SH.notice = ''; renderSheet(); return; }
+if (act === 'cart-reload') { loadCart(); return; }
+if (act === 'start-checkout') { pushCurrentPage(); startCheckout(); return; }
+if (act === 'pick-address-page') { pushCurrentPage(); SH.stage = 'address_pick'; renderSheet(); return; }
+if (act === 'toggle-pick-home') { pushCurrentPage(); SH.stage = 'address_pick'; renderSheet(); return; }
+if (act === 'pick-home') { SH.stage = 'check'; if (state.pageStack.length && state.pageStack[state.pageStack.length - 1].stage === 'check') state.pageStack.pop(); selectCheckoutHome(ga(shBtn, 'data-addr-id')); return; }
+if (act === 'add-home-check') { pushCurrentPage(); openAddressForm('check'); return; }
+if (act === 'add-home-me') { pushCurrentPage(); openAddressForm(SH.tab === 'address' ? 'address' : 'me'); return; }
+if (act === 'addr-back') { popPage(); return; }
+if (act === 'cs-open') {
+const raw = state.payload?.raw_data || {};
+const params = raw.order_sn ? { scene: 'order', order_sn: String(raw.order_sn) } : (raw.goods_id ? { scene: 'product', goods_id: String(raw.goods_id), sku_id: String(raw.sku_id || '') } : { scene: 'general', store_id: String(raw.store_id || '') });
+openCustomerService(params, state.payload?.url || raw.url || raw.customer_service_url, 'sheet');
+return;
+}
+if (act === 'addr-reopen' && SH.addressForm) { loadRegionLevel([]); return; }
+if (act === 'addr-save') { saveAddressForm(); return; }
+if (act === 'checkout-submit') { handleTwice('checkout_submit', submitCheckout); return; }
+if (act === 'pay-check') { checkPayStatus(false); return; }
+if (act === 'go-orders') { stopPayPoll(); SH.stage = 'cart'; SH.tab = 'bought'; loadOrders('all', 1); return; }
+if (act === 'auth-poll') { pollAuth(true); return; }
+if (act === 'auth-restart') { openAuthView(); return; }
+if (act === 'auth-cancel') { stopAuthPoll(); api('auth_cancel', {}).catch(() => {}); closeSheet(); return; }
+if (act === 'order-back') { SH.activeOrderSn = ''; renderSheet(); return; }
+if (act === 'return-back') { SH.returning = false; renderSheet(); return; }
+if (act === 'more-traces') { SH.showAllTraces = true; renderSheet(); return; }
+if (act === 'show-cancelled') { SH.showCancelled = true; renderSheet(); return; }
+if (act === 'orders-more') { loadOrders(SH.orderBucket, SH.ordersPage + 1); return; }
+if (act === 'start-return') {
+const ord = findOrd(SH.activeOrderSn);
+const it = (ord.items || [])[0] || {};
+const itemSn = it.order_item_sn || it.orderItemSn || '';
+SH.returning = true;
+SH.returnState = { itemIdx: 0, type: '', terms: itemSn ? null : { lost: true }, reasons: null, reason: '', words: '' };
+renderSheet();
+if (itemSn) loadReturnInfo(itemSn);
+return;
+}
+if (act === 'order-buy-again') {
+const ord = findOrd(SH.activeOrderSn);
+const skus = (ord.items || []).filter((it) => it && (it.sku_id || it.skuId));
+if (!skus.length) { SH.notice = '这一单的商品规格找不到了'; renderSheet(); return; }
+SH.busy = 'buy_again';
+renderSheet();
+(async () => {
+try {
+for (const it of skus) {
+await api('cart_add', { sku_id: String(it.sku_id || it.skuId), goods_id: String(it.goods_id || it.goodsId || ''), quantity: Number(it.quantity || 1), cover: false, client_req_id: reqId() });
+}
+SH.activeOrderSn = '';
+SH.tab = 'cart';
+SH.stage = 'cart';
+await loadCart();
+showToast('已重新加入购物车');
+} catch (e) {
+SH.notice = e.message || '再买一次失败，请检查购物车';
+} finally { SH.busy = ''; renderSheet(); }
+})();
+return;
+}
+if (act === 'ret-submit') {
+handleTwice('after_sale_create', async () => {
+const sn = SH.activeOrderSn;
+const ord = findOrd(sn);
+const rs = SH.returnState;
+const it = (ord.items || [])[rs.itemIdx || 0] || {};
+const terms = rs.terms || {};
+SH.busy = 'ret_sub';
+renderSheet();
+try {
+const payload = {
+order_sn: sn,
+order_item_sn: it.order_item_sn || it.orderItemSn || '',
+goods_id: String(it.goods_id || it.goodsId || ''),
+sku_id: String(it.sku_id || it.skuId || ''),
+service_type: rs.type === 'goods' ? 'RETURN_GOODS' : 'RETURN_MONEY',
+num: Number(it.quantity || 1),
+reason: rs.reason,
+problem_desc: rs.words,
+client_req_id: reqId(),
+};
+if (terms.max_refund_cents) payload.apply_refund_price = (terms.max_refund_cents / 100).toFixed(2);
+if (terms.refund_way) payload.refund_way = terms.refund_way;
+if (terms.account_type) payload.account_type = terms.account_type;
+await api('after_sale_create', payload);
+SH.returning = false;
+await loadOrders(SH.orderBucket, 1);
+await openOrderDetail(sn);
+} catch (e) {
+SH.notice = e.message || '售后申请提交失败，请核对订单状态';
+} finally { SH.busy = ''; renderSheet(); }
+});
+return;
+}
+if (act === 'order-pay') { startOrderPay(SH.activeOrderSn, false); return; }
+if (act === 'order-cancel') {
+const sn = SH.activeOrderSn;
+handleTwice(`order_cancel:${sn}`, () => {
+api('order_cancel', { order_sn: sn, confirm: true, client_req_id: reqId() }).then(() => {
+dropPayEntry(sn);
+SH.activeOrderSn = '';
+loadOrders(SH.orderBucket, 1);
+}).catch((e) => { SH.notice = e.message || '取消失败'; renderSheet(); });
+});
+return;
+}
+if (act === 'sale-cancel') {
+const sn = SH.activeOrderSn;
+const sale = (SH.sales || []).find((s) => String(s.order_sn || s.orderSn) === sn && !['BUYER_CANCEL', 'withdrawn'].includes(String(s.service_status || s.state || '')));
+if (!sale) return;
+const asn = sale.after_sale_sn || sale.sn;
+handleTwice(`sale_cancel:${asn}`, () => {
+api('after_sale_cancel', { after_sale_sn: asn, confirm: true, client_req_id: reqId() }).then(() => loadOrders(SH.orderBucket, 1)).then(() => openOrderDetail(sn)).catch((e) => { SH.notice = e.message || '撤回失败'; renderSheet(); });
+});
+return;
+}
+if (act === 'order-service') {
+const sn = SH.activeOrderSn;
+const ord = findOrd(sn);
+const parcel = SH.parcels[sn] || {};
+openCustomerService({ scene: 'order', order_sn: sn, store_id: String(ord.store_id || ord.storeId || '') }, ord.customer_service_url || parcel.customer_service_url, 'order');
+return;
+}
+if (act === 'logout') {
+handleTwice('auth_logout', () => {
+api('auth_logout', {}).catch(() => {}).finally(() => {
+state.mcpSigned = false;
+state.memberTail = '';
+SH.cart = [];
+SH.homes = null;
+SH.orders = null;
+SH.order = null;
+payCache.clear();
+try { sessionStorage.removeItem(payCacheKey()); } catch {}
+savePendingTrade();
+renderChrome();
+openAuthView();
+});
+});
+return;
+}
+}
+});
+let pasteTimer = null;
+document.addEventListener('input', (ev) => {
+const t = ev.target;
+if (!(t instanceof Element)) return;
+if (t.id === 'sd-addr-raw' && SH.addressForm) {
+SH.addressForm.raw = t.value;
+clearTimeout(pasteTimer);
+pasteTimer = setTimeout(() => smartParseAddress(t.value), 420);
+} else if (t.id === 'sd-addr-name' && SH.addressForm) SH.addressForm.name = t.value;
+else if (t.id === 'sd-addr-mobile' && SH.addressForm) SH.addressForm.mobile = t.value;
+else if (t.id === 'sd-addr-detail' && SH.addressForm) SH.addressForm.detail = t.value;
+else if (t.id === 'sd-ret-words') SH.returnState.words = t.value;
+});
+document.addEventListener('keydown', (ev) => {
+if (ev.key === 'Escape') {
+if (state.pageStack.length) popPage();
+else if (state.trioOpen >= 0) closeTrioItem();
+}
+});
+bootRootTradeView();
+renderChrome();
+renderStage();
+connectLive();
+})();

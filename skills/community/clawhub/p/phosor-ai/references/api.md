@@ -38,7 +38,7 @@ All endpoints require `X-API-Key` header unless noted otherwise.
 
 ### Inference
 
-MiniMax H3 / H3 Turbo video and H3 Image task queries expose top-level `usage` and `billing`. Other models retain their existing contracts. Video usage contains input/output/total seconds and input image count; supplied reference audio adds input_audio_seconds. Image usage uses generated_images. Usage is null before success; unknown measured values are null, and missing audio input omits its field. Billing contains items (item, quantity, unit, unit_price, amount), currency, subtotal (saved submission price), refunded_amount, and total (actual net charge), alongside existing credit fields. H3 billing always uses 1000 credits/USD with two-decimal exact credit strings and no internal credit-version field. Input quantities use the line unit: images, video seconds or audio input files. Reference audio retains its per-input pricing unit, with price zero currently; measured audio seconds belong to usage. See https://phosor.ai/docs/api/model-api#field-dictionary for all field definitions. The signed USD rounding_adjustment reconciles the saved subtotal with the actual ledger charge: subtotal + rounding_adjustment - refunded_amount = total when all evidence is available. Billing is a Phosor extension. Do not synthesize Tokens or reprice historical requests. Query only requests owned by the API key's account.
+MiniMax H3 / H3 Turbo video and H3 Image task queries expose top-level `usage` and `billing`. Other models retain their existing contracts. New video usage reports the billed whole seconds for input, output and their sum, plus input image count. Earlier requests keep their original usage. Supplied reference audio adds input_audio_seconds. Image usage uses generated_images. Usage is null before success; unknown measured values are null, and missing audio input omits its field. Billing contains items (item, quantity, unit, unit_price, amount), currency, subtotal (saved submission price), refunded_amount, and total (actual net charge), alongside existing credit fields. H3 billing always uses 1000 credits/USD with two-decimal exact credit strings and no internal credit-version field. Input quantities use the line unit: images, video seconds or audio input files. Reference audio retains its per-input pricing unit, with price zero currently; measured audio seconds belong to usage. See https://phosor.ai/docs/api/model-api#field-dictionary for all field definitions. The signed USD rounding_adjustment reconciles the saved subtotal with the actual ledger charge: subtotal + rounding_adjustment - refunded_amount = total when all evidence is available. Billing is a Phosor extension. Do not synthesize Tokens or reprice historical requests. Query only requests owned by the API key's account.
 
 | Method | Path | Description |
 |--------|------|-------------|
@@ -435,7 +435,7 @@ MiniMax H3 charges per output second. Confirm currently effective rates with [GE
 | `reference-to-video` | $0.0045 | $0.012 | 4.5 | 12 |
 | `reference-to-video/turbo` | $0.006 | $0.012 | 6 | 12 |
 
-Standard and Turbo 2K output each cost $0.024 per second (24 credits) for T2V, I2V and R2V when available. Turbo 2K charges twice the corresponding Turbo 768p rate for output and reference video. [Live rates](https://phosor.ai/api/v1/pricing/config)
+Standard and Turbo 2K output each cost $0.024 per second (24 credits) for T2V, I2V and R2V when available. Turbo 2K charges twice the corresponding Turbo 768p rate for output and reference video.
 
 Reference-to-video adds reference inputs to the output charge:
 
@@ -449,16 +449,18 @@ Reference-to-video adds reference inputs to the output charge:
 | `reference-to-video/turbo` | 2K | $0.024 | first 5 free, then $0.0025 each | $0 | $0.024 |
 
 ```text
+input_billable_seconds = decimal_half_up(sum(actual_reference_video_seconds), 0)
+output_billable_seconds = decimal_half_up(requested_output_seconds, 0)
 inputs_usd = round(max(image_count - free_image_count, 0) * image_rate
                    + audio_count * audio_rate
-                   + round(sum(actual_reference_video_seconds), 3) * reference_video_rate, 6)
+                   + input_billable_seconds * reference_video_rate, 6)
 total_usd = output_billable_seconds * output_rate + inputs_usd
 total_credits = decimal_half_up(total_usd * 1000, 2)
 ```
 
-Reference video uses the actual combined duration of all clips, even when longer than the output; it is not capped at output duration. Reference audio remains free. Final credit charges use decimal ROUND_HALF_UP to two places; reference-duration rounding is unchanged.
+For new H3 and H3 Turbo videos, sum the measured reference durations before rounding once. Round the requested output separately. Both use whole seconds with 0.5 rounded up. Reference duration can exceed output duration. Encoded file length does not change the bill. Successful usage reports these same input and output seconds. Reference audio remains free. Final credits use decimal ROUND_HALF_UP to two places.
 
-Turbo 768p example: 5 output seconds + 9 images + 14.75 reference-video seconds + 3 audio clips = USD 0.247.
+Turbo 768p example: 5 output seconds + 9 images + 14.75 reference-video seconds (15 billed) + 3 audio clips = USD 0.25.
 
 Existing task charges remain as recorded; current rates do not reprice past tasks.
 
@@ -498,8 +500,9 @@ GPT Image 2 and FLUX.2-dev are fixed at one image per request. For batch-capable
 | Model | Input | Output | Input credits | Output credits |
 |-------|-------|--------|---------------|----------------|
 | `qwen4-35b-a3b` | $0.03 | $0.18 | 30 | 180 |
+| `qwen4-35b-a3b-uncensored` | $0.03 | $0.18 | 30 | 180 |
 
-Cached input is billed as input; thinking tokens are billed as output. A reservation for estimated input + `max_tokens` is placed when the request starts and settled to actual `usage` when it ends. Each response reports `usage.credits_charged`.
+Reported cache hits (`usage.prompt_tokens_details.cached_tokens`) cost $0.0015 per 1M tokens (1.5 credits) for both models. Other input uses the regular input rate. Thinking tokens count as output. See `usage.credits_charged`. A reservation for estimated input + `max_tokens` is placed when the request starts and settled to actual `usage` when it ends. Each response reports `usage.credits_charged`.
 
 ### Audio (1000 credits = $1 USD)
 

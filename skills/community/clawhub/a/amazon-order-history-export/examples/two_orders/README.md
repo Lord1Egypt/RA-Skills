@@ -11,8 +11,8 @@ in three orders, one of them cancelled, with "Not Available" in the columns Amaz
 
 ```
 date,order_id,items,products,total,refunded,net,currency,website
-2026-03-02,111-0000001-0000001,3,"Printer ink, black XL | Copy paper, 500 sheets",45.33,0.0,45.33,USD,Amazon.com
-2026-04-15,111-0000002-0000002,1,Kids' building blocks set,34.56,0.0,34.56,USD,Amazon.com
+2026-03-02,111-0000001-0000001,3,"Printer ink, black XL | Copy paper, 500 sheets",45.33,0.00,45.33,USD,Amazon.com
+2026-04-15,111-0000002-0000002,1,Kids' building blocks set,34.56,0.00,34.56,USD,Amazon.com
 ```
 
 The report it prints:

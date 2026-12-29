@@ -120,5 +120,5 @@ Get a Snapchat Spotlight post. Retrieves a single Snapchat Spotlight post by ID.
 Get Snapchat analytics stats. Returns engagement stats for a Snapchat profile, story, saved story or Spotlight post.
 
 - Scope: `snapchat:read`
-- REST: `GET /api/v1/snapchat/analytics/stats`
+- REST: `POST /api/v1/snapchat/analytics/stats`
 - Params: `channelId` (Required), `type` (Required), `id` (Optional), `limit` (Optional), `cursor` (Optional)

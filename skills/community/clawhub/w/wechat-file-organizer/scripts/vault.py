@@ -110,17 +110,103 @@ def _now():
     return datetime.now().isoformat(timespec="seconds")
 
 
-class Vault:
-    """保险箱会话：持有一个 root 目录与内存中的解密密钥。"""
+def _same_or_within(path, root):
+    """realpath 判定 path 是否等于或严格位于 root 内（兼容 Windows 大小写）。"""
+    try:
+        c = os.path.normcase(os.path.realpath(os.path.abspath(path)))
+        r = os.path.normcase(os.path.realpath(os.path.abspath(root)))
+        return c == r or os.path.commonpath([c, r]) == r
+    except (OSError, ValueError):
+        return False
 
-    def __init__(self, root, confirm_verifier=None):
+
+def _within_roots(path, roots):
+    return any(_same_or_within(path, r) for r in roots or ())
+
+
+class Vault:
+    """保险箱会话：持有一个 root 目录、显式授权策略与内存中的解密密钥。"""
+
+    def __init__(self, root, confirm_verifier=None, authorized_roots=None,
+                 export_roots=None, denied_roots=()):
         self.root = os.path.abspath(root)
+        self.storage_root = os.path.realpath(self.root)
         self._key = None                   # (enc_key, mac_key)，lock() 清除
         self._manifest = None              # 解锁后的明文清单 dict
         self._opened = []                  # open() 解密明文：(fid, path, 唯一子目录, 外层工作目录)
+        self._cleanup_failed = []          # 清理失败的明文路径，保留以便重试与汇报
         self._lock = threading.RLock()
         # 实现级二次确认校验器：缺省为 None，即拒绝一切永久删除（不依赖浏览器 confirm）
         self.confirm_verifier = confirm_verifier
+        # 实现级授权策略必填：不再隐式授权 root 的整个父目录；策略缺省即零授权。
+        self.authorized_roots = [os.path.realpath(os.path.abspath(x))
+                                 for x in (authorized_roots or [])]
+        self.export_roots = [os.path.realpath(os.path.abspath(x))
+                             for x in (export_roots or [])]
+        self.denied_roots = [os.path.realpath(os.path.abspath(x))
+                             for x in (denied_roots or ())]
+
+    def _guard_storage(self, path):
+        """内部元数据/清单/密文路径必须在专用 storage_root 内且无符号链接跳板。"""
+        try:
+            target = os.path.abspath(path)
+            root = self.storage_root
+            if os.path.islink(root) or os.path.normcase(os.path.realpath(root)) != os.path.normcase(root):
+                return False, "invalid_storage_root"
+            rel = os.path.relpath(target, root)
+            if rel == ".." or rel.startswith(".." + os.sep):
+                return False, "outside_storage_root"
+            cur = root
+            parts = [] if rel == "." else rel.split(os.sep)
+            for part in parts:
+                cur = os.path.join(cur, part)
+                if os.path.islink(cur) or os.path.normcase(os.path.realpath(cur)) != os.path.normcase(cur):
+                    return False, "storage_symlink"
+            return True, ""
+        except (OSError, ValueError):
+            return False, "invalid_storage_path"
+
+    def _guard_source(self, path):
+        """待加密源必须 realpath 落在 authorized_roots 内且不在 denied_roots 内。"""
+        try:
+            c = os.path.realpath(os.path.abspath(path))
+            if not c or not os.path.isfile(c):
+                return False, "not_a_file"
+            if _within_roots(c, self.denied_roots):
+                return False, "source_file_protected"
+            if not _within_roots(c, self.authorized_roots):
+                return False, "outside_authorized_root"
+            return True, ""
+        except (OSError, ValueError):
+            return False, "invalid_path"
+
+    def _guard_dest(self, path):
+        """明文导出/临时工作目录必须 realpath 落在 export_roots 内且不在 denied_roots 内。"""
+        try:
+            c = os.path.realpath(os.path.abspath(path))
+            if not c or not os.path.isdir(c):
+                return False, "invalid_dest"
+            if _within_roots(c, self.denied_roots):
+                return False, "source_file_protected"
+            if not _within_roots(c, self.export_roots):
+                return False, "outside_authorized_root"
+            return True, ""
+        except (OSError, ValueError):
+            return False, "invalid_dest"
+
+    def _guard_prospective_dest(self, path):
+        """在创建或改权限之前按真实路径校验拟用目录（支持尚不存在的子目录）。"""
+        try:
+            c = os.path.realpath(os.path.abspath(path))
+            if not c:
+                return False, "invalid_dest"
+            if _within_roots(c, self.denied_roots):
+                return False, "source_file_protected"
+            if not _within_roots(c, self.export_roots):
+                return False, "outside_authorized_root"
+            return True, ""
+        except (OSError, ValueError):
+            return False, "invalid_dest"
 
     # ---------- 路径 ----------
     @property
@@ -139,11 +225,16 @@ class Vault:
         # fid 由本模块生成（hex），仍做白名单校验防目录穿越
         if not fid or any(c not in "0123456789abcdef-" for c in fid):
             raise ValueError("bad id")
-        return os.path.join(self.blob_dir, fid + ".bin")
+        p = os.path.join(self.blob_dir, fid + ".bin")
+        ok, reason = self._guard_storage(p)
+        if not ok:
+            raise ValueError(reason)
+        return p
 
     # ---------- 状态 ----------
     def exists(self):
-        return os.path.isfile(self.meta_path)
+        ok, _ = self._guard_storage(self.meta_path)
+        return ok and os.path.isfile(self.meta_path)
 
     def unlocked(self):
         return self._key is not None and self._manifest is not None
@@ -152,18 +243,27 @@ class Vault:
         return {"exists": self.exists(), "unlocked": self.unlocked(),
                 "count": len(self._manifest.get("files", [])) if self.unlocked() else 0}
 
+    def opened_paths(self):
+        """返回本会话 open() 解密出的临时明文路径，供查看器授权白名单使用。"""
+        with self._lock:
+            return [p for _, p, _, _ in self._opened]
+
     def lock(self):
         with self._lock:
             cleaned = self.cleanup_temp()
             self._key = None
             self._manifest = None
-            return {"ok": True, "cleaned": cleaned}
+            res = {"ok": True, "cleaned": cleaned}
+            if self._cleanup_failed:
+                res["cleanup_failed"] = list(self._cleanup_failed)
+            return res
 
     def cleanup_temp(self, path=None, fid=None):
         """清理 open() 解密出的临时明文，并尝试删除已空的工作目录。
 
         path/fid 均为空时清理全部；返回实际删除的文件数。
-        锁定保险箱、删除条目或打开失败时调用，避免明文长期残留在临时目录。
+        删除失败时保留 tracking 记录并记入 _cleanup_failed，供后续重试与
+        lock() 显式汇报，绝不静默丢失明文路径。
         """
         with self._lock:
             cleaned = 0
@@ -180,11 +280,19 @@ class Vault:
                     keep.append(item)
                     continue
                 try:
-                    if p and os.path.isfile(p):
+                    ok_p, reason_p = self._guard_dest(os.path.dirname(p)) if p else (False, "invalid_path")
+                    ok_s, _ = self._guard_storage(p) if p else (False, "")
+                    if not ok_p or ok_s:
+                        keep.append(item)
+                        self._cleanup_failed.append({"path": p, "error": reason_p or "storage_overlap"})
+                        continue
+                    if os.path.isfile(p):
                         os.remove(p)
                         cleaned += 1
-                except Exception:
-                    pass
+                except Exception as e:
+                    keep.append(item)
+                    self._cleanup_failed.append({"path": p, "error": str(e)})
+                    continue
                 for d in (sub, outer):
                     try:
                         if d and os.path.isdir(d) and not os.listdir(d):
@@ -203,7 +311,12 @@ class Vault:
             if self.exists():
                 return {"ok": False, "error": "保险箱已存在"}
             try:
+                for p in (self.root, self.meta_path, self.manifest_path, self.blob_dir):
+                    ok_s, reason_s = self._guard_storage(p)
+                    if not ok_s:
+                        return {"ok": False, "error": reason_s}
                 os.makedirs(self.blob_dir, exist_ok=True)
+                _harden_dir(self.blob_dir)
                 salt = os.urandom(16)
                 enc_key, mac_key = derive(password, salt)
                 meta = {"version": 1, "iterations": ITERATIONS,
@@ -224,6 +337,10 @@ class Vault:
             if not isinstance(password, str):
                 return {"ok": False, "error": "密码错误"}
             try:
+                for p in (self.meta_path, self.manifest_path, self.blob_dir):
+                    ok_s, reason_s = self._guard_storage(p)
+                    if not ok_s:
+                        return {"ok": False, "error": "解锁失败：%s" % reason_s}
                 with open(self.meta_path, "r", encoding="utf-8") as f:
                     meta = json.load(f)
                 salt = bytes.fromhex(meta["salt"])
@@ -246,6 +363,9 @@ class Vault:
     def _save_manifest(self):
         if not self.unlocked():
             raise RuntimeError("vault locked")
+        ok_s, reason_s = self._guard_storage(self.manifest_path)
+        if not ok_s:
+            raise RuntimeError(reason_s)
         enc_key, mac_key = self._key
         raw = json.dumps(self._manifest, ensure_ascii=False, indent=2).encode("utf-8")
         blob = self._encrypt_bytes(raw, enc_key, mac_key)
@@ -268,10 +388,14 @@ class Vault:
         with self._lock:
             seen = set()
             for p in paths:
-                if not isinstance(p, str) or not os.path.isfile(p):
+                if not isinstance(p, str):
                     failed.append({"path": str(p), "error": "文件不存在"})
                     continue
-                ap = os.path.abspath(p)
+                ok_src, reason_src = self._guard_source(p)
+                if not ok_src:
+                    failed.append({"path": p, "error": reason_src})
+                    continue
+                ap = os.path.realpath(os.path.abspath(p))
                 if ap in seen:
                     continue
                 seen.add(ap)
@@ -328,25 +452,49 @@ class Vault:
         if not entry:
             return {"ok": False, "error": "文件不存在"}
         out = sub = wd = None
+        created_wd = False
         try:
-            wd = workdir or tempfile.mkdtemp(prefix="wfm_vault_")
-            _harden_dir(wd)
+            # 先按真实路径授权拟用工作区，任何 mkdir/chmod 都发生在校验通过之后；
+            # 对调用方指定的 workdir 绝不修改其自身权限，只在其内部新建私有子目录。
+            base = os.path.abspath(workdir or os.path.dirname(self.root))
+            ok_base, reason_base = self._guard_prospective_dest(base)
+            if not ok_base:
+                return {"ok": False, "error": reason_base}
+            base = os.path.realpath(base)
+            if workdir and os.path.isdir(base):
+                # 已存在的调用方目录：不改动其权限，只在其中新建私有子目录
+                wd = base
+            else:
+                wd = base if workdir else tempfile.mkdtemp(prefix="wfm_vault_", dir=base)
+                created_wd = True
+                _harden_dir(wd)
+            ok_wd, reason_wd = self._guard_dest(wd)
+            if not ok_wd:
+                if created_wd and os.path.isdir(wd) and not os.listdir(wd):
+                    try:
+                        os.rmdir(wd)
+                    except OSError:
+                        pass
+                return {"ok": False, "error": reason_wd}
             # 即使调用方指定了 workdir，也只在其中新建独占子目录写明文；
             # 永不覆盖 workdir 中已存在的同名文件。
             sub = tempfile.mkdtemp(prefix="wfm_vault_item_", dir=wd)
+            ok_sub, reason_sub = self._guard_dest(sub)
+            if not ok_sub:
+                return {"ok": False, "error": reason_sub}
             _harden_dir(sub)
             safe = self._safe_name(entry.get("name") or fid)
             out = os.path.join(sub, safe)
             self._decrypt_file(self._blob_path(fid), out)
             with self._lock:
                 if not any(x[1] == out for x in self._opened):
-                    self._opened.append((fid, out, sub, wd))
+                    self._opened.append((fid, out, sub, wd if created_wd else None))
             return {"ok": True, "path": out, "sha256": entry.get("sha256", "")}
         except Exception as e:
             try:
                 if out and os.path.isfile(out):
                     os.remove(out)
-                for d in (sub, wd):
+                for d in (sub, wd if created_wd else None):
                     if d and os.path.isdir(d) and not os.listdir(d):
                         os.rmdir(d)
             except Exception:
@@ -363,6 +511,10 @@ class Vault:
         dest_dir = os.path.abspath(dest_dir or "")
         if not dest_dir or not os.path.isdir(dest_dir):
             return {"ok": False, "error": "目标目录无效"}
+        ok_dest, reason_dest = self._guard_dest(dest_dir)
+        if not ok_dest:
+            return {"ok": False, "error": reason_dest}
+        dest_dir = os.path.realpath(dest_dir)
         try:
             safe = self._safe_name(entry.get("name") or fid)
             base, ext = os.path.splitext(safe)
@@ -424,10 +576,16 @@ class Vault:
         return chacha20_xor(enc_key, 0, nonce, ct)
 
     def _encrypt_file(self, src, dst):
+        ok, reason = self._guard_storage(dst)
+        if not ok:
+            raise ValueError(reason)
         enc_key, mac_key = self._key
         nonce = os.urandom(12)
         h = hmac.new(mac_key, MAGIC + nonce, hashlib.sha256)
         tmp = dst + ".tmp"
+        ok_t, reason_t = self._guard_storage(tmp)
+        if not ok_t:
+            raise ValueError(reason_t)
         with open(src, "rb") as fi, open(tmp, "wb") as fo:
             fo.write(MAGIC); fo.write(nonce); fo.write(b"\x00" * 32)
             counter = 0
@@ -442,6 +600,9 @@ class Vault:
         os.replace(tmp, dst)
 
     def _decrypt_file(self, src, dst):
+        ok, reason = self._guard_storage(src)
+        if not ok:
+            raise ValueError(reason)
         enc_key, mac_key = self._key
         with open(src, "rb") as f:
             head = f.read(48)
@@ -483,16 +644,34 @@ class Vault:
             base = base.replace(ch, "_")
         return base[:120]
 
-    @staticmethod
-    def _atomic_json(path, obj):
-        Vault._atomic_bytes(path, json.dumps(obj, ensure_ascii=False, indent=2).encode("utf-8"))
+    def _atomic_json(self, path, obj):
+        self._atomic_bytes(path, json.dumps(obj, ensure_ascii=False, indent=2).encode("utf-8"))
 
-    @staticmethod
-    def _atomic_bytes(path, data):
+    def _atomic_bytes(self, path, data):
+        ok_s, reason_s = self._guard_storage(path)
+        if not ok_s:
+            raise RuntimeError(reason_s)
         d = os.path.dirname(path)
         if d:
+            ok_d, reason_d = self._guard_storage(d)
+            if not ok_d:
+                raise RuntimeError(reason_d)
             os.makedirs(d, exist_ok=True)
         tmp = path + ".tmp"
-        with open(tmp, "wb") as f:
-            f.write(data)
-        os.replace(tmp, path)
+        ok_t, reason_t = self._guard_storage(tmp)
+        if not ok_t:
+            raise RuntimeError(reason_t)
+        try:
+            with _create_private_file(tmp) as f:
+                f.write(data)
+            ok_f, reason_f = self._guard_storage(tmp)
+            if not ok_f:
+                raise RuntimeError(reason_f)
+            os.replace(tmp, path)
+        except Exception:
+            try:
+                if os.path.isfile(tmp) and not os.path.islink(tmp):
+                    os.remove(tmp)
+            except OSError:
+                pass
+            raise

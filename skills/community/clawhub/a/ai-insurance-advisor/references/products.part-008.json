@@ -3,7 +3,7 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 8,
   "count": 16,
-  "product_count": 187
+  "product_count": 186
  },
  "products": [
   {
@@ -6149,39 +6149,6 @@
    "coverage_period_duration_value": 80,
    "coverage_period_duration_unit": "to_age",
    "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "NEW_1005",
-   "name": "复星联合久享护理保险",
-   "company": "复星联合健康保险",
-   "type": "护理险",
-   "subtype": "长期护理",
-   "premium_per_10k": 121,
-   "min_coverage": 5,
-   "max_coverage": 50,
-   "coverage_period": "终身",
-   "waiting_period": "180天",
-   "key_benefits": [
-    "护理状态保障",
-    "护理费用报销"
-   ],
-   "notes": "护理保险金，缓解护理压力",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "10年",
-   "payment_choices": [
-    "趸交",
-    "5年",
-    "10年",
-    "20年"
-   ],
-   "highlights": "护理状态保障、护理费用报销",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": null,
-   "coverage_period_duration_unit": "lifetime",
-   "coverage_period_is_lifetime": true,
    "coverage_period_guaranteed_renewable": false,
    "validity_status": "已停售"
   }

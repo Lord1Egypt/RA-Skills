@@ -78,7 +78,7 @@ if (sources.length === 0) {
   process.exit(allowMissing ? 0 : 1);
 }
 
-r.info(`发现 ${sources.length} 份 CI 配置`);
+r.info(("" + "发现 " + (sources.length) + " 份 CI 配置"));
 const pkg = readJson(path.join(root, 'package.json'));
 const scripts = pkg.ok ? pkg.data.scripts || {} : {};
 
@@ -86,7 +86,7 @@ let hardFail = false;
 for (const source of sources) {
   const rel = path.relative(root, source.file);
   const text = readText(source.file) || '';
-  r.section(`${source.name} — ${rel}`);
+  r.section(("" + (source.name) + " — " + (rel)));
 
   const hasRun = /\brun:/.test(text);
   const triggers = /(pull_request(?!_target)|^\s*push:)/im.test(text);
@@ -142,12 +142,12 @@ for (const source of sources) {
   for (const [label, re, level] of gateChecks) {
     if (re.test(text)) r.ok(label);
     else if (level === 'fail') {
-      if (isDeploy || isUtility) r.info(`${label}：${isDeploy ? '部署' : '工具'}类工作流不强制`);
+      if (isDeploy || isUtility) r.info(("" + (label) + "：" + (isDeploy ? '部署' : '工具') + "类工作流不强制"));
       else {
-        r.fail(`缺少${label}步骤`);
+        r.fail(("" + "缺少" + (label) + "步骤"));
         hardFail = true;
       }
-    } else r.warn(`缺少${label}`);
+    } else r.warn(("" + "缺少" + (label)));
   }
 
   if (isDeploy) {

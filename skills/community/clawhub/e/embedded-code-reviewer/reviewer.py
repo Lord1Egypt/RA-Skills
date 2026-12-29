@@ -286,6 +286,7 @@ def review_code(
     code: Optional[str] = None,
     rules: str = "all",
     commented_decls: Optional[set] = None,
+    ai_driver: bool = False,
 ) -> dict:
     """
     审查嵌入式C代码。
@@ -296,6 +297,7 @@ def review_code(
         rules: "all"/"high"/"medium"/"low"
         commented_decls: 批量模式下 .h 中带注释的函数声明名集合，
                          供规则14豁免"注释在.h声明处"的函数（单文件调用可不传）
+        ai_driver: 是否追加「AI 生成驱动八维专项」（R101~R108），默认 False 不影响存量 27 条规则
 
     Returns:
         {"success": bool, "score": int, "summary": {...}, "issues": [...]}
@@ -440,6 +442,10 @@ def review_code(
     if rules in ("all", "medium"):
         issues.extend(_check_array_param_sizeof(cleaned, cleaned_lines))
 
+    # AI 生成驱动八维专项（opt-in，R101~R108，与默认 27 条隔离）
+    if ai_driver:
+        issues.extend(_check_ai_driver_patterns(source, cleaned, cleaned_lines))
+
     # 按严重级别和行号排序
     sev_order = {"high": 0, "medium": 1, "low": 2}
     issues.sort(key=lambda x: (sev_order.get(x["severity"], 9), x["line"]))
@@ -465,13 +471,171 @@ def review_code(
         "total": len(issues),
     }
 
-    return {
+    out = {
         "success": True,
         "misra_note": MISRA_NOTICE,
         "score": score,
         "summary": summary,
         "issues": issues,
     }
+    if ai_driver:
+        out["ai_driver_review"] = {
+            "enabled": True,
+            "risk_label": "Read-Only / Headless",
+            "note": "八维专项为词法启发式审查，给出疑点与证据级别；寄存器精确位域/W1C 判定须再用 SVD 工具对拍，低功耗与并发须结合原理图与调度上下文确认。",
+        }
+    return out
+
+
+def _ai_issue(rid, sev, line, dim, level, title, desc, sug):
+    return {
+        "rule_id": rid, "severity": sev, "line": line,
+        "dimension": dim, "evidence_level": level,
+        "title": title, "description": desc, "suggestion": sug,
+    }
+
+
+def _check_ai_driver_patterns(source, cleaned, cleaned_lines):
+    """AI 生成驱动八维专项（R101~R108），全部只报静态证据支持的疑点并标证据级别。"""
+    issues = []
+    lines_raw = source.split("\n")
+
+    # D1 系列混淆与注释/代码不符（R101）
+    for i, raw in enumerate(lines_raw):
+        cm = re.search(r"//(.*)$", raw) or re.search(r"/\*(.*?)\*/", raw)
+        if not cm:
+            continue
+        cmt = cm.group(1)
+        gm = re.search(r"GPIO\s*([A-Ha-h])", cmt)
+        if not gm or "时钟" not in cmt:
+            continue
+        # 注释与代码同行或注释独占一行在调用上方：取对应的那一行（必要时带下一行续行）
+        ci = i if cleaned_lines[i].strip() else (i + 1 if i + 1 < len(cleaned_lines) else i)
+        code_ctx = cleaned_lines[ci]
+        if "(" in code_ctx and ")" not in code_ctx and ci + 1 < len(cleaned_lines):
+            code_ctx += " " + cleaned_lines[ci + 1]
+        if "RCC" not in code_ctx or "Clock" not in code_ctx:
+            continue
+        cl_gm = re.findall(r"GPIO\s*([A-Ha-h])", code_ctx)
+        want_g = gm.group(1).upper()
+        if want_g not in [x.upper() for x in cl_gm]:
+            found = ", ".join(sorted(set(re.findall(r"(?:Periph_|RCC_)?(AFIO|GPIO[A-H]|RCC_AHB1Periph_GPIO[A-H]|__HAL_RCC_GPIO[A-H])", code_ctx)))) or "其他对象"
+            issues.append(_ai_issue(101, "high", i + 1, "D1_series_comment", "confirmed_mismatch",
+                                    "注释声称使能 GPIO 时钟，但代码时钟使能对象不是该 GPIO",
+                                    f"第{i+1}行注释写「{cmt.strip()[:50]}」（GPIO{want_g}），代码时钟调用出现的对象是 {found}（典型把 GPIOB 写成 AFIO，编译零报错但 GPIO 不工作）",
+                                    "把时钟使能宏改为目标 GPIO 对应的 RCC 宏，并核对注释与实际外设一致"))
+    for i, cl in enumerate(cleaned_lines):
+        if cl.lstrip().startswith("#define"):
+            continue
+        if re.search(r"\bGPIO[A-H]\s*->\s*(CRL|CRH)\b", cl):
+            issues.append(_ai_issue(101, "medium", i + 1, "D1_series_confusion", "review_cue",
+                                    "F1 风格 CRL/CRH 寄存器访问（确认目标芯片系列）",
+                                    "CRL/CRH 是 STM32F1 的 GPIO 配置寄存器；F4/G0/H5 用 MODER/OTYPER 等，混系列会写错引脚模式",
+                                    "确认目标 MCU 系列并用对应 SVD/手册核对 GPIO 配置寄存器"))
+            break
+        if re.search(r"\bI2C\d\s*->\s*CTLR1\b", cl):
+            issues.append(_ai_issue(101, "medium", i + 1, "D1_series_confusion", "review_cue",
+                                    "CTLR1 命名跨厂商混用风险（STM32 为 CR1，CH32 常见 CTLR1）",
+                                    "同一工程若从 STM32 与 CH32 模板拼代码，I2C 寄存器结构体名不同（CR1/DR vs CTLR1/DATAR）",
+                                    "对照目标芯片头文件确认 I2C 寄存器名"))
+            break
+
+    # D2 BRR 非普通除法（R102）
+    for i, cl in enumerate(cleaned_lines):
+        m = re.search(r"(\w+\s*->\s*BRR|\bBRR)\s*=\s*([^;]*(?:/|%)[^;]*)\s*;", cl)
+        if m:
+            issues.append(_ai_issue(102, "medium", i + 1, "D2_brr_division", "formula_check_needed",
+                                    "BRR/波特率寄存器按普通除法直接赋值",
+                                    "BRR 编码随过采样模式（OVER16/OVER8）与芯片系列不同：部分系列为高 12 位整数+低 4 位小数打包、部分有整数/小数写序要求，部分新款直接写分频整数；普通除法可能少乘 16 或小数位错位导致第一帧丢数据/波特率偏差",
+                                    "用 embedded-timing-calc 或目标手册 BRR 公式计算写入值，不要直接写 PCLK/BAUD"))
+
+    # D3 读写特性误用：对状态寄存器 |=（R103）
+    for i, cl in enumerate(cleaned_lines):
+        if re.search(r"->\s*(SR|STS|STATUS|ISR)\w*\s*\|=", cl) and not cl.lstrip().startswith("#"):
+            issues.append(_ai_issue(103, "medium", i + 1, "D3_access_semantics", "review_cue",
+                                    "疑似对状态寄存器使用 |= 读改写（W1C 误清相邻标志/读副作用风险）",
+                                    "状态寄存器常见写 1 清零（W1C）或读清行为：|= 会先读出当前 1 的标志再写回，可能把其他刚置位的标志一起清掉",
+                                    "W1C 清标志应直接写 1<<BIT（先读出再写只清目标位，勿读改写全寄存器）；精确位域语义用 embedded-register-verify 对 SVD 核验"))
+            break
+
+    # D4 轮询时序/超时缺失（R104）
+    for i, cl in enumerate(cleaned_lines):
+        if re.search(r"\bwhile\s*\([^)]*(TXE|RXNE|BUSY|BSY|BTF|FLAG|TC\b|READY|I2C_GetFlagStatus|I2C_CheckEvent|->\s*(SR|STS|STAT|STATUS)\b)[^)]*\)", cl):
+            window = " ".join(cleaned_lines[i:i + 8])
+            if not re.search(r"(timeout|Timeout|TIMEOUT|tickstart|HAL_GetTick)", window):
+                issues.append(_ai_issue(104, "medium", i + 1, "D4_timing_timeout", "confirmed_no_timeout_in_8_lines",
+                                        "while 轮询硬件标志/状态缺少超时退出",
+                                        "8 行内未见 timeout/HAL_GetTick 计数保护：外设掉电、总线锁死或标志异常时程序将永久卡死在此处",
+                                        "增加最大轮询次数或 HAL_GetTick 超时分支，超时返回明确错误码"))
+
+    # D5 错误处理是摆设（R105）
+    for i, cl in enumerate(cleaned_lines):
+        if re.match(r"^\s*HAL_(?:I2C_(?:Master_)?(?:Transmit|Receive)|SPI_Transmit(?:Receive)?|SPI_Receive)\w*\s*\(", cl):
+            issues.append(_ai_issue(105, "medium", i + 1, "D5_error_handling", "confirmed_ignored_return",
+                                    "I2C/SPI HAL 传输函数返回值被直接丢弃",
+                                    "函数返回 HAL_StatusTypeDef（OK/BUSY/ERROR/TIMEOUT）未用 if 或变量接收，NACK/超时后上层仍按成功继续处理数据",
+                                    "用变量接住返回值并判 == HAL_OK，失败分支做重试/总线恢复或上抛错误"))
+    # 恒 return 0 且做硬件写的函数（简单花括号配对定位函数体）
+    depth, start_line, buf_start = 0, None, 0
+    for i, cl in enumerate(cleaned_lines):
+        if depth == 0 and "(" in cl and re.search(r"\)\s*(?:const\s*)?\{", cl):
+            start_line = i
+        depth += cl.count("{") - cl.count("}")
+        if start_line is not None and depth == 0:
+            body = "\n".join(cleaned_lines[start_line:i + 1])
+            rets = re.findall(r"\breturn\s+([^;]+);", body)
+            if rets and all(r.strip() == "0" for r in rets) and re.search(r"->\s*\w+\s*(?:[|&^]|\+\+|-)?=", body):
+                issues.append(_ai_issue(105, "low", start_line + 1, "D5_error_handling", "heuristic_constant_return",
+                                        "函数含寄存器/结构体指针写操作，但所有 return 恒为 0",
+                                        "硬件初始化或通信函数永远报告成功，失败路径无区分返回值（需确认是否刻意 void 化）",
+                                        "失败分支返回非 0 错误码，或显式改为 void 并在函数名/注释说明不报错"))
+            start_line = None
+
+    # D6 并发与临界区（R106）：关中断段内调阻塞延时/打印（支持同一行内写在一起）
+    for i, cl in enumerate(cleaned_lines):
+        for dm in re.finditer(r"__disable_irq\s*\(", cl):
+            window_text = cl[dm.end():] + "\n" + "\n".join(cleaned_lines[i + 1:i + 20])
+            p_en = window_text.find("__enable_irq")
+            span = window_text[:p_en] if p_en != -1 else window_text
+            bm = re.search(r"\b(HAL_Delay|vTaskDelay|printf)\s*\(", span)
+            if bm:
+                line_no = i + window_text[:bm.start()].count("\n") + 1
+                issues.append(_ai_issue(106, "high", line_no, "D6_concurrency", "confirmed_blocking_in_irq_off",
+                                        "关中断保护段内调用阻塞/延时/打印接口",
+                                        "__disable_irq() 到 __enable_irq() 之间出现阻塞调用：若 SysTick 也被关，HAL_Delay 可能永久死循环，同时拉长中断延迟",
+                                        "临界区内只做纯内存/寄存器原子操作并立即恢复中断，延时与日志移到临界区外"))
+
+    # D7 低功耗前后初始化（R107）
+    if re.search(r"(EnterSTOPMode|EnterSTANDBYMode|EnterSLEEPMode|esp_deep_sleep_start|esp_light_sleep_start)", cleaned):
+        has_deinit = bool(re.search(r"DeInit|deinit", cleaned))
+        has_reinit = bool(re.search(r"Init|ClockConfig|osc_config", cleaned))
+        if not (has_deinit and has_reinit):
+            idx = next((k for k, ln in enumerate(cleaned_lines) if re.search(r"Enter(STOP|STANDBY|SLEEP)Mode|deep_sleep_start|light_sleep_start", ln)), 0)
+            issues.append(_ai_issue(107, "low", idx + 1, "D7_low_power", "file_level_pairing_cue",
+                                    "含进低功耗调用但文件内未见完整 de-init / 唤醒后重新初始化配对线索",
+                                    "AI 生成代码常只写睡眠进入与喂狗，漏掉进低功耗前外设去初始化、关时钟，以及唤醒后恢复时钟树/重新初始化 UART 等外设",
+                                    "对照手册核对：进低功耗前 DeInit/关外设时钟，唤醒后先恢复系统时钟再重新 Init 外设（本项为文件级提示，跨文件配对需人工确认）"))
+
+    # D8 量产依赖：assert 副作用与 printf 重定向（R108）
+    for i, cl in enumerate(cleaned_lines):
+        for am in re.finditer(r"\bassert\s*\(\s*([^;]+)\)", cl):
+            inner = am.group(1)
+            # 参数内嵌函数调用（非 sizeof / 纯数字 0）才报
+            inner_clean = re.sub(r"\bsizeof\s*\([^)]*\)", "", inner)
+            if re.search(r"\b[A-Za-z_]\w*\s*\(", inner_clean) and not inner_clean.strip().startswith("0"):
+                issues.append(_ai_issue(108, "medium", i + 1, "D8_production", "confirmed_assert_side_effect",
+                                        "assert() 内包含函数调用副作用：NDEBUG 下连函数都不会执行",
+                                        f"assert 参数是 `{inner.strip()[:60]}`：发布构建定义 NDEBUG 后 assert 展开为空，函数调用被整体预处理器抹掉",
+                                        "把初始化/硬件操作拆到 assert 外面：err = hw_func(); assert(err == 0); if (err) ...（量产逻辑校验也不能只靠 assert）"))
+                break
+    if re.search(r"(?<![A-Za-z0-9_])printf\s*\(", cleaned) and not re.search(r"\b(fputc|_write|__io_putchar|retarget)\b", source):
+        idx = next(k for k, ln in enumerate(cleaned_lines) if re.search(r"(?<![A-Za-z0-9_])printf\s*\(", ln))
+        issues.append(_ai_issue(108, "low", idx + 1, "D8_production", "file_level_retarget_check",
+                                "出现 printf 调用但文件内未见串口重定向实现（fputc/_write/__io_putchar）",
+                                "量产固件若 printf 未重定向或未在链接脚本分配栈/堆，启动即异常或烧录后串口死寂无打印；若重定向在别处文件请人工确认",
+                                "确认工程已实现底层 _write/fputc 输出且量产日志级别可控，正式固件优先使用可裁剪的 LOG_ 宏"))
+
+    return issues
 
 
 def _strip_comments_strings(source: str) -> str:
@@ -2180,7 +2344,7 @@ def _check_recursion(cleaned, cleaned_lines) -> list:
     return issues
 
 
-def review_directory(dir_path: str, rules: str = "all") -> dict:
+def review_directory(dir_path: str, rules: str = "all", ai_driver: bool = False) -> dict:
     """批量扫描目录下所有 .c/.h 文件，输出汇总报告。
 
     Args:
@@ -2231,7 +2395,7 @@ def review_directory(dir_path: str, rules: str = "all") -> dict:
     results = []
     for fp in c_files:
         try:
-            r = review_code(file_path=fp, rules=rules, commented_decls=commented_decls)
+            r = review_code(file_path=fp, rules=rules, commented_decls=commented_decls, ai_driver=ai_driver)
         except Exception as e:
             r = {"success": False, "error": f"审查失败: {e}"}
         entry = {"file": fp}
@@ -2521,6 +2685,7 @@ if __name__ == "__main__":
     do_nvic = take_bool("--nvic")
     do_dma = take_bool("--dma")
     do_freertos = take_bool("--freertos")
+    ai_driver = take_bool("--ai-driver")
     strict = take_bool("--strict")
     quiet = take_bool("--quiet")
     as_json = take_bool("--json")
@@ -2540,6 +2705,7 @@ if __name__ == "__main__":
   --nvic      跨文件检查中断优先级（分组/FreeRTOS 约束/未实现 handler）
   --dma       跨文件检查 DMA（流/通道冲突、宽度、循环回调、Cache）
   --freertos  按 FreeRTOS 规则检查 SysTick/PendSV/FromISR 约束（可单独用，自动触发项目级扫描）
+  --ai-driver 追加「AI 生成驱动八维专项」（R101~R108：系列混淆/注释不符、BRR 除法、W1C |=、无超时轮询、丢返回值、关中断延时、低功耗配对、assert 副作用与 printf）
   --chip 型号  DMA 检查用（当前只用于标注；未收录型号不猜）
   --report-json 路径  写统一证据报告（etk-report/1.0）
   --sarif 路径       写 SARIF 2.1.0（CI/代码扫描平台）
@@ -2578,14 +2744,14 @@ exit code: 0=无问题；1=发现问题；2=用法/内部错误；3=有文件被
                               "error": "--dir 批量模式与单文件模式互斥，只接受 [rules] 一个附加参数"}, ensure_ascii=False))
             sys.exit(2)
         try:
-            result = review_directory(dir_arg, r)
+            result = review_directory(dir_arg, r, ai_driver=ai_driver)
         except Exception as e:
             result = {"success": False, "error": f"批量扫描失败: {e}"}
     else:
         fp = argv[0]
         r = argv[1] if len(argv) > 1 else "all"
         try:
-            result = review_code(file_path=fp, rules=r)
+            result = review_code(file_path=fp, rules=r, ai_driver=ai_driver)
         except Exception as e:
             result = {"success": False, "error": f"审查失败: {e}"}
 

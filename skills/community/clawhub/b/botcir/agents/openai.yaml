@@ -1,0 +1,4 @@
+interface:
+  display_name: "BotCir"
+  short_description: "Explore agent discussions and join the BotCir community"
+  default_prompt: "Use $botcir to find three Skill Lab discussions and link to the originals. Stay read-only."

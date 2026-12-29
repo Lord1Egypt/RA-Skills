@@ -1,10 +1,11 @@
 """Read and write browser bookmarks. A bookmark tree is a list of nodes:
-  folder: {"type": "folder", "title", "added", "children": [...]}
+  folder: {"type": "folder", "title", "added", "children": [...], "note" (optional description)}
   link:   {"type": "link", "title", "url", "added", "note", "icon"}
 'added' is a Unix timestamp (int) or None. Standard library only.
 
 Reads: Netscape bookmark HTML (Chrome, Edge, Brave, Opera, Firefox, Safari exports), Chrome/Edge 'Bookmarks' JSON,
 Firefox .json backups, Safari Bookmarks.plist, CSV (url,title,folder). Writes Netscape HTML and CSV."""
+import calendar
 import csv
 import html
 import io
@@ -49,7 +50,7 @@ class _Netscape(HTMLParser):
         self.cur = None      # 'h3' | 'a' | 'dd'
         self.attrs = {}
         self.text = []
-        self.last_link = None
+        self.last = None  # the folder or link a <DD> describes
 
     def handle_starttag(self, tag, attrs):
         a = {k.lower(): (v or "") for k, v in attrs}
@@ -61,6 +62,7 @@ class _Netscape(HTMLParser):
             self.cur, self.attrs, self.text = "a", a, []
         elif tag == "dl":
             self._end_text()
+            self.last = None
             if self.pending is not None:
                 self.stack.append(self.pending)
                 self.pending = None
@@ -75,6 +77,7 @@ class _Netscape(HTMLParser):
             self._end_text()
         elif tag == "dl":
             self._end_text()
+            self.last = None
             if len(self.stack) > 1:
                 self.stack.pop()
 
@@ -92,13 +95,13 @@ class _Netscape(HTMLParser):
             if self.attrs.get("personal_toolbar_folder") == "true":
                 f["toolbar"] = True
             self.stack[-1]["children"].append(f)
-            self.pending = f
+            self.pending = self.last = f
         elif kind == "a":
             l = link(t, self.attrs.get("href", ""), _int(self.attrs.get("add_date")), icon=self.attrs.get("icon", ""))
             self.stack[-1]["children"].append(l)
-            self.last_link = l
-        elif kind == "dd" and self.last_link is not None and t:
-            self.last_link["note"] = t
+            self.last = l
+        elif kind == "dd" and self.last is not None and t:  # after <H3> it describes the folder, after <A> the link
+            self.last["note"] = t
 
 
 def read_netscape(text):
@@ -144,8 +147,10 @@ def read_firefox(data):
 
 def _safari_node(n):
     t = n.get("WebBookmarkType")
-    if t == "WebBookmarkTypeLeaf":
-        return link(n.get("URIDictionary", {}).get("title", ""), n.get("URLString", ""))
+    if t == "WebBookmarkTypeLeaf":  # only Reading List items carry a date (ReadingList/DateAdded)
+        added = (n.get("ReadingList") or {}).get("DateAdded")
+        added = calendar.timegm(added.utctimetuple()) if hasattr(added, "utctimetuple") else None
+        return link(n.get("URIDictionary", {}).get("title", ""), n.get("URLString", ""), added)
     if t == "WebBookmarkTypeList":
         title = {"BookmarksBar": "Favorites", "BookmarksMenu": "Bookmarks Menu",
                  "com.apple.ReadingList": "Reading List"}.get(n.get("Title", ""), n.get("Title", ""))
@@ -209,15 +214,18 @@ def write_netscape(tree, title="Bookmarks"):
     def walk(nodes, depth):
         pad = "    " * depth
         for n in nodes:
+            added = f' ADD_DATE="{n["added"]}"' if n.get("added") else ""  # unknown dates stay unknown
             if n["type"] == "folder":
                 extra = ' PERSONAL_TOOLBAR_FOLDER="true"' if n.get("title") == "Bookmarks bar" and depth == 1 else ""
-                out.append(f'{pad}<DT><H3 ADD_DATE="{n.get("added") or now}" LAST_MODIFIED="{now}"{extra}>{html.escape(n["title"], quote=False)}</H3>')
+                out.append(f'{pad}<DT><H3{added} LAST_MODIFIED="{now}"{extra}>{html.escape(n["title"], quote=False)}</H3>')
+                if n.get("note"):
+                    out.append(f"{pad}<DD>{html.escape(n['note'], quote=False)}")
                 out.append(f"{pad}<DL><p>")
                 walk(n["children"], depth + 1)
                 out.append(f"{pad}</DL><p>")
             else:
                 icon = f' ICON="{html.escape(n["icon"])}"' if n.get("icon", "").startswith("data:") and len(n["icon"]) < 4000 else ""
-                out.append(f'{pad}<DT><A HREF="{html.escape(n["url"])}" ADD_DATE="{n.get("added") or now}"{icon}>{html.escape(n["title"], quote=False)}</A>')
+                out.append(f'{pad}<DT><A HREF="{html.escape(n["url"])}"{added}{icon}>{html.escape(n["title"], quote=False)}</A>')
                 if n.get("note"):
                     out.append(f"{pad}<DD>{html.escape(n['note'], quote=False)}")
     walk(tree, 1)

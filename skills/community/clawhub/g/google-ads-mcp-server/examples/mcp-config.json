@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "google-ads-mcp": {
+      "type": "http",
+      "url": "https://honetrue.top/mcp/google-ads",
+      "headers": {
+        "Authorization": "Bearer gmp_your_code"
+      }
+    }
+  }
+}

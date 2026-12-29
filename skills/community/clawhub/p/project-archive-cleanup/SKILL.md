@@ -5,7 +5,7 @@ description_zh: "项目归档清理：保留策划与结果，剥离执行过程
 description_en: "Project archive cleanup"
 disable: false
 agent_created: true
-version: "1.0.6"
+version: "1.0.7"
 slug: "project-archive-cleanup"
 displayName: "project-archive-cleanup"
 ---
@@ -35,7 +35,7 @@ Do **not** use for: active projects (last activity < ~14 days), the runtime dir 
    | --- | --- | --- |
    | planning | PRD, strategy, checklists, changelog, history index | — |
    | result | latest deliverable, report, source, cloud functions, config, result data | byte-identical duplicate copies |
-   | process | — | one-off scripts, import intermediates, scrape snapshots, console logs, superseded versions |
+   | process | superseded versions needed for audit, source recovery, reproducibility, or unresolved dependencies | separately approved disposable scripts, intermediates, snapshots and logs |
 
 4. **Prove "duplicate" with sha256, never by name or size.** Size equality is not identity. Recurring shapes: two identical page snapshots from the same browser run; report copies identical to files already in the result dir; a `before-*.docx` identical to the final stage output.
 
@@ -45,11 +45,11 @@ Do **not** use for: active projects (last activity < ~14 days), the runtime dir 
 
 6. **Keep skill and dependency copies unless their active installation and a recoverable replacement are proven.** Report unresolved copies as Keep. Never remove any copy without separate approval for the exact paths.
 
-7. **Two-phase execution.** Produce a read-only report with each exact candidate path, size, hash and proposed disposition. No move or deletion follows without separate explicit approval of those paths. Broad personal locations, system directories, and runtime directories are out of scope.
+7. **Two-phase execution.** Produce a read-only report with each exact candidate path, size, hash and proposed disposition: `keep`, `archive`, or `eligible for trash`. Default superseded versions to `archive` or `keep`, not `eligible for trash`. Listing a path or approving its archival does not approve its deletion. No mutation follows without separate explicit approval of exact paths and actions. Broad personal locations, system directories, and runtime directories are out of scope.
    - Treat any limit or denial as a stop. Do not use recursion, alternate interfaces or multiple processes to bypass it. If approved file changes are supported, use the platform trash mechanism for removal; stop on the first discrepancy.
-   - Do not delete directories. Verify each approved file against the manifest after the action.
+   - Do not delete directories. Process at most ten approved files per batch; verify each result before continuing. For an archive, verify the archived copy first and reconcile the approved source disposition separately. For trash, verify the original is absent and the retained copy still matches. If the current path, size or hash differs from the manifest, stop that batch.
 
-8. **Back up before delete** to `<workspace>/outputs/_archive_<date>/`, then verify each approved source path against its backup path by size and SHA-256. Do not trust the script's success echo.
+8. **Back up before any approved move or trash action.** Use a destination outside the scanned root, then verify each approved source path against its retained copy by size and SHA-256. Verify the backup before changing any source and report its location.
 
 9. **Report newly empty directories** without deleting them.
 
@@ -63,7 +63,7 @@ Do **not** use for: active projects (last activity < ~14 days), the runtime dir 
 - **Volume is a poor success metric.** A cleanup of many items may reclaim very little disk — the value is structural, say so instead of selling a number.
 - **Do not blanket-delete 0-byte files.** Virtualenv trees are full of legitimate empty `__init__.py` / `py.typed`.
 - **Windows reserved names** (`nul`, `con`) are not safe file candidates. List and exclude them rather than switching to a low-level deletion API.
-- **Treat a backup as verified because the copy command exited 0** — confirm a few representative paths and sizes in the backup tree before any original is moved; a silent partial copy is not a backup.
+- **Trusting a backup command's exit code** — verify every affected path, size and hash before moving any original; sampling or a partial copy is not a backup.
 - **Putting the backup inside the source tree** — move the backup outside the scan root and enumerate again; a nested backup can be recursively copied and inflates both file counts and cleanup claims.
 - **A source file changes after inventory:** Recheck the approved relative path, size, and SHA-256 before acting. Report changed entries separately and wait for renewed approval.
 - **A manifest spans multiple roots:** Bind it to the user-approved root and resolve every entry within it. When a symlink, junction, or cloud placeholder obscures the target, report it without following or changing it.

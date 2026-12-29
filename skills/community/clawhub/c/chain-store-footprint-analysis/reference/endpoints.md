@@ -85,7 +85,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `google_map_place`
 
 - **HTTP:** `GET /google/map/place/{place_id}`
-- **What:** Google Maps place details API. Returns the Google Maps details of one place by its Google `place_id`: name, categories, address, coordinates, phone, website, description, image, amenities, rating and review count. `rating` is `null` when the place has no aggregate rating on Google.
+- **What:** Google Maps place details API. Returns the Google Maps details of one place by its Google `place_id`: name, categories, address, coordinates, phone, website, description, image, amenities, rating, review count, the number of reviews per star rating, and opening hours for the next seven days. `rating` is `null` when the place has no aggregate rating on Google; `opening_hours` is left out when Google lists none.
 - **Params:** `place_id` (string, **required**) — Google Place ID
 
 ### `google_map_search`

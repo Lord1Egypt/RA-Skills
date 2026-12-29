@@ -50,15 +50,15 @@ r.section('Schema 与连接配置');
 if (exists('prisma/schema.prisma')) {
   const schema = readText(path.join(cwd, 'prisma/schema.prisma')) || '';
   const models = [...schema.matchAll(/^model\s+(\w+)/gm)].map((match) => match[1]);
-  r.ok(`Prisma schema: ${models.length} 个 model${models.length ? `（${models.slice(0, 5).join(', ')}${models.length > 5 ? '…' : ''}）` : ''}`);
+  r.ok(("" + "Prisma schema: " + (models.length) + " 个 model" + (models.length ? ("" + "（" + (models.slice(0, 5).join(', ')) + (models.length > 5 ? '…' : '') + "）") : '')));
   const url = (schema.match(/url\s*=\s*env\("([^"]+)"\)/) || [])[1];
-  if (url) r.ok(`datasource 使用环境变量 ${url}`);
+  if (url) r.ok(("" + "datasource 使用环境变量 " + (url)));
   else if (/url\s*=\s*"[^"]+"/.test(schema)) r.fail('datasource URL 硬编码在 schema 里');
   const noId = models.filter((model) => {
-    const block = (schema.match(new RegExp(`model\\s+${model}\\s*\\{[\\s\\S]*?\\}`)) || [''])[0];
+    const block = (schema.match(new RegExp(("" + "model" + "\\" + "s+" + (model) + "\\" + "s*" + "\\" + "{[" + "\\" + "s" + "\\" + "S]*?" + "\\" + "}"))) || [''])[0];
     return !/@id\b|@@id\(/.test(block);
   });
-  if (noId.length > 0) r.warn(`以下 model 没有主键: ${noId.join(', ')}`);
+  if (noId.length > 0) r.warn(("" + "以下 model 没有主键: " + (noId.join(', '))));
 }
 
 const envExample = ['.env.example', '.env.sample', '.env.template'].map((f) => path.join(cwd, f)).find((f) => fs.existsSync(f));
@@ -87,7 +87,7 @@ if (migrationDirs.length === 0) {
 } else {
   for (const dir of migrationDirs) {
     const files = walkFiles(dir, { exts: ['.sql', '.ts', '.js', '.py', '.prisma'], maxFiles: 2000, maxSize: 2 * 1024 * 1024 });
-    r.ok(`${path.relative(cwd, dir)}: ${files.length} 个迁移文件`);
+    r.ok(("" + (path.relative(cwd, dir)) + ": " + (files.length) + " 个迁移文件"));
     const destructive = [];
     for (const file of files) {
       if (/\.(undo|down|rollback)\./i.test(path.basename(file)) || /roll-?back/i.test(file)) continue;
@@ -97,9 +97,9 @@ if (migrationDirs.length === 0) {
       }
     }
     if (destructive.length > 0) {
-      const message = `检测到可能破坏数据的迁移: ${destructive.slice(0, 5).join(', ')}`;
-      if (strict) r.fail(`${message}（确认已备份/有回滚方案）`);
-      else r.warn(`${message}（上线前确认备份与回滚）`);
+      const message = ("" + "检测到可能破坏数据的迁移: " + (destructive.slice(0, 5).join(', ')));
+      if (strict) r.fail(("" + (message) + "（确认已备份/有回滚方案）"));
+      else r.warn(("" + (message) + "（上线前确认备份与回滚）"));
     } else {
       r.ok('未发现 DROP/TRUNCATE 类破坏性语句');
     }
@@ -136,9 +136,9 @@ if (fs.existsSync(path.join(cwd, 'pyproject.toml')) || fs.existsSync(path.join(c
     .filter((file) => /prestart|initial[-_]data|seed/i.test(path.basename(file)));
 }
 const seedScript = scriptNames.find((name) => /seed|fixture|init-?data/i.test(name));
-if (seedScript) r.ok(`种子脚本: ${seedScript}`);
+if (seedScript) r.ok(("" + "种子脚本: " + (seedScript)));
 else if (pySeedFiles.length > 0) {
-  r.ok(`种子/初始化文件: ${pySeedFiles.slice(0, 3).map((file) => path.relative(cwd, file)).join(', ')}${pySeedFiles.length > 3 ? '…' : ''}`);
+  r.ok(("" + "种子/初始化文件: " + (pySeedFiles.slice(0, 3).map((file) => path.relative(cwd, file)).join(', ')) + (pySeedFiles.length > 3 ? '…' : '')));
 } else {
   r.warn('没有 seed 脚本（本地/测试数据靠手工造）');
 }

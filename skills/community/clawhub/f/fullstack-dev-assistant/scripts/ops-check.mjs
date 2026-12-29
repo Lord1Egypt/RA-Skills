@@ -51,8 +51,8 @@ if (!serverDetected) {
   r.done({ failExit: false, toolError: true, extra: [c.gray('有后端后可重新运行。')] });
   process.exit(2);
 }
-r.info(`服务端框架: ${detected.length ? detected.join(', ') : '自定义 HTTP 服务'}`);
-r.info(`扫描 ${uniqueFiles.length} 个源码文件`);
+r.info(("" + "服务端框架: " + (detected.length ? detected.join(', ') : '自定义 HTTP 服务')));
+r.info(("" + "扫描 " + (uniqueFiles.length) + " 个源码文件"));
 
 const check = (ok, passMsg, failMsg, level = 'warn') => {
   if (ok) r.ok(passMsg);
@@ -62,7 +62,7 @@ const check = (ok, passMsg, failMsg, level = 'warn') => {
 
 /* 1. 健康检查 --------------------------------------------------------- */
 r.section('健康检查');
-const health = hasPattern(/(['"`]\/health(?:z|check)?['"`]|\/readyz|\/livez|healthCheck|health_check)/);
+const health = hasPattern(/(['"\x60]\/health(?:z|check)?['"\x60]|\/readyz|\/livez|healthCheck|health_check)/);
 check(health, '存在健康检查端点（/health 或 /healthz）', '缺少健康检查端点（编排系统无法探活）', 'fail');
 
 /* 2. 优雅停机 --------------------------------------------------------- */
@@ -77,14 +77,14 @@ if (sigterm && !close) r.note('有信号处理但没有 close/shutdown 调用，
 r.section('日志');
 const loggerDep = ['pino', 'winston', 'consola', 'bunyan', 'log4js', 'pino-pretty'].filter((dep) => deps[dep]);
 const usesLogger = loggerDep.length > 0 || hasPattern(/\b(logger|log)\.(info|warn|error)\s*\(/);
-check(usesLogger, `结构化日志: ${loggerDep.join(', ') || 'logger 调用'}`, '没有结构化日志（用 pino/winston）');
+check(usesLogger, ("" + "结构化日志: " + (loggerDep.join(', ') || 'logger 调用')), '没有结构化日志（用 pino/winston）');
 const consoleCount = (allText.match(/console\.(log|debug)\s*\(/g) || []).length;
-check(consoleCount === 0, '服务端代码没有 console.log', `服务端仍有 ${consoleCount} 处 console.log/debug`);
+check(consoleCount === 0, '服务端代码没有 console.log', ("" + "服务端仍有 " + (consoleCount) + " 处 console.log/debug"));
 
 /* 4. 错误监控 --------------------------------------------------------- */
 r.section('错误监控');
 const sentry = ['@sentry/node', '@sentry/browser', 'dd-trace', '@opentelemetry/api', 'highlight.run'].filter((dep) => deps[dep]);
-check(sentry.length > 0, `错误/链路监控: ${sentry.join(', ')}`, '没有错误监控（Sentry 等），线上报错只能翻日志');
+check(sentry.length > 0, ("" + "错误/链路监控: " + (sentry.join(', '))), '没有错误监控（Sentry 等），线上报错只能翻日志');
 
 /* 5. 请求 ID / 追踪 --------------------------------------------------- */
 r.section('请求追踪');

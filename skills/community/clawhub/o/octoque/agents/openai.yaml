@@ -1,0 +1,6 @@
+interface:
+  display_name: "Octoque"
+  short_description: "Schedule one post to 11 social platforms, each at its golden hour."
+  icon_small: "./assets/icon.png"
+  icon_large: "./assets/icon.png"
+  brand_color: "#D92D55"

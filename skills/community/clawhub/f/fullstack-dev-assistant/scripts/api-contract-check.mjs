@@ -34,15 +34,15 @@ if (!specPath || !fs.existsSync(specPath)) {
   r.done();
   process.exit(1);
 }
-r.info(`契约文件: ${path.relative(cwd, specPath)}`);
+r.info(("" + "契约文件: " + (path.relative(cwd, specPath))));
 
 const parsed = readStructured(specPath);
 if (!parsed.ok) {
-  r.fail(`契约无法解析: ${parsed.error}`);
+  r.fail(("" + "契约无法解析: " + (parsed.error)));
   r.done();
   process.exit(1);
 }
-r.info(`格式: ${parsed.format}`);
+r.info(("" + "格式: " + (parsed.format)));
 const spec = parsed.data;
 
 /* 1. 基本结构 --------------------------------------------------------- */
@@ -58,7 +58,7 @@ for (const [route, item] of Object.entries(paths)) {
     if (HTTP_METHODS.includes(method)) entries.push({ route, method: method.toUpperCase(), operation: item[method], pathItem: item });
   }
 }
-r.check(entries.length > 0, `定义了 ${entries.length} 个操作`);
+r.check(entries.length > 0, ("" + "定义了 " + (entries.length) + " 个操作"));
 if (entries.length === 0) {
   r.done();
   process.exit(1);
@@ -87,11 +87,11 @@ for (const entry of entries) {
   if (!op.operationId) noOperationId++;
 }
 
-if (missingResponses > 0) r.fail(`${missingResponses} 个操作没有定义 responses`);
+if (missingResponses > 0) r.fail(("" + (missingResponses) + " 个操作没有定义 responses"));
 else r.ok('所有操作都定义了 responses');
-if (noSuccess > 0) r.warn(`${noSuccess} 个操作没有 2xx 响应`);
-if (missingParams > 0) r.warn(`${missingParams} 个路径参数没有在 parameters 中声明`);
-if (noOperationId > 0) r.warn(`${noOperationId} 个操作没有 operationId（不利于生成 SDK/文档）`);
+if (noSuccess > 0) r.warn(("" + (noSuccess) + " 个操作没有 2xx 响应"));
+if (missingParams > 0) r.warn(("" + (missingParams) + " 个路径参数没有在 parameters 中声明"));
+if (noOperationId > 0) r.warn(("" + (noOperationId) + " 个操作没有 operationId（不利于生成 SDK/文档）"));
 else r.ok('所有操作都有 operationId');
 
 const schemes = (spec.components && spec.components.securitySchemes) || spec.securityDefinitions || {};
@@ -105,14 +105,14 @@ const rel = path.relative(cwd, specPath).split(path.sep).join('/');
 const stem = rel.replace(/\.(json|ya?ml)$/i, '');
 const oldCandidates = [
   rel,
-  `${stem}.json`, `${stem}.yaml`, `${stem}.yml`,
+  ("" + (stem) + ".json"), ("" + (stem) + ".yaml"), ("" + (stem) + ".yml"),
   'openapi.json', 'openapi.yaml', 'openapi.yml',
   'swagger.json', 'swagger.yaml', 'swagger.yml',
 ];
 let old = null;
 let oldRel = null;
 for (const candidate of [...new Set(oldCandidates)]) {
-  const attempt = run('git', ['show', `HEAD:${candidate}`], { cwd, timeout: 20_000 });
+  const attempt = run('git', ['show', ("" + "HEAD:" + (candidate))], { cwd, timeout: 20_000 });
   if (attempt.ok && attempt.stdout.trim()) {
     old = attempt;
     oldRel = candidate;
@@ -122,7 +122,7 @@ for (const candidate of [...new Set(oldCandidates)]) {
 if (!old) {
   r.info('无法读取上一版（未提交或不在 Git 仓库），跳过对比');
 } else {
-  r.info(`上一版: ${oldRel}`);
+  r.info(("" + "上一版: " + (oldRel)));
   let oldSpec = null;
   try {
     oldSpec = parseSpecText(old.stdout);
@@ -135,20 +135,20 @@ if (!old) {
     const oldOps = new Set();
     for (const [route, item] of Object.entries(oldSpec.paths || {})) {
       for (const method of Object.keys(item)) {
-        if (HTTP_METHODS.includes(method)) oldOps.add(`${method.toUpperCase()} ${route}`);
+        if (HTTP_METHODS.includes(method)) oldOps.add(("" + (method.toUpperCase()) + " " + (route)));
       }
     }
-    const newOps = new Set(entries.map((entry) => `${entry.method} ${entry.route}`));
+    const newOps = new Set(entries.map((entry) => ("" + (entry.method) + " " + (entry.route))));
     const removed = [...oldOps].filter((item) => !newOps.has(item));
     if (removed.length > 0) {
-      const message = `删除了 ${removed.length} 个已有端点: ${removed.slice(0, 8).join(', ')}`;
-      if (allowBreaking) r.warn(`${message}（--allow-breaking）`);
+      const message = ("" + "删除了 " + (removed.length) + " 个已有端点: " + (removed.slice(0, 8).join(', ')));
+      if (allowBreaking) r.warn(("" + (message) + "（--allow-breaking）"));
       else r.fail(message);
     } else {
       r.ok('没有删除已有端点（非破坏性）');
     }
     const added = [...newOps].filter((item) => !oldOps.has(item));
-    if (added.length > 0) r.info(`新增 ${added.length} 个端点`);
+    if (added.length > 0) r.info(("" + "新增 " + (added.length) + " 个端点"));
   }
 }
 

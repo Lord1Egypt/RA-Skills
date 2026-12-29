@@ -1,0 +1,48 @@
+{
+  "stackup": [
+    {
+      "name": "L1",
+      "type": "signal",
+      "net": null
+    },
+    {
+      "name": "L2",
+      "type": "plane",
+      "net": "GND"
+    },
+    {
+      "name": "L3",
+      "type": "plane",
+      "net": "3V3"
+    },
+    {
+      "name": "L4",
+      "type": "signal",
+      "net": null
+    }
+  ],
+  "vias": [
+    {
+      "id": "V-GND-1",
+      "net": "GND",
+      "startLayer": "L1",
+      "endLayer": "L4",
+      "expectedInnerLayers": [
+        "L2"
+      ],
+      "connectedInnerLayers": [
+        "L2"
+      ],
+      "innerEvidenceSource": "示例：内层铜皮连接回读记录（演示字段）"
+    },
+    {
+      "id": "V-SIG-NFP",
+      "net": "PWM_HS",
+      "startLayer": "L1",
+      "endLayer": "L4",
+      "expectedInnerLayers": [],
+      "connectedInnerLayers": [],
+      "innerEvidenceSource": "示例：信号过孔跨 L2/L3 采用非功能焊盘移除，设计不期望接入平面"
+    }
+  ]
+}

@@ -36,18 +36,25 @@ function shouldAdvanceLatest(currentTag) {
 }
 
 async function verifyUpload(directory, assets) {
+  if (!fs.lstatSync(directory).isDirectory()) throw new Error('Expected a build directory');
   const files = fs.readdirSync(directory);
+  if (!files.length) throw new Error('Empty build inventory');
   if (files.length !== assets.length) throw new Error('Draft asset inventory differs from this build');
   for (const name of files) {
+    const asset = assets.find(a => a.name === name);
+    if (!fs.lstatSync(path.join(directory, name)).isFile() || asset?.state !== 'uploaded') {
+      throw new Error('Expected a regular file and completed upload: ' + name);
+    }
     const hash = createHash('sha256');
     for await (const chunk of fs.createReadStream(path.join(directory, name))) hash.update(chunk);
-    if (assets.find(a => a.name === name)?.digest !== 'sha256:' + hash.digest('hex')) {
+    if (asset.digest !== 'sha256:' + hash.digest('hex')) {
       throw new Error('Draft asset differs from this build: ' + name);
     }
   }
 }
 
 function verifyChecksums(manifest, assets) {
+  if (!fs.lstatSync(manifest).isFile()) throw new Error('Expected a regular checksum file');
   const file = fs.readFileSync(manifest);
   const name = path.basename(manifest);
   const text = file.toString('utf8');
@@ -78,15 +85,15 @@ async function main() {
     return;
   }
   if (command !== 'publish' || !/^\d+$/.test(RELEASE_ID ?? '')) throw new Error('Expected a draft release ID');
-  if (extra.length || (input === '--checksums' ? !manifest : manifest || input?.startsWith('--'))) {
-    throw new Error('Expected publish [directory] or publish --checksums <file>');
+  if (!input || extra.length || (input === '--checksums' ? !manifest : manifest || input?.startsWith('--'))) {
+    throw new Error('Expected publish <directory> or publish --checksums <file>');
   }
   const draft = await api('/' + RELEASE_ID);
-  if (!draft.draft || draft.tag_name !== TAG || draft.prerelease !== TAG.includes('-')) {
+  if (String(draft.id) !== RELEASE_ID || draft.draft !== true || draft.tag_name !== TAG || draft.prerelease !== TAG.includes('-')) {
     throw new Error('Expected the unpublished draft for this tag and channel');
   }
   if (input === '--checksums') verifyChecksums(manifest, draft.assets);
-  else if (input) await verifyUpload(input, draft.assets);
+  else await verifyUpload(input, draft.assets);
   const previous = await api('/latest', { optional: true });
   const advance = shouldAdvanceLatest(previous?.tag_name);
   verifyRemoteTag();
@@ -97,7 +104,8 @@ async function main() {
   }
   const draftDigests = new Map(draft.assets.map(asset => [asset.name, asset.digest]));
   if (published.assets.length !== draftDigests.size ||
-      published.assets.some(asset => !draftDigests.has(asset.name) || draftDigests.get(asset.name) !== asset.digest)) {
+      new Set(published.assets.map(asset => asset.name)).size !== draftDigests.size ||
+      published.assets.some(asset => asset.state !== 'uploaded' || !draftDigests.has(asset.name) || draftDigests.get(asset.name) !== asset.digest)) {
     throw new Error('Public release asset inventory or digests differ from the verified draft');
   }
   const latest = await api('/latest', { optional: true });

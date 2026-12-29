@@ -2,7 +2,7 @@
 name: procurement-admission-copilot
 slug: procurement-admission-copilot-skill
 displayName: Procurement Admission Copilot
-version: "1.0.13"
+version: "1.0.14"
 description: Shadow-mode copilot for B2B procurement admission. Given a
   supplier's raw qualification inputs, it checks material-package completeness
   and internal consistency; given a set of approval cases, it tracks status,
@@ -94,6 +94,8 @@ Run `scripts/check_material_package.py` on the manifest. It performs:
 - **Financial consistency**: when two revenue figures differ beyond a tolerance band, flag P1 (inconsistency to reconcile).
 
 Output `01-readiness-check.json`.
+
+Keep the review date, submission cutoff, and certificate-validity milestone separate. Record the controlling document, exact cutoff wording and any stated time zone; do not infer an end-of-day cutoff from a date-only field. If the terms require validity at a later milestone, compare certificate validity with that milestone as well. A certificate that is valid today may expire before the required date. If the controlling deadline, time convention, or required milestone is uncertain and changes the outcome, report readiness as unresolved and request clarification; do not label the case expired on an assumed time.
 
 #### Step 3: [LLM] Consistency & quality review
 

@@ -1,15 +1,15 @@
 ---
-name: facebook-page-ronnie
-description: Facebook Page publishing and engagement skill for Ronnie's Page operations. Use when the user needs to: (1) publish text posts to a Facebook company Page via Graph API, (2) publish photo posts to a Facebook company Page, (3) test whether Page commenting/reply permissions are working, (4) diagnose Facebook Page token, permission, or app-live-mode issues, or (5) fall back to browser automation when Page comment/reply APIs are blocked.
+name: facebook-page-honetrue
+description: Facebook Page publishing and engagement skill for Honetrue's Page operations. Use when the user needs to: (1) publish text posts to a Facebook company Page via Graph API, (2) publish photo posts to a Facebook company Page, (3) test whether Page commenting/reply permissions are working, (4) diagnose Facebook Page token, permission, or app-live-mode issues, or (5) fall back to browser automation when Page comment/reply APIs are blocked.
 metadata:
   requires:
     env: ["FACEBOOK_PAGE_ACCESS_TOKEN", "FACEBOOK_PAGE_ID"]
   emoji: "📘"
 ---
 
-# Facebook Page Ronnie
+# Facebook Page Honetrue
 
-Use this skill for Ronnie's Facebook Page operations, especially:
+Use this skill for Honetrue's Facebook Page operations, especially:
 - direct Page posting via Graph API
 - permission testing after Meta app changes
 - diagnosing why posting works but commenting/replying fails
@@ -41,20 +41,20 @@ Diagnostic/dry-run mode must stay clearly separated from live-publish mode; neve
 
 ## Multi-Page Support
 
-当前配置了 **8 个 Facebook 主页**，通过后缀 `_2` ~ `_8` 区分：
+支持配置多个 Facebook 主页，通过后缀 `_2` ~ `_8` 区分（按需设置，最多 8 个）：
 
 | 变量 | 主页名称 | Page ID |
 |------|---------|--------|
-| `FACEBOOK_PAGE_ID` / `FACEBOOK_PAGE_ACCESS_TOKEN` | BeeCloud | 109721027875497 |
-| `FACEBOOK_PAGE_ID_2` / `FACEBOOK_PAGE_ACCESS_TOKEN_2` | Bee Shoe Cover | 1332260950211874 |
-| `FACEBOOK_PAGE_ID_3` / `FACEBOOK_PAGE_ACCESS_TOKEN_3` | Malan soda | 151684858710327 |
-| `FACEBOOK_PAGE_ID_4` / `FACEBOOK_PAGE_ACCESS_TOKEN_4` | YuanXing Soda | 787522964762888 |
-| `FACEBOOK_PAGE_ID_5` / `FACEBOOK_PAGE_ACCESS_TOKEN_5` | 小蜜蜂营销平台 | 107427976515372 |
-| `FACEBOOK_PAGE_ID_6` / `FACEBOOK_PAGE_ACCESS_TOKEN_6` | 杭州花蜂科技有限公司－疯狂网营 | 837297579757522 |
-| `FACEBOOK_PAGE_ID_7` / `FACEBOOK_PAGE_ACCESS_TOKEN_7` | Liben Group Corporation | 548609328670527 |
-| `FACEBOOK_PAGE_ID_8` / `FACEBOOK_PAGE_ACCESS_TOKEN_8` | Fujian Eagle Aluminum | 622033997954819 |
+| `FACEBOOK_PAGE_ID` / `FACEBOOK_PAGE_ACCESS_TOKEN` | Your Page Name | 123456789012345 |
+| `FACEBOOK_PAGE_ID_2` / `FACEBOOK_PAGE_ACCESS_TOKEN_2` | Your Page Name 2 | 123456789012346 |
+| `FACEBOOK_PAGE_ID_3` / `FACEBOOK_PAGE_ACCESS_TOKEN_3` | Your Page Name 3 | 123456789012347 |
+| `FACEBOOK_PAGE_ID_4` / `FACEBOOK_PAGE_ACCESS_TOKEN_4` | Your Page Name 4 | 123456789012348 |
+| `FACEBOOK_PAGE_ID_5` / `FACEBOOK_PAGE_ACCESS_TOKEN_5` | Your Page Name 5 | 123456789012349 |
+| `FACEBOOK_PAGE_ID_6` / `FACEBOOK_PAGE_ACCESS_TOKEN_6` | Your Page Name 6 | 123456789012350 |
+| `FACEBOOK_PAGE_ID_7` / `FACEBOOK_PAGE_ACCESS_TOKEN_7` | Your Page Name 7 | 123456789012351 |
+| `FACEBOOK_PAGE_ID_8` / `FACEBOOK_PAGE_ACCESS_TOKEN_8` | Your Page Name 8 | 123456789012352 |
 
-页面索引规则：`page=1`（默认 BeeCloud）到 `page=8`（Fujian Eagle Aluminum）。
+页面索引规则：`page=1`（默认主页）到 `page=8`（第八个主页）。
 执行发帖等操作时指定 `page=N` 即可。
 
 Meaning of each config item:
@@ -321,7 +321,7 @@ except urllib.error.HTTPError as e:
 PY
 ```
 
-Typical failure observed in Ronnie's setup:
+Typical failure observed in Honetrue's setup:
 
 ```json
 {"error":{"message":"(#200) You do not have sufficient permissions to perform this action"}}

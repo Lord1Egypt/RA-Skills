@@ -266,7 +266,7 @@ def layout_to_c(layout: dict, guard: str = "OTA_PARTITION_H") -> str:
         "#include <stdint.h>",
         "",
         f"#define FLASH_BASE_ADDR     0x08000000u",
-        f"#define FLASH_TOTAL_SIZE    {format_size(layout['flash_size'])}u   /* {layout['flash_size']} bytes */",
+        f"#define FLASH_TOTAL_SIZE    {layout['flash_size']}u   /* {format_size(layout['flash_size'])} ({layout['flash_size']} bytes) */",
         "",
     ]
     for r in layout["regions"]:
@@ -274,7 +274,7 @@ def layout_to_c(layout: dict, guard: str = "OTA_PARTITION_H") -> str:
         lines.append(f"/* {r['name']}: 0x{r['start']:08X} - 0x{r['end']:08X} ({format_size(r['size'])}) */")
         lines.append(f"#define {up}_ADDR     (FLASH_BASE_ADDR + 0x{r['start']:08X}u)")
         lines.append(f"#define {up}_OFFSET   0x{r['start']:08X}u")
-        lines.append(f"#define {up}_SIZE     {format_size(r['size'])}u")
+        lines.append(f"#define {up}_SIZE     {r['size']}u   /* {format_size(r['size'])} */")
         lines.append("")
     lines += [
         "typedef struct {",
@@ -286,22 +286,28 @@ def layout_to_c(layout: dict, guard: str = "OTA_PARTITION_H") -> str:
         "static const ota_region_t OTA_PARTITION_TABLE[] = {",
     ]
     for r in layout["regions"]:
-        lines.append(f'    {{ "{r["name"]}", 0x{r["start"]:08X}u, {format_size(r["size"])}u }},')
+        lines.append(f'    {{ "{r["name"]}", 0x{r["start"]:08X}u, {r["size"]}u }},')
     lines += [
         "};",
         f"#define OTA_PARTITION_COUNT  {len(layout['regions'])}u",
         "",
     ]
-    # 2026-12-22 修（ClawHub 复审）：无论是否溢出都生成编译期断言——溢出时数组长度为 -1，
-    # 编译必失败，杜绝「溢出布局仍生成可用头文件」。
+    # 2026-12-28 D-07 方案 B：溢出分支用显式 #error 直接报错（编译器首行即给出溢出字节数，
+    # 比负数组 sizeof/长度 -1 的报错更清晰），且不再输出 ota_layout_must_fit_flash typedef。
+    # 正常分支保留编译期静态断言，双分支均强制「溢出布局不可被编译通过」。
     if layout["overflow"]:
-        lines.append(f'/* 错误：布局溢出 flash {-layout["free"]} 字节，下方编译期断言会强制编译失败 */')
-    lines += [
-        "/* 编译期总占用校验：使用本表的代码会在此处报错说明布局超了 flash */",
-        "typedef char ota_layout_must_fit_flash[",
-        f"    ({layout['used']}u <= {layout['flash_size']}u) ? 1 : -1];",
-        "",
-    ]
+        lines += [
+            f'/* 错误：布局溢出 flash {-layout["free"]} 字节（已用 {layout["used"]}，总容量 {layout["flash_size"]}），下方 #error 强制编译失败 */',
+            f'#error OTA_LAYOUT_OVERFLOW: used {layout["used"]}B exceeds flash {layout["flash_size"]}B',
+            "",
+        ]
+    else:
+        lines += [
+            "/* 编译期总占用校验：使用本表的代码会在此处报错说明布局超了 flash */",
+            "typedef char ota_layout_must_fit_flash[",
+            f"    ({layout['used']}u <= {layout['flash_size']}u) ? 1 : -1];",
+            "",
+        ]
     lines.append(f"#endif /* {guard} */")
     return "\n".join(lines) + "\n"
 

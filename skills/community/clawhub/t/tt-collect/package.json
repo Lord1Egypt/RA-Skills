@@ -1,0 +1,10 @@
+{
+  "name": "tt-collect",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TikTok 作品详情查看 Skill CLI（支持视频/图文与相关推荐 include_related）",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "tt-comments",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TikTok 作品评论分步采集 Skill CLI（会话制，probe 免费）",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

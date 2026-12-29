@@ -283,3 +283,14 @@ Coverage is intentionally focused. **Need a device (Nokia SR OS, Huawei VRP, …
 ## License
 
 MIT — [github.com/AIops-tools/Network-AIops](https://github.com/AIops-tools/Network-AIops)
+
+
+### Sensitive credential input
+
+Prefer `network-aiops secret set <target>` on a terminal or
+`network-aiops secret set <target> --stdin` with an approved redirected source.
+Inject the existing master-password environment variable at runtime; do not
+embed credential values in shell commands or client configuration. Legacy
+`--value` remains documented for compatibility and warns on stderr. Encryption
+protects `secrets.enc`; legacy files, client configuration and backups need
+separate access control and retention handling.

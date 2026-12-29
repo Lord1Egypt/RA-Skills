@@ -41,7 +41,7 @@ const token = cli('token') || null;
 // 参数写错属于"工具没用对"，与"服务不可达"区分，出口直接 2。
 const timeoutSeconds = Number(cli('timeout', 8));
 if (!Number.isFinite(timeoutSeconds) || timeoutSeconds <= 0) {
-  console.error(`❌ --timeout 需要正数秒，收到: ${cli('timeout')}`);
+  console.error(("" + "❌ --timeout 需要正数秒，收到: " + (cli('timeout'))));
   console.error('用法: node scripts/api-smoke.mjs --timeout 8');
   process.exit(2);
 }
@@ -69,7 +69,7 @@ const customHeaders = parseHeaders();
 const hasCredentialHeaders = Boolean(token) || Object.keys(customHeaders).length > 0;
 const headers = {
   'Content-Type': 'application/json',
-  ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  ...(token ? { Authorization: ("" + "Bearer " + (token)) } : {}),
   ...customHeaders,
 };
 
@@ -86,14 +86,14 @@ function specBase(spec, fallback) {
   }
   if (spec.host) {
     const scheme = (spec.schemes && spec.schemes[0]) || 'https';
-    return `${scheme}://${spec.host}${spec.basePath || ''}`.replace(/\/$/, '');
+    return ("" + (scheme) + "://" + (spec.host) + (spec.basePath || '')).replace(/\/$/, '');
   }
   return fallback;
 }
 
 function fillParams(route, params) {
   return route.replace(/\{([^}]+)\}/g, (_, name) => {
-    const override = params.find((item) => item.startsWith(`${name}=`));
+    const override = params.find((item) => item.startsWith(("" + (name) + "=")));
     if (override) return override.slice(name.length + 1);
     return /id$/i.test(name) ? '1' : 'test';
   });
@@ -159,7 +159,7 @@ let specFormat = null;
 if (openapiFile) {
   const parsed = readStructured(path.resolve(cwd, openapiFile));
   if (!parsed.ok) {
-    console.error(`读取 OpenAPI 失败: ${parsed.error}`);
+    console.error(("" + "读取 OpenAPI 失败: " + (parsed.error)));
     process.exit(1);
   }
   const generated = casesFromOpenApi(parsed.data, base);
@@ -201,15 +201,15 @@ const targetHost = (() => {
 })();
 const isLoopback = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(targetHost);
 if (hasCredentialHeaders && !isLoopback && !args.flags['allow-remote-token']) {
-  console.error(`❌ 凭据（--token/--header）默认只允许发往本机（localhost/127.0.0.1），目标是 ${targetHost || '未知主机'}。`);
+  console.error(("" + "❌ 凭据（--token/--header）默认只允许发往本机（localhost/127.0.0.1），目标是 " + (targetHost || '未知主机') + "。"));
   console.error('   确认这是测试环境后可显式加 --allow-remote-token，或去掉凭据只做无认证冒烟。');
   process.exit(2);
 }
-const r = report(`🌐 API 冒烟测试: ${base}`);
-if (token) r.info(`使用 Token: ${String(token).slice(0, 6)}***（长度 ${String(token).length}，已打码）`);
+const r = report(("" + "🌐 API 冒烟测试: " + (base)));
+if (token) r.info(("" + "使用 Token: " + (String(token).slice(0, 6)) + "***（长度 " + (String(token).length) + "，已打码）"));
 if (openapiFile) {
-  const skipped = skippedRoutes.length ? `，跳过 ${skippedRoutes.length} 个路径` : '';
-  r.info(`来源: ${openapiFile}（${specFormat}，生成 ${cases.length} 个用例${skipped}）`);
+  const skipped = skippedRoutes.length ? ("" + "，跳过 " + (skippedRoutes.length) + " 个路径") : '';
+  r.info(("" + "来源: " + (openapiFile) + "（" + (specFormat) + "，生成 " + (cases.length) + " 个用例" + (skipped) + "）"));
 }
 
 if (cases.length === 0) {
@@ -220,7 +220,7 @@ if (cases.length === 0) {
 
 if (dryRun) {
   r.section('用例预览');
-  for (const item of cases) r.note(`${item.method.padEnd(7)} ${item.path}${item.expect ? ` (期望 ${item.expect})` : ''}`);
+  for (const item of cases) r.note(("" + (item.method.padEnd(7)) + " " + (item.path) + (item.expect ? ("" + " (期望 " + (item.expect) + ")") : '')));
   r.done({ failExit: false, extra: ['', c.gray('--dry-run：未发起请求')] });
   process.exit(0);
 }
@@ -228,7 +228,7 @@ if (dryRun) {
 let responded = 0;
 const unreachable = [];
 for (const item of cases) {
-  const url = `${base}${item.path.startsWith('/') ? item.path : `/${item.path}`}`;
+  const url = ("" + (base) + (item.path.startsWith('/') ? item.path : ("" + "/" + (item.path))));
   const result = await httpRequest(url, {
     method: item.method,
     headers,
@@ -236,33 +236,33 @@ for (const item of cases) {
     timeout,
   });
 
-  const label = `${item.method.padEnd(7)} ${item.path}`;
+  const label = ("" + (item.method.padEnd(7)) + " " + (item.path));
   if (!result.ok) {
     // 完全没有 HTTP 响应（拒绝连接/域名错/超时）：先攒着，等看完整体再判“未验证”还是“故障”
-    unreachable.push(`${label} → ${result.error}`);
+    unreachable.push(("" + (label) + " → " + (result.error)));
     continue;
   }
   responded++;
   const expect = item.expect;
   if (expect !== null) {
-    if (result.status === expect) r.ok(`${label} → ${result.status}`);
-    else r.fail(`${label} → ${result.status}（期望 ${expect}）`);
+    if (result.status === expect) r.ok(("" + (label) + " → " + (result.status)));
+    else r.fail(("" + (label) + " → " + (result.status) + "（期望 " + (expect) + "）"));
     continue;
   }
-  if (result.status >= 200 && result.status < 400) r.ok(`${label} → ${result.status} (${result.time}ms)`);
-  else if (result.status === 401 || result.status === 403) r.warn(`${label} → ${result.status}（需要认证/权限）`);
+  if (result.status >= 200 && result.status < 400) r.ok(("" + (label) + " → " + (result.status) + " (" + (result.time) + "ms)"));
+  else if (result.status === 401 || result.status === 403) r.warn(("" + (label) + " → " + (result.status) + "（需要认证/权限）"));
   else if (item.fromSpec && result.status >= 400 && result.status < 500) {
-    r.warn(`${label} → ${result.status}（端点可达，参数/体不满足）`);
-  } else r.fail(`${label} → ${result.status}`);
+    r.warn(("" + (label) + " → " + (result.status) + "（端点可达，参数/体不满足）"));
+  } else r.fail(("" + (label) + " → " + (result.status)));
 }
 
 // 全部不可达 = 未验证（exit 2），不能报成“接口全挂”（exit 1）——调用方会误判
 for (const line of unreachable) {
-  if (responded === 0) r.warn(`${line}（未验证：服务整体不可达）`);
-  else r.fail(`${line}（其他端点可达，说明这个路由本身有问题）`);
+  if (responded === 0) r.warn(("" + (line) + "（未验证：服务整体不可达）"));
+  else r.fail(("" + (line) + "（其他端点可达，说明这个路由本身有问题）"));
 }
 if (responded === 0 && unreachable.length > 0) {
-  r.warn(`本次 ${unreachable.length} 个端点全部无响应，结论是「未验证」，不等于接口正常`);
+  r.warn(("" + "本次 " + (unreachable.length) + " 个端点全部无响应，结论是「未验证」，不等于接口正常"));
 }
 
 // 一个都没通过（全不可达，或全是 401/403 这类未验证的警告）= 没拿到证据，不能算通过

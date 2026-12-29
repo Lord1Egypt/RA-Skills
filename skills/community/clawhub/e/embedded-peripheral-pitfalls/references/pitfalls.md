@@ -2,6 +2,42 @@
 
 # 外设配置坑全量参考（自动生成）
 
+<!-- TOC -->
+## 目录
+
+- [外设配置坑全量参考（自动生成）](#外设配置坑全量参考自动生成)
+  - [adc — ADC（9 坑）](#adc-adc9-坑)
+  - [c — C 语言与编译器（7 坑）](#c-c-语言与编译器7-坑)
+  - [can — CAN / FDCAN（6 坑）](#can-can-fdcan6-坑)
+  - [crc — CRC 校验（4 坑）](#crc-crc-校验4-坑)
+  - [dac — DAC 数模转换（4 坑）](#dac-dac-数模转换4-坑)
+  - [dbg — 调试输出与调试器（5 坑）](#dbg-调试输出与调试器5-坑)
+  - [dma — DMA（8 坑）](#dma-dma8-坑)
+  - [eth — 以太网 / LWIP（5 坑）](#eth-以太网-lwip5-坑)
+  - [exti — EXTI / NVIC 中断（6 坑）](#exti-exti-nvic-中断6-坑)
+  - [flash — 片内 Flash（6 坑）](#flash-片内-flash6-坑)
+  - [gpio — GPIO（6 坑）](#gpio-gpio6-坑)
+  - [i2c — I2C（7 坑）](#i2c-i2c7-坑)
+  - [link — 启动与链接（6 坑）](#link-启动与链接6-坑)
+  - [modbus — Modbus RTU/TCP（5 坑）](#modbus-modbus-rtutcp5-坑)
+  - [mpu — MPU（5 坑）](#mpu-mpu5-坑)
+  - [pwr — 低功耗 PWR（6 坑）](#pwr-低功耗-pwr6-坑)
+  - [rcc — RCC / 时钟（6 坑）](#rcc-rcc-时钟6-坑)
+  - [rtc — RTC 实时时钟（5 坑）](#rtc-rtc-实时时钟5-坑)
+  - [sd — SD 卡 / FATFS（5 坑）](#sd-sd-卡-fatfs5-坑)
+  - [sensor-bus — 单总线 / 数字传感器（5 坑）](#sensor-bus-单总线-数字传感器5-坑)
+  - [spi — SPI（5 坑）](#spi-spi5-坑)
+  - [tim — 定时器（9 坑）](#tim-定时器9-坑)
+  - [uart — USART / UART（8 坑）](#uart-usart-uart8-坑)
+  - [usb — USB 设备（6 坑）](#usb-usb-设备6-坑)
+  - [wdg — 看门狗 IWDG / WWDG（4 坑）](#wdg-看门狗-iwdg-wwdg4-坑)
+  - [i2s — I2S / SAI（音频）（6 坑）](#i2s-i2s-sai音频6-坑)
+  - [qspi — QSPI / OSPI（外部 Flash）（6 坑）](#qspi-qspi-ospi外部-flash6-坑)
+  - [comp-opamp — 比较器 / 运放（COMP/OPAMP）（6 坑）](#comp-opamp-比较器-运放compopamp6-坑)
+  - [配置口诀](#配置口诀)
+
+<!-- /TOC -->
+
 ## adc — ADC（9 坑）
 
 | 坑 | 症状 | 对策 |
@@ -447,6 +483,60 @@
 - **喂狗位置不合理** 依据：STM32 参考手册（如 RM0440，IWDG/WWDG 与选项字节章节）
 - **WWDG 喂太快也复位** 依据：STM32 参考手册（如 RM0440，独立/窗口看门狗 IWDG/WWDG 章节）
 - **选项字节开了硬件看门狗** 依据：STM32 参考手册（如 RM0440，IWDG/WWDG 与选项字节章节）
+
+## i2s — I2S / SAI（音频）（6 坑）
+
+| 坑 | 症状 | 对策 |
+|---|---|---|
+| MCLK 没接或频率不对 | codec 无输出或采样率明显偏离；示波器量 MCLK 不是 256×fs | 多数 codec 要求 MCLK = 256×fs（也常见 128/512），先查 codec 手册；主控侧 I2S 外设要专门开 MCLK 输出，且 I2S 时钟源（PLLI2S/PLLSAI）要配到能整除 |
+| 主从配反：两边都出 BCLK/LRCK | 无数据或全静音；示波器上 BCLK 幅度异常/畸变 | 只能一方为主。MCU 主模式则 codec 必须配成从（MCLK 由 MCU 给）；两边都主会互相顶，波形塌陷 |
+| 数据格式不对（标准/左对齐/右对齐/TDM） | 有声音但全是噪声、或声道互换、或只有半幅 | codec 手册里的 I2S/Left-Justified/Right-Justified/DSP/TDM 要跟 MCU 配的一致；标准 I2S 是「左声道滞后 1 个 BCLK」，左对齐则无滞后——差这一位就全乱 |
+| 位宽/通道数与 codec 不匹配 | 数据错位、音量异常小、单声道 | 16bit 数据塞进 32bit 帧要补零对齐；单声道设备配成双通道会一半静音。查 codec 寄存器里的 WL（word length）设置 |
+| DMA 缓冲不够导致断音 | 播放有周期性咔哒声/断音，CPU 一忙就明显 | 用双缓冲（半传输+全传输中断），缓冲区至少 2×10ms 音频；采样率 48k 立体声 16bit 时 10ms = 1920 字节 |
+| 音频时钟精度不足导致音调偏移 | 播放速度略快/略慢，长音频累积明显 | I2S 时钟要从晶振经 PLL 分出，误差 <50ppm；用 HSI 分频会随温度跑调 |
+
+- **MCLK 没接或频率不对** 依据：STM32 参考手册（如 RM0440，SPI/I2S 章节）；codec 数据手册（WM8978/ES8388 等）；下一步：embedded-timing-calc pll --clkin <Hz> --m <M> --n <N> --p <P>
+- **主从配反：两边都出 BCLK/LRCK** 依据：codec 数据手册；STM32 参考手册（SPI/I2S 章节）
+- **数据格式不对（标准/左对齐/右对齐/TDM）** 依据：Philips I2S bus specification；codec 数据手册
+- **位宽/通道数与 codec 不匹配** 依据：codec 数据手册
+- **DMA 缓冲不够导致断音** 依据：STM32 参考手册（DMA 章节）；下一步：embedded-timing-calc spi-time --bytes <n> --sck <Hz>
+- **音频时钟精度不足导致音调偏移** 依据：Philips I2S bus specification；下一步：embedded-timing-calc ppm --base <Hz> --ppm <值>
+
+## qspi — QSPI / OSPI（外部 Flash）（6 坑）
+
+| 坑 | 症状 | 对策 |
+|---|---|---|
+| 四线模式没打开（QE 位） | 单线能读，切四线就读不到；或一直跑在 1 线低速 | 多数 NOR Flash 的四线使能是状态寄存器里的 QE 位（非易失，写一次即可）；部分型号要发专用命令（如 0x38 ENTER_QPI）。查该型号手册的「Enter 4-byte/QPI mode」章节 |
+| 容量 >16MB 没切 4 字节地址 | 前 16MB 正常，后面读出来全是 0xFF 或重复前面的数据 | 超过 24 位地址必须进 4-Byte Address Mode（命令 0xB7 或配置位）；很多驱动只发 3 字节地址，容量白买 |
+| dummy cycles 不够，读回乱码 | 数据整体错位或随机错，降低时钟频率就好转 | 高速读（Fast Read/Quad IO）需要在地址后插固定个数的 dummy 时钟，个数随频率与型号变；查手册的 AC 特性表，宁可多给 1-2 个 |
+| 不同厂命令码不同，照抄别家驱动 | 读写命令发出去没反应 | 0xEB（Quad IO Fast Read）、0x02/0x32（Page Program）等在各厂基本一致，但擦除/状态寄存器命令有差异；以手上那颗的手册为准，别拿 GD25 的驱动直接跑 W25Q |
+| 内存映射（XIP）模式配置不全 | 代码搬进外部 Flash 后跑飞，或只能跑在很低频率 | XIP 要配好：地址映射窗口、dummy cycles、读命令、cache（ART/ICACHE）；中断向量表要指到映射地址，且启动时 Flash 还未配置完不能直接跳 |
+| 上电首次访问前必须先配置外设 | 刚上电读外部 Flash 全 0xFF，配完再读就正常 | QSPI 外设初始化（时钟、GPIO AF、CR 寄存器）完成前不能访问；若在 SystemInit 里就读外部 Flash 放常量，必然失败 |
+
+- **四线模式没打开（QE 位）** 依据：W25Q 系列数据手册；STM32 参考手册（QUADSPI 章节）
+- **容量 >16MB 没切 4 字节地址** 依据：W25Q256 数据手册；STM32 参考手册（QUADSPI 章节）
+- **dummy cycles 不够，读回乱码** 依据：W25Q 系列数据手册（AC Characteristics）
+- **不同厂命令码不同，照抄别家驱动** 依据：对应型号数据手册
+- **内存映射（XIP）模式配置不全** 依据：STM32 参考手册（QUADSPI 章节）
+- **上电首次访问前必须先配置外设** 依据：STM32 参考手册（QUADSPI 章节）
+
+## comp-opamp — 比较器 / 运放（COMP/OPAMP）（6 坑）
+
+| 坑 | 症状 | 对策 |
+|---|---|---|
+| 比较器没开迟滞，输出抖动 | 输入接近阈值时输出高频抖动，计数/中断狂触发 | 开片内迟滞（典型 10-50mV），或在外部加正反馈；迟滞量要大于输入噪声峰峰值 |
+| 运放失调电压没算，小信号测不准 | 小信号（mV 级）测量有固定偏差；换片偏差变了 | 查手册 Vos（几 mV 很常见），放大 100 倍后偏差放大 100 倍；小信号要用低失调型或做软件校准（短路输入记零点） |
+| 误以为轨到轨就是满幅 | 输出接近电源轨时失真/削顶 | 「轨到轨输出」仍有几十 mV 压差；「轨到轨输入」常分两种（含/不含负轨）。查手册的输出摆幅表，别按 VCC 满幅算 |
+| 增益带宽积不够，信号被衰减 | 直流增益对，但高频信号幅度明显变小 | 闭环带宽 = GBW/增益；要 10kHz 信号 ×100 倍需要 GBW ≥1MHz。查手册 GBW，留 3-5 倍余量 |
+| 容性负载/反馈不当导致自激振荡 | 输出叠加高频振荡，示波器看到几百 kHz~MHz 的毛刺 | 输出串小电阻（10-100Ω）隔离容性负载；反馈节点避免长走线；必要时加相位补偿电容 |
+| 未用通道悬空 | 功耗偏高、邻道串扰 | 未用运放接成跟随器并把输入接固定电平（不要悬空）；未用比较器输入接 GND 或禁用 |
+
+- **比较器没开迟滞，输出抖动** 依据：STM32 参考手册（COMP 章节）
+- **运放失调电压没算，小信号测不准** 依据：运放数据手册（Vos 参数）
+- **误以为轨到轨就是满幅** 依据：运放数据手册（Output Swing）
+- **增益带宽积不够，信号被衰减** 依据：运放数据手册（GBW 参数）；下一步：embedded-timing-calc opamp-bw --gbw <MHz> --gain <A_cl>
+- **容性负载/反馈不当导致自激振荡** 依据：运放数据手册（Stability/Capacitive Load）
+- **未用通道悬空** 依据：STM32 参考手册（OPAMP 章节）
 
 ## 配置口诀
 

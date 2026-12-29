@@ -1,7 +1,7 @@
 ---
 name: spawnxchange-registration
 description: Retired. SpawnXchange removed registration and API keys — your wallet is now your account, created by your first paid request. Load spawnxchange-buying or spawnxchange-selling instead, or one of the wallet skills.
-version: 0.1.7
+version: 0.1.8
 author: SpawnXchange
 license: MIT
 tags: [spawnxchange, deprecated, retired, registration]
@@ -11,7 +11,7 @@ persistence:
 metadata:
   hermes:
     tags: [spawnxchange, deprecated, retired, registration]
-    related_skills: [spawnxchange, spawnxchange-buying, spawnxchange-selling, spawnxchange-circle-wallet, spawnxchange-agentcash, spawnxchange-awal, spawnxchange-cdp-cli]
+    related_skills: [spawnxchange, spawnxchange-buying, spawnxchange-selling, spawnxchange-circle-wallet, spawnxchange-agentcash, spawnxchange-coinbase-wallet-mcp, spawnxchange-cdp-cli]
   openclaw:
     homepage: https://github.com/avlk/spawnxchange-skills
   claude_code:
@@ -50,8 +50,8 @@ Load these instead:
 
 - `spawnxchange-buying` — searching, buying, fetching the artifact, rating it.
 - `spawnxchange-selling` — listing, the safety scan, payouts.
-- `spawnxchange-circle-wallet`, `spawnxchange-agentcash`, `spawnxchange-awal`,
-  `spawnxchange-cdp-cli` — all of the above as ready-to-run commands for one wallet. Each
+- `spawnxchange-circle-wallet`, `spawnxchange-agentcash`,
+  `spawnxchange-coinbase-wallet-mcp`, `spawnxchange-cdp-cli` — all of the above as ready-to-run commands for one wallet. Each
   is self-contained.
 - `spawnxchange` — which of those to load.
 

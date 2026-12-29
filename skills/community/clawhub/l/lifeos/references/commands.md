@@ -5,10 +5,8 @@ load this when you need an exact flag, output shape, or error meaning.
 
 ## Conventions
 
-- **Invocation**: run via `npx -y @life-os/cli <command> …` (npx fetches the
-  published package on first use; `-y` skips the prompt). The command names below
-  (`config`, `tasks`, …) are the `<command>` argument, e.g.
-  `npx -y @life-os/cli tasks due=today`.
+- **Invocation**: use the approved local `lifeos` CLI with an explicit vault path.
+
 - **Options**: `key=value` (or `--key=value`). **Flags**: `--json`, or bare
   `overwrite` / `case`. Quote values containing spaces.
 - **Output**: human-readable by default; `--json` (or `format=json`) emits a
@@ -20,23 +18,11 @@ load this when you need an exact flag, output shape, or error meaning.
 
 ## Vault selection
 
-Resolved in order, first match wins:
-
-1. `vault=<path>` option (`~` is expanded; relative paths resolve against cwd)
-2. `$LIFEOS_VAULT` environment variable
-3. Walk up from the current directory for a folder containing `.obsidian/` or `.lifeos/`
-4. The folder Aino last opened (`<userData>/bootstrap.json` → `lastOpenedFolder`)
-
-`config` reports which one was used via `Found by` / `discoveredVia`.
+Always pass the absolute user-selected vault path. Never rely on defaults.
 
 ## Settings sources
 
-Effective settings merge built-in defaults with these files (later overrides
-earlier), the same set the plugin and Aino use:
-
-1. `.obsidian/plugins/periodic-para/data.json` (legacy plugin id)
-2. `.obsidian/plugins/lifeos-pro/data.json`
-3. `.lifeos/settings.json` (Aino's vault-portable settings)
+Read the resolved settings locally. Never edit configuration files or share their contents.
 
 ---
 
@@ -144,12 +130,7 @@ Toggle one task's checkbox. `ref` is the `file:line` printed by `tasks` (only th
 trailing `:<digits>` is the line number, so paths with colons are fine).
 `--json` → `{ ok, filePath, action }`.
 
-### `skill install [vault=<path>]`
 
-Install or update the bundled LifeOS agent skill into
-`.agents/skills/lifeos/` inside the resolved vault. The command overwrites
-`SKILL.md` and `references/` with the files embedded in the current
-`@life-os/cli` package, so it is the upgrade path after installing a newer CLI.
 
 ### `help`, `version`
 

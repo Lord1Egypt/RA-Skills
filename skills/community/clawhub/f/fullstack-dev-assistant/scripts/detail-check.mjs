@@ -33,7 +33,7 @@ if (targets.length === 0) {
     const fallback = found.find((file) => /design|设计/i.test(path.basename(file)));
     if (fallback) targets = [fallback];
   }
-  if (targets.length > 0) r.info(`自动发现 ${targets.length} 份详细设计`);
+  if (targets.length > 0) r.info(("" + "自动发现 " + (targets.length) + " 份详细设计"));
 }
 if (targets.length === 0) {
   r.fail('没有找到详细设计文档（用 --file 指定，或放一份到 docs/design/xxx-detail.md）');
@@ -87,11 +87,11 @@ for (const file of targets) {
     if (hit) {
       found.push({ section, heading: hit });
       earned += section.weight;
-      r.ok(`包含 ${section.label}`);
+      r.ok(("" + "包含 " + (section.label)));
     } else if (CORE.has(section.key)) {
-      r.fail(`缺少 ${section.label}`);
+      r.fail(("" + "缺少 " + (section.label)));
     } else {
-      r.warn(`缺少 ${section.label}`);
+      r.warn(("" + "缺少 " + (section.label)));
     }
   }
 
@@ -104,9 +104,9 @@ for (const file of targets) {
   const testBody = bodyOf(found.find((item) => item.section.key === 'tests')?.heading);
   const errorRows = errorBody.split('\n').filter((line) => /^\s*[|]/.test(line)).length;
   const testRows = testBody.split('\n').filter((line) => /^\s*[|]/.test(line)).length;
-  if (errorRows >= 3) r.ok(`错误码表 ${errorRows - 2} 行`);
+  if (errorRows >= 3) r.ok(("" + "错误码表 " + (errorRows - 2) + " 行"));
   else r.warn('错误码表不足 3 条（至少列错误码、HTTP、用户提示）');
-  if (testRows >= 3) r.ok(`测试矩阵 ${testRows - 2} 行`);
+  if (testRows >= 3) r.ok(("" + "测试矩阵 " + (testRows - 2) + " 行"));
   else r.warn('测试矩阵不足 3 行（需求要映射到单元/集成/系统/验收）');
 
   const placeholders = [...text.matchAll(PLACEHOLDER)].map((match) => match[0]);
@@ -118,11 +118,11 @@ for (const file of targets) {
   score -= Math.min(8, vague.length * 2);
   score = Math.max(0, Math.min(100, score));
 
-  if (placeholders.length) r.fail(`未决占位符: ${[...new Set(placeholders)].join(', ')}`);
-  if (vague.length) r.warn(`模糊表述: ${[...new Set(vague)].slice(0, 6).join(', ')}`);
-  if (score < MIN) r.fail(`得分 ${score}/100（低于 ${MIN}）`);
-  else if (score < 90) r.warn(`得分 ${score}/100`);
-  else r.ok(`得分 ${score}/100`);
+  if (placeholders.length) r.fail(("" + "未决占位符: " + ([...new Set(placeholders)].join(', '))));
+  if (vague.length) r.warn(("" + "模糊表述: " + ([...new Set(vague)].slice(0, 6).join(', '))));
+  if (score < MIN) r.fail(("" + "得分 " + (score) + "/100（低于 " + (MIN) + "）"));
+  else if (score < 90) r.warn(("" + "得分 " + (score) + "/100"));
+  else r.ok(("" + "得分 " + (score) + "/100"));
   worst = Math.min(worst, score);
 }
 
@@ -131,7 +131,7 @@ r.done({
   exitWhen: strict && worst < 90,
   extra: [
     '',
-    `最低分 ${worst}/100（阈值 ${MIN}）`,
+    ("" + "最低分 " + (worst) + "/100（阈值 " + (MIN) + "）"),
     c.gray('模板: references/detailed-design.md；核心是“数据/接口/幂等/测试矩阵”。'),
   ],
 });

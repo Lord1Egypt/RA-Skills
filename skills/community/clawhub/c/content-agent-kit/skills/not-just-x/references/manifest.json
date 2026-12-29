@@ -1,0 +1,715 @@
+{
+  "version": 1,
+  "core": "core.md",
+  "languages": {
+    "en": "language/english.md",
+    "id": "language/indonesian.md",
+    "zh": "language/chinese.md"
+  },
+  "shared": [
+    "language/register.md",
+    "language/slang-abbreviations.md",
+    "language/voice.md"
+  ],
+  "domains": {
+    "content": {
+      "title": "Content",
+      "mode": "content",
+      "core": "mediums/content/core.md",
+      "subs": {
+        "caption": {
+          "file": "mediums/content/caption.md",
+          "when": "social feed posts, captions and threads",
+          "aliases": [
+            "social post",
+            "social media post",
+            "caption",
+            "captions",
+            "instagram caption",
+            "caption ig",
+            "linkedin post",
+            "postingan linkedin",
+            "postingan instagram",
+            "unggahan",
+            "thread",
+            "utas",
+            "post",
+            "caption tiktok",
+            "tiktok caption",
+            "caption youtube",
+            "youtube caption"
+          ]
+        },
+        "email": {
+          "file": "mediums/content/email.md",
+          "when": "updates, replies, difficult emails",
+          "aliases": [
+            "email",
+            "emails",
+            "surel",
+            "reply",
+            "balasan",
+            "email ke klien",
+            "client email",
+            "supplier email",
+            "email updates"
+          ]
+        },
+        "long-form": {
+          "file": "mediums/content/long-form.md",
+          "when": "articles, newsletters, essays",
+          "aliases": [
+            "article",
+            "artikel",
+            "newsletter",
+            "buletin",
+            "blog",
+            "essay",
+            "esai",
+            "press release",
+            "rilis pers",
+            "siaran pers",
+            "long form",
+            "newsletter warga"
+          ]
+        },
+        "ads": {
+          "file": "mediums/content/ads.md",
+          "when": "ad copy, campaign lines, promos",
+          "aliases": [
+            "ads",
+            "iklan",
+            "ad copy",
+            "promo",
+            "promosi",
+            "campaign",
+            "kampanye",
+            "marketing copy"
+          ]
+        },
+        "script": {
+          "file": "mediums/content/script.md",
+          "when": "video and podcast scripts, voiceovers, intros",
+          "aliases": [
+            "skrip video",
+            "naskah",
+            "naskah video",
+            "teks video",
+            "video script",
+            "youtube script",
+            "tiktok script",
+            "reels script",
+            "short video",
+            "short-form video",
+            "podcast script",
+            "podcast intro",
+            "intro podcast",
+            "podcast",
+            "voiceover",
+            "voice over",
+            "narration"
+          ]
+        }
+      }
+    },
+    "product": {
+      "title": "Product",
+      "mode": "product",
+      "core": "mediums/product/core.md",
+      "subs": {
+        "landing": {
+          "file": "mediums/product/landing.md",
+          "when": "landing pages, sales pages, hero and CTA copy",
+          "aliases": [
+            "landing page",
+            "halaman depan",
+            "halaman utama",
+            "halaman awal",
+            "sales page",
+            "hero",
+            "cta",
+            "landing"
+          ]
+        },
+        "listing": {
+          "file": "mediums/product/listing.md",
+          "when": "marketplace and shop listings, product descriptions",
+          "aliases": [
+            "listing",
+            "shop listing",
+            "marketplace",
+            "toko daring",
+            "toko online",
+            "deskripsi produk",
+            "product description",
+            "deskripsi toko",
+            "shopee",
+            "tokopedia",
+            "product listing"
+          ]
+        },
+        "pricing-support": {
+          "file": "mediums/product/pricing-support.md",
+          "when": "pricing, FAQ, support replies, user-facing release notes",
+          "aliases": [
+            "pricing",
+            "price",
+            "harga",
+            "paket harga",
+            "harga paket",
+            "plan",
+            "faq",
+            "support",
+            "balasan support",
+            "refund",
+            "pengembalian dana",
+            "kebijakan pengembalian",
+            "release notes",
+            "fitur baru",
+            "pengumuman fitur",
+            "rilis fitur",
+            "new feature"
+          ]
+        }
+      }
+    },
+    "career": {
+      "title": "Career",
+      "mode": "career",
+      "core": "mediums/career/core.md",
+      "subs": {
+        "cv": {
+          "file": "mediums/career/cv.md",
+          "when": "CVs, resumes, ATS bullets",
+          "aliases": [
+            "cv",
+            "resume",
+            "riwayat hidup",
+            "riwayat",
+            "ats",
+            "bullets",
+            "cv bullets"
+          ]
+        },
+        "cover-letter": {
+          "file": "mediums/career/cover-letter.md",
+          "when": "cover letters, surat lamaran, application emails",
+          "aliases": [
+            "cover letter",
+            "surat lamaran",
+            "lamaran",
+            "lamaran kerja",
+            "application email",
+            "email lamaran",
+            "job application"
+          ]
+        },
+        "profile": {
+          "file": "mediums/career/profile.md",
+          "when": "LinkedIn About sections, profile summaries and bios (not feed posts)",
+          "aliases": [
+            "linkedin about",
+            "about section",
+            "profil linkedin",
+            "ringkasan linkedin",
+            "profil",
+            "profile",
+            "bio",
+            "tentang saya",
+            "linkedin profile"
+          ]
+        },
+        "reviews": {
+          "file": "mediums/career/reviews.md",
+          "when": "performance reviews, recommendation letters, interview prep",
+          "aliases": [
+            "performance review",
+            "review",
+            "rekomendasi",
+            "recommendation",
+            "interview",
+            "wawancara",
+            "penilaian kerja",
+            "referensi kerja"
+          ]
+        }
+      }
+    },
+    "academic": {
+      "title": "Academic",
+      "mode": "academic",
+      "core": "mediums/academic/core.md",
+      "subs": {
+        "abstract": {
+          "file": "mediums/academic/abstract.md",
+          "when": "abstracts, titles, keywords, lay summaries",
+          "aliases": [
+            "abstract",
+            "abstrak",
+            "title",
+            "judul",
+            "keywords",
+            "kata kunci",
+            "lay summary",
+            "ringkasan penelitian"
+          ]
+        },
+        "paper": {
+          "file": "mediums/academic/paper.md",
+          "when": "papers, theses, literature reviews, reviewer replies",
+          "aliases": [
+            "paper",
+            "thesis",
+            "skripsi",
+            "tesis",
+            "disertasi",
+            "makalah",
+            "jurnal",
+            "latar belakang",
+            "pendahuluan",
+            "kesimpulan",
+            "bab kesimpulan",
+            "diskusi",
+            "discussion",
+            "literature review",
+            "metode",
+            "bab 4"
+          ]
+        },
+        "citations-stats": {
+          "file": "mediums/academic/citations-stats.md",
+          "when": "citations, p-values, numbers, AI-use disclosure",
+          "aliases": [
+            "citation",
+            "citations",
+            "sitasi",
+            "sitasinya",
+            "kutipan",
+            "p-value",
+            "p value",
+            "statistics",
+            "statistik",
+            "disclosure",
+            "ai disclosure",
+            "daftar pustaka",
+            "statistical reporting"
+          ]
+        }
+      }
+    },
+    "code": {
+      "title": "Code",
+      "mode": "code",
+      "core": "mediums/code/core.md",
+      "subs": {
+        "comments": {
+          "file": "mediums/code/comments.md",
+          "when": "inline comments, docstrings, TODOs",
+          "aliases": [
+            "code comments",
+            "komentar",
+            "komentar kode",
+            "docstring",
+            "todo",
+            "inline comment",
+            "comment"
+          ]
+        },
+        "commits-pr": {
+          "file": "mediums/code/commits-pr.md",
+          "when": "commit messages, pull requests, reviews, issues",
+          "aliases": [
+            "commit",
+            "komit",
+            "commit message",
+            "pesan commit",
+            "pull request",
+            "pr",
+            "review",
+            "issue",
+            "changelog commit"
+          ]
+        },
+        "readme-docs": {
+          "file": "mediums/code/readme-docs.md",
+          "when": "repo READMEs, CLI help and changelogs inside a codebase (not product docs or developer release notes)",
+          "aliases": [
+            "readme",
+            "cli help",
+            "api reference",
+            "changelog",
+            "kode",
+            "codebase readme",
+            "repo readme",
+            "repo Readme"
+          ]
+        },
+        "errors-logs": {
+          "file": "mediums/code/errors-logs.md",
+          "when": "error messages, exceptions and log lines in code, tests or call sites",
+          "aliases": [
+            "error message",
+            "pesan error",
+            "pesan kesalahan",
+            "error",
+            "galat",
+            "log",
+            "logs",
+            "exception",
+            "validation error",
+            "di kode",
+            "dalam kode",
+            "kode ini",
+            "in the code",
+            "this code",
+            "test names"
+          ]
+        }
+      }
+    },
+    "ux": {
+      "title": "UX",
+      "mode": "ux",
+      "core": "mediums/ux/core.md",
+      "subs": {
+        "errors": {
+          "file": "mediums/ux/errors.md",
+          "when": "UI error messages, validation and destructive confirmations in interface copy",
+          "aliases": [
+            "ui error",
+            "error message",
+            "pesan error",
+            "form error",
+            "validation",
+            "upload error",
+            "destructive",
+            "confirm",
+            "error 413",
+            "microcopy error"
+          ]
+        },
+        "microcopy": {
+          "file": "mediums/ux/microcopy.md",
+          "when": "buttons, labels, empty/loading states, onboarding",
+          "aliases": [
+            "button",
+            "tombol",
+            "label",
+            "empty state",
+            "loading",
+            "onboarding",
+            "microcopy",
+            "ui copy",
+            "success state",
+            "interface"
+          ]
+        },
+        "notifications-a11y": {
+          "file": "mediums/ux/notifications-a11y.md",
+          "when": "notifications, permissions, accessibility text",
+          "aliases": [
+            "notification",
+            "notifikasi",
+            "permission",
+            "accessibility",
+            "aksesibilitas",
+            "alt text",
+            "aria",
+            "dialog",
+            "tooltip"
+          ]
+        }
+      }
+    },
+    "docs": {
+      "title": "Docs",
+      "mode": "docs",
+      "core": "mediums/docs/core.md",
+      "subs": {
+        "readme-api": {
+          "file": "mediums/docs/readme-api.md",
+          "when": "product and platform documentation, quickstarts, API reference, CLI docs outside a codebase",
+          "aliases": [
+            "readme",
+            "api reference",
+            "quickstart",
+            "cli docs",
+            "technical docs",
+            "dokumentasi",
+            "docs teknis",
+            "documentation",
+            "product docs"
+          ]
+        },
+        "runbook-adr": {
+          "file": "mediums/docs/runbook-adr.md",
+          "when": "ADRs, runbooks, postmortems",
+          "aliases": [
+            "adr",
+            "runbook",
+            "postmortem",
+            "incident",
+            "architecture decision",
+            "prosedur",
+            "on-call"
+          ]
+        },
+        "changelog-release": {
+          "file": "mediums/docs/changelog-release.md",
+          "when": "developer changelogs, release notes and migration guides",
+          "aliases": [
+            "changelog",
+            "release notes",
+            "catatan rilis",
+            "rilis aplikasi",
+            "pembaruan aplikasi",
+            "migration guide",
+            "rilis",
+            "developer release notes"
+          ]
+        },
+        "guide": {
+          "file": "mediums/docs/guide.md",
+          "when": "how-to guides, tutorials, help center articles",
+          "aliases": [
+            "how-to guide",
+            "how to guide",
+            "tutorial",
+            "tutorials",
+            "panduan cara",
+            "panduan pengguna",
+            "user guide",
+            "help center",
+            "help center article",
+            "knowledge base",
+            "knowledge base article",
+            "artikel bantuan",
+            "pusat bantuan"
+          ]
+        }
+      }
+    },
+    "prompt": {
+      "title": "Prompt",
+      "mode": "prompt",
+      "core": "mediums/prompt/core.md",
+      "subs": {
+        "system": {
+          "file": "mediums/prompt/system.md",
+          "when": "system prompts, personas, output contracts",
+          "aliases": [
+            "system prompt",
+            "prompt sistem",
+            "persona",
+            "output contract",
+            "agent instructions",
+            "instruksi agent",
+            "system message"
+          ]
+        },
+        "tools": {
+          "file": "mediums/prompt/tools.md",
+          "when": "tool and function descriptions, parameters, error cases",
+          "aliases": [
+            "tool",
+            "alat",
+            "function description",
+            "tool description",
+            "deskripsi tool",
+            "parameter",
+            "tool schema"
+          ]
+        },
+        "rag-structured": {
+          "file": "mediums/prompt/rag-structured.md",
+          "when": "RAG answers, structured outputs, rubrics and judges",
+          "aliases": [
+            "rag",
+            "citations",
+            "structured output",
+            "json",
+            "rubric",
+            "judge",
+            "kontrak output",
+            "structured data",
+            "schema"
+          ]
+        }
+      }
+    },
+    "data": {
+      "title": "Data",
+      "mode": "data",
+      "core": "mediums/data/core.md",
+      "subs": {
+        "dashboard": {
+          "file": "mediums/data/dashboard.md",
+          "when": "dashboard summaries, analysis emails, recommendations",
+          "aliases": [
+            "dashboard",
+            "ringkasan dashboard",
+            "laporan penjualan",
+            "laporan manajemen",
+            "ringkasan eksekutif",
+            "sales report",
+            "sales summary",
+            "summary",
+            "analytics"
+          ]
+        },
+        "charts": {
+          "file": "mediums/data/charts.md",
+          "when": "chart captions, alt text, chart titles",
+          "aliases": [
+            "chart",
+            "grafik",
+            "diagram",
+            "chart caption",
+            "chart title",
+            "alt text",
+            "axis",
+            "caption grafik"
+          ]
+        },
+        "metrics-dictionary": {
+          "file": "mediums/data/metrics-dictionary.md",
+          "when": "metric definitions, data dictionaries, field docs",
+          "aliases": [
+            "metric",
+            "metrik",
+            "data dictionary",
+            "kamus data",
+            "kpi",
+            "definisi metrik",
+            "definisi kpi",
+            "field docs",
+            "metric definition"
+          ]
+        }
+      }
+    },
+    "education": {
+      "title": "Education",
+      "mode": "education",
+      "core": "mediums/education/core.md",
+      "subs": {
+        "feedback": {
+          "file": "mediums/education/feedback.md",
+          "when": "feedback on student work, messages to students or parents",
+          "aliases": [
+            "feedback",
+            "umpan balik",
+            "student feedback",
+            "nilai",
+            "siswa",
+            "murid",
+            "guru",
+            "draft siswa",
+            "esai",
+            "umpan balik siswa",
+            "feedback siswa"
+          ]
+        },
+        "rubric-lesson": {
+          "file": "mediums/education/rubric-lesson.md",
+          "when": "rubrics, lesson plans, explanations",
+          "aliases": [
+            "rubric",
+            "rubrik",
+            "lesson plan",
+            "rencana pelajaran",
+            "explanation",
+            "penjelasan",
+            "pengajaran",
+            "teaching"
+          ]
+        },
+        "quiz": {
+          "file": "mediums/education/quiz.md",
+          "when": "quiz items, answer keys, assessment questions",
+          "aliases": [
+            "quiz",
+            "kuis",
+            "ujian",
+            "assessment",
+            "soal kuis",
+            "answer key",
+            "kunci jawaban"
+          ]
+        }
+      }
+    },
+    "formal": {
+      "title": "Formal",
+      "mode": "formal",
+      "core": "mediums/formal/core.md",
+      "subs": {
+        "letters": {
+          "file": "mediums/formal/letters.md",
+          "when": "surat resmi, formal letters, memos, invitations",
+          "aliases": [
+            "surat resmi",
+            "surat dinas",
+            "surat undangan",
+            "formal letter",
+            "official letter",
+            "memo",
+            "surat",
+            "letter"
+          ]
+        },
+        "notices": {
+          "file": "mediums/formal/notices.md",
+          "when": "notices, announcements, public statements",
+          "aliases": [
+            "notice",
+            "pengumuman",
+            "pengumuman kantor",
+            "pengumuman resmi",
+            "office notice",
+            "announcement",
+            "notis",
+            "pengumuman internal"
+          ]
+        },
+        "policy-sop": {
+          "file": "mediums/formal/policy-sop.md",
+          "when": "SOPs, office policies, procedures, guidelines",
+          "aliases": [
+            "sop",
+            "policy",
+            "kebijakan",
+            "prosedur",
+            "pedoman",
+            "guidelines",
+            "standar operasional",
+            "pengarsipan",
+            "sop pengarsipan",
+            "procedure"
+          ]
+        },
+        "speech": {
+          "file": "mediums/formal/speech.md",
+          "when": "speeches, toasts, formal remarks, MC scripts",
+          "aliases": [
+            "speech",
+            "speeches",
+            "pidato",
+            "sambutan",
+            "kata sambutan",
+            "pidato perpisahan",
+            "sambutan perpisahan",
+            "formal remarks",
+            "remarks",
+            "toast",
+            "toasts",
+            "wedding toast",
+            "mc",
+            "master of ceremonies",
+            "pembawa"
+          ]
+        }
+      }
+    }
+  }
+}

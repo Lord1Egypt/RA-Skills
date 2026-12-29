@@ -2,7 +2,7 @@
 
 `export.xml` is invented. It has steps from both devices that overlap for half an hour, distance in km and miles,
 energy in kJ, heart rate, HRV, blood oxygen, two weigh-ins in pounds, a night of Watch sleep stages plus the
-phone's "in bed" record, a blood pressure reading, an older-style run and a newer-style ride.
+phone's "in bed" record, a blood pressure reading, an older-style run and a newer-style ride (both outdoor).
 
     python scripts/health_export.py examples/two_days/export.xml --out examples/two_days/output
 

@@ -1,0 +1,20 @@
+{
+  "d1": {"members": ["现场 FA 工程师", "可靠性工程师", "质量代表"]},
+  "d2": {
+    "symptom": "车载电源在高温满载下间歇重启",
+    "occurredWhen": "连续满载运行 90 分钟以上",
+    "siteOrStage": "客户台架老化室",
+    "lotIds": ["L202611-A", "L202611-B"]
+  },
+  "d3": {"containmentEffective": true, "action": "暂停同批次未发货库存放行并加装临时散热片复测"},
+  "d4": {
+    "rootCause": "输入电解电容 ESR 在特定批次电解液配方下高温漂移超标",
+    "evidence": ["故障件与良品 ESR 对比曲线（附件 ESR-01）", "更换良品电容后高温满载 96 小时无复现"],
+    "reproduced": true,
+    "status": "confirmed"
+  },
+  "d5": {"actions": ["切换至已验证 ESR 规格供应商批次", "IQC 增加高温 ESR 抽检上限"]},
+  "d6": {"implemented": true, "effectiveDate": "2026-12-10"},
+  "d7": {"preventiveActions": ["更新电解电容选型核对表", "新增供应商批次变更通知条款"]},
+  "d8": {"closureApprover": "质量负责人"}
+}

@@ -21,8 +21,10 @@
   and 40,000 without are widely reported. Older messages beyond the cap aren't included; exporting without media
   gets the most text.
 - Email attachments are limited in size, so a big chat with media may fail by email; save to Files or Drive.
-- Not included: reactions on many versions, polls' votes, call history, read receipts, view-once media, and
-  messages that disappeared before the export.
+- Not included: reactions on many versions, polls' votes, call history, read receipts, view-once media (Android
+  writes it as "null"; the converter shows `[view-once media]`), and messages that disappeared before the export.
+- In the PDF only JPEG photos are printed; PNG, WebP, GIF and HEIC files appear as `[photo: name]` labels (the HTML
+  shows PNG, WebP and GIF).
 - The date format follows the phone's region settings at export time, which is why the same chat can export as
   14/02/2025 on one phone and 2/14/25 on another.
 - Large media (long videos) may be left out of an export even with media attached; the report counts attachments named in the chat but missing from the files.

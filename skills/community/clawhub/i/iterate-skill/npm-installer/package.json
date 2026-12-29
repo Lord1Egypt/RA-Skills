@@ -1,6 +1,6 @@
 {
   "name": "iterate-skill-installer",
-  "version": "3.25.1",
+  "version": "3.26.0",
   "description": "One-command installer for iterate-skill across AI coding assistants",
   "main": "lib/installer.js",
   "files": [

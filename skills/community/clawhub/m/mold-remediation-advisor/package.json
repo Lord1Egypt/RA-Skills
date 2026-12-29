@@ -1,0 +1,10 @@
+{
+  "name": "mold-remediation-advisor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Homeowner mold remediation quote comparison rubric and AI skill.",
+  "scripts": {
+    "test": "node --test test/advisor.test.js"
+  },
+  "license": "MIT"
+}

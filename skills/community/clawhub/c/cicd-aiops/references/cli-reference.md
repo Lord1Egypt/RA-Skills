@@ -77,3 +77,13 @@ cicd-aiops mcp                      # start the MCP server (stdio)
 | `CICD_MAX_TOOL_CALLS` / `CICD_MAX_TOOL_SECONDS` | budget caps |
 | `CICD_RUNAWAY_MAX` / `CICD_RUNAWAY_WINDOW_SEC` | runaway breaker |
 | `CICD_<TARGET>_SECRET` | legacy plaintext token fallback (deprecated) |
+
+
+## Sensitive credential input
+
+Use `cicd-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `cicd-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

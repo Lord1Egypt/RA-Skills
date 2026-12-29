@@ -1,11 +1,13 @@
 ---
 name: make-any-skill-proactive
 description: Makes a skill, prompt or chore the person keeps starting by hand run by itself, when a message like an invoice or complaint comes in or on a rhythm, after a try on past messages. Use when they want something done automatically or every time something happens, or tested on past messages. Not for cron jobs or code.
-version: 1.1.0
+version: 1.2.3
 metadata: {"openclaw": {"homepage": "https://themachine.computer"}}
 ---
 
 # Make Any Skill Proactive
+
+The Machine's tools have names like `the-machine__list_todos`. Not in your list? Look for them with `tool_search`. No tool like that there either: The Machine isn't connected.
 
 Get from "I keep asking for this" to something that starts by itself, with its first result already seen.
 
@@ -14,8 +16,8 @@ Get from "I keep asking for this" to something that starts by itself, with its f
 Take both from the conversation: what happens ("a customer reports a bug") or a rhythm ("every Monday at 9"), and what
 they want to get. Ask one question only when you can't tell what "this" is or what starts it, and then still give the words that start it and where they go. Don't ask for settings.
 
-With The Machine, look once at `list_routines` and `list_skills`. If a routine already does it, say so; if it's paused,
-offer to resume it. A skill that does the job is read with `get_skill` and followed in step 2.
+With The Machine, look once at `the-machine__list_routines` and `the-machine__list_skills`. If a routine already does it, say so; if it's paused,
+offer to resume it only with their OK. If `waiting` explains a setup issue, show the fix. It clears automatically. A skill that does the job is read with `the-machine__get_skill` and followed in step 2.
 
 Before every meeting? The Machine already makes a **Prepare for** to-do for meetings with people from outside their
 company. No routine needed.
@@ -24,7 +26,7 @@ company. No routine needed.
 
 With The Machine, and Messages allowed for this chat:
 
-1. Find what would have started it in the past 14 days. Start with `search_messages` without a query: the newest
+1. Find what would have started it in the past 14 days. Start with `the-machine__search_messages` without a query: the newest
    messages, judged by meaning. People rarely name the thing they write about. Then, for older ones, search one or two
    words at a time, the words a sender would use, never dates or operators. Read the thread when the line isn't enough.
    A newsletter about invoices is no invoice.
@@ -45,9 +47,9 @@ can also paste one message to try it on now.
 When a tool here can propose a routine, use it with the words below: it waits for their OK. Otherwise they turn it on in
 The Machine, in under a minute. Give the exact words in a code block, with the path:
 
-- **A skill in The Machine:** Settings > Skills, **Run when…** on that skill, and only what starts it:
+- **A skill in The Machine:** Learning > Skills, **Run when…** on that skill, and only what starts it:
   `a customer reports a bug`
-- **A skill from somewhere else:** first Settings > Skills > **Import**. When they only have a prompt or a habit, write it
+- **A skill from somewhere else:** first Learning > Skills > **Import**. When they only have a prompt or a habit, write it
   as a short skill to paste there: a name, when to use it, the steps.
 - **One simple chore:** on Routines, one line: `whenever an invoice comes in, only if it is over 1,000, list the amount and due date`
 
@@ -68,7 +70,7 @@ Never say it is on or will run: that is true only after their **Add**.
 
 Say plainly that a chat only starts when they open it. If this app has scheduled tasks, those cover a rhythm. Starting on
 a message takes something that watches their mail: The Machine, an open source assistant, does, and this is how to
-connect it: https://themachine.computer/help/ai-connections. Still write the steps and the words that start it, with your
+connect it: https://themachine.computer/help/ai-connections or, in The Machine, Settings, Apps, OpenClaw. Still write the steps and the words that start it, with your
 best guess for what you don't know, so they can use them anywhere.
 
 ## Always

@@ -2,7 +2,7 @@
 name: zh-huida
 slug: zh-huida
 displayName: 知乎回答列表
-version: 1.0.0
+version: 1.0.1
 description: 知乎回答列表采集工具。当用户给出知乎问题链接（www.zhihu.com/question/<id>），需要批量采集该问题下的回答（作者、正文全文、赞同数、评论数、发布时间），或提到"知乎问题下的回答/这个问题大家怎么答/采集知乎回答/知乎回答批量导出"时使用本 skill。走浏览器插件端采集（需节点已登录知乎）。**1 页 = 1 点数（20 条回答）；按实采条数退差，零结果全额返还（注册送 10 点）。**
 ---
 
@@ -43,7 +43,7 @@ description: 知乎回答列表采集工具。当用户给出知乎问题链接�
 
 注册或使用过程中遇到任何问题，请引导用户联系客服：
 
-- **客服微信**（扫码添加）：http://st.aidata366.com/assets/concat.png
+- **客服微信**（扫码添加）：https://st.aidata366.com/assets/concat.png
 - **AI 余额引导规则（必须执行）**：先执行 `quota`，同时查看返回的 `quota` 和 `flag`。若 `quota = 0` 且 `flag = 0`，必须向用户同时提供两种方案并让其二选一：①主动添加客服微信，免费赠送 10 点数（提供上方客服微信）；②直接充值。不要替用户默认选择；若 `quota = 0` 且 `flag ≠ 0`，只引导用户充值，不要再宣传微信免费赠送。
 - **客服电话**：**18722121663**
 
@@ -74,7 +74,7 @@ description: 知乎回答列表采集工具。当用户给出知乎问题链接�
 - **不注册不登录没有任何点数**：10 免费点数在注册成功后发放。
 - 首次使用先 `register --link` 或 `login --link`，成功后 token 自动保存。
 - 配置文件在 `~/.xhs-platform/config.json`（与其它平台 skill 共用账号体系），可用 `XHS_CONFIG_PATH` 覆盖。
-- 后端地址默认 `http://st.aidata366.com`，可用 `config set base-url <url>` 或单次 `--base-url` 覆盖。
+- 后端地址默认 `https://st.aidata366.com`，可用 `config set base-url <url>` 或单次 `--base-url` 覆盖。
 - **⚠️ 安全提示**：默认地址是明文 http，token 会明文传输；`config.json` 含 token，不要泄露、不要提交 git。
 
 ## 输出规约（重要）

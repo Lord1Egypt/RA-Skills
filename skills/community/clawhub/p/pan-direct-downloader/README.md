@@ -10,7 +10,7 @@
 ## 官方渠道
 
 - 源码仓库：https://github.com/oracis/pan-direct-downloader
-- 唯一官方 Release 附件：`pan-direct-downloader.exe`
+- 唯一官方 Release 附件：GitHub Release 页面的单文件 Windows 可执行程序
 - 完整免责声明：[DISCLAIMER.md](DISCLAIMER.md)
 
 ## 防骗声明
@@ -34,22 +34,22 @@
 
 ## 快速使用
 
-1. 从 GitHub Release 下载 `pan-direct-downloader.exe`，双击运行。
+1. 从 GitHub Release 下载单文件可执行程序，双击运行。
 2. 粘贴分享链接（可直接粘贴「链接 + 提取码」整段文本，自动补全 `?pwd=`）。
 3. 点「列出文件」→ 勾选/筛选 → 选保存目录 → 点「开始下载」。
 4. 百度文件先点「百度登录」，在弹出的 Edge 窗口扫码或账密登录；登录态自动记住。
 5. 右上角切换 `中文` / `English`；底部可调最大连接数、全局限速、通知与防休眠。
 
-未完成下载会保存为本地快照（`~/.pan_direct_downloader/tasks.json`，只含链接、目录与勾选路径，不含 Cookie），下次启动提示恢复，也可点「恢复快照」一键续传。
+未完成下载会保存为本地快照（应用状态目录下的运行时 JSON，只含链接、目录与勾选路径，不含 Cookie），下次启动提示恢复，也可点「恢复快照」一键续传。
 
 ## 源码运行
 
-依赖 `requests`；百度一键登录使用系统 Edge 的 CDP 协议，无需 Playwright。
+依赖 `requests`（版本锁定见 `requirements.txt`）；百度一键登录使用系统 Edge 的 CDP 协议，无需 Playwright。
 
-在技能包根目录执行（脚本位于 `scripts/`）：
+在技能包根目录执行（脚本位于 scripts 目录）：
 
 ```bash
-pip install requests
+pip install -r requirements.txt
 python scripts/quark_gui.py
 ```
 

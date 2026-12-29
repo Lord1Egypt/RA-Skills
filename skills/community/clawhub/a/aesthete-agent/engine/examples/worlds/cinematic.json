@@ -1,0 +1,52 @@
+{
+  "schema": "aesthete.doc/1",
+  "world": "cinematic",
+  "title": "CINEMA — 北斋：夜之三部曲",
+  "kicker": "Cinema / Three Nights",
+  "h1": "夜之三部曲",
+  "lead": "三部短片，三种夜：鸟的动势、花的秩序、海的静默。",
+  "hero": {
+    "image": "assets/hokusai/bird.jpg",
+    "alt": "迦陵频伽 — 葛饰北斋",
+    "meta": [["片长", "18′"], ["场次", "3"], ["声音", "现场"], ["年份", "2026"]]
+  },
+  "sections": [
+    {
+      "id": "scenes",
+      "kicker": "01 / Scenes",
+      "title": "三幕",
+      "lead": "点开看原画；短片以原作为分镜。",
+      "type": "plates",
+      "items": [
+        {"no": "01", "title": "鸟的动势", "meta": "1820–33 · 绢本设色", "src": "assets/hokusai/bird.jpg", "alt": "迦陵频伽", "caption": "鸟的动势 · 1820–33"},
+        {"no": "02", "title": "花的秩序", "meta": "ca. 1799–1810 · 纸本设色", "src": "assets/hokusai/hero.jpg", "alt": "花篮与竹帘", "caption": "花的秩序 · ca. 1799–1810"},
+        {"no": "03", "title": "海的静默", "meta": "1814 · 纸本墨绘", "src": "assets/hokusai/seaside.jpg", "alt": "冬之海滨村", "caption": "海的静默 · 1814"}
+      ]
+    },
+    {
+      "id": "credits",
+      "title": "场次",
+      "lead": "三个夜晚，三块银幕。",
+      "type": "table",
+      "head": ["场次", "作品", "年代", "时长"],
+      "rows": [
+        ["01", "鸟的动势", "1820–33", "6′"],
+        ["02", "花的秩序", "ca. 1799–1810", "6′"],
+        ["03", "海的静默", "1814", "6′"]
+      ]
+    },
+    {
+      "id": "note",
+      "title": "导演手记",
+      "type": "essay",
+      "paras": [
+        "北斋的夜不是黑的。他把最亮的东西放在最暗的底上，然后让中间的空自己发光。",
+        "短片不做解说，只让镜头停在线的转折处：鸟的尾羽、花篮的竹帘、村屋的雪线。",
+        "十八分钟，三次熄灯。"
+      ],
+      "quote": "「夜不是背景，是留白。」",
+      "side": "导演 / 2026\n现场声音：风、纸、木。"
+    }
+  ],
+  "footer": "CINEMA / 夜之三部曲 · 2026 · 图像：The Metropolitan Museum of Art, Open Access（公有领域）"
+}

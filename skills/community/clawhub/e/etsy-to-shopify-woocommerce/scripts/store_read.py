@@ -3,12 +3,14 @@ into one product model. Standard library only.
 
 Product: {"title", "handle", "html", "text", "vendor", "type", "tags", "price", "compare", "currency", "qty", "sku",
           "images", "options": [(name, [values])], "variants": [{"values", "sku", "price", "compare", "qty", "grams",
-          "image"}], "status", "source", "row"}
+          "image", "made", "ship"}], "status", "source", "row", "digital"}
+"made" marks a variant SKU built here from the listing SKU and option values (Etsy gives none per variant).
 """
 import csv
 import html
 import io
 import re
+import unicodedata
 from itertools import product as cartesian
 
 
@@ -29,9 +31,35 @@ def num(v):
         return None
 
 
-def slug(s):
-    s = re.sub(r"[^\w\s-]", "", (s or "").lower(), flags=re.UNICODE)
-    return re.sub(r"[\s_-]+", "-", s).strip("-")[:80] or "product"
+FOLD = str.maketrans({"ß": "ss", "æ": "ae", "Æ": "ae", "œ": "oe", "Œ": "oe", "ø": "o", "Ø": "o", "ł": "l", "Ł": "l",
+                      "đ": "d", "Đ": "d", "ð": "d", "þ": "th", "Þ": "th", "ı": "i"})
+
+
+def ascii_fold(s):
+    """crème brûlée -> creme brulee: accents dropped, a few letters spelt out; other non-ASCII letters are lost."""
+    s = unicodedata.normalize("NFKD", (s or "").translate(FOLD))
+    return "".join(c if ord(c) < 128 else " " for c in s if not unicodedata.combining(c))
+
+
+def slug(s, default="product", size=80):
+    """Shopify-style handle: plain ASCII a-z, 0-9 and hyphens."""
+    s = re.sub(r"['\u2019`]", "", ascii_fold(s).lower())
+    return re.sub(r"[^a-z0-9]+", "-", s)[:size].strip("-") or default
+
+
+def unent(s):
+    """Etsy's download can hold HTML-encoded text (Mother&#39;s Day, &quot;); decode it, twice if double-encoded."""
+    s = html.unescape(s or "")
+    return html.unescape(s) if re.search(r"&(#\d+|#x[0-9a-fA-F]+|[a-zA-Z]+);", s) else s
+
+
+DIGITAL = re.compile(r"\b(digital downloads?|instant downloads?|printables?|pdfs?|svgs?)\b", re.I)
+
+
+def digital_hint(p):
+    """The first digital-product word in a listing's title, tags or description, or ''."""
+    m = DIGITAL.search(" ".join([p["title"], " ".join(p["tags"]), p["text"]]))
+    return m.group(1).lower() if m else ""
 
 
 def text_to_html(t):
@@ -67,7 +95,7 @@ def etsy(header, rows):
 
     def g(r, k):
         i = ix.get(k)
-        return r[i].strip() if i is not None and i < len(r) else ""
+        return unent(r[i]).strip() if i is not None and i < len(r) else ""
     out = []
     for n, r in enumerate(rows, start=2):
         if not any(x.strip() for x in r):
@@ -88,11 +116,13 @@ def etsy(header, rows):
              "tags": split_list(g(r, "tags")), "materials": mats, "price": price, "compare": None,
              "currency": g(r, "currency_code"), "qty": int(qty) if qty is not None else None, "sku": sku,
              "images": [g(r, f"image{i}") for i in range(1, 11) if g(r, f"image{i}")], "options": opts, "variants": [],
-             "status": "", "source": "etsy", "row": n, "variant_guess": bool(opts)}
+             "status": "", "source": "etsy", "row": n, "variant_guess": bool(opts), "digital": ""}
+        w = digital_hint(p)
+        p["digital"] = f'mentions "{w}"' if w else ""
         for combo in cartesian(*[vals for _, vals in opts]) if opts else []:
-            suffix = "-".join(slug(v)[:12] for v in combo)
+            suffix = "-".join(slug(v, str(vals.index(v) + 1), 24) for v, (_, vals) in zip(combo, opts))
             p["variants"].append({"values": list(combo), "sku": f"{sku}-{suffix}" if sku else "", "price": price,
-                                  "compare": None, "qty": p["qty"], "grams": None, "image": ""})
+                                  "compare": None, "qty": p["qty"], "grams": None, "image": "", "made": bool(sku), "ship": None})
         out.append(p)
     return out
 
@@ -104,7 +134,7 @@ SHOP = {  # canonical -> current and older Shopify header names
     "qty": ["inventory quantity", "variant inventory qty"], "grams": ["weight value (grams)", "variant grams"],
     "image": ["product image url", "image src"], "image_pos": ["image position"], "vimage": ["variant image url", "variant image"],
     "o1n": ["option1 name"], "o1v": ["option1 value"], "o2n": ["option2 name"], "o2v": ["option2 value"],
-    "o3n": ["option3 name"], "o3v": ["option3 value"],
+    "o3n": ["option3 name"], "o3v": ["option3 value"], "ship": ["requires shipping", "variant requires shipping"],
 }
 
 
@@ -129,7 +159,7 @@ def shopify(header, rows):
             p = {"title": g(r, "title"), "handle": h, "html": g(r, "html"), "text": re.sub(r"<[^>]+>", " ", g(r, "html")),
                  "vendor": g(r, "vendor"), "type": g(r, "type"), "tags": split_list(g(r, "tags")), "materials": [],
                  "price": None, "compare": None, "currency": "", "qty": None, "sku": "", "images": [], "options": [],
-                 "variants": [], "status": g(r, "status"), "source": "shopify", "row": n, "variant_guess": False}
+                 "variants": [], "status": g(r, "status"), "source": "shopify", "row": n, "variant_guess": False, "digital": ""}
             for k in ("o1n", "o2n", "o3n"):
                 if g(r, k) and not (k == "o1n" and g(r, k).lower() == "title" and g(r, "o1v").lower() == "default title"):
                     p["options"].append((g(r, k), []))
@@ -145,17 +175,34 @@ def shopify(header, rows):
                     p["options"][i][1].append(v)
             qty = num(g(r, "qty"))
             p["variants"].append({"values": vals, "sku": g(r, "sku"), "price": num(g(r, "price")), "compare": num(g(r, "compare")),
-                                  "qty": int(qty) if qty is not None else None, "grams": num(g(r, "grams")), "image": g(r, "vimage")})
+                                  "qty": int(qty) if qty is not None else None, "grams": num(g(r, "grams")), "image": g(r, "vimage"),
+                                  "made": False, "ship": g(r, "ship").lower() or None})
     out = []
     for h in order:
         p = prods[h]
         if p["variants"]:
             v0 = p["variants"][0]
-            p["price"], p["compare"], p["sku"], p["qty"] = v0["price"], v0["compare"], v0["sku"], v0["qty"]
-            if not p["options"]:
-                p["variants"] = []
+            p["price"], p["compare"], p["qty"] = v0["price"], v0["compare"], v0["qty"]
+            if all(v["ship"] in ("false", "no", "0") for v in p["variants"]):
+                p["digital"] = "Requires shipping is FALSE in the export"
+            if not p["options"]:  # a Shopify product has no SKU of its own, only its variants do
+                p["sku"], p["variants"] = v0["sku"], []
         out.append(p)
     return out
+
+
+def unique_made_skus(prods):
+    """SKUs built from option values must not repeat each other or any SKU already in the files: add -2, -3..."""
+    taken = {s for p in prods for s in [p["sku"]] + [v["sku"] for v in p["variants"] if not v.get("made")] if s}
+    for p in prods:
+        for v in p["variants"]:
+            if v.get("made"):
+                s, n = v["sku"], 1
+                while s in taken:
+                    n += 1
+                    s = f"{v['sku']}-{n}"
+                v["sku"] = s
+                taken.add(s)
 
 
 def read(paths):
@@ -169,4 +216,5 @@ def read(paths):
             prods += shopify(header, rows)
         else:
             problems.append(f"{path}: not an Etsy listings or Shopify products CSV (columns: {', '.join(header[:8])})")
+    unique_made_skus(prods)
     return prods, problems

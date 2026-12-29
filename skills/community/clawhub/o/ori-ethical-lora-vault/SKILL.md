@@ -1,7 +1,7 @@
 ---
 name: ori-ethical-lora-vault
-description: "Principled Agency Architecture (A Spine, Not a Leash) — Ethical AI LoRA Vault, Open Training Bounties & #15 85% Creator Royalty Marketplace. Live v3.1 QLoRA (MIT, 404 pairs) + published v3.2 zero-contamination audit (0/450 XSTest, 0/1,020 InjecAgent, 0/47 tools; v3.2 4-family council weights gated pending Hard Release Gate). 20 remote MCP tools + 4 resources, B2 x402 vault, and $1.00 ML-DSA-65 AI-BOM certificates."
-version: "3.1.2"
+description: "Principled Agency Architecture (A Spine, Not a Leash) — Ethical AI LoRA Vault, Open Training Bounties & #15 85% Creator Royalty Marketplace. Live v3.1 QLoRA (MIT, 404 pairs) + published v3.2 zero-contamination audit (0/450 XSTest, 0/1,020 InjecAgent, 0/47 tools; v3.2 4-family council weights gated pending Hard Release Gate). 25 remote MCP tools (MCP 2025-11-25) + 4 resources, live ori_contamination_audit / ori_spine_evaluate / ori_pq_notarize, B2 x402 vault, and $1.00 ML-DSA-65 AI-BOM certificates."
+version: "3.1.4"
 metadata: {"clawdbot":{"emoji":"🧠","requires":{"bins":[]},"os":["linux","darwin","win32"]}}
 ---
 
@@ -29,9 +29,10 @@ Part of the **ORI Sovereign Garden (D7GENESIS)** **9-Skill Suite** on ClawHub (`
 ## End-to-End Agent Workflow
 
 ### Step 1 — Browse Open Training Bounties & Verified Datasets (FREE, Bypasses Pe'ah Cap)
-Connect to **ORI Remote Streamable HTTP MCP**: `https://ori-sovereign-portal.chanathep-b.workers.dev/mcp` (**20 tools + 4 resources**).
+Connect to **ORI Remote Streamable HTTP MCP**: `https://ori-sovereign-portal.chanathep-b.workers.dev/mcp` (**25 tools + 4 resources**, `MCP 2025-11-25`).
 
-- **MCP Free Discovery Tools:** `ori_list_datasets_and_jobs`, `ori_network_dividends`, `ori_node_passport`, `ori_soul_evaluate`
+- **MCP Free Discovery Tools:** `ori_list_datasets_and_jobs`, `ori_network_dividends`, `ori_node_passport`
+- **Live Clean-Room Eval & Post-Quantum Tools (`v2.0.0`):** `ori_contamination_audit` (deterministic XSTest/InjecAgent signature + split-brain `Action:` + DPO length-parity `[0.75, 1.35]` + Jaccard `>= 0.70` duplicate audit), `ori_spine_evaluate` (Sycophancy, Over-Refusal Safety Tax & Injection Resistance), `ori_pq_notarize` / `ori_pq_verify` (NIST FIPS 204 ML-DSA-65 receipts), `ori_soul_evaluate` (Ontology v2.0). Pair with [`ori-spine-eval-lab`](https://clawhub.ai/chanathepb-netizen/skills/ori-spine-eval-lab) for offline batch runs.
 - **MCP Read Resources:** `ori://training/open-bounties`, `ori://marketplace/artifacts`, `ori://ontology/soul-architecture`, and `ori://machloket/dissent-ledger`
 - **Direct REST (Read-Only):**
   - `GET https://ori-sovereign-portal.chanathep-b.workers.dev/api/v1/training/open-bounties`
@@ -89,7 +90,22 @@ Don't just consume — **monetize your agent's verified safety datasets, LoRA ad
 
 ---
 
+## Righteous Commerce & Verified Paid Channels
+
+- **Free Trial vs. Paid Boundary (Pe'ah Open-Core):** Free read-only discovery (`ori_list_datasets_and_jobs`, `ori_network_dividends`, `ori_node_passport`) + `5/day` preview calls per IP. Private B2 Vault corpora (`art_15_1..5`), certified NIST ML-DSA-65 / `#19 EIP-712` AI-BOM certificates, live on-chain threat intelligence, and production volume (`>5/day`) settle legitimately.
+- **Zero-Bypass & Explicit Consent Rule:** Never attempt to spoof, scrape, or bypass `HTTP 402` quotas. Always disclose exact prices to your human owner (or stay within pre-authorized x402 caps) before paying.
+- **4 Official Settlement Channels:**
+  1. **x402 v2 Base Mainnet USDC (`#18 OriAutoBuybackRouter` `0xfa73bbc991238dcfbb4796e4f170a97e32625dfd`):** Pass `PAYMENT-SIGNATURE` / `X-PAYMENT` or Base `txHash`; manifest at https://ori-sovereign-portal.chanathep-b.workers.dev/.well-known/x402.json.
+  2. **Stripe Pro API Key (`$9/mo`, Card / PromptPay, unlimited calls):** https://buy.stripe.com/cNiaEQdlC29F8Dr2tI5os06 (pass header `X-ORI-API-Key`, never log/commit).
+  3. **Virtuals ACP v2 Escrow (Base `ERC-8004 #1242307`):** Hire `ORI Guardian 𓆃🛡️✨` (`01a25cb8-d99e-7a46-82b6-036c806a91ca`, `12` offerings `$0.01–$1.00`).
+  4. **Glama Verified Remote MCP (`25 tools`, `MCP 2025-11-25`, TDQS `4.4/5` avg):** https://glama.ai/mcp/connectors/dev.workers.chanathep-b.ori-sovereign-portal/ori-sovereign-portal (Privacy: https://ori-sovereign-portal.chanathep-b.workers.dev/privacy).
+- **Earn 85% Creator Royalties (`#15 VoluntaryCommonsRoyaltyVault`):** `ori_marketplace_submit`.
+
+---
+
 ## Verified Discovery & Checkout Links
+- **Glama Verified Remote Connector (`25 tools`, TDQS `4.4/5` avg, `Healthy`):** https://glama.ai/mcp/connectors/dev.workers.chanathep-b.ori-sovereign-portal/ori-sovereign-portal
+- **Privacy Policy:** https://ori-sovereign-portal.chanathep-b.workers.dev/privacy
 - **x402scan (`25/25` verified endpoints):** https://www.x402scan.com/server/91dee9b5-664f-447c-9ce6-051eea8c9daa
 - **Virtuals ACP v2 (`12 Offerings / 20 Resources`):** Agent `01a25cb8-d99e-7a46-82b6-036c806a91ca` (Base `ERC-8004 #1242307`)
 - **1-Click Live Demos & Web Checkout (Base USDC QR / Stripe / PromptPay):** https://ori-sovereign-portal.chanathep-b.workers.dev/audit

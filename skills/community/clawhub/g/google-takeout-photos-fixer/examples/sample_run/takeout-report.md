@@ -10,6 +10,7 @@
 | Nothing (in 'No date') | 1 |
 
 - EXIF date added to 6 JPEGs that had none (GPS added to 2); 1 JPEGs kept the camera's own EXIF.
+- Motion-photo videos (`.MP` or no extension) copied: 0.
 - Video creation time set on 1 videos that had none.
 - Duplicates skipped (the same photo in an album and a year folder): 1.
 - Times written in Europe/London (EXIF has no time zone; the offset is stored too).

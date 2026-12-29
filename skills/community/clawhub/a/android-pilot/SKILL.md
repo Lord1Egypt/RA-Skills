@@ -1,7 +1,7 @@
 ---
 name: android-pilot
-description: "Stop hardcoding tap coordinates. Drives a real Android phone from your AI agent over plain adb — one Python file, standard library only, no root, no Shizuku, no MCP server, no account. Every selector-based tap resolves the element's live bounds from a fresh uiautomator dump (raw --xy is an opt-in fallback), so scripts survive reboots, resolution changes and small layout shifts. Finds and taps by text, content-desc, resource-id or class; types Korean, emoji and other Unicode via ADBKeyboard with --verify read-back; waits for text; saves verified PNG screenshots. 35 device-free unit tests. Use when the user wants to automate or test an Android device: send a message in an app, fill a form, walk through a flow and report where it breaks, read what is on the phone screen, or capture QA evidence."
-version: 1.0.1
+description: "Stop hardcoding tap coordinates. Drives a real Android phone from your AI agent over plain adb — one Python file, standard library only, no root, no Shizuku, no MCP server, no account. Every selector-based tap resolves the element's live bounds from a fresh uiautomator dump (raw --xy is an opt-in fallback), so scripts survive reboots, resolution changes and small layout shifts. Finds and taps by text, content-desc, resource-id or class; types Korean, emoji and other Unicode via ADBKeyboard with --verify read-back; waits for text; saves verified PNG screenshots. 37 device-free unit tests. Use when the user wants to automate or test an Android device: send a message in an app, fill a form, walk through a flow and report where it breaks, read what is on the phone screen, or capture QA evidence."
+version: 1.0.3
 license: MIT-0
 metadata:
   openclaw:
@@ -102,7 +102,7 @@ access to the `adb` CLI only**.
 | Network | None. No HTTP or socket code, no downloads, no telemetry, no accounts, no cloud calls; the skill never enables wireless debugging on its own (`adb pair` / `adb connect` is something you do yourself). |
 | Device | One locally attached Android device over USB debugging (or one you paired yourself), one action at a time. No root, no Shizuku, no emulator requirement. |
 | Filesystem | Reads the `ADBKeyboard.apk` path you pass to `keyboard install`; writes a screenshot only to the path given to `screenshot` (plus a `.part` temp file beside it). |
-| Environment | `ANDROID_SERIAL` (default device serial), `ANDROID_PILOT_ADB` (path to the adb binary), `ANDROID_PILOT_IME` (IME component id, default `com.android.adbkeyboard/.AdbIME`), and `ANDROID_HOME` / `ANDROID_SDK_ROOT` / `PATH` to locate `adb`. |
+| Environment | `ANDROID_SERIAL` (default device serial), `ANDROID_PILOT_ADB` (path to the adb binary), `ANDROID_PILOT_IME` (IME component id, default `com.android.adbkeyboard/.AdbIME`; refused unless it is a plain `package/class` name, because `adb shell` runs it through the device shell), and `ANDROID_HOME` / `ANDROID_SDK_ROOT` / `PATH` to locate `adb`. |
 | Device settings | Only the IME: `keyboard on` enables and selects ADBKeyboard (`adb shell ime enable` / `ime set`); `keyboard off` resets the default IME (`adb shell ime reset`). No other system setting is edited. |
 
 Not included: network access, telemetry, credential access, reading other local files,
@@ -300,13 +300,13 @@ SKILL.md                      this file
 README.md                     the project readme
 LICENSE                       MIT-0
 scripts/android_pilot.py      the whole CLI, one file, standard library only
-scripts/test_android_pilot.py 35 device-free unit tests
+scripts/test_android_pilot.py 37 device-free unit tests
 ```
 
 Check the install without touching a device:
 
 ```bash
-python3 scripts/test_android_pilot.py      # 35 tests, all pass
+python3 scripts/test_android_pilot.py      # 37 tests, all pass
 python3 scripts/android_pilot.py --help
 ```
 

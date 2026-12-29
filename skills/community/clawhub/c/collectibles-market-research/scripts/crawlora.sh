@@ -57,14 +57,17 @@ esac
 route_allowed=false
 case "$path" in
   /alt/asset) route_allowed=true ;;
+  /alt/auction-bids) route_allowed=true ;;
   /alt/auctions) route_allowed=true ;;
   /alt/card-search) route_allowed=true ;;
   /alt/categories) route_allowed=true ;;
+  /alt/cert) route_allowed=true ;;
   /alt/listing) route_allowed=true ;;
   /alt/market-trends) route_allowed=true ;;
   /alt/search) route_allowed=true ;;
   /alt/sold-listings) route_allowed=true ;;
   /alt/top-movers) route_allowed=true ;;
+  /alt/value-history) route_allowed=true ;;
   /comc/categories) route_allowed=true ;;
   /comc/listing) route_allowed=true ;;
   /comc/search) route_allowed=true ;;
@@ -72,7 +75,10 @@ case "$path" in
   /fanatics/category) route_allowed=true ;;
   /fanatics/product) route_allowed=true ;;
   /fanatics/search) route_allowed=true ;;
+  /fanaticscollect/auction-calendar) route_allowed=true ;;
   /fanaticscollect/auctions) route_allowed=true ;;
+  /fanaticscollect/card-catalog/item) route_allowed=true ;;
+  /fanaticscollect/card-catalog/search) route_allowed=true ;;
   /fanaticscollect/categories) route_allowed=true ;;
   /fanaticscollect/instant-packs/release) route_allowed=true ;;
   /fanaticscollect/instant-packs/releases) route_allowed=true ;;
@@ -84,6 +90,7 @@ case "$path" in
   /fanaticscollect/newsroom) route_allowed=true ;;
   /fanaticscollect/newsroom/filters) route_allowed=true ;;
   /fanaticscollect/search) route_allowed=true ;;
+  /fanaticscollect/search-suggestions) route_allowed=true ;;
   /fanaticscollect/sold-items) route_allowed=true ;;
   /fanaticscollect/trending-searches) route_allowed=true ;;
   /fanaticslive/browse) route_allowed=true ;;

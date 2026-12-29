@@ -210,6 +210,20 @@ def preflight_design(path):
         else:
             hint += "\n  在 EDA 里另存为/打包完整工程（.PrjPcb + 全部 .SchDoc）"
         return False, hint
+    if ext == ".kicad_pro":
+        # 预检前置（2026-12-28 D-05/F1）：解析器依赖工程旁边的 .net 导出网表。
+        # 若缺 .net 仍启动后端，native 与 npx 不同版本报错路径不一致（path-npx 曾直接进
+        # list_components 报 MCP -32602 缺 "schematic" 参数，掩盖真正的「缺网表」根因）。
+        # 统一在预检阶段确定拦截 exit 2 并写明 No netlist，三通道行为一致且不白启动 npx。
+        ddir = os.path.dirname(os.path.abspath(path))
+        try:
+            nets = [f for f in os.listdir(ddir) if f.lower().endswith(".net")]
+        except OSError:
+            nets = []
+        if not nets:
+            return False, (f"No netlist for {path}：同目录未找到 KiCad 导出的 .net 网表文件。\n"
+                           "  解析器通过工程旁的 .net 读取 KiCad 网表，禁止把缺网表吞成「0 器件」或报无关参数错误。\n"
+                           "  下一步: 在 KiCad 中导出网表生成同名 .net 放到工程同目录后重跑")
     if kind == "kicad-sheet":
         sib = [f for f in (os.listdir(os.path.dirname(os.path.abspath(path))) or [])
                if f.lower().endswith(".kicad_pro")]
@@ -368,8 +382,45 @@ def is_benign_prefix_error(e):
     return bool(BENIGN_PREFIX_RE.search(str(e)))
 
 
-def call_json(client, tool, arguments):
-    """调 MCP 工具并抽 JSON。design 级 error 抛 DesignError（核心防线）。"""
+_V2_TOOL_MAP = {
+    "list_designs": "list_schematics",
+    "query_xnet_by_net_name": "query_xnet_by_net",
+    "query_xnet_by_pin_name": "query_xnet_by_pin",
+}
+_V2_ARG_MAP = {"design": "schematic", "type": "prefix", "net_name": "net", "pin_name": "pin"}
+_V2_PAGE_TOOLS = {
+    "list_components", "list_nets", "search_components_by_refdes",
+    "search_components_by_mpn", "search_components_by_description",
+    "run_erc", "list_schematics",
+}
+
+
+def _client_is_v2(client):
+    """按服务端 tools/list 实读工具名判定 API 代际（不看包版本号猜 schema）。"""
+    names = getattr(client, "_un_mcp_tool_names", None)
+    if names is None:
+        tools = client.list_tools()
+        names = {t.get("name") for t in tools if isinstance(t, dict)}
+        client._un_mcp_tool_names = names
+    return "list_schematics" in names
+
+
+def _merge_dict_of_lists(dst, src):
+    """递归合并嵌套 dict-of-lists（如 ERC errors[rule][net]=[pins] 与 results[page]=[items]）。"""
+    for k, v in (src or {}).items():
+        if isinstance(v, list):
+            if not isinstance(dst.get(k), list):
+                dst[k] = []
+            dst[k].extend(v)
+        elif isinstance(v, dict):
+            if not isinstance(dst.get(k), dict):
+                dst[k] = {}
+            _merge_dict_of_lists(dst[k], v)
+        elif k not in dst:
+            dst[k] = v
+
+
+def _call_once(client, tool, arguments):
     raw = client.call(tool, arguments)
     text = content_text(raw)
     dd = extract_json_obj(text)
@@ -378,6 +429,47 @@ def call_json(client, tool, arguments):
     if "error" in dd:
         raise DesignError(str(dd["error"]))
     return dd
+
+
+def call_json(client, tool, arguments):
+    """调 MCP 工具并抽 JSON。兼容上游 v1/v2 schema（v2 改 design→schematic、type→prefix 等）
+    并自动拉全分页（v2 默认每页 50 条，不拉分页会把 344 器件截断成前几十个）。
+    design 级 error 抛 DesignError（核心防线）。"""
+    if not _client_is_v2(client):
+        return _call_once(client, tool, arguments)
+    args = dict(arguments or {})
+    for old_k, new_k in _V2_ARG_MAP.items():
+        if old_k in args and new_k not in args:
+            args[new_k] = args.pop(old_k)
+    v2_tool = _V2_TOOL_MAP.get(tool, tool)
+    if v2_tool in _V2_PAGE_TOOLS:
+        args.setdefault("max_results", 100)
+    merged = _call_once(client, v2_tool, args)
+    seen_offsets = {int(args.get("offset", 0))}
+    for _page in range(1000):
+        nxt = merged.get("next_offset")
+        if not isinstance(nxt, int) or nxt <= 0 or nxt in seen_offsets:
+            merged.pop("next_offset", None)
+            break
+        seen_offsets.add(nxt)
+        nxt_args = dict(args)
+        nxt_args["offset"] = nxt
+        page = _call_once(client, v2_tool, nxt_args)
+        for list_key in ("components", "nets"):
+            if isinstance(page.get(list_key), list) and isinstance(merged.get(list_key), list):
+                merged[list_key].extend(page[list_key])
+        for map_key in ("results", "errors", "warnings"):
+            if isinstance(page.get(map_key), dict) and isinstance(merged.get(map_key), dict):
+                _merge_dict_of_lists(merged[map_key], page[map_key])
+        if v2_tool == "list_schematics" and isinstance(page.get("schematics"), list):
+            merged["schematics"].extend(page["schematics"])
+        args["offset"] = nxt
+        merged["next_offset"] = page.get("next_offset")
+    else:
+        raise DesignError(f"{tool} 分页超过 1000 页仍未结束，拒绝无限拉取")
+    if tool == "list_designs" and "schematics" in merged:
+        merged["designs"] = merged.pop("schematics")
+    return merged
 
 
 def fail_design(e, design):

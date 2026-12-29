@@ -1,7 +1,7 @@
 ---
 displayName: 原理图识别器
 name: schematic-reader
-version: 1.1.6
+version: 1.1.7
 allowed-tools: Read, Write, Bash, Glob, Grep
 description: "Parses native EDA project files and netlists (Cadence .dat, Eagle, LCEDA, JSON netlists): components, nets and BOM extraction, connectivity checks, design comparison, optional MCP tool bridge and PDF probing. Does not turn screenshots directly into a BOM."
 license: MIT-0
@@ -150,6 +150,23 @@ ERC 原始 finding 的直译（事实对照，供大模型解读时用）：
 | 矢量 PDF 文本层预读（L2） | EMC/SI/热分析（用 pcb-emc-guard 知识类技能） |
 | ERC 电气规则检查 | BOM 成本/供货分析 |
 
+## 补充核查：三方引脚核对 / 物理属性 / 网络标签（只读脚本）
+
+详细 schema、判定代码与样例见 `references/pin-threeway-and-labels.md`，脚本 `scripts/pin_threeway_check.py`（纯标准库，`Read-Only / Headless`）：
+
+```bash
+python scripts/pin_threeway_check.py --selftest
+python scripts/pin_threeway_check.py audit --spec examples/pin_threeway_spec_clean.json --refdes Q1
+python scripts/pin_threeway_check.py physical --netlist examples/physical_labels_sample.netlist.json --format json
+python scripts/pin_threeway_check.py labels --netlist examples/physical_labels_sample.netlist.json --format json
+```
+
+三条纪律：
+1. **三方核对（符号引脚号 ↔ 封装焊盘号 ↔ 手册脚位）**：SOT-23 C/B/E 类脚序差异必须按**字母功能名映射**（B→B、C→C、E→E 或 G/D/S），不按数字 1→1 默认对应；**A6 强制显式目标**，必须传 `--refdes` 或显式 `--all`，否则退出码 2；未给 `datasheetPins` 一律记 `UNVERIFIED`，不判通过。
+   - **退出码纪律（P0-1）**：`audit` 默认 `0` 仅表示 `errorCount=0`；只要 `unverified` 非空状态即为 `CONDITIONAL_UNVERIFIED`，有 WARN 时默认退出码也可能是 0，**禁止只凭 rc=0 宣称三方核对通过**。CI/放行门禁加 `--strict`，此时出现 ERROR、WARN 或任一 `unverified` 项即返回 `1`。
+2. **物理属性检查 ≠ ERC**：封装字段为空（`PHY-FOOTPRINT-EMPTY`）、重复 JSON 键等放在独立 `physicalPropertyCheck` 区块输出，不混入 ERC 结果。
+3. **网络标签是看不见的导线**：同名网络标签电气上相连，图面无可见导线不代表未连接；连通性核对必须按网络名展开成员引脚，不能只看走线。
+
 ## 已知边界（诚实清单）
 
 - **KiCad 已实测**（cm5-minima 载卡）：有工程旁导出的 .net 时直接解析成功（本机无 kicad-cli 也能跑）；U1=LIS3DH 引脚级正确；ERC 126 个 single_pin 经三分法全部归位（63 个 unconnected NC + 63 个 CM5 模块对侧单脚，0 个需人工确认）
@@ -197,3 +214,26 @@ ERC 原始 finding 的直译（事实对照，供大模型解读时用）：
 | npx 首次跑卡住 | 在拉固定版本包（@2.0.2），等；或先 `npm install -g @intelligentelectron/universal-netlist@2.0.2` |
 | 命令行传 JSON 参数报解析失败 | Windows 下 JSON 参数**不能以 `^` 开头**（被 cmd 当转义符吃掉，如 `{"pattern":"^SWD"}`）；改用不含 `^` 的 pattern 或改用文件传参 |
 | Python subprocess 调脚本找不到文件 | 传 **Windows 风格路径**（`盘符:\project\...`）；Git Bash 的 `/路径/...` 形式会被 Windows Python 解析成错误盘符路径而失败 |
+
+## 写入回读与工具风险纪律（A1 / A13 / A15）
+
+- **风险标签（A15）**：`pin_threeway_check.py` 为 `Read-Only / Headless`（只读 spec/网表并输出报告）；带 `--out` 的解析导出命令为 `Local-File-Write`；调用 `node`/`npx` 的外部接口脚本属 `Open-World`（依赖外部运行时与包下载）。
+- **A1 写后回读步骤**：解析脚本带 `--out` 写出网表/报告 JSON 后，必须重新打开该 JSON 文件确认可解析且顶层对象非空（可用 `python -c "import json,sys;d=json.load(open(sys.argv[1],encoding='utf-8'));assert d" <输出文件>` 校验），再作为下游 `pin_threeway_check.py` 的输入。
+- **A13 外部运行时预检**：调用依赖 `node`/`npx` 的通道前先跑 `python -c "import shutil; d={k:bool(shutil.which(k)) for k in ('node','npx')}; print(d); assert all(d.values())"`；若返回 False，列出缺失运行时项与 `nextStep`（安装 Node.js LTS 并确认 PATH），不得在未就绪时宣称通道可用。
+## Gotchas（踩坑实录）
+
+> 以下条目均来自本技能真实测试断言与既有规则行为，非推测；复现依据见对应测试文件。
+
+- **失效**：跑 `pin_threeway_check.py audit` 不带 `--refdes` 也不带 `--all`，以为默认扫整板  
+  **绕法**：A6 纪律强制显式目标，未指定目标会直接报参数错误退出码 2；批量全板核对须显式加 `--all`。
+- **失效**：看到物理属性/封装检查 `PASS_CHECKED_ITEMS` 就当 ERC 通过，或 datasheet 引脚缺失也判全过  
+  **绕法**：物理属性与 ERC 分离输出（`ercResult` 固定为 null，绝不代表 ERC 结果）；缺 `datasheetPins` 时状态为 `CONDITIONAL_UNVERIFIED` 并列入 `unverified`。
+- **失效**：看到两个同封装位号报 `PT-SAME-PKG-PINOUT-DIFF` 就直接判设计错误  
+  **绕法**：同封装不同引脚映射（如 SOT-23 三极管不同厂家脚序）先列为 WARN 差异提示，须结合数据手册与脚序表确认，只有字母键控/功能冲突才判 FAIL（`PT-LETTER-MAP-CONFLICT`）。
+
+- **失效**：上游 `universal-netlist@2.0.2` 改了工具 schema（`design`→`schematic`、`type`→`prefix`，改名 `list_schematics`/`query_xnet_by_*`，且默认分页 50 条），调用方仍发 v1 参数时在 `path-npx` 通道报 `MCP error -32602: Missing argument "schematic"`，连缺 `.net` 根因也被掩盖成参数错（B1–B4/F1 实测）；改完源码未同步本机安装目录时 J 组同步检查全红。  
+## 能力边界
+
+- **明确不做**：三方引脚核对与物理属性检查不等于 ERC 通过（物理属性区块 ercIncluded 固定为 false）；不自动替代原理图设计签字或保证网络标签隐含连接语义无误。
+- **已知限制**：缺少 datasheetPins 或封装映射输入时只能给出 CONDITIONAL_UNVERIFIED；同封装不同脚序差异仅作 WARN 提示，最终须对照原厂数据手册确认。
+- **证据强度**：新增只读核对脚本经 6 项本地测试与变异测试 [实测]；上游 vendor 组件许可见 THIRD_PARTY_NOTICES.md，本技能未经第三方审核，不宣称已审核。

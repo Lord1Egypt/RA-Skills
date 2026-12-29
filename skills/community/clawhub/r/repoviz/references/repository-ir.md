@@ -76,10 +76,29 @@ downgrade to `unknown` and say so. Honest `unknown` beats confident fiction.
 
 Map only at encode time; grammar details live in the per-type references.
 
-- **Architecture family** (`archmap`, `arch2`, `uc`, `dataflow`, `erd`, `class`):
-  node → `n=id;kind;label[;sub][;pos][;icon]`, edge → `e=from;to[;label][;main|dash]`,
-  boundary → `b=label;ids` — see `references/architecture.md`. Note: `b=` id lists
-  join with spaces, and **spaces must be `%20`** (raw spaces reset the connection).
+- **Architecture maps** (`archmap`, `arch2`): node → `n=id;type;label[;sub][;pos][;icon]`,
+  edge → `e=from;to[;label][;main|dash]`, boundary → `b=label;ids` — see
+  `references/architecture.md`. Note: `b=` id lists join with spaces, and **spaces
+  must be `%20`** (raw spaces drop the request).
+  **Never put IR `kind` verbatim into Draw `type`.** `archmap`/`arch2` accept only
+  `ext fe be db cloud sec bus svc`; passing `service` or `store` returns a 400
+  `unknown type`. Map `kind` to a Draw type at encode time:
+
+  | IR `kind` | archmap / arch2 `type` | Notes |
+  |---|---|---|
+  | `app` | `fe` or `be` | `fe` for browser/client apps; `be` for backend services/daemons |
+  | `service`, `process` | `be` | Use `svc` for internal library/helper modules |
+  | `source`, `sink` | `be` or `ext` | `be` for in-repo code modules; `ext` for external systems |
+  | `db`, `store`, `table` | `db` | Data stores and storage-backed tables |
+  | `queue` | `bus` | Message buses, topics, streams |
+  | `ext`, `person`, `actor` | `ext` | External actors, users, third-party systems |
+  | `view` | `fe` | UI views / presentation layers |
+  | `class`, `iface`, `enum`, `uc`, `feature`, `milestone` | `svc` | Generic service/module color in arch maps; prefer dedicated endpoints below for modeling diagrams |
+
+  For modeling endpoints (`/draw/uc`, `/draw/dataflow`, `/draw/erd`, `/draw/class`),
+  use their own `n=` type vocabularies in `references/technical-diagrams.md` (for
+  example ERD uses `type=table`) rather than the archmap/arch2 table above. Keep
+  `pos` from IR (`r<row>c<col>` grid or `p<x>,<y>` pixels) and `label`/`sub` percent-encoded.
 - **Sankey** (`?type=sankey`): nodes → `labels=`, edges → `links=From>To:weight`
   (weight from real quantities — file sizes, import counts); see `references/sankey.md`.
 - **Sequence / flowchart / lifecycle** (`/draw/seq`, `/draw/mermaid`, `/draw/lifecycle`):
@@ -94,12 +113,18 @@ Map only at encode time; grammar details live in the per-type references.
 
 | Layer | Checks | Tool |
 |---|---|---|
-| L1 Syntax | URL reachable, renders as SVG/PNG, encoding legal | `bash scripts/validate.sh <url>...` |
-| L2 Structure | IR: duplicate ids, dangling edge refs, label collisions, node budget | `bash scripts/validate.sh --ir <file.json>` |
-| L3 Fact | Every `inferred`/`unknown` item re-grounded in source, or flagged | Agent re-reads the cited files |
+| L1 Render (network — opt-in) | URL reachable, renders as SVG/PNG, encoding legal | `bash scripts/validate.sh <url>...` (network GET to x-cmd.com; only with permission — see below) |
+| L2 Structure (local — offline) | IR: duplicate ids, dangling edge refs, label collisions, node budget | `bash scripts/validate.sh --ir <file.json>` (runs locally; no network) |
+| L3 Fact (local) | Every `inferred`/`unknown` item re-grounded in source, or flagged | Agent re-reads the cited files (no network) |
 
-Run L1+L2 before delivering any suite; L3 is part of the analysis loop. On a 4xx
-the response body is plain text with a correction example — read it, fix, re-run.
+**L2 and L3 run locally and are always performed before delivering a suite. L1 is
+never mandatory.** L1 fetches the diagram URL and therefore **sends its labels to
+`x-cmd.com`**; run L1 only when external rendering is permitted (for confidential
+repositories, warn the user and get **explicit approval** first — otherwise report
+`L1 skipped (privacy)`). Offline URL checks (legal percent-encoding, no raw spaces
+or unescaped `&`) can always be done locally without network calls. If L1 was
+permitted and returns a 4xx, the response body is plain text with a correction
+example — fix the offending parameter and retry once.
 
 ## Quality Report
 
@@ -109,7 +134,7 @@ Append after the diagram suite (default mode, no file writes):
 Repository Analysis — <repo> (<scan_mode>, <commit>)
 Files inspected: 128 | Modules identified: 12 | Relationships: 34
 Evidence: verified 28 · inferred 5 · unknown 1
-Validation: L1 pass · L2 pass · L3: 1 unresolved (flagged below)
+Validation: L1 pass|skipped (privacy) · L2 pass · L3: 1 unresolved (flagged below)
 ```
 
 2–5 bullets may follow on the most interesting findings (heaviest coupling, lone

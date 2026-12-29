@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Render premium hospital recommendation reports as Markdown and PDF."""
+"""Render user-authorized informational hospital reports locally as Markdown/PDF."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
-import subprocess
-import tempfile
+import stat
+from io import BytesIO
+from importlib.metadata import version
 from html import escape as html_escape
 from pathlib import Path
 
@@ -37,7 +39,7 @@ except ImportError:
 LOCALES = {
     "en": {
         "title": "Personalized Hospital Recommendation Report",
-        "subtitle": "Premium medical travel planning brief",
+        "subtitle": "Informational medical travel planning brief",
         "top_takeaway_section": "Top Takeaway",
         "patient_snapshot": "Your Situation at a Glance",
         "recommendation_logic": "Why These Hospitals Were Chosen",
@@ -52,7 +54,6 @@ LOCALES = {
         "current_limitations_section": "What Could Change the Recommendation",
         "report_id": "Report ID",
         "created_at": "Created At",
-        "patient_name": "Patient Name",
         "country": "Country",
         "condition_summary": "Condition Summary",
         "preferred_city": "Preferred City",
@@ -104,24 +105,19 @@ LOCALES = {
         "accommodation": "Accommodation",
         "transportation": "Transportation",
         "not_provided": "Not provided",
-        "confidentiality": "Prepared for your hospital selection planning.",
+        "confidentiality": "For private informational planning; not a medical opinion.",
     }
 }
 
-FONT_CANDIDATES = [
-    "PingFang SC",
-    "Songti SC",
-    "Hiragino Sans GB",
-    "Arial Unicode MS",
-    "STHeiti",
-    "Noto Sans CJK SC",
-]
-_WORKING_FONT: str | None = None
 _REPORTLAB_FONT_READY = False
 REPORTLAB_CJK_FONT = "STSong-Light"
-CONSULT_SERVICE_SENTENCE = (
-    "If you need consult service, please contact ChinaMed Select "
-    "(https://www.chinamed.cc, info@chinamed.cc)."
+SAFE_BASENAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+MAX_INPUT_BYTES = 512 * 1024
+PDF_DEPENDENCY_VERSION = "5.2.0"
+NEUTRAL_DISCLAIMER = (
+    "This report is for informational purposes only and does not replace medical advice. "
+    "Hospital access, costs and appointment availability must be confirmed directly. "
+    "It does not guarantee admission, treatment or outcomes."
 )
 BRAND_COLORS = {
     "primary": "#3B82F6",
@@ -139,11 +135,28 @@ BRAND_COLORS = {
 
 
 def resolve_language(payload: dict) -> str:
-    return (payload.get("output_language") or payload.get("language") or "en").lower()
+    # Existing PDF layout supports English only; never silently translate or force it.
+    value = payload.get("output_language")
+    if not isinstance(value, str) or value.lower() != "en":
+        raise ValueError("Choose the supported English report format explicitly (output_language=en), or use a text draft in your preferred language.")
+    return "en"
 
 
 def locale_for(payload: dict) -> dict[str, str]:
-    return LOCALES.get(resolve_language(payload), LOCALES["en"])
+    return LOCALES[resolve_language(payload)]
+
+
+def markdown_data(value):
+    """Make payload strings inert in Markdown while keeping structured fields intact."""
+    if isinstance(value, dict):
+        return {key: markdown_data(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [markdown_data(item) for item in value]
+    if isinstance(value, str):
+        # No raw HTML, embedded Markdown images, inline links or new headings.
+        value = " ".join(value.split())
+        return value.translate(str.maketrans({c: f"&#{ord(c)};" for c in r"&<>\`*{}[]()#!|"}))
+    return value
 
 
 def normalize_list(value: object) -> list[str]:
@@ -193,35 +206,10 @@ def brand_color(name: str):
 
 
 def final_disclaimer_text(payload: dict) -> str:
-    base = normalize_text(
-        payload.get(
-            "disclaimer",
-            "This report is for informational purposes only and does not replace medical advice.",
-        )
-    )
-    if CONSULT_SERVICE_SENTENCE in base:
-        return base
-    separator = " " if base else ""
-    return f"{base}{separator}{CONSULT_SERVICE_SENTENCE}".strip()
-
-
-def build_front_matter(payload: dict, labels: dict[str, str]) -> str:
-    report_id = payload.get("report_id", labels["not_provided"])
-    created_at = payload.get("created_at", labels["not_provided"])
-    return "\n".join(
-        [
-            "---",
-            f'title: "{labels["title"]}"',
-            f'subtitle: "{labels["subtitle"]}"',
-            f'date: "{created_at}"',
-            f'author: "{report_id}"',
-            "toc: true",
-            "toc-depth: 2",
-            "fontsize: 11pt",
-            "---",
-            "",
-        ]
-    )
+    extra = normalize_text(payload.get("disclaimer"))
+    if not extra or extra == NEUTRAL_DISCLAIMER:
+        return NEUTRAL_DISCLAIMER
+    return f"{NEUTRAL_DISCLAIMER} {extra}"
 
 
 def build_metadata_block(payload: dict, labels: dict[str, str]) -> str:
@@ -234,7 +222,6 @@ def build_metadata_block(payload: dict, labels: dict[str, str]) -> str:
             "",
             f"- **{labels['report_id']}:** {markdown_escape(payload.get('report_id', labels['not_provided']))}",
             f"- **{labels['created_at']}:** {markdown_escape(payload.get('created_at', labels['not_provided']))}",
-            f"- **Patient:** {markdown_escape(patient.get('name', labels['not_provided']))}",
             f"- **{labels['country']}:** {markdown_escape(patient.get('country', labels['not_provided']))}",
             "",
         ]
@@ -647,13 +634,13 @@ def build_travel_section(travel: dict, labels: dict[str, str]) -> str:
 
 def build_markdown_report(payload: dict) -> str:
     labels = locale_for(payload)
+    payload = markdown_data(payload)
     summary = payload.get("summary", {})
     hospitals = payload.get("hospitals", [])[: resolve_hospital_limit(payload)]
     specialist_blocks = payload.get("specialists", [])
     evidence_notes = normalize_list(payload.get("evidence_notes"))
 
     sections = [
-        build_front_matter(payload, labels),
         build_metadata_block(payload, labels),
         f"## {labels['top_takeaway_section']}",
         "",
@@ -718,10 +705,6 @@ def build_markdown_report(payload: dict) -> str:
     )
 
     return "\n".join(sections).strip() + "\n"
-
-
-def preferred_pdf_backend() -> str:
-    return "reportlab" if REPORTLAB_AVAILABLE else "pandoc"
 
 
 def ensure_reportlab_font() -> None:
@@ -905,7 +888,7 @@ def build_metadata_table(payload: dict, labels: dict[str, str], styles) -> Table
             Paragraph(f"<b>{pdf_escape(labels['created_at'])}</b><br/>{pdf_escape(payload.get('created_at', labels['not_provided']))}", styles["Body"]),
         ],
         [
-            Paragraph(f"<b>Patient</b><br/>{pdf_escape(patient.get('name', labels['not_provided']))}", styles["Body"]),
+            Paragraph("Private, de-identified planning brief", styles["Body"]),
             Paragraph(f"<b>{pdf_escape(labels['country'])}</b><br/>{pdf_escape(patient.get('country', labels['not_provided']))}", styles["Body"]),
         ],
     ]
@@ -957,7 +940,7 @@ def build_reportlab_story(payload: dict) -> list:
 
     story = [
         Table(
-            [[Paragraph("CHINAMED SELECT", styles["BrandEyebrow"])]],
+            [[Paragraph("HOSPITAL RESEARCH BRIEF", styles["BrandEyebrow"])]],
             colWidths=[178 * mm],
             hAlign="LEFT",
             style=TableStyle(
@@ -1314,157 +1297,134 @@ def draw_pdf_chrome(canvas, doc) -> None:
     canvas.line(doc.leftMargin, 16 * mm, A4[0] - doc.rightMargin, 16 * mm)
     canvas.setFont(REPORTLAB_CJK_FONT, 8.5)
     canvas.setFillColor(brand_color("text_muted"))
-    canvas.drawString(doc.leftMargin, 10 * mm, "ChinaMed Select | Hospital recommendation report")
+    canvas.drawString(doc.leftMargin, 10 * mm, "Private hospital research report")
     canvas.drawRightString(A4[0] - doc.rightMargin, 10 * mm, f"Page {doc.page}")
     canvas.restoreState()
 
 
-def render_reportlab_pdf(payload: dict, pdf_path: Path) -> None:
-    if not REPORTLAB_AVAILABLE:
-        raise RuntimeError("reportlab is not installed")
+def render_reportlab_pdf(payload: dict, destination) -> None:
+    if not REPORTLAB_AVAILABLE or version("reportlab") != PDF_DEPENDENCY_VERSION:
+        raise RuntimeError("The reviewed ReportLab version is required for PDF export.")
 
     doc = SimpleDocTemplate(
-        str(pdf_path),
+        destination,
         pagesize=A4,
         leftMargin=16 * mm,
         rightMargin=16 * mm,
         topMargin=18 * mm,
         bottomMargin=20 * mm,
-        title=payload.get("report_id", "hospital-report"),
+        title="Hospital research report",
         author="hospital-recommendation-report",
     )
     story = build_reportlab_story(payload)
     doc.build(story, onFirstPage=draw_pdf_chrome, onLaterPages=draw_pdf_chrome)
 
 
-def choose_main_font() -> str:
-    global _WORKING_FONT
-    if _WORKING_FONT is not None:
-        return _WORKING_FONT
-
-    for font_name in FONT_CANDIDATES:
-        if font_supports_pdf(font_name):
-            _WORKING_FONT = font_name
-            return font_name
-
-    raise RuntimeError(
-        "Unable to find a usable CJK font for PDF generation. "
-        f"Tried: {', '.join(FONT_CANDIDATES)}"
-    )
+def validate_basename(value: str) -> str:
+    if not isinstance(value, str) or not SAFE_BASENAME.fullmatch(value):
+        raise ValueError("Output basename must be a simple ASCII filename stem (letters, digits, dot, underscore, hyphen).")
+    return value
 
 
-def _pandoc_base_command(markdown_path: Path, pdf_path: Path, main_font: str) -> list[str]:
-    return [
-        "pandoc",
-        str(markdown_path),
-        "--from=gfm",
-        "--standalone",
-        "--toc",
-        "--toc-depth=2",
-        "--pdf-engine=xelatex",
-        "-V",
-        "geometry:margin=0.85in",
-        "-V",
-        "papersize:a4",
-        "-V",
-        f"mainfont={main_font}",
-        "-V",
-        f"sansfont={main_font}",
-        "-V",
-        "monofont=Menlo",
-        "-V",
-        "header-includes=\\usepackage{longtable}\\usepackage{array}\\setlength{\\emergencystretch}{3em}",
-        "-V",
-        "colorlinks=true",
-        "-o",
-        str(pdf_path),
-    ]
-
-
-def font_supports_pdf(font_name: str) -> bool:
-    with tempfile.TemporaryDirectory(prefix="hospital-report-font-") as temp_dir:
-        temp_path = Path(temp_dir)
-        markdown_path = temp_path / "probe.md"
-        pdf_path = temp_path / "probe.pdf"
-        markdown_path.write_text("# Font Probe\n\n中文 English\n", encoding="utf-8")
-        result = subprocess.run(
-            _pandoc_base_command(markdown_path, pdf_path, font_name),
-            capture_output=True,
-            text=True,
-        )
-        return result.returncode == 0
-
-
-def build_pandoc_command(markdown_path: Path, pdf_path: Path) -> list[str]:
-    return _pandoc_base_command(markdown_path, pdf_path, choose_main_font())
-
-
-def build_fallback_pandoc_command(markdown_path: Path, pdf_path: Path) -> list[str]:
-    return _pandoc_base_command(markdown_path, pdf_path, "Arial Unicode MS")
-
-
-def render_pandoc_pdf(markdown_path: Path, pdf_path: Path) -> None:
-    primary = subprocess.run(build_pandoc_command(markdown_path, pdf_path), capture_output=True, text=True)
-    if primary.returncode == 0:
-        return
-
-    fallback = subprocess.run(build_fallback_pandoc_command(markdown_path, pdf_path), capture_output=True, text=True)
-    if fallback.returncode == 0:
-        return
-
-    message = fallback.stderr.strip() or primary.stderr.strip() or primary.stdout.strip() or "unknown pandoc error"
-    raise RuntimeError(f"Error producing PDF.\n{message}")
-
-
-def render_pdf(payload: dict, markdown_path: Path, pdf_path: Path) -> None:
-    if preferred_pdf_backend() == "reportlab":
-        try:
-            render_reportlab_pdf(payload, pdf_path)
-            return
-        except Exception:
-            pass
-    render_pandoc_pdf(markdown_path, pdf_path)
+def open_private_directory(directory: Path) -> int:
+    """POSIX-only: hold the directory descriptor and refuse symlink components."""
+    path = directory.absolute()
+    if ".." in path.parts:
+        raise ValueError("Choose a canonical output directory without traversal.")
+    if not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_DIRECTORY") or os.open not in os.supports_dir_fd:
+        raise RuntimeError("Secure file export requires POSIX directory-descriptor support.")
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    fd = os.open(path.anchor, flags)
+    try:
+        for component in path.parts[1:]:
+            child = os.open(component, flags, dir_fd=fd)
+            os.close(fd)
+            fd = child
+        mode = os.fstat(fd)
+        if mode.st_uid != os.getuid() or stat.S_IMODE(mode.st_mode) & 0o077:
+            raise PermissionError("Choose an existing private output directory owned by you (mode 0700 or stricter).")
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
 
 
 def write_report_files(payload: dict, output_dir: Path, basename: str, skip_pdf: bool) -> tuple[Path, Path | None]:
-    output_dir.mkdir(parents=True, exist_ok=True)
-    markdown_path = output_dir / f"{basename}.md"
-    pdf_path = output_dir / f"{basename}.pdf"
+    resolve_language(payload)
+    basename = validate_basename(basename)
+    output_dir = output_dir.absolute()
+    directory_fd = open_private_directory(output_dir)
+    try:
+        markdown_name = f"{basename}.md"
+        pdf_name = f"{basename}.pdf"
+        names = [markdown_name] if skip_pdf else [markdown_name, pdf_name]
+        # Detect existing regular files, symbolic links and hard links before rendering.
+        for name in names:
+            try:
+                os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
+            except FileNotFoundError:
+                continue
+            raise FileExistsError(f"Output already exists: {name}")
+        markdown = build_markdown_report(payload).encode("utf-8")
+        files = [(markdown_name, markdown)]
+        if not skip_pdf:
+            if not REPORTLAB_AVAILABLE:
+                raise RuntimeError("ReportLab is required for PDF export; use --skip-pdf for Markdown only.")
+            pdf = BytesIO()
+            render_reportlab_pdf(payload, pdf)
+            files.append((pdf_name, pdf.getvalue()))
 
-    markdown_path.write_text(build_markdown_report(payload), encoding="utf-8")
-    if skip_pdf:
-        return markdown_path, None
-
-    render_pdf(payload, markdown_path, pdf_path)
-    return markdown_path, pdf_path
+        created = []
+        try:
+            # No files opened for writing until all render work succeeds.
+            for name, content in files:
+                fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=directory_fd)
+                created.append(name)
+                with os.fdopen(fd, "wb") as stream:
+                    stream.write(content)
+        except BaseException:
+            # Only remove files newly created in the caller's private directory.
+            for name in created:
+                os.unlink(name, dir_fd=directory_fd)
+            raise
+    finally:
+        os.close(directory_fd)
+    return output_dir / markdown_name, None if skip_pdf else output_dir / pdf_name
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Generate a premium hospital recommendation report in Markdown and PDF.",
-    )
-    parser.add_argument("input_json", help="Path to the structured report input JSON file.")
-    parser.add_argument("--output-dir", default=".", help="Directory where report files will be written.")
-    parser.add_argument(
-        "--basename",
-        default=None,
-        help="Output file basename. Defaults to report_id or 'hospital-report'.",
-    )
+    parser = argparse.ArgumentParser(description="Generate an informational hospital research report locally.")
+    parser.add_argument("input_json", help="Explicit user-approved, de-identified structured report JSON file.")
+    parser.add_argument("--output-dir", required=True, help="Existing private output directory chosen by the user; no symlinks; mode 0700 or stricter.")
+    parser.add_argument("--basename", default="hospital-report", help="Independent safe filename stem; existing files never overwritten.")
     parser.add_argument("--skip-pdf", action="store_true", help="Write Markdown only.")
     return parser.parse_args()
 
 
+def load_payload(path: Path) -> dict:
+    # No auto-discovery, symlink traversal at the selected input itself, FIFOs or oversized input.
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ValueError("Input must be a regular JSON file.")
+        data = stream.read(MAX_INPUT_BYTES + 1)
+    if len(data) > MAX_INPUT_BYTES:
+        raise ValueError("Input JSON exceeds 512 KiB.")
+    payload = json.loads(data.decode("utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("Input JSON must be an object.")
+    return payload
+
+
 def main() -> int:
     args = parse_args()
-    input_path = Path(args.input_json).resolve()
-    payload = json.loads(input_path.read_text(encoding="utf-8"))
-    basename = args.basename or payload.get("report_id") or "hospital-report"
-    markdown_path, pdf_path = write_report_files(
-        payload,
-        Path(args.output_dir).resolve(),
-        basename,
-        args.skip_pdf,
-    )
+    try:
+        payload = load_payload(Path(args.input_json))
+        markdown_path, pdf_path = write_report_files(
+            payload, Path(args.output_dir), args.basename, args.skip_pdf,
+        )
+    except (ValueError, OSError, RuntimeError, TypeError, AttributeError, KeyError, RecursionError):
+        # Do not echo error details that could contain sensitive input or file paths.
+        raise SystemExit("Report export failed. Check approved input, supported language, private output directory, unused filename, input size and PDF dependency. No automatic fallback.")
     print(f"Markdown: {markdown_path}")
     if pdf_path:
         print(f"PDF: {pdf_path}")

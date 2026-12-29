@@ -1,0 +1,10 @@
+{
+  "project": "demo-24V-motor-driver",
+  "params": [
+    {"name": "vin_dc", "role": "voltage", "min": 18.0, "max": 32.0, "nom": 24.0, "unit": "V", "source": "客户需求规格书 v1.3 第 3.1 节"},
+    {"name": "i_phase_max", "role": "current", "min": 0.0, "max": 12.0, "nom": 8.0, "unit": "A", "source": "客户需求规格书 v1.3 第 3.2 节"},
+    {"name": "ta_ambient", "role": "temperature", "min": -20.0, "max": 70.0, "nom": 25.0, "unit": "degC", "source": "客户需求规格书 v1.3 第 3.3 节"},
+    {"name": "di_dt_step", "role": "transient", "min": 0.5, "max": 4.0, "unit": "A/ms", "source": "负载动态评审纪要 #2"},
+    {"name": "design_life", "role": "lifetime", "min": 20000, "max": 30000, "nom": 25000, "unit": "h", "source": "可靠性任务剖面 v1.0"}
+  ]
+}

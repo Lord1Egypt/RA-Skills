@@ -192,5 +192,5 @@ Report a Bluesky comment
 Get a Bluesky comment thread
 
 - Scope: `bluesky:read`
-- REST: `GET /api/v1/bluesky/posts/comments/item`
+- REST: `POST /api/v1/bluesky/posts/comments/get`
 - Params: `channelId` (Required), `externalPostId` (Required), `depth` (Optional), `directRepliesOnly` (Optional)

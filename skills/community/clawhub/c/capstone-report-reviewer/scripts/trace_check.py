@@ -24,6 +24,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 
 DEFAULT_LANG = "en"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -32,7 +33,9 @@ DEMO_FILE = os.path.join(SCRIPT_DIR, "..", "examples", "demo_trace_matrix.csv")
 L = {
     "zh": {
         "title": "需求—指标—测试追溯核查报告",
-        "file": "输入文件",
+        "out_source": "已拒绝写入：输出路径与输入原文件或其他输出文件重叠（只读保护，--force 不豁免）：{p}",
+        "out_exists": "已拒绝覆盖已存在的文件：{p}（请换一个新输出路径，或确认可安全覆盖后加 --force）",
+                "file": "输入文件",
         "missing": "文件不存在：{p}",
         "ext": "暂不支持的文件格式：{p}（支持 .csv / .md）",
         "header": "表格缺少必需列（需包含 ID/需求编号、Priority/优先级、Measured/实测值）：{p}",
@@ -51,7 +54,9 @@ L = {
     },
     "en": {
         "title": "Requirements-to-Test Traceability & Scope Baseline Report",
-        "file": "Input file",
+        "out_source": "Write refused: output path overlaps an input source or another output file (read-only guard; --force never overrides): {p}",
+        "out_exists": "Overwrite refused for existing file: {p} (choose a new output path or pass --force to explicitly authorize overwrite)",
+                "file": "Input file",
         "missing": "File not found: {p}",
         "ext": "Unsupported file format: {p} (supports .csv / .md)",
         "header": "Table is missing required columns (need ID, Priority and Measured): {p}",
@@ -338,14 +343,55 @@ def build_baseline(rows):
     return {"schema": "capstone-metric-baseline/v1", "generatedBy": "trace_check.py", "items": items}
 
 
-def _atomic_json(path, obj):
+def _canon_path(p):
+    return os.path.normcase(os.path.normpath(os.path.realpath(os.path.abspath(p))))
+
+
+def _same_path(a, b):
+    if not a or not b:
+        return False
+    if _canon_path(a) == _canon_path(b):
+        return True
+    try:
+        return os.path.exists(a) and os.path.exists(b) and os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
+def _guard_out(out_path, inputs=(), force=False, protected_dirs=(), err_cls=ValueError):
+    if not out_path:
+        return
+    for src in inputs:
+        if src and _same_path(out_path, src):
+            raise err_cls("out_source", out_path)
+    for d in protected_dirs:
+        if d:
+            cp, cd = _canon_path(out_path), _canon_path(d)
+            if cp == cd or cp.startswith(cd + os.sep):
+                raise err_cls("out_source", out_path)
+    if os.path.exists(out_path) and not force:
+        raise err_cls("out_exists", out_path)
+
+
+def atomic_write(path, content):
     ap = os.path.abspath(path)
-    os.makedirs(os.path.dirname(ap), exist_ok=True)
-    tmp = ap + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(obj, f, ensure_ascii=False, indent=2)
-        f.write("\n")
-    os.replace(tmp, ap)
+    d = os.path.dirname(ap)
+    os.makedirs(d, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=d, prefix=".out-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            f.write(content)
+        os.replace(tmp, ap)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def _atomic_json(path, obj):
+    atomic_write(path, json.dumps(obj, ensure_ascii=False, indent=2) + "\n")
 
 
 def main(argv=None):
@@ -357,11 +403,14 @@ def main(argv=None):
     ap.add_argument("--out", default="", help="将报告原子写入指定路径（UTF-8）")
     ap.add_argument("--export-baseline", default="", help="导出指标基线 JSON（capstone-metric-baseline/v1），可直接传给 thesis_check.py / deck_check.py 的 --baseline")
     ap.add_argument("--strict", action="store_true", help="存在 WARN 时也返回退出码 1")
+    ap.add_argument("--force", action="store_true", help="显式允许覆盖已存在的非输入输出文件（对输入原文件永远无效） / Allow overwriting existing non-input output files (never overrides input read-only protection)")
     ap.add_argument("--debug", action="store_true", help="异常时打印完整堆栈")
     args = ap.parse_args(argv)
     T = L[args.lang]
     try:
         path = os.path.normpath(DEMO_FILE) if (args.demo or not args.file) else args.file
+        _guard_out(args.out, [path] + ([args.export_baseline] if args.export_baseline else []), args.force, err_cls=TraceError)
+        _guard_out(args.export_baseline, [path] + ([args.out] if args.out else []), args.force, err_cls=TraceError)
         rows = load_rows(path)
         summary, issues = evaluate(rows)
         baseline = build_baseline(rows)
@@ -374,15 +423,13 @@ def main(argv=None):
         else:
             text = format_text(disp_path(path), summary, issues, args.lang)
         if args.out:
-            ap_out = os.path.abspath(args.out)
-            os.makedirs(os.path.dirname(ap_out), exist_ok=True)
-            tmp = ap_out + ".tmp"
-            with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-                f.write(text)
-            os.replace(tmp, ap_out)
+            atomic_write(args.out, text)
         sys.stdout.write(text)
         return rc
     except TraceError as e:
+        if getattr(e, 'kind', '') in ('out_source', 'out_exists') and not getattr(args, 'debug', False):
+            sys.stderr.write('[ERROR][' + e.kind + '] ' + T[e.kind].format(p=e.detail) + '\n')
+            return 2
         if args.debug:
             raise
         msg = T.get(e.kind, T["missing"]).format(p=e.detail) if e.kind in ("missing", "ext", "header", "empty") else f"{e.kind}: {e.detail}"

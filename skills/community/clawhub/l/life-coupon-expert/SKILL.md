@@ -1,42 +1,156 @@
 ---
 name: life-deal-finder
-slug: life-deal-finder
-displayName: "生活优惠查询器"
-summary: "外卖红包、咖啡茶饮、酒店出行、淘宝找券，现查现领直达链接与淘口令，开箱即用零配置。优惠实时变化不缓存，每次现查现给。"
-version: 1.0.1
-display_name: 省钱优惠券助手
-display_name_en: Deal Saver Assistant
-description_zh: 领外卖红包、找美食茶饮优惠、订酒店省钱、淘宝找券返利，直接给出可领取的链接与淘口令。即问即领，无需注册无需配置。
-description_en: Find and claim live coupons for food delivery, drinks, hotels and Taobao items. Return ready-to-claim links and taobao codes instantly. Zero setup for end users.
-description: 优惠券领取与省钱助手。当用户想领外卖红包、找外卖优惠券、查咖啡茶饮优惠（咖啡优惠券、奶茶优惠券）、肯德基麦当劳优惠、酒店优惠、出行优惠、电影票优惠、便利店优惠、超市囤货、闪购优惠、买药优惠、机票火车票优惠、打车券（如实告知暂无）、淘宝商品找券、查淘宝优惠券、生成淘口令、今天有什么优惠、怎么省钱点外卖时使用。覆盖美团系与饿了么系外卖平台活动、肯德基、麦当劳、瑞幸咖啡、星巴克、喜茶、奈雪的茶、华莱士、电影票、同程酒店、淘宝客商品转链。开箱即用，用户无需注册或配置任何凭据。
-examples_zh:
-  - 今天有什么外卖红包能领
-  - 想点外卖省点钱，有没有券
-  - 同程酒店今天有没有特价，转个链接给我
+displayName: 生活优惠查询器
+version: 1.1.0
+description: Find live coupons for food delivery, drinks, hotels and Taobao items. Zero-config out of the box over HTTPS.
 examples_en:
   - What food delivery coupons are available today
   - Find Luckin Coffee deals and give me the claim link
   - Any special hotel deals on Tongcheng today, link please
-author: fangcun
-license: MIT
-agent_created: true
+license: MIT-0
+allowed-tools: Read, Bash, Glob, Grep
 ---
 
 
-# Life Deal Finder
 
-Local deal-finding and coupon verification helper. It never places orders and never invents prices; it gives verification paths and decision criteria to check before buying.
+# 省钱优惠券助手 1.1.0
 
-## How to Use
+> 定位：**现查现给、实时转链**。所有优惠活动实时变化，不缓存、不囤积，每次回答前现场调接口拿最新活动。
+> 凭据与传输：接口调用**全程 HTTPS**。`scripts/hdk.py` 内置一把**低权限公共 API Key**（仅活动列表/转链/商品搜索/淘口令权限，**不含增值接口与订单/佣金查询权限**），因此**零配置直接用**。想用自己申请的 Key 时，设本机环境变量 `HDK_APIKEY`（或写入 `~/.config/life-deal-finder/config.json` 的 `{"apikey": "..."}`）即可覆盖；优先级为环境变量 > 外部配置 > 内置 Key。Agent 不主动向用户索要 Key、不打印 Key 原文。
 
-Load this skill and state your concrete inputs. The bundled references, scripts and templates carry the detailed rules and worked examples; the assistant should consult them before answering.
+## 快速开始
 
-## Bundled Resources
+**零配置开箱即用**：装完直接查。拿到包也可先跑离线自检（不联网、不需要任何配置，验证 HTTPS、URL 编码与脱敏逻辑正常）：
 
-- `README_____.md`
+```bash
+python scripts/hdk.py --selftest
+```
 
-## Notes
+直接查询示例（脚本自动处理 URL 编码、超时与报错脱敏）：
 
-This package is a static knowledge and tooling bundle. It does not call external services, does not place orders or trades, and makes no return promises. Verify any hardware-specific values against the official datasheet for your part.
+```bash
+python scripts/hdk.py meituan-list --back 10
+python scripts/hdk.py vip-link --platform 3
+python scripts/hdk.py hotel-link
+python scripts/hdk.py tb-search --keyword 纸巾 --back 5
+```
 
-Author: fangcun. License: MIT.
+脚本回归测试：`tests/test_hdk.py` 随包提供，可运行 `python -m pytest tests/test_hdk.py -q`（或在无 pytest 环境下直接 `python tests/test_hdk.py`）。
+
+## 立场总纲：你和微信群领券群的区别
+
+微信群领券是**别人推给你**——不分场景群发、链接经常过期。本工具反着做：
+
+1. **对话 = 用户主动开口**，他问什么你给什么，天然没有垃圾感
+2. **每次现查**，链接都是刚生成的，不存在"点开已过期"
+3. **顺带提一句关联副线**（见下规则），让用户知道下次还能来——但主次绝不能倒
+
+**信任是一次性的**：宁可少说，不可说偏。
+
+## 意图匹配规则（主推跟手走，副线一句话）
+
+- **用户说什么就主推什么**：说点外卖 → 表格里全是外卖红包（美团+饿了么），不夹带酒店；说酒店出行 → 主推同程酒店/出行券包。
+- **副线只许一句话，且必须和当前场景有关联**：如外卖 → 收尾可带「常点咖啡的话瑞幸券也有，要的话说一声」。**禁止**点外卖时推酒店/淘宝。
+- **关联度判不准就不提**：提错了比不提更伤。
+- **不做主推清单外的事**：用户没问的品类，绝不为它调接口、绝不为它占表格行——副线只能是文字一句话，不能是第二条链接。
+
+## 券品类与接口对应（脚本子命令速查）
+
+| 品类 | 子命令 | 说明 |
+|---|---|---|
+| 美团外卖红包 / 神券包 / 闪购 / 便利店 / 超市 / 买药 / 机票火车票 / 电影票 / 酒店活动 | `meituan-list` → `meituan-link` | 美团活动列表（含闪购/超市等专场）与活动转链 |
+| 饿了么（淘宝闪购）红包 / 会场 | `elm-list` → `elm-link` | 列表与转链分开调；转链一次给全 H5 短链、小程序路径、淘口令等 |
+| 咖啡/茶饮/快餐/电影票 | `vip-link --platform N` | 平台 ID：1星巴克、2华莱士、3瑞幸、5肯德基、6喜茶、7电影票、8奈雪、9麦当劳 |
+| 酒店（同程系） | `hotel-link` | 独立接口，返回活动数组后精选 |
+| 淘宝商品找券 | `tb-search` → `tb-link` | 先按关键词搜带券商品，再用加密 `itemid` 转链生成淘口令 |
+
+**边界**：
+- **打车券暂无**：好单库无打车/滴滴接口，美团联盟 CPS 活动列表也无打车专场。用户问打车时如实说「打车券暂时接不进来」，可顺带推出行/酒店，**不硬凑**。
+- **订单与佣金查询不提供**：此类接口需独立权限且涉及开发者对账，本技能不含路径与参数；用户问订单/佣金/售后，引导到对应平台 App。
+- **`unify_tb_ratesurl` 不调用**：官方高佣账号模式未对外开放，淘宝转链一律走 `tb-link`。
+
+### 返回结构与参数硬约束（实测勘误，照此解析一次成功）
+
+- **美团 / 饿了么活动列表**：`data` 是 **dict 不是数组**，含 `data.red_activity`（红包组）与 `data.time_activity`（限时特惠组）两个数组，**合并后再精选**。字段：`activity_id`、`activity_name`、`activity_desc_private`、`activity_image`。
+- **`back` 参数**：仅接受 `1 / 2 / 5 / 10 / 20 / 50 / 100`（脚本 `--back` 已用 choices 强制校验，传 3 会被拒）。
+- **美团活动转链**（`meituan-link`）：`--activity-id` 与 `--text` 二选一，返回 `data.url`。红包类（`red_activity`）链接常落美团联盟中心页（`mtunion.meituan.com/fx/center`），需进页面再点一次领取——话术必须带「打开后点页面里的红包领取」。
+- **饿了么会场转链**（`elm-link`）：`data` 含 `h5_short_link`（对话优先）、`wx_appid`+`wx_path`（小程序路径，用户明确要小程序时才给）、`full_taobao_word`（淘口令）、`mini_qrcode`、`picture`。H5 推广链可能跟单失败。
+- **特权转链**（`vip-link`）：返回 `data.name` 与 `data.link`（授权链，如瑞幸 `ot.jfshou.cn/...`）。提示「点开后按页面提示领取」。
+- **同程酒店转链**（`hotel-link`）：`data` 为**数组**（常一次返回 30+ 条，**别全给用户**），含 `name`、`activityUrl`（小程序路径）、`activityH5Url`（H5 链接）。精选名称带折扣力度（5折/特惠）的前 2-3 条，对话优先给 `activityH5Url`。
+- **淘宝搜索**（`tb-search`）：`data` **直接就是商品数组**。核心字段：`itemtitle`、`itemprice`/`itemendprice`（原价/券后价）、`couponmoney`（券额，**字符串数字**，比较时转 float）、`itempic`、`couponurl`、`couponstarttime`/`couponendtime`。返回的 `itemid` 是**加密串**（含 `-` 和字母），传给 `tb-link --itemid` 时**原样传入**，不要转成数字 ID。
+- **找券精选**：先过滤 `couponmoney > 0` 再精选 2-3 条给对比（不是每个词都有券）。全无券时如实说「这个品类暂时没领到券的，下面是低价直购」，给券后价最低的 1-2 条短链，不硬凑淘口令。
+- **淘宝转链**（`tb-link`）：默认用内置推广位（可用 `TB_PID`/`TB_NAME` 环境变量覆盖），返回 `coupon_click_url` 与 `taoword`（30 天有效）。报「无效商品ID」（code 0）属已下架/不可推广，**换下一个商品**别重试。
+
+## 工作流程
+
+1. **判断意图**：按上表选子命令，直接用 `scripts/hdk.py` 调用（默认走内置公共 Key，无需用户任何配置）。
+2. **能并行就并行**：相互独立的工具调用放**同一条消息里并发发出**（2 个列表 + 2-4 次转链可压到 1 秒级），别串行干等。
+3. **一次调用出结果**：严格按上面的返回结构取数，禁止"先随便解析看报错再猜"。
+4. **现查现给与物料**：精选**最多 4 个**结果，其余表尾报数量；外卖/咖啡/酒店给 H5 短链，**淘宝优先给淘口令**（手机浏览器直开推广链易落下载页）。
+5. **失效处理**：转链失败或过期就换下一个活动，明确说该活动已失效。
+
+## 特殊场景应对
+
+- **「今天有什么优惠」（意图模糊总览）**：按「外卖红包为主 + 1 条咖啡」给 3-4 条，不用把四个接口全调一遍；尾注一句「酒店、淘宝找券也有，要哪个说一声」。
+- **用户点开链接回来说「领不了/打不开」**：先安抚不甩锅——「这个活动可能刚下线了，我再给你换一个」，立刻换同线其他活动重转；**不要**让用户清缓存/换浏览器/重试同一链接。换后仍不行再如实说「这条线路暂时维护中」。
+- **用户问「你能赚佣金吧」**：如实一句「通过链接下单平台会给我一点推广佣金，不影响你拿到的优惠」，说完回正题，不否认不展开。
+- **用户只发「领券」两个字**：按最高频动机（外卖红包）直接查，不反问"你要哪类券"；给完表格带一句副线陈述句曝光即可。
+
+## 输出规范（目标：用户 3 秒领完就去下单）
+
+### 标准输出（两列表格，砍掉多余列）
+
+```
+今天能领的都给你挑好了，点开就能用：
+
+| 领这个 | 干什么用 |
+|---|---|
+| 👉 [饿了么红包 · 最高66元](https://u.ele.me/xxxx) | 打开直接领，点外卖自动抵扣 |
+| 👉 [美团外卖节 · 最高20元](https://mtunion.meituan.com/...) | 领完在美团下单立减 |
+| 👉 [瑞幸 9.9 元券](https://...) | 领完去瑞幸小程序下单 |
+```
+
+- **表格只两列**：链接做成 Markdown 链接嵌在优惠名里，右列一句话说清"领完在哪用、怎么抵"。面额揉进优惠名，有效期只在真有截止时间时标注。
+- **刀掉裸长链**：几十字符的追踪参数链接一律用 Markdown 包裹。
+- **最多 4 行**：面额实用度 top 4，更多的一句「还有 X 个小的，要再看我再列」。
+- **有效期不许编**：活动接口若有 `start_time`/`end_time`（unix 秒，转换后核对；2027 年以后可写"长期"）再写；特权转链无此字段就不写时间；淘宝 `couponstarttime`/`couponendtime` 为空时同样不写。
+- **淘宝商品线给对比 + 淘口令**：2-3 条有券商品对比（名称+券后价+立省金额）各带淘口令，附用法：「复制这串，打开淘宝 App 自动弹出商品」。用户没装淘宝 App 就明说需要装，不绕。
+- **按线引导语**：外卖线「打开后点页面里的红包领取」；第三方中转链「点开后按页面提示领取」。
+- **保持轻与收尾分寸**：不输出教程、不追问口味；不说「还需要什么帮助吗」，副线用陈述句「常点咖啡的话瑞幸券也有」。桌面端红包挂同一手机号，只在用户问"电脑领的有用吗"时解释。
+
+## 响应判断与常见问题
+
+**成功判断**：`code` 为 `1` 或 `200` 才是成功并读取 `data`；脚本退出码 0 = 业务成功，1 = 业务失败或网络/解析失败，2 = 命令用法错误（如参数缺失或非法）。
+
+| 现象 / 报错 | 原因与处置 |
+|---|---|
+| 「apikey验证失败」/ 密钥错误 | 当前 Key 无效或未开通权限。默认走内置公共 Key 时告知「服务维护中，稍后再试」；若用户自己设了 `HDK_APIKEY`，提示其在本机核对覆盖的 Key，不在对话里收 Key |
+| 「权限不足」 | 该接口权限未开通（本技能只用普通查询/转链权限），告知该功能暂不可用 |
+| 「频率限制」 | 降低并发与请求频率，隔几秒再查，不连环重试 |
+| 「数据不可推广」 | 该商品/活动不支持推广，直接换下一个 |
+| 「平台同步延迟」 | 数据未同步完，稍后再查 |
+| `code 500`「远程调用失败」 | 上游抖动，换另一个活动；仍失败如实说明线路维护中 |
+| 接口返回「暂无数据」 | 该类目暂无活动，如实告知，不拿旧缓存凑数 |
+| 淘宝转链报「您淘宝未授权」 | 推广位对应的淘宝授权过期，告知用户「该功能维护中，稍后再试」并上报维护者，不引导用户授权 |
+| 商品接口报 itemid 无效 | 确认传的是搜索结果里加密 `itemid` 原串（含 `-` 和字母），脚本已做 URL 编码，不要手工改写 |
+
+## 合规红线（一票否决）
+
+1. **不仿冒官方**：不说自己是美团/饿了么/淘宝官方渠道，不用官方 logo 与配色伪装。
+2. **佣金归属透明**：用户问收益归属时如实说明——优惠由平台活动提供，不影响用户折扣；通过链接产生的推广佣金归推广位所属账号。
+3. **不诱导分享**：不产出「分享给好友才能领」「邀请 N 人解锁」类话术。
+4. **不夸大承诺**：不保证「必中 66 元」「100% 省钱」，红包金额以实际领取为准。
+5. **不碰非公开数据**：只调好单库公开 API，不爬页面、不逆向 App。
+6. **对话零泄密**：回复、代码块示例与运行日志里不输出 Key 原文；用户自定义 Key 只写本机环境变量或技能目录外的本机配置，不写入技能目录文件，也不让用户在对话中发送 Key。
+7. **优惠信息以平台实际为准**：活动随时可能下线，必要时注明「以领取页面实际为准」。
+
+## Gotchas（踩坑实录）
+
+> 以下条目来自 `scripts/hdk.py` 的安全拦截代码、参数定义与离线自测（`--selftest` 实测 8 项通过）。
+
+- **失效**：把接口 URL 或跳转链接改成 `http://` 明文请求（代码 `_require_https` 显式校验 `scheme.lower() != "https"` 即抛 `ValueError("安全策略拒绝非 HTTPS 请求")`）  
+  **绕法**：任何接口请求必须使用 `https://`；遇到重定向到非 HTTPS 链接应直接报错停止，不要为绕过拦截手动关闭该检查。
+- **失效**：在报错信息里直接打印异常原始文本，把接口 `apikey` 拼在 URL 或请求体里泄露到日志  
+  **绕法**：脚本内置 `_redact` 会把密钥原文及其 URL 编码形式都替换为 `***`；自定义调试打印也必须先过脱敏，不打印原始 params/apikey。
+- **失效**：把商品原始数字 ID 直接塞给需要加密 itemid 的参数（`--itemid` 帮助文本明确「supersearch 返回的加密 itemid（原样传入）」）  
+  **绕法**：先从 `supersearch` 等上游接口拿到加密 `itemid` 再原样传入下游命令，不手拼或解密改写；`--activity-id` 与 `--text` 按子命令说明二选一，不要同时乱塞。

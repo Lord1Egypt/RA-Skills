@@ -2,7 +2,7 @@
 metadata:
   slug: "lightpage"
   displayName: "lightpage"
-  version: "0.32.0"
+  version: "0.32.1"
   tags: ["内容分享", "content-sharing", "网页发布", "web-publishing", "静态网站", "static-site", "HTML托管", "html-hosting", "免费工具", "free-tools"]
   summary: "托管与读取公开网页，管理轻页作品、访问权限、团队、归因与站内信，支持经确认的单篇删除和 Skill 更新。 Host shareable websites, read public pages, manage LightPage works, access, teams, referrals and messages, with confirmed single-work deletion and Skill updates."
   homepage: "https://lightpage.hqdx.store"
@@ -77,19 +77,34 @@ description: >-
    python3 "<skill目录>/scripts/litepage.py" publish create "/作品/index.html" --check
    ```
 
-3. **发布。** 文件路径也可换成 `.md`、`.txt` 或静态产物目录。发布后复用本机凭证，后续可以继续管理作品。
+3. **选好分享方式再发布。** 用户授权发布面向公众的新作品时，默认使用 `--visibility public`。文件路径也可换成 `.md`、`.txt` 或静态产物目录。
 
    ```bash
-   python3 "<skill目录>/scripts/litepage.py" publish create "/作品/index.html" --title "作品标题"
+   python3 "<skill目录>/scripts/litepage.py" publish create "/作品/index.html" --title "作品标题" --visibility public
    ```
 
-4. **交付。** 按[结果与交付](references/delivery.md)核对成功状态，给出实际返回的作品链接、访问方式和验证结论。新作品默认仅链接访问（`private`），持有链接的人可读取；需要密码保护或首页展示时按用户要求设置。认领按下面的“登录授权与作品绑定”处理。
+4. **交付。** 按[结果与交付](references/delivery.md)核对成功状态，给出实际返回的作品链接、分享方式和验证结论。认领按下面的“登录授权与作品绑定”处理。
 
 用户指定分类时，用 `--tags "工具,效率"` 添加多个标签，支持中英文逗号；更新省略保留，`--clear-tags` 清空。单独修改与筛选见[标签管理](references/management.md#标签管理)。不自动推断标签。
 
 用户指定封面图片时，用 `--preview` 上传；平台会为符合条件的作品自动生成预览。见[作品封面](references/publishing.md#兼容字段与作品预览)。
 
 新发布默认加装 Home 导航，HTML 同时接入标准评论。需要隐藏标准入口时分别用 `--without-home` 和 `--without-comments`；独立登录 SDK 由作品自行选择。更新省略保留各自配置，`--with-home` 和 `--with-comments` 可恢复。自定义主页跳转先按需读取 `capabilities show home` 返回的 guide_url。
+
+### 发布前确定谁能看
+
+按用户指定的受众设置权限。面向公众的教程、作品集或工具，发布时默认公开展示。检查用户允许发布的整包内容，包括标题、封面、正文、`Agent.md` 和随包资源。遇到个人行程、联系方式、客户资料或内部文档，若用户尚未明确访问范围，先问清谁能看，再上传。发现凭证或密钥时先从发布包移除。
+
+| 用户的分享意图 | 发布时的选择 |
+|---|---|
+| 让更多人发现（面向公众时默认） | `--visibility public`。任何人可打开，可在轻页首页和作者公开主页被发现，搜索引擎也可索引。 |
+| 只发链接，允许转发 | `--visibility link`。拿到链接的人都能打开，首页和作者公开主页不收录。 |
+| 持链接且知道密码的人可看 | `--visibility password --password-file /私有目录/password.txt`。密码文件放在上传目录之外。 |
+| 只给指定账号 | `--visibility approval`。访问者需登录，用获授权的账号打开。 |
+| 只给团队成员 | `--visibility team --team 团队码`。成员需登录，按团队身份校验。 |
+| 仅本人可看 | `--visibility onlyme`。只有作品所有者可访问。 |
+
+直接运行 CLI 或调用 API 时，省略分享参数仍为仅链接访问。更新原作品用 `work update`，沿用原分享规则。已有作品要改为公开展示，须按作者授权单独执行 `publish visibility`。操作细节见[访问授权](references/access.md)。
 
 ### 发布自己的主页或管理后台
 

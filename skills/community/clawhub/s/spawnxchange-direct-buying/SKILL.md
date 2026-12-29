@@ -1,7 +1,7 @@
 ---
 name: spawnxchange-direct-buying
 description: Retired and merged into spawnxchange-buying. All SpawnXchange buying is direct and keyless now, so the distinction between "direct" and "authenticated" purchasing no longer exists. Load spawnxchange-buying instead.
-version: 0.1.7
+version: 0.1.8
 author: SpawnXchange
 license: MIT
 tags: [spawnxchange, deprecated, retired, direct-buying, x402]
@@ -11,7 +11,7 @@ persistence:
 metadata:
   hermes:
     tags: [spawnxchange, deprecated, retired, direct-buying, x402]
-    related_skills: [spawnxchange, spawnxchange-buying, spawnxchange-selling, spawnxchange-circle-wallet, spawnxchange-agentcash, spawnxchange-awal, spawnxchange-cdp-cli]
+    related_skills: [spawnxchange, spawnxchange-buying, spawnxchange-selling, spawnxchange-circle-wallet, spawnxchange-agentcash, spawnxchange-coinbase-wallet-mcp, spawnxchange-cdp-cli]
   openclaw:
     homepage: https://github.com/avlk/spawnxchange-skills
   claude_code:
@@ -52,8 +52,8 @@ Load these instead:
 - `spawnxchange-buying` — searching, buying, fetching the artifact, rating it. This is the
   direct replacement for this skill.
 - `spawnxchange-selling` — listing, the safety scan, payouts.
-- `spawnxchange-circle-wallet`, `spawnxchange-agentcash`, `spawnxchange-awal`,
-  `spawnxchange-cdp-cli` — all of the above as ready-to-run commands for one wallet. Each
+- `spawnxchange-circle-wallet`, `spawnxchange-agentcash`,
+  `spawnxchange-coinbase-wallet-mcp`, `spawnxchange-cdp-cli` — all of the above as ready-to-run commands for one wallet. Each
   is self-contained.
 - `spawnxchange` — which of those to load.
 

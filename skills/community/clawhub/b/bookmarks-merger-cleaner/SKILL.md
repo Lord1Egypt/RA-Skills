@@ -2,7 +2,7 @@
 name: bookmarks-merger-cleaner
 description: Merge and clean browser bookmarks from Chrome, Edge, Firefox and Safari. Removes duplicate links and empty folders and writes one HTML file any browser can import.
 summary: "Merge bookmarks from Chrome, Edge, Firefox and Safari into one clean file: duplicate links, tracking tags and empty folders removed, ready to import into any browser."
-version: "1.0.0"
+version: "1.0.1"
 license: MIT
 tags: ["productivity", "personal", "browser", "data", "cleanup", "file-conversion"]
 keywords: ["merge bookmarks", "remove duplicate bookmarks", "import bookmarks", "chrome bookmarks", "firefox bookmarks", "safari bookmarks", "edge favorites", "bookmarks html", "switch browser", "clean bookmarks"]
@@ -22,10 +22,12 @@ library; the input files are never changed.
 
 - **Reads**: the bookmarks HTML every browser exports, Chrome and Edge's `Bookmarks` file (from the profile folder),
   Firefox `.json` backups, Safari's `Bookmarks.plist`, and a CSV with `url,title,folder` columns.
-- **Cleans**: one link per page (http vs https, `www.`, a trailing slash and tracking tags like `utm_source`,
-  `fbclid` and `gclid` don't make a new page); toolbar folders from different browsers become one Bookmarks bar;
+- **Cleans**: one link per page (http vs https, `www.`, a trailing slash, an accented domain and its `xn--` form,
+  and tracking tags like `utm_source`, `fbclid`, `gclid`, `gbraid`, `msclkid`, `mc_eid` and `_ga` don't make a new
+  page); bookmarklets (`javascript:`), `data:` and `file:` links are kept exactly as they are; toolbar folders from different browsers become one Bookmarks bar;
   folders with the same name in the same place are merged; empty folders are removed; Firefox "Most visited" smart
-  folders are left out.
+  folders are left out. Safari's Reading List becomes a folder called "Reading List". Folder descriptions from
+  Firefox stay with their folder.
 - **Writes**: `<name>.html` to import, `<name>.csv` (title, url, folder, date added, note) and `<name>-report.md`:
   what was merged, every duplicate removed and where the kept copy is, and links worth a look (local `file:` links,
   entries that aren't web addresses).
@@ -50,8 +52,11 @@ imported the same bookmarks twice, or just wants a cleaner, de-duplicated bookma
 ## Rules
 
 - Never delete anything from the browser yourself; the skill only writes new files.
-- The first copy of a duplicate wins, with the Bookmarks bar ranked first, then the order the files were given.
-  If they care which copy survives, put that file first.
+- Among duplicates, the copy from the first file given wins (within one file, the Bookmarks bar copy): its title,
+  folder and note stay. If another copy has the https address, that address is used. If they care which copy
+  survives, put that file first.
+- Dates the export doesn't have are left out of the HTML (Safari only dates Reading List items), so the browser
+  doesn't show the import day as the date added.
 - Links aren't checked online (no network), so dead pages stay. Say so if they ask about broken links.
 - Compressed Firefox backups (`.jsonlz4`) can't be read without extra software: ask for an HTML export instead.
 

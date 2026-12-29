@@ -7,6 +7,44 @@
  },
  "products": [
   {
+   "id": "NEW_ZX_0088",
+   "name": "和谐健康康健e生重大疾病保险",
+   "company": "和谐健康保险",
+   "type": "重疾险",
+   "subtype": "终身重疾多次赔付",
+   "premium_per_10k": 262,
+   "min_coverage": 10,
+   "max_coverage": 80,
+   "coverage_period": "终身",
+   "waiting_period": "90天",
+   "key_benefits": [
+    "120种重疾保障",
+    "全残保障",
+    "60岁前额外赔50%",
+    "被保险人轻症/重症豁免",
+    "绿色通道服务"
+   ],
+   "notes": "现金价值增长，可作养老储备",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "payment_term": "20年",
+   "payment_choices": [
+    "趸交",
+    "3年",
+    "5年",
+    "10年",
+    "15年",
+    "20年"
+   ],
+   "highlights": "120种重疾保障、全残保障、60岁前额外赔50%",
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": null,
+   "coverage_period_duration_unit": "lifetime",
+   "coverage_period_is_lifetime": true,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
+  {
    "id": "NEW_ZX_0089",
    "name": "富德生命人寿安泰保重大疾病保险",
    "company": "富德生命人寿",
@@ -5403,37 +5441,6 @@
     "1年"
    ],
    "highlights": "意外身故/伤残100万、意外面部疤痕修复费用、意外医疗5万，100元免赔，社保内100%报销",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 1,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "NEW_YW_0272",
-   "name": "安联保险守护保意外伤害保险",
-   "company": "中德安联",
-   "type": "意外险",
-   "subtype": "综合意外",
-   "premium_per_10k": 253,
-   "min_coverage": 5,
-   "max_coverage": 200,
-   "coverage_period": "综合意外为1年",
-   "waiting_period": "即时生效",
-   "key_benefits": [
-    "火车/地铁/轻轨意外额外100万",
-    "猝死保障30万",
-    "烧烫伤医疗3万"
-   ],
-   "notes": "专为儿童设计，保障全面",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "1年",
-   "payment_choices": [
-    "1年"
-   ],
-   "highlights": "火车/地铁/轻轨意外额外100万、猝死保障30万、烧烫伤医疗3万",
    "coverage_unit": "万元",
    "coverage_period_duration_value": 1,
    "coverage_period_duration_unit": "year",

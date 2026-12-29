@@ -105,21 +105,21 @@ When maintaining a topic or index note in the AI Wiki:
 
 ```bash
 # 1. locate the topic note and confirm vault layout
-npx -y @life-os/cli config
-npx -y @life-os/cli search query="学日语" type=file
+lifeos config
+lifeos search query="学日语" type=file
 
 # 2. read the topic note + any sibling that already exists
-npx -y @life-os/cli read path="4 资源/学日语/学日语.md"
-npx -y @life-os/cli read path="4 资源/学日语/学日语.AI.md"   # ok if missing — handle the error
+lifeos read path="4 资源/学日语/学日语.md"
+lifeos read path="4 资源/学日语/学日语.AI.md"   # ok if missing — handle the error
 
 # 3. write or overwrite the .AI.md sibling
-npx -y @life-os/cli create path="4 资源/学日语/学日语.AI.md" content="---\ntype: wiki/主题\nsource: \"[[学日语]]\"\ncreated: 2026-06-07\nupdated: 2026-06-07\n---\n\n## 一句话摘要\n..." overwrite
+lifeos create path="4 资源/学日语/学日语.AI.md" content="---\ntype: wiki/主题\nsource: \"[[学日语]]\"\ncreated: 2026-06-07\nupdated: 2026-06-07\n---\n\n## 一句话摘要\n..." overwrite
 
 # 4. update the central index (append a bullet under the right section)
-npx -y @life-os/cli append path="7 索引/7. AI Wiki 索引.md" section="4 资源" content="- [[4 资源/学日语/学日语.AI|学日语]] — 五十音过关 / 每日 30 分钟 / N4 目标"
+lifeos append path="7 索引/7. AI Wiki 索引.md" section="4 资源" content="- [[4 资源/学日语/学日语.AI|学日语]] — 五十音过关 / 每日 30 分钟 / N4 目标"
 
 # 5. log the operation in the changelog
-npx -y @life-os/cli append path="7 索引/AI Wiki 变更日志.md" content="- 2026-06-07 update 4 资源/学日语/学日语.AI.md — refreshed core take + materials map"
+lifeos append path="7 索引/AI Wiki 变更日志.md" content="- 2026-06-07 update 4 资源/学日语/学日语.AI.md — refreshed core take + materials map"
 ```
 
 Always use `overwrite` on step 3 only after reading the existing page — the
@@ -138,9 +138,9 @@ When answering from the AI Wiki:
    unless the user explicitly overrides this rule.
 
 ```bash
-npx -y @life-os/cli read path="7 索引/7. AI Wiki 索引.md"
-npx -y @life-os/cli read path="4 资源/学日语/学日语.AI.md"
-npx -y @life-os/cli search query="五十音" type=content limit=10   # fall back to source scan
+lifeos read path="7 索引/7. AI Wiki 索引.md"
+lifeos read path="4 资源/学日语/学日语.AI.md"
+lifeos search query="五十音" type=content limit=10   # fall back to source scan
 ```
 
 ## Lint flow
@@ -157,8 +157,8 @@ Run these checks during AI Wiki maintenance:
 Useful one-liners:
 
 ```bash
-npx -y @life-os/cli search query=".AI.md" type=file limit=200   # enumerate all wiki pages
-npx -y @life-os/cli search query="type: wiki/" type=content limit=200   # frontmatter sanity check
+lifeos search query=".AI.md" type=file limit=200   # enumerate all wiki pages
+lifeos search query="type: wiki/" type=content limit=200   # frontmatter sanity check
 ```
 
 ## Out of scope

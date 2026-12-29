@@ -12,6 +12,19 @@ metadata:
   content_count: 191
   kb_id_100y: "lEanMn3jC4JjNrNulwh5-uoANKemo_efKzqpqdZzG7k="
   kb_id_models: "mbCVxK5Ig7E2CGRPdoDtJqnEYfYjIXJCQgtuPw1N0GQ="
+agent_created: true
+display_name: "麦肯锡百年知识库"
+display_name_en: "McKinsey 100-Year Knowledge Base"
+description_zh: "麦肯锡100年知识库：金字塔原理、结构化战略思维、工作法与全球行业洞察（191篇精选），支持知识检索与方法论指导。"
+description_en: "McKinsey century knowledge base with 191 curated pieces: pyramid principle, structured strategy thinking and global industry insights."
+version: 1.0.1
+author: "WANG DONG JIE"
+examples_zh:
+  - "用金字塔原理重构我的汇报逻辑"
+  - "检索麦肯锡对新能源行业的最新洞察"
+examples_en:
+  - "Restructure my presentation logic with the pyramid principle"
+  - "Search McKinsey insights on the new energy sector"
 ---
 
 # 麦肯锡100年知识库
@@ -218,17 +231,18 @@ metadata:
 
 ```bash
 # IMA API凭证配置
-# Client ID: 通过 ~/.config/ima/client_id 获取
-# API Key: 通过 ~/.config/ima/api_key 获取
+# Client ID: 通过 ~/.config/ima/client_id 获取，或环境变量 IMA_CLIENT_ID
+# API Key: 通过 ~/.config/ima/api_key 获取，或环境变量 IMA_API_KEY
+# 脚本位置: 本Skill安装目录下 scripts/ima_api.cjs（自包含，仅依赖Node内置模块）
 
 # 搜索知识库
-node /Users/wdj/.workbuddy/skills/skill_2053082144792322048/ima_api.cjs \
+node <skill安装目录>/scripts/ima_api.cjs \
   "openapi/wiki/v1/search_knowledge" \
   '{"knowledge_base_id": "<KB_ID>", "query": "搜索词", "cursor": ""}' \
   '{"clientId":"<CLIENT_ID>","apiKey":"<API_KEY>"}'
 
 # 浏览知识库内容
-node /Users/wdj/.workbuddy/skills/skill_2053082144792322048/ima_api.cjs \
+node <skill安装目录>/scripts/ima_api.cjs \
   "openapi/wiki/v1/get_knowledge_list" \
   '{"knowledge_base_id": "<KB_ID>", "cursor": "", "limit": 50}' \
   '{"clientId":"<CLIENT_ID>","apiKey":"<API_KEY>"}'

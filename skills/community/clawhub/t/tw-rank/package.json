@@ -1,0 +1,10 @@
+{
+  "name": "tw-rank",
+  "version": "1.0.0",
+  "private": true,
+  "description": "X/Twitter 账号影响力榜单 Skill CLI (批量资料+近期推文加权排名, 本地适配层免费)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

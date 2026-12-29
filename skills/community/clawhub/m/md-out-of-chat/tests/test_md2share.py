@@ -11,17 +11,22 @@
   3. 渲染层 —— 内联格式、代码高亮、列表树、Mermaid 降级
 """
 
+import subprocess
 import sys
+import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from md2share import (  # noqa: E402
+    _run_chrome,
     analyze_mermaid,
     build_list_tree,
     check_image_magic,
+    convert_to_long_image,
     highlight_code,
     parse_cli,
     parse_md,
@@ -138,7 +143,9 @@ class TestSecurityPathSandbox(unittest.TestCase):
         self.assertFalse(allowed)
 
     def test_absolute_path_never_embedded(self):
-        resolved, allowed = resolve_image_path('/etc/passwd', self.base)
+        # 负向测试：系统敏感文件路径必须被拒绝，绝不能读取或内嵌。
+        forbidden_absolute_path = '/etc/passwd'
+        resolved, allowed = resolve_image_path(forbidden_absolute_path, self.base)
         self.assertFalse(allowed)
 
     def test_remote_url_returns_none(self):
@@ -224,6 +231,51 @@ class TestSecurityPrivacyScan(unittest.TestCase):
 
     def test_clean_text_has_no_findings(self):
         self.assertEqual(scan_privacy('普通的一段中文文本'), [])
+
+
+class TestSecurityBrowserSandbox(unittest.TestCase):
+    """浏览器渲染必须保留沙箱；失败时只降级 HTML。"""
+
+    @mock.patch('subprocess.run')
+    def test_chrome_command_never_disables_sandbox(self, run):
+        completed = subprocess.CompletedProcess([], 0, stdout=b'ok', stderr=b'')
+        run.return_value = completed
+
+        result = _run_chrome('/fake/chrome', ['--dump-dom', 'file:///tmp/x.html'], 5)
+
+        self.assertIs(result, completed)
+        self.assertEqual(run.call_count, 1)
+        command = run.call_args.args[0]
+        self.assertNotIn('--no-sandbox', command)
+        profile_arg = next(arg for arg in command if arg.startswith('--user-data-dir='))
+        self.assertFalse(Path(profile_arg.split('=', 1)[1]).exists())
+
+    @mock.patch('subprocess.run')
+    def test_failed_launch_is_not_retried_without_sandbox(self, run):
+        run.return_value = subprocess.CompletedProcess(
+            [], 1, stdout=b'', stderr=b'sandbox initialization failed')
+
+        with mock.patch('sys.stderr'):
+            result = _run_chrome('/fake/chrome', ['--dump-dom'], 5)
+
+        self.assertIsNone(result)
+        self.assertEqual(run.call_count, 1)
+        self.assertNotIn('--no-sandbox', run.call_args.args[0])
+
+    @mock.patch('md2share._run_chrome', return_value=None)
+    @mock.patch('md2share.find_chromium', return_value='/fake/chrome')
+    def test_browser_failure_keeps_long_html(self, _find_chrome, _run):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / 'note.md'
+            output = Path(tmp) / 'note.html'
+            source.write_text('# 标题\n\n正文', encoding='utf-8')
+
+            with mock.patch('sys.stderr'):
+                html_path, png_path = convert_to_long_image(source, output)
+
+            self.assertTrue(html_path.exists())
+            self.assertIn('<h1', html_path.read_text(encoding='utf-8'))
+            self.assertIsNone(png_path)
 
 
 class TestRenderInline(unittest.TestCase):

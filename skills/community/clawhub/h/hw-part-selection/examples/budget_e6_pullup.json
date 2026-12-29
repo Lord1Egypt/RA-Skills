@@ -1,0 +1,19 @@
+{
+  "states": [
+    {
+      "name": "deep_sleep",
+      "current_uA": 18.26,
+      "duration_s": 10.0
+    }
+  ],
+  "branches": [
+    {
+      "name": "pullup_2M2_at_3V",
+      "voltage_v": 3.0,
+      "resistance_ohm": 2200000
+    }
+  ],
+  "battery_mAh": 1000,
+  "years": 3,
+  "derating": 0.7
+}

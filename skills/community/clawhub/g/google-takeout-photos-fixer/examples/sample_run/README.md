@@ -1,7 +1,7 @@
 # Example: a two-part Takeout with every sidecar quirk
 
-The run used an invented Takeout split over two zips (photos in the first, most sidecars in the second), built by
-`tests/run_tests.py`. It holds:
+The run used an invented Takeout split over two zips (photos in the first, most sidecars in the second). The zips
+aren't shipped; this folder holds what the run wrote. The Takeout held:
 
 - `IMG_0001.jpg` with a plain `.json` sidecar and a location, also present in the album "Holiday 2019";
 - `IMG_0002.jpg` whose camera EXIF says 2015 while Google says 2019;

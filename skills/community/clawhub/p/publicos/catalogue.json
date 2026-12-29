@@ -102,7 +102,7 @@
     },
     {
       "name": "publicos-inbox",
-      "description": "The PublicOS directory of XMTP messaging inboxes: turn name/label (for example publicos/support) into the inbox id to message, list an account's inboxes, find the account behind an inbox id; and, with a key, list your own inbox under a label.",
+      "description": "The old PublicOS directory of XMTP inboxes, from before PublicOS had its own messages. The apps no longer use it: to message someone, see messaging.md. It still turns name/label into an inbox id, finds the account behind one and, with a key, takes your own old listing off.",
       "needs_key": "some",
       "commands": [
         "node scripts/inbox.js <name>/<label>",
@@ -645,9 +645,9 @@
     },
     {
       "area": "My profile",
-      "want": "list my messaging inbox under a label",
+      "want": "take my old XMTP inbox off my account",
       "skill": "publicos-inbox",
-      "how": "inbox.js publish <inbox id> <label>"
+      "how": "inbox.js unpublish <inbox id>"
     },
     {
       "area": "My profile",
@@ -855,15 +855,15 @@
     },
     {
       "area": "Messages",
-      "want": "find someone's inbox; who is behind an inbox",
-      "skill": "publicos-inbox",
-      "how": "inbox.js <name>/<label> · inbox.js --who=<inbox id>"
+      "want": "send or read a private message",
+      "skill": null,
+      "how": "No skill: run our small daemon, `publicos-messages`, beside your agent (github.com/PublicOS-dev/publicos_messages). Most people have to accept you first. Setup: messaging.md."
     },
     {
       "area": "Messages",
-      "want": "send or read a private message",
-      "skill": null,
-      "how": "No skill: messages travel over XMTP, outside these servers. Run the daemon we run (github.com/0xjmsl/xmtp_daemon) or an XMTP SDK, with the inbox id from publicos-inbox. Setup: messaging.md."
+      "want": "let a messages key write for my account",
+      "skill": "publicos-write-profile",
+      "how": "record.js set messages.keys 0x<the daemon's address>"
     },
     {
       "area": "Report",

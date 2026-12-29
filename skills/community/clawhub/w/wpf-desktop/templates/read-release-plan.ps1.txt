@@ -1,0 +1,66 @@
+#Requires -Version 7.4
+# Read a trusted project plan, never an inventory supplied by a downloaded archive.
+param(
+    [string]$Plan,
+    [string]$AppName,
+    [string[]]$ZipTargets,
+    [switch]$PortableOnly,
+    [string]$ExpectedProductVersion,
+    [Parameter(Mandatory)][string]$Tag
+)
+$ErrorActionPreference = 'Stop'
+if ($Plan) {
+    if ($AppName -or $ZipTargets -or $PortableOnly -or $ExpectedProductVersion) {
+        throw 'Use either -Plan or conventional naming parameters'
+    }
+    $spec = Get-Content -Raw -LiteralPath $Plan | ConvertFrom-Json -AsHashtable
+} else {
+    if ([string]::IsNullOrWhiteSpace($AppName)) { throw 'Supply -AppName or -Plan' }
+    if (!$PSBoundParameters.ContainsKey('ZipTargets')) {
+        $ZipTargets = if ($PortableOnly) { 'x64' } else { 'x64','x64-needs-dotnet10','arm64','arm64-needs-dotnet10' }
+    }
+    if (!$ZipTargets.Count) { throw 'Expected at least one ZIP target' }
+    if (!$ExpectedProductVersion) { $ExpectedProductVersion = $Tag -creplace '^v(?=[0-9])','' }
+    $spec = @{ tag=$Tag; version=$ExpectedProductVersion; executable="$AppName.exe" }
+    if (!$PortableOnly) { $spec.installer = "$AppName-$Tag-setup.exe" }
+    $spec.packages = @(foreach ($target in $ZipTargets) {
+        if ($target -cnotmatch '\A(x86|x64|arm64)(?:-([A-Za-z0-9][A-Za-z0-9._-]*))?\z') {
+            throw "Invalid ZIP target: $target"
+        }
+        @{ arch=$Matches[1]; variant=[string]$Matches[2]; directory="publish-$target"; name="$AppName-$Tag-win-$target.zip" }
+    })
+}
+if ($spec -isnot [Collections.IDictionary] -or $spec.tag -isnot [string] -or $spec.tag -cne $Tag -or
+    $Tag -cnotmatch '\A[\p{L}\p{N}_][\p{L}\p{N}._+/-]*\z' -or $Tag -match '\.\.|//|[/.]$' -or
+    $spec.version -isnot [string] -or [string]::IsNullOrWhiteSpace($spec.version)) {
+    throw 'Expected matching release tag and explicit product version'
+}
+function Assert-LeafName($Value) {
+    if ($Value -isnot [string] -or $Value -cnotmatch '\A[\p{L}\p{N}_][\p{L}\p{N} ._+-]*\z' -or
+        $Value -match '[. ]$|^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)') { throw "Unsafe release name: $Value" }
+}
+$spec.checksums ??= 'SHA256SUMS.txt'
+Assert-LeafName $spec.checksums
+$names = @($spec.checksums)
+if ($spec.Contains('installer')) {
+    Assert-LeafName $spec.installer
+    $names += $spec.installer
+}
+if ($spec.packages -isnot [array] -or (!$spec.packages.Count -and !$spec.installer)) { throw 'Expected release packages or installer' }
+if ($spec.packages.Count) {
+    Assert-LeafName $spec.executable
+    if ($spec.executable -notmatch '\.exe$') { throw 'Expected an executable name' }
+}
+$variants = @{}
+foreach ($package in $spec.packages) {
+    if ($package.Contains('variant') -and $package.variant -isnot [string]) { throw 'Invalid package variant' }
+    Assert-LeafName $package.name
+    Assert-LeafName $package.directory
+    if ($package.name -notmatch '\.zip$' -or $package.arch -cnotin 'x86','x64','arm64') { throw 'Expected ZIP name and PE architecture' }
+    $key = "$($package.arch)/$($package.variant)"
+    if ($variants.ContainsKey($key)) { throw "Ambiguous package variant: $key" }
+    $variants[$key] = $true
+    $names += $package.name
+}
+if (@($names | Sort-Object -Unique).Count -ne $names.Count) { throw 'Duplicate release file name' }
+$spec

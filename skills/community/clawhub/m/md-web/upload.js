@@ -371,7 +371,7 @@ if (require.main === module) {
   var usage = [
     "Usage:",
     "  node " + SCRIPT_NAME + " <local-file> <remote-key>   publish one markdown document",
-    "  node " + SCRIPT_NAME + " " + SETUP_FLAG + " --confirm-shared-writes   replace shared viewer files and apply configured retention",
+    "  node " + SCRIPT_NAME + " " + SETUP_FLAG + " --confirm-shared-writes [--confirm-expire-days N]   replace shared viewer files; optionally apply matching expire_days (0 removes the rule)",
   ].join("\n");
 
   if (args[0] === "--help" || args[0] === "-h") {
@@ -379,9 +379,10 @@ if (require.main === module) {
     process.exit(0);
   }
   var isSetup = args[0] === SETUP_FLAG;
-  if (isSetup && (args.length !== 2 || args[1] !== "--confirm-shared-writes")) {
+  var confirmExpiry = isSetup && args.length === 4 && args[2] === "--confirm-expire-days";
+  if (isSetup && (args[1] !== "--confirm-shared-writes" || (args.length !== 2 && !confirmExpiry))) {
     console.log(usage);
-    console.error('UPLOAD_FAILED: ' + SETUP_FLAG + ' requires --confirm-shared-writes after authorization to replace shared viewer files and apply configured retention.');
+    console.error('UPLOAD_FAILED: ' + SETUP_FLAG + ' requires --confirm-shared-writes after authorization to replace shared viewer files.');
     process.exit(1);
   }
   if (!isSetup) {
@@ -420,7 +421,7 @@ if (require.main === module) {
   if (fs.existsSync(USER_CONFIG_PATH)) {
     CONFIG_PATH = USER_CONFIG_PATH;
   } else if (fs.existsSync(LOCAL_CONFIG_PATH)) {
-    // Migrate credentials without a world-readable intermediate copy.
+    // Create the private destination exclusively (Unix 0600) before copying the legacy settings.
     try {
       migrateConfig(LOCAL_CONFIG_PATH, USER_CONFIG_PATH);
       CONFIG_PATH = USER_CONFIG_PATH;
@@ -745,12 +746,12 @@ if (require.main === module) {
   }
 
   function setLifecycleRule() {
-    var days = expireDays(CONFIG);
-    if (days === null) {
-      console.log("  Lifecycle: untouched (set expire_days to let this skill manage it)");
+    if (!confirmExpiry) {
+      console.log("  Lifecycle: untouched (requires --confirm-expire-days N matching expire_days)");
       return Promise.resolve();
     }
 
+    var days = expireDays(CONFIG);
     return readLifecycle()
       .then(function (configuration) {
         var existing = configuration.xml;
@@ -866,8 +867,11 @@ if (require.main === module) {
   // every published document depends on — as a side effect of publishing one document.
   // It now refuses and names the one command that provisions it.
   function setup() {
-    expireDays(CONFIG);
-    console.log("Provisioning viewer: index.html + assets at the bucket root, then the lifecycle rule.");
+    var configured = expireDays(CONFIG);
+    if (confirmExpiry && (configured === null || args[3] !== String(configured))) {
+      throw new Error("--confirm-expire-days must match configured expire_days before setup");
+    }
+    console.log("Provisioning viewer: index.html and assets at the bucket root.");
     return deployServer().then(function () {
       console.log("Viewer ready: " + CONFIG.public_url + "/index.html");
     });

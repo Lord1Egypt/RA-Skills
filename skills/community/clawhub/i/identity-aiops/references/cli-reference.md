@@ -73,3 +73,13 @@ identity-aiops clients rotate-secret <client-id> [--dry-run]                    
 | `IDENTITY_AUDIT_APPROVED_BY` / `IDENTITY_AUDIT_RATIONALE` | optional audit annotations (who/why), recorded when set |
 | `IDENTITY_MAX_TOOL_CALLS` / `IDENTITY_MAX_TOOL_SECONDS` | session budget ceilings |
 | `IDENTITY_<TARGET>_SECRET` | legacy plaintext secret fallback (deprecated) |
+
+
+## Sensitive credential input
+
+Use `identity-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `identity-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

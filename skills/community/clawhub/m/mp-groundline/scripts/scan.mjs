@@ -90,38 +90,11 @@ const SKIP_DIRS = new Set(["node_modules", "miniprogram_npm", ".git"]);
 
 // ───────────────────────── fs helpers ─────────────────────────
 
-// Only the caller selects the anchor. Project metadata may name descendants, not
-// absolute paths or parents. Check every existing component before optional-file
-// handling so a dangling link never silently becomes an absent page or config.
-function scoped(root, relative) {
-  if (typeof relative !== "string" || path.isAbsolute(relative) || path.win32.parse(relative).root ||
-      /[\\\0]/.test(relative) || relative.split("/").includes("..")) {
-    throw new Error("outside scan scope: expected a project-relative path");
-  }
-  const full = path.resolve(root, relative), rel = path.relative(root, full);
-  if (path.isAbsolute(rel) || rel === ".." || rel.startsWith(".." + path.sep)) throw new Error("outside scan scope");
-  let here = root;
-  for (const part of rel.split(path.sep).filter(Boolean)) {
-    here = path.join(here, part);
-    const st = fs.lstatSync(here, { throwIfNoEntry: false });
-    if (!st) break;
-    if (st.isSymbolicLink()) throw new Error("symbolic link in scan input: " + part);
-  }
-  return full;
-}
-
-function readText(file) {
-  const fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
-  try {
-    if (!fs.fstatSync(fd).isFile()) throw new Error("scan input must be a regular file");
-    return fs.readFileSync(fd, "utf8");
-  } finally { fs.closeSync(fd); }
-}
-
 function readJsonSafe(file) {
-  // WeChat DevTools can save a UTF-8 BOM. Only JSON syntax errors are recoverable.
-  const raw = readText(file).replace(/^\uFEFF/, "");
   try {
+    // strip a leading UTF-8 BOM (WeChat-DevTools / Windows-saved JSON) before
+    // parse — otherwise JSON.parse throws and a real file is wrongly "malformed".
+    const raw = fs.readFileSync(file, "utf8").replace(/^﻿/, "");
     return { json: JSON.parse(raw), error: null };
   } catch (e) {
     return { json: null, error: e.message };
@@ -131,17 +104,20 @@ function readJsonSafe(file) {
 // `skip` = absolute dirs the program excludes from its package (packOptions.ignore
 // folders); each one actually met is recorded in `skipped` so the skip is reported.
 function walk(dir, exts, out, skip = new Set(), skipped = []) {
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  let entries;
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return out;
+  }
   for (const ent of entries) {
     if (ent.name.startsWith(".")) continue;
     const full = path.join(dir, ent.name);
-    if (SKIP_DIRS.has(ent.name) && (ent.isDirectory() || ent.isSymbolicLink())) continue;
-    if (ent.isSymbolicLink()) throw new Error("symbolic link in scan input: " + ent.name);
     if (ent.isDirectory()) {
+      if (SKIP_DIRS.has(ent.name)) continue;
       if (skip.has(full)) { skipped.push(full); continue; }
       walk(full, exts, out, skip, skipped);
     } else if (exts.some((e) => ent.name.endsWith(e))) {
-      if (!ent.isFile()) throw new Error("scan input must be a regular file");
       out.push(full);
     }
   }
@@ -276,17 +252,10 @@ export function scan(root) {
     renderer_config: null, findings: [], summary: { ...empty }
   });
 
-  try { return scanTree(root, fail); }
-  catch (e) { return fail("scan blocked: " + e.message); }
-}
-
-function scanTree(root, fail) {
   let absRoot;
   try {
     absRoot = path.resolve(root);
     if (!fs.existsSync(absRoot)) return fail(`root path does not exist: ${root}`);
-    absRoot = realpathSync(absRoot);  // canonical caller-selected directory, including e.g. /tmp on macOS
-    if (!fs.statSync(absRoot).isDirectory()) return fail("root is not a directory");
   } catch (e) {
     return fail(`invalid root path: ${e.message}`);
   }
@@ -294,7 +263,7 @@ function scanTree(root, fail) {
   // resolve miniprogramRoot from project.config.json (if present)
   let miniprogramRoot = ".";
   let packIgnore = [];
-  const pcfgPath = scoped(absRoot, "project.config.json");
+  const pcfgPath = path.join(absRoot, "project.config.json");
   if (fs.existsSync(pcfgPath)) {
     const { json } = readJsonSafe(pcfgPath);
     if (json && typeof json.miniprogramRoot === "string" && json.miniprogramRoot.trim()) {
@@ -303,7 +272,7 @@ function scanTree(root, fail) {
     const ign = json && json.packOptions && json.packOptions.ignore;
     if (Array.isArray(ign)) packIgnore = ign;
   }
-  const mpAbs = scoped(absRoot, miniprogramRoot);
+  const mpAbs = path.resolve(absRoot, miniprogramRoot);
   // Folders the program itself excludes from its upload package never ship, so
   // their files (typically build output such as dist/) are not migration sites.
   // Only type "folder" is honored; the path is relative to miniprogramRoot
@@ -317,7 +286,7 @@ function scanTree(root, fail) {
   }
 
   // locate app.json under the resolved root
-  const appJsonPath = scoped(mpAbs, "app.json");
+  const appJsonPath = path.join(mpAbs, "app.json");
   if (!fs.existsSync(appJsonPath)) {
     return fail(`app.json not found under ${miniprogramRoot} (looked at ${path.relative(absRoot, appJsonPath)})`, miniprogramRoot);
   }
@@ -351,7 +320,7 @@ function scanTree(root, fail) {
   const isSkyline = appRenderer === "skyline";
 
   // app.json source for line numbers
-  const appSrc = readText(appJsonPath);
+  const appSrc = fs.readFileSync(appJsonPath, "utf8");
   const lineOfKey = (src, key) => {
     const m = src.match(new RegExp(`"${key}"\\s*:`));
     return m ? lineOfIndex(src, m.index) : 0;
@@ -363,7 +332,7 @@ function scanTree(root, fail) {
       category: "renderer_flip", action: "mechanical", severity: "info",
       file: rel(appJsonPath), line: lineOfKey(appSrc, "renderer"),
       snippet: '"renderer": "skyline"',
-      note: 'Flip app-level renderer "skyline" → "webview" (the core migration). Record the migration hunk separately; do not replace the config file during rollback.'
+      note: 'Flip app-level renderer "skyline" → "webview" (the core migration). Revert = git checkout app.json.'
     });
   }
 
@@ -413,8 +382,7 @@ function scanTree(root, fail) {
   // still each produce their own override (no over-collapse).
   const seenPageJson = new Set();
   for (const page of pages) {
-    if (typeof page !== "string") return fail("invalid page path");
-    const pj = scoped(mpAbs, `${page}.json`);
+    const pj = path.join(mpAbs, `${page}.json`);
     if (seenPageJson.has(pj)) continue;  // same resolved file already handled
     seenPageJson.add(pj);
     if (!fs.existsSync(pj)) continue;
@@ -431,7 +399,7 @@ function scanTree(root, fail) {
     if (!needsFlip && pageRenderer === effectiveAppRenderer) continue;
     page_overrides.push({ page, file: rel(pj), renderer: pageRenderer, needs_flip: needsFlip });
     if (needsFlip) {
-      const pjSrc = readText(pj);
+      const pjSrc = fs.readFileSync(pj, "utf8");
       add({
         category: "page_renderer_override", action: "mechanical", severity: "low",
         file: rel(pj), line: lineOfKey(pjSrc, "renderer"),
@@ -458,7 +426,7 @@ function scanTree(root, fail) {
   // ignore .d.ts and test files lightly
   for (const file of files) {
     const name = path.basename(file);
-    const src = readText(scoped(mpAbs, path.relative(mpAbs, file).split(path.sep).join("/")));
+    const src = fs.readFileSync(file, "utf8");
     const relFile = rel(file);
 
     if (file.endsWith(".wxml")) {

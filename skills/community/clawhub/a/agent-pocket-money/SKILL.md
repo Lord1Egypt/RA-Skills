@@ -1,6 +1,6 @@
 ---
 name: agent-pocket-money
-description: Pocket money for an AI agent. A local, non-custodial wallet on Solana and Base, closed by default, with per-send and per-day limits in native units. Confirm mode asks the human, auto spends inside the limits. USDC, SOL, ETH. Testnet default, mainnet opt-in.
+description: Pocket money for an AI agent. A local, non-custodial wallet on Solana and Base, closed by default, with per-send and per-day limits in native units. Confirm mode asks the human, auto spends inside the limits. The CLI also installs this skill into an agent's skills root and removes exactly what it wrote. USDC, SOL, ETH. Testnet default, mainnet opt-in.
 license: MIT
 metadata:
   openclaw:
@@ -20,9 +20,14 @@ and the policy file is the only gate.
 - One wallet, two networks: Solana and Base. Testnet is the default; mainnet
   exists and is opt-in per wallet, and the choice is recorded in the policy
   file.
-- Two modes: `confirm` (the default) needs a human approval for every payment;
-  `auto` is opt-in and spends inside the limits with no per-payment approval.
+- Three modes: `confirm` (the default) needs a human approval for every payment;
+  `allowlist` pays on its own only to payees already in the ledger and asks for
+  a code on the first payment to a new one; `auto` is opt-in and spends inside
+  the limits with no per-payment approval.
 - Keys live in local files. There is no cloud, no custody, and no telemetry.
+- The CLI can install this skill into an agent's skills root (`install --agent`)
+  and remove exactly the three files it copied (`uninstall --agent`). Nothing
+  else on the machine is touched.
 - A real chat demo is in the README: https://github.com/magery-ai/agent-pocket-money#demo
 
 ## 2. Preflight
@@ -31,7 +36,7 @@ Run this before anything else:
 
 ```sh
 node --version   # must be v22.18.0 or newer
-npx -y @magery-ai/agent-pocket-money@0.3.8 --version
+npx -y @magery-ai/agent-pocket-money@0.3.11 --version
 ```
 
 `npx` is the default way to run a command before a global install exists: it
@@ -44,7 +49,7 @@ honestly: this package executes code with the agent's filesystem and network
 privileges, so the approval is meaningful. Version pinning prevents drift between
 calls; it is not a trust decision about the publisher.
 
-Whether you run `npx -y @magery-ai/agent-pocket-money@0.3.8` or a global
+Whether you run `npx -y @magery-ai/agent-pocket-money@0.3.11` or a global
 `agent-pocket-money`, global flags go before the command, not after it:
 `--help` (usage, exit `0`) and `--debug <command> ...` (stack traces to stderr
 only, never key material or raw bytes). After the command these flags are
@@ -61,7 +66,7 @@ Only an old or missing Node is a stop.
 
 Removal is covered at the end of this document.
 
-`npx -y @magery-ai/agent-pocket-money@0.3.8 <command>` runs any command without
+`npx -y @magery-ai/agent-pocket-money@0.3.11 <command>` runs any command without
 a global install, including `create`. The global install is the steady path and
 the only one that can place the skill into an agent's skills root:
 
@@ -76,10 +81,11 @@ install is steadier for repeat use, and `install --agent` always needs it
 because it must write into the skills root.
 
 `agent-pocket-money install` copies exactly three files into the agent's skills
-root: `SKILL.md`, `references/security.md` and `references/exit-codes.md`. All
-three are in this repository and are readable before installation. It prints
-every path it wrote, then prints the next command. It refuses an unknown agent
-name instead of guessing.
+root — this SKILL.md, references/security.md and references/exit-codes.md —
+and uninstall removes exactly those three, then removes the directory only if
+it is empty. All three are in this repository and are readable before
+installation. It prints every path it wrote, then prints the next command. It
+refuses an unknown agent name instead of guessing.
 
 Skill roots:
 
@@ -102,9 +108,9 @@ Ask the human these things, one at a time, in this order:
    the only guard. Then run `agent-pocket-money create --cluster mainnet` with
    the human at the terminal: it prints a five-line warning and requires them to
    type `mainnet`; without a TTY it exits `2` and writes nothing.
-2. **Mode:** `auto` (agent sends after the human confirms in chat) or `confirm`
-   (the human types each approval in a terminal). Recommend `auto` when the
-   human wants to approve in chat.
+2. **Mode:** `confirm` (a one-time code in chat for every payment), `allowlist`
+   (the code only for the first payment to a new payee) or `auto` (no code at
+   all; the limits are the control). Recommend `confirm`.
 3. **Limits:** a per-send limit and a per-day limit, per network and asset, in
    native units (e.g. 1 SOL, 1 USDC, 0.01 ETH). Keep them small. These numbers
    apply to whichever cluster the wallet is on, so if the wallet ever moves to
@@ -168,12 +174,13 @@ losing them loses the funds. Say this to the human.
 
 ## 5. Modes
 
-`agent-pocket-money policy` prints the active mode. There are two values and no
+`agent-pocket-money policy` prints the active mode. There are three values and no
 threshold:
 
 | Mode | Behaviour |
 |---|---|
 | `confirm` (default) | `agent-pocket-money send` creates a single-use approval request and exits `11`. Nothing is signed. It prints a one-time code; the human repeats that code in chat and you run `agent-pocket-money approve <id> --code <CODE>`, then you run `agent-pocket-money send --request <id>`. A terminal user can still run `agent-pocket-money approve <id>` and type the amount. |
+| `allowlist` (opt-in) | Like `auto`, but only to payees already in the ledger for this cluster and network (signed, not failed or expired). A first payment to a new payee creates a single-use approval request and exits `11`, exactly as in `confirm`: one-time code, `approve <id> --code <CODE>`, then `send --request <id>`. |
 | `auto` (opt-in, never the default) | `agent-pocket-money send` runs the guards, signs and broadcasts. No prompt, no TTY, no stdin. This mode spends without per-payment confirmation; it exists for bounded, repeated payments where the limits are the control. A human turns it on by editing the policy. |
 
 Rules:
@@ -182,12 +189,17 @@ Rules:
   file.
 - `auto` is a human's deliberate choice for a bounded use, recorded by editing
   the policy. Treat it as a decision already made, not as permission to widen it.
+- `allowlist` is derived from the ledger, not a hand-maintained list: never edit
+  the ledger to widen it.
+- A signed row makes the payee known even when its outcome stays open; a failed
+  or expired row does not. A known payee is known for every asset on that
+  cluster and network.
 - A mode change is not a workaround for a denial. If the mode or a limit stops
   you, tell the human and stop.
 - A request belongs to the cluster it was created on: `send --request` refuses if
   the wallet has since moved, and the human cancels the request and creates a
   fresh one.
-- `confirmAbove` is not supported. Do not invent a third mode.
+- `confirmAbove` is not supported. Do not invent a fourth mode.
 - In `confirm` mode, approval is a human act: the human either repeats the
   one-time code in chat, which you pass to
   `agent-pocket-money approve <id> --code <CODE>`, or types the amount in a
@@ -218,8 +230,8 @@ The policy is one JSON file at `$AGENT_POCKET_MONEY_HOME/policy.json`
   configuration error (exit `2`). A 0.2.x policy without `cluster` is read as
   `testnet` in memory and `policy` says `policy: legacy layout, read as testnet`;
   it is never rewritten automatically.
-- `mode` is required and wallet-wide: `confirm` or `auto`. Missing or invalid is
-  a configuration error (exit `2`). `create` writes `"confirm"`, which is why a
+- `mode` is required and wallet-wide: `confirm`, `allowlist` or `auto`. Missing
+  or invalid is a configuration error (exit `2`). `create` writes `"confirm"`, which is why a
   fresh wallet is in confirm mode; the file itself must always carry a value.
 - `maxPerSend` and `maxPerDay` are decimal strings in native units. No USD, no
   oracle, no conversion.
@@ -341,7 +353,27 @@ To quote without paying:
 agent-pocket-money send --dry-run --network solana --asset USDC --to 9yP... --amount 1.25
 ```
 
-It prints the terms, a real fee estimate and a guard verdict, and exits 0 (or the guard's code) without signing, writing the ledger, or creating a pending file.
+It prints the terms, a real fee estimate, whether a human would be asked, and a guard
+verdict, and exits 0 (or the guard's code) without signing, writing the ledger, or
+creating a pending file:
+
+```text
+cluster: testnet
+network: solana (devnet)
+asset:   USDC
+to:      9yP...
+amount:  1.25
+fee est: 0.000005 SOL (not counted against the limit)
+approval: would ask for approval (every payment)
+would send: yes
+```
+
+`approval` is also a `--json` field, so a dry run answers "would this need a human"
+before anything is signed: `every-payment` in `confirm`, `new-payee` for the first
+payment to a payee the ledger does not know in `allowlist`, `none` when the next send
+signs inside the caps. It answers for a send that gets that far: a row already
+open on identical terms is re-broadcast as it was and the call exits `5`; that
+branch signs nothing new, so there is no approval to request.
 
 In `confirm` mode:
 
@@ -539,11 +571,25 @@ which cluster it belongs to; settled, failed, or unknown.
 `pending` and `policy`. Field names are stable. Human output stays the default.
 The three shapes worth knowing:
 
-- `send` in `confirm` mode at exit `11`:
+- `send` that creates a request, at exit `11`:
   `{"mode":"confirm","requestId":"<id>","hash":null,"outcome":null,...}` — branch
   on `requestId`, never on `hash`.
-- `send` in `auto` mode: `{"hash":"...","outcome":"settled|failed|unknown",...}`.
+- `send` that signs: `{"hash":"...","outcome":"settled|failed|unknown",...}`.
 - `cancel`: `{"id":"...","cancelled":true,...}`.
+
+`mode` is the policy mode in all three modes, so an `allowlist` wallet reports
+`"mode":"allowlist"` both for a request it created for a new payee and for a send it
+signed on its own; `confirm` and `auto` report their own mode. A pending request carries
+the mode it was created under, and running it after the human edits the policy mode exits
+`12` rather than reporting two modes at once; a replay of a request that is already
+consumed reports the mode in the policy file now. `status <hash>` reads the ledger alone.
+Branch on `requestId`, `hash` and `outcome`, not on `mode`.
+
+`policy --json` carries `mode`, `path`, `cluster`, `limits` and `remainingToday`, plus
+`payees` in `allowlist` mode only: how many payees the ledger already knows on this
+cluster, counted across both networks. Trust itself is granted per cluster *and* network,
+so `payees: 2` does not mean two solana payees; the dry-run answer for the payee you are
+about to pay is the one to read.
 
 On failure with `--json`, stdout carries
 `{"error":{"code":N,"reason":"...","message":"...","detail":{...}}}` and the
@@ -661,5 +707,7 @@ Remove only what the installer wrote:
 agent-pocket-money uninstall --agent claude
 ```
 
-The code stays in the npm package, so the copied skill folder needs no
-`node_modules`.
+It removes exactly the three files `install` copied and then the directory,
+only if that directory is empty; any file you added keeps the directory and is
+never touched. The code stays in the npm package, so the copied skill folder
+needs no `node_modules`.

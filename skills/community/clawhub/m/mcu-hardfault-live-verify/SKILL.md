@@ -2,8 +2,9 @@
 displayName: MCU 故障注入真机验证
 license: MIT-0
 name: mcu-hardfault-live-verify
-version: 1.1.0
+version: 1.1.1
 description: Inject faults on a real MCU board, capture fault registers and trace back to the offending function; covers cases only visible on real silicon.
+allowed-tools: Read, Bash, Glob, Grep
 examples_en:
   - Trigger a HardFault on a real board and decode the CFSR
   - Find which function the stacked PC points to
@@ -11,6 +12,8 @@ examples_en:
 ---
 
 
+
+<!-- quickstart: prompt-only -->
 
 # MCU 故障注入真机验证
 
@@ -127,6 +130,8 @@ STM32_Programmer_CLI -c port=SWD mode=hotplug -r32 <addr> <字节数>
 
 对不上 = 现场结构错位（地址算错 / 字段布局不一致），此时**任何解码都是假的**。
 
+**A12 只给证据、不替人下最终结论**：上述读取与脚本输出只交付「证据、地址/位置、原始读数、符号反查结果与下一步验证动作」。在交叉核对闭环前，不得宣称「根因已确定为某行代码」——写最终结论时必须附证据链（哪个寄存器值 + 哪个栈帧 PC + 哪段源码行号互相印证），并明确区分「已证实事实」与「待验证假设」。
+
 ## 坑（都是踩过的）
 
 | 坑 | 现象 | 正确做法 |
@@ -150,6 +155,7 @@ STM32_Programmer_CLI -c port=SWD mode=hotplug -r32 <addr> <字节数>
 [ ] 压栈帧 PC 落在 Flash 内
 [ ] PC 反查出的函数名 == 预期的出错函数
 [ ] EXC_RETURN bit2 判成 MSP（真机暴露过的错位点，单列一条，别省）
+[ ] 证据链闭环确认：结论同时引用 CFSR/BFAR 读数与栈帧 PC 源码位置（工具读数本身不单独等于根因结论）
 ```
 
 ## 安全
@@ -178,3 +184,18 @@ STM32_Programmer_CLI -c port=SWD mode=hotplug -r32 <addr> <字节数>
 ```
 
 只加测试不做这一步 ≈ 没加：你无法知道它是不是"碰巧也是绿的"。
+
+## Gotchas（踩坑实录）
+
+> 以下条目均来自本技能真实测试断言与既有规则行为，非推测；复现依据见对应测试文件。
+
+- **失效**：在线抓取 HardFault 时只抄一个 PC/LR 值就下根因结论，未核对堆栈有效性或 MSP/PSP 选择  
+  **绕法**：按交叉核对与证据链闭环清单逐项取证（压栈帧、CFSR/HFSR/BFAR/MMFAR 互证），证据未闭环前只能报「已排除项 + 待确认项」（tests/test_hardfault.py 锁定验收项）。
+- **失效**：给还在现场运行的故障板直接重新烧写固件复现，冲掉故障现场寄存器与 RAM 痕迹  
+  **绕法**：烧写/复位前必须先取证并备份现场快照；本技能测试明确要求安全边界含烧写风险警示。
+
+## 能力边界
+
+- **明确不做**：不替代真机在线调试器取证，不承诺仅凭单个 PC/LR 值即可定根因；不授权未经现场确认的故障板烧写或复位操作。
+- **已知限制**：结论可信度取决于压栈帧、MSP/PSP 与故障寄存器能否完整读取；提示词级流程纪律依赖执行模型按验收清单逐项落实。
+- **证据强度**：SKILL.md 章节、寄存器覆盖与验收清单经本地结构测试 [实测]；排障流程本身为经验方法总结，未经第三方审核，不宣称已审核。

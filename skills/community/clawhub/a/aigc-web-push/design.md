@@ -7,7 +7,7 @@ alwaysApply: true
 
 ## 1. 基础结构
 
-**单 html 文件，文件名 YYYYMMDD_HHMMSS_related_name.html**
+**单 html 文件，文件名用与主题相关的简短名（拼音或英文，如 `gugong-ye-you.html`），与作品目录主题呼应——不用 `main` 这类无辨识度通用名（多个作品的文件同名时 Agent 无法区分），也不嵌时间戳（目录已含日期）**
 
 ```html
 <!DOCTYPE html>
@@ -174,7 +174,7 @@ h3 { font-size: clamp(15px, 1.6vw, 16px); font-weight: bold; }
   
 ## 5. 布局规范
 
-使用 `clamp()` 函数设置响应式尺寸，文本字体大小最小值一般不要低于15px（表格、备注、说明等以及其它本身有需要小的文本除外
+使用 `clamp()` 函数设置响应式尺寸，文本字体大小最小值一般不要低于 15px（表格、备注、说明等本身需要小字的文本除外）
 
 ```css
 /* Flex 布局 */

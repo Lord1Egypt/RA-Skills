@@ -1,0 +1,10 @@
+{
+  "name": "li-company-info",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LinkedIn公司资料聚合 Skill CLI",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

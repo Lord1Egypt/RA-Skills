@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "live2d-psd-lint-mcp"
+version = "0.1.1"
+description = "Local MCP server for validating Live2D Cubism PSD layer manifests: canonical 7-part groups, _L/_R symmetry pairing, hygiene diagnostics, and rig readiness scoring."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [
+    { name = "sora", email = "hello@makevtuber.com" },
+]
+keywords = ["mcp", "live2d", "psd", "vtuber", "rigging", "lint"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Graphics",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "mcp>=1.2.0,<2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "build>=1.2",
+]
+
+[project.scripts]
+live2d-psd-lint-mcp = "live2d_psd_lint_mcp.server:main"
+
+[project.urls]
+Homepage = "https://makevtuber.com/"
+Documentation = "https://makevtuber.com/docs/langchain"
+Repository = "https://github.com/Peternil91/live2d-psd-lint-mcp"
+Issues = "https://github.com/Peternil91/live2d-psd-lint-mcp/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"

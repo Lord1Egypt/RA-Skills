@@ -24,15 +24,21 @@
 ## 安装
 
 ```bash
-# 安装全部内容创作技能
+# 安装全部内容创作技能（路由层 + 全部 references/）
 npx skills add skills-repo/content-creator -g -y
+```
 
-# 或按需安装单个技能
-npx skills add skills-repo/content-creator@video-editing -g -y
-npx skills add skills-repo/content-creator@youtube-automation -g -y
-npx skills add skills-repo/content-creator@short-video-script -g -y
-npx skills add skills-repo/content-creator@podcast-generation -g -y
-npx skills add skills-repo/content-creator@newsletter -g -y
+按需安装单个技能请用**子路径 URL**：
+
+> ⚠️ **D115**：superpower 仓库根 `SKILL.md` 会遮蔽子技能，`skills-repo/content-creator@<skill>` 语法
+> 中的 `@` 会被 skills CLI 当作 git ref 而失效。单技能安装只能用下面的子路径 URL。
+
+```bash
+npx skills add https://github.com/skills-repo/content-creator/tree/main/skills/video-editing -g -y
+npx skills add https://github.com/skills-repo/content-creator/tree/main/skills/youtube-automation -g -y
+npx skills add https://github.com/skills-repo/content-creator/tree/main/skills/short-video-script -g -y
+npx skills add https://github.com/skills-repo/content-creator/tree/main/skills/podcast-generation -g -y
+npx skills add https://github.com/skills-repo/content-creator/tree/main/skills/newsletter -g -y
 ```
 
 ## 与本组织其他仓库的关系

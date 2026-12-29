@@ -40,13 +40,13 @@ if (!script) {
   r.done();
   process.exit(1);
 }
-r.info(`项目: ${project.name}（${project.pm}），构建脚本: ${script}`);
+r.info(("" + "项目: " + (project.name) + "（" + (project.pm) + "），构建脚本: " + (script)));
 
 if (!fs.existsSync(path.join(cwd, 'node_modules'))) {
   if (hasFlag('install')) {
-    r.info(`执行 ${project.pm} install …`);
+    r.info(("" + "执行 " + (project.pm) + " install …"));
     // 必须带 cwd：不带就装到/构建在 process.cwd()，既会假失败，也可能污染另一个项目
-    const install = runShell(`${project.pm} install`, { cwd, timeout: 600_000 });
+    const install = runShell(("" + (project.pm) + " install"), { cwd, timeout: 600_000 });
     if (install.ok) r.ok('依赖安装完成');
     else {
       r.fail('依赖安装失败');
@@ -63,12 +63,12 @@ const result = runScript(project, script, { cwd, timeout });
 const seconds = ((Date.now() - started) / 1000).toFixed(1);
 
 if (!result.ok) {
-  r.fail(`构建失败（${seconds}s）`);
+  r.fail(("" + "构建失败（" + (seconds) + "s）"));
   r.note((result.stderr || result.stdout || '').split('\n').slice(-25).join('\n   '));
   r.done();
   process.exit(1);
 }
-r.ok(`构建成功（${seconds}s）`);
+r.ok(("" + "构建成功（" + (seconds) + "s）"));
 
 /* 产物 --------------------------------------------------------------- */
 r.section('产物');
@@ -86,10 +86,10 @@ if (distDirs.length === 0) {
         /* ignore */
       }
     }
-    r.ok(`${dir}/ 共 ${files.length} 个文件，${humanSize(total)}`);
+    r.ok(("" + (dir) + "/ 共 " + (files.length) + " 个文件，" + (humanSize(total))));
 
     const maps = files.filter((file) => file.endsWith('.map'));
-    if (maps.length > 0) r.warn(`${dir}/ 含 ${maps.length} 个 sourcemap（生产环境通常关闭）`);
+    if (maps.length > 0) r.warn(("" + (dir) + "/ 含 " + (maps.length) + " 个 sourcemap（生产环境通常关闭）"));
 
     const leaks = [];
     for (const file of files) {
@@ -100,7 +100,7 @@ if (distDirs.length === 0) {
         leaks.push(path.relative(cwd, file));
       }
     }
-    if (leaks.length > 0) r.fail(`产物中发现疑似密钥: ${leaks.slice(0, 5).join(', ')}`);
+    if (leaks.length > 0) r.fail(("" + "产物中发现疑似密钥: " + (leaks.slice(0, 5).join(', '))));
     else r.ok('产物中未发现明显密钥');
   }
 }

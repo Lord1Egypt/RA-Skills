@@ -1,0 +1,10 @@
+{
+  "name": "th-quotes",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Threads引用列表 Skill CLI（Threads v1.40.0 插件端采集）",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

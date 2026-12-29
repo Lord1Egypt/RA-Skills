@@ -615,7 +615,8 @@ def ledger(records):
     发票按 8~20 位有效发票号码、回单按流水号+金额+日期、合同按合同号+签约方、
     对账单按往来单位+期间生成 biz_key；同键组内按置信度、需人工核对、路径排序，
     第一条为「正本」，其余标 dup_of 指向正本。重复只提示不阻断归档，
-    不自动合并业务归属。已撤销归档的记录保留在项目列表但排除出统计。
+    不自动合并业务归属。已撤销归档的记录保留在项目列表，但不参与查重分组、
+    不当作正本，也排除出台账与重复统计。
     """
     items = []
     for rec in records or []:
@@ -636,7 +637,8 @@ def ledger(records):
     key_of = lambda x: x.get("path") or ("#%d" % id(x))
     groups = {}
     for x in items:
-        if x["biz_key"]:
+        # 撤销记录不参与查重/正本选择，避免有效单据被误标重复而排除出金额统计
+        if x["biz_key"] and not x["undone"]:
             groups.setdefault(x["biz_key"], []).append(x)
 
     duplicates = []

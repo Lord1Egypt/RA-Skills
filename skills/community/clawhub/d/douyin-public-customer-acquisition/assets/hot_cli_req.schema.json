@@ -2,7 +2,7 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
     "title": "抖音热榜 - 命令行入参",
-    "description": "按类目获取抖音实时热榜。省略 category 时为 default（热点榜）。显式非法类目直接失败。",
+    "description": "按类目获取抖音实时热榜。省略 category 时为 default（热点榜）。显式非法类目直接失败。 可用 id 单独续查。",
     "properties": {
         "category": {
             "type": "string",
@@ -15,7 +15,47 @@
                 "challenge"
             ],
             "default": "default"
+        },
+        "id": {
+            "type": "string",
+            "description": "续查任务 uuid。与业务参数二选一；可单独出现"
+        },
+        "max_wait": {
+            "type": "integer",
+            "description": "本次命令最长等待秒数。到时仍未完成则返回 TIMEOUT 与任务 id",
+            "minimum": 10,
+            "maximum": 900,
+            "default": 120
+        },
+        "save": {
+            "type": "boolean",
+            "description": "将完整结果写入本地日志",
+            "default": false
+        },
+        "dry_run": {
+            "type": "boolean",
+            "description": "只校验参数格式，不创建任务",
+            "default": false
         }
     },
-    "additionalProperties": false
+    "additionalProperties": false,
+    "oneOf": [
+        {
+            "not": {
+                "required": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "required": [
+                "id"
+            ],
+            "not": {
+                "required": [
+                    "category"
+                ]
+            }
+        }
+    ]
 }

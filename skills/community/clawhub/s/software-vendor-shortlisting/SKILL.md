@@ -29,8 +29,9 @@ and timestamps with intermediate evidence so an interrupted comparison can resum
 2. Discover candidates through Capterra search, Product Hunt product search, or
    Bing. Capterra can return a fallback list for a query with no genuine match:
    validate category/use-case relevance rather than accepting every hit.
-   Bing rejects `site:` queries and may mark results `low_confidence`; resolve
-   the official domain directly instead of treating a weak hit as confirmation.
+   Bing rejects `site:` queries and often answers only part of a multi-word
+   query; check that a hit matches the whole need, and resolve the official
+   domain directly instead of treating a weak hit as confirmation.
 3. Fetch Capterra product details using returned numeric `product_id`. Product
    Hunt details accept a slug or ID, but alternatives require a product slug.
    Do not substitute a launch/user ID or guess a slug from a brand name. An

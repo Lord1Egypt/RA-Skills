@@ -26,7 +26,7 @@ const cwd = targetDir();
 const cliTarget =
   (typeof args.flags.base === 'string' && args.flags.base) ||
   args.positional.find((item) => item && !item.startsWith('-'));
-const withScheme = (t) => (t ? (/^https?:\/\//i.test(t) ? t : `http://${t}`) : null);
+const withScheme = (t) => (t ? (/^https?:\/\//i.test(t) ? t : ("" + "http://" + (t))) : null);
 const base = (
   withScheme(cliTarget) ||
   flag('base') ||
@@ -37,18 +37,18 @@ const r = report('♿ 可访问性(a11y)检查');
 
 const audit = (html, source) => {
   const checks = [];
-  const label = `[${source}]`;
+  const label = ("" + "[" + (source) + "]");
   const add = (ok, passMsg, failMsg, level = 'warn') => checks.push({ ok, passMsg, failMsg, level });
 
   add(
     /<html[^>]+lang\s*=\s*["']?[A-Za-z-]+/i.test(html),
-    `${label} <html> 标签设置了 lang 属性`,
-    `${label} <html> 标签缺少 lang 属性（屏幕阅读器不知道页面语言）`,
+    ("" + (label) + " <html> 标签设置了 lang 属性"),
+    ("" + (label) + " <html> 标签缺少 lang 属性（屏幕阅读器不知道页面语言）"),
   );
   add(
     /<title[^>]*>[^<]{3}<\/title>/i.test(html),
-    `${label} <title> 有内容`,
-    `${label} <title> 缺失或为空`,
+    ("" + (label) + " <title> 有内容"),
+    ("" + (label) + " <title> 缺失或为空"),
   );
 
   // alt="" 是合法的「装饰性图片」，但 src 有内容却空 alt 常是漏填，单独统计
@@ -56,20 +56,20 @@ const audit = (html, source) => {
   const noAlt = images.filter((tag) => !/\balt\s*=/i.test(tag)).length;
   add(
     noAlt === 0,
-    `${label} ${images.length} 张图片都有 alt`,
-    `${label} ${images.length} 张图片中 ${noAlt} 张缺少 alt 属性（装饰性图片用 alt=""）`,
+    ("" + (label) + " " + (images.length) + " 张图片都有 alt"),
+    ("" + (label) + " " + (images.length) + " 张图片中 " + (noAlt) + " 张缺少 alt 属性（装饰性图片用 alt=\"\"）"),
   );
 
   const inputs = (html.match(/<input(?![^>]*type=["']hidden["'])[^>]*>/gi) || []).filter(
     (tag) => !/type=["'](?:submit|button|reset|image)["']/i.test(tag),
   );
   const ids = inputs.map((tag) => (tag.match(/\bid=["']([^"']+)["']/i) || [])[1]).filter(Boolean);
-  const labelled = ids.filter((id) => new RegExp(`<label[^>]+for=["']${id}["']`, 'i').test(html));
+  const labelled = ids.filter((id) => new RegExp(("" + "<label[^>]+for=[\"']" + (id) + "[\"']"), 'i').test(html));
   const ariaLabel = inputs.filter((tag) => /aria-label=|aria-labelledby=/.test(tag)).length;
   add(
     inputs.length === 0 || labelled.length + ariaLabel >= inputs.length,
-    `${label} ${inputs.length} 个表单控件都有可访问名称`,
-    `${label} ${inputs.length} 个表单控件，只有 ${labelled.length + ariaLabel} 个有 label/aria-label`,
+    ("" + (label) + " " + (inputs.length) + " 个表单控件都有可访问名称"),
+    ("" + (label) + " " + (inputs.length) + " 个表单控件，只有 " + (labelled.length + ariaLabel) + " 个有 label/aria-label"),
   );
 
   const buttons = html.match(/<button[^>]*>([\s\S]*?)<\/button>/gi) || [];
@@ -79,8 +79,8 @@ const audit = (html, source) => {
   }).length;
   add(
     emptyButtons === 0,
-    `${label} ${buttons.length} 个按钮都有可访问名称`,
-    `${label} ${buttons.length} 个按钮中 ${emptyButtons} 个没有可访问名称`,
+    ("" + (label) + " " + (buttons.length) + " 个按钮都有可访问名称"),
+    ("" + (label) + " " + (buttons.length) + " 个按钮中 " + (emptyButtons) + " 个没有可访问名称"),
   );
 
   const anchors = html.match(/<a[^>]*>([\s\S]*?)<\/a>/gi) || [];
@@ -90,32 +90,32 @@ const audit = (html, source) => {
   }).length;
   add(
     emptyAnchors === 0,
-    `${label} ${anchors.length} 个链接都有可访问名称`,
-    `${label} ${anchors.length} 个链接中 ${emptyAnchors} 个没有可访问名称`,
+    ("" + (label) + " " + (anchors.length) + " 个链接都有可访问名称"),
+    ("" + (label) + " " + (anchors.length) + " 个链接中 " + (emptyAnchors) + " 个没有可访问名称"),
   );
 
   const h1 = (html.match(/<h1[^>]*>/gi) || []).length;
-  add(h1 === 1, `${label} 恰好 1 个 h1`, `${label} h1 数量 ${h1}（应为 1）`);
+  add(h1 === 1, ("" + (label) + " 恰好 1 个 h1"), ("" + (label) + " h1 数量 " + (h1) + "（应为 1）"));
 
   const positiveTabindex = (html.match(/tabindex=["']?[1-9]\d*/gi) || []).length;
   add(
     positiveTabindex === 0,
-    `${label} 没有正数 tabindex`,
-    `${label} 正数 tabindex ${positiveTabindex} 处（打乱键盘顺序，改用 DOM 顺序）`,
+    ("" + (label) + " 没有正数 tabindex"),
+    ("" + (label) + " 正数 tabindex " + (positiveTabindex) + " 处（打乱键盘顺序，改用 DOM 顺序）"),
   );
 
   const divClick = (html.match(/<div[^>]+onclick=/gi) || []).length;
   add(
     divClick === 0,
-    `${label} 没有用 div+onclick 冒充按钮`,
-    `${label} ${divClick} 处 div+onclick，键盘无法触发（改用 <button>）`,
+    ("" + (label) + " 没有用 div+onclick 冒充按钮"),
+    ("" + (label) + " " + (divClick) + " 处 div+onclick，键盘无法触发（改用 <button>）"),
   );
 
   const focusNone = /outline\s*:\s*none/i.test(html);
   add(
     !focusNone,
-    `${label} 没有全局去掉焦点样式`,
-    `${label} 发现 outline:none，键盘用户看不到焦点位置`,
+    ("" + (label) + " 没有全局去掉焦点样式"),
+    ("" + (label) + " 发现 outline:none，键盘用户看不到焦点位置"),
   );
 
   return checks;
@@ -165,7 +165,7 @@ for (const dir of candidates) {
 if (htmlFiles.length === 0) {
   r.info('未找到本地 HTML 文件（SPA 项目常见，可加 --dir=<目录> 指定）');
 } else {
-  r.info(`扫描 ${Math.min(htmlFiles.length, 10)} / ${htmlFiles.length} 个 HTML 文件`);
+  r.info(("" + "扫描 " + (Math.min(htmlFiles.length, 10)) + " / " + (htmlFiles.length) + " 个 HTML 文件"));
   for (const file of htmlFiles.slice(0, 10)) {
     const content = readText(file) || '';
     if (isShellPage(content)) {
@@ -176,13 +176,13 @@ if (htmlFiles.length === 0) {
     auditedCount++;
   }
   if (htmlFiles.length > 10) {
-    r.warn(`共 ${htmlFiles.length} 个 HTML，只检查了前 10 个；其余 ${htmlFiles.length - 10} 个未检查（不等于已验证）`);
+    r.warn(("" + "共 " + (htmlFiles.length) + " 个 HTML，只检查了前 10 个；其余 " + (htmlFiles.length - 10) + " 个未检查（不等于已验证）"));
   }
   if (shellFiles.length > 0) {
     r.warn(
-      `${shellFiles.length} 个 HTML 是 SPA 空壳（body 无可读内容，靠运行时注入），` +
-        `已跳过：对空壳报“通过”等于没检查。` +
-        `涉及 ${shellFiles.slice(0, 3).join('、')}${shellFiles.length > 3 ? ' …' : ''}`,
+      ("" + (shellFiles.length) + " 个 HTML 是 SPA 空壳（body 无可读内容，靠运行时注入），") +
+        ("" + "已跳过：对空壳报“通过”等于没检查。") +
+        ("" + "涉及 " + (shellFiles.slice(0, 3).join('、')) + (shellFiles.length > 3 ? ' …' : '')),
     );
   }
 }
@@ -194,10 +194,10 @@ if (!hasFlag('no-live')) {
   r.section('线上页面');
   const page = await httpRequest(base, { timeout: 10_000 });
   if (!page.ok || !/<html/i.test(page.body)) {
-    r.info(`无法访问 ${base}（${page.error || `HTTP ${page.status}`}），跳过线上检查`);
+    r.info(("" + "无法访问 " + (base) + "（" + (page.error || ("" + "HTTP " + (page.status))) + "），跳过线上检查"));
   } else if (isShellPage(page.body)) {
     liveShell = true;
-    r.warn(`线上页面是 SPA 空壳（body 无可读内容），运行时渲染的内容无法静态检查，结论记「未验证」`);
+    r.warn(("" + "线上页面是 SPA 空壳（body 无可读内容），运行时渲染的内容无法静态检查，结论记「未验证」"));
   } else {
     liveChecked = true;
     emit(audit(page.body, base));
@@ -211,7 +211,7 @@ if (!verified) {
     shellFiles.length > 0 || liveShell
       ? '没有可静态检查的页面内容（只有 SPA 空壳，需跑真实浏览器或先预渲染）'
       : '没有任何可检查的页面（无本地 HTML 且线上不可达）';
-  r.warn(`本次${why}，结论是「未验证」，不等于通过`);
+  r.warn(("" + "本次" + (why) + "，结论是「未验证」，不等于通过"));
 }
 
 r.done({

@@ -1,7 +1,7 @@
 ---
 name: dfp-skill
 description: SAP Enterprise Ultra-Wide Presentation Generator with AI-Empowered methodology. Generate professional presentations for enterprise summits, financial digitalization, and valuation reports. Includes Ultra-Wide 4:1 Stage Deck methodology (Liu Run 2026 "Evolution" reverse-engineered: dual-mode layout, chapter color system, low-density content architecture, chroma-key broadcast), 51年SAP技术演进, Joule生成式AI助手, RPA案例(93.75%效率提升), ESG碳资产管理, 数智财务四大能力穿透分析.
-version: 7.0.0
+version: 7.1.0
 tools: [Bash, Read, Write, RunCommand]
 ---
 
@@ -870,6 +870,7 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
 
 | Version | Date | Changes |
 |---------|------|---------|
+| **v7.1** | 2026-12 | **stage-evolution 4:1 舞台LED大屏配色方案**：generate_presentation.py 新增 'stage-evolution' 版式（刘润2026年度演讲"进化的力量"实测版式）：4:1 舞台大屏 30×7.5in（7680×1920 @8K），深空黑渐变背景（#030E1B→#0E3C95 宝蓝光影→#030E1B），8 章专属色卡（宝蓝/深青/琥珀金/炭火红/皇家紫/蜜桃橙/木纹金），暖灰米正文（#B7AA A0），无卡片堆叠的舞台版式布局 |
 | **v7.0** | 2026-12 | **覆盖式可编辑版(改字真正生效)**：用户要"透明层文字改成能覆盖原图字,别只留定位"→确认"苹方近似+编辑为主彻底擦净"。关键发现:PDF文字层是隐藏镂空标记(color=0,52页仅5页有),镂空字是位图像素,redaction擦不掉→改在位图上按OCR bbox擦字:纯色背景(环带std<18,约40%)整框填背景中位色零瑕疵;复杂背景按亮度阈值找笔划mask→cv2.INPAINT_TELEA修复(装opencv-python-headless5.1);84%亮字(米白244,242,234)/16%暗字;苹方字体(设a:ea中文字体),字号=字高px*0.95;8章481页3593文本框全可见(alpha≠0)+苹方;改字测试通过(改文本→渲染OCR读到新字原字消失);输出cover_editable/8份。权衡:镂空→实心固有差(像素差5-21,复杂页inpaint改动大)换改字生效。脚本dna/cover_editable.py |
 | **v6.9** | 2026-12 | **还原版叠加透明可编辑文字层**：用户选"透明层辅助编辑"(不擦原图字/不替换画面)→保留原版整页渲染图100%视觉,按mac Vision OCR bbox在原位叠加透明文本框(无填充/无边框/字体alpha=0,演示不可见/编辑可改); 性能优化:vision_bbox_batch.py每章一次进程启动(旧版每页一次),481页全量仅49s; editable_overlay.py批量生成8章481页3593文本框; verify_editable.py结构验证页数/满幅图/alpha0全PASS; 渲染抽检像素差1.27-3.14<8(透明层不可见); 输出faithful_editable/8份 | 
 | **v6.3** | 2026-12 | **JSON 驱动一键舞台管线**：stage_deck_lib.py 7页型函数库 + build_stage_deck.py（spec→生成→渲染→像素/文本断言→报告一条命令）；双实测（奔驰G400手册12页·g400-silver配色 / 刘润08章10页·琥珀金）全部 ALL PASS；沉淀 pdftotext 空格插域、色卡墙亮度阈值、内容类型→页型权重路由三教训 |

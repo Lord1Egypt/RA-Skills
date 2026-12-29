@@ -1,8 +1,7 @@
 ---
 name: desktop-app-standard
 description: >-
-  Scaffold, maintain or audit Tauri and Electron apps, packaging, updaters and CI.
-  用于桌面整体验收（含 WPF）和 .NET SDK／TFM 静态审计。
+  Scaffold, maintain and audit Tauri and Electron apps, packaging, updaters and CI. Includes optional online dependency checks and GitHub release workflows for verified drafts. 桌面整体验收（含 WPF）和 .NET SDK／TFM 静态审计。
 
 permissions:
   - filesystem
@@ -11,7 +10,7 @@ permissions:
   - shell
 
 metadata:
-  version: "0.9.101"
+  version: "0.9.102"
   openclaw:
     homepage: https://github.com/rockbenben/aishort-skills/tree/main/skills/desktop-app-standard
     emoji: "📐"

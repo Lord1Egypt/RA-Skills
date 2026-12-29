@@ -1,0 +1,15 @@
+{
+  "templateKind": "emc-port-clause-matrix/v1",
+  "rows": [
+    {
+      "portType": "power_ac",
+      "testItem": "CE",
+      "standardClause": null,
+      "limitValue": null,
+      "limitUnit": null,
+      "sourcePage": null,
+      "performanceCriterion": null,
+      "fillStatus": "REQUIRES_OFFICIAL_STANDARD_TEXT"
+    }
+  ]
+}

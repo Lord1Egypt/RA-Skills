@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HTML video timeline template</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: #0b1f1f; color: #f8f5ef; }
+    body { font-family: "Fraunces", "Iowan Old Style", Georgia, serif; }
+    .stage { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #102a2a; color: #f8f5ef; }
+    .scene { position: absolute; inset: 0; display: none; flex-direction: column; justify-content: space-between; padding: 56px 64px 44px; }
+    .scene.active { display: flex; }
+    .meta { display: flex; justify-content: space-between; gap: 24px; font-family: "IBM Plex Mono", "Courier New", monospace; font-size: 17px; letter-spacing: 0.1em; text-transform: uppercase; color: #b9d3cd; }
+    h1 { margin: 0; max-width: 1080px; font-size: 60px; line-height: 1.04; letter-spacing: -0.015em; }
+    p { margin: 0; max-width: 1000px; font-size: 28px; line-height: 1.38; color: #e4efe9; }
+    .caption { margin: 0; border-top: 1px solid #3f5c58; padding-top: 16px; font-family: "IBM Plex Mono", "Courier New", monospace; font-size: 16px; line-height: 1.4; color: #b9d3cd; }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <section class="scene" data-scene="1">
+      <header class="meta"><span>Scene 01</span><span>Video title</span></header>
+      <h1>Open on one concrete moment, not a logo</h1>
+      <p>Use the first three seconds to show what changes for the viewer. Keep the spoken line and the visual on the same job.</p>
+      <p class="caption">On-screen text: [fill in: short caption]. Source: [fill in: source and date]</p>
+    </section>
+    <section class="scene" data-scene="2">
+      <header class="meta"><span>Scene 02</span><span>Video title</span></header>
+      <h1>Show the proof at the size it deserves</h1>
+      <p>Put one number, one object, or one before-and-after frame here. Do not caption the same words the voice already says.</p>
+      <p class="caption">Visual note: [fill in: shot or asset id]. Credit: [fill in: author, license, source]</p>
+    </section>
+    <section class="scene" data-scene="3">
+      <header class="meta"><span>Scene 03</span><span>Video title</span></header>
+      <h1>End on the next step and the limit</h1>
+      <p>Name the action, date, and place. If the evidence has a limit, leave it in the frame or the description.</p>
+      <p class="caption">Next step: [fill in: action, place, date]. Source: [fill in: source and date]</p>
+    </section>
+  </main>
+  <script>
+    (() => {
+      const params = new URLSearchParams(window.location.search);
+      const requested = Number(params.get("scene") || 1);
+      const scenes = Array.from(document.querySelectorAll(".scene"));
+      const index = Number.isInteger(requested) && requested >= 1 && requested <= scenes.length ? requested : 1;
+      for (const scene of scenes) scene.classList.remove("active");
+      scenes[index - 1].classList.add("active");
+      document.documentElement.dataset.scene = String(index);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "yt-datahub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "YouTube 多能力数据助手 Skill CLI (detail/channel/search/comments/overview 五配方编排, 本地适配层免费)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

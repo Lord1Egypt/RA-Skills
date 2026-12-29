@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "live2d-psd-lint": {
+      "command": "uvx",
+      "args": ["live2d-psd-lint-mcp"]
+    }
+  }
+}

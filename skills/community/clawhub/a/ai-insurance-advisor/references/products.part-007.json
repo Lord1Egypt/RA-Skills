@@ -3,9 +3,44 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 7,
   "count": 16,
-  "product_count": 168
+  "product_count": 169
  },
  "products": [
+  {
+   "id": "NEW_HL_0646",
+   "name": "工银安盛金色护理护理保险",
+   "company": "工银安盛人寿",
+   "type": "护理险",
+   "subtype": "综合护理险",
+   "premium_per_10k": 781,
+   "min_coverage": 5,
+   "max_coverage": 200,
+   "coverage_period": "至70周岁",
+   "waiting_period": "180天",
+   "key_benefits": [
+    "ADL失能评定给付",
+    "特定护理状态给付",
+    "等待期180天",
+    "居家护理服务"
+   ],
+   "notes": "可对接养老社区护理服务",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "payment_term": "10年",
+   "payment_choices": [
+    "趸交",
+    "5年",
+    "10年",
+    "20年"
+   ],
+   "highlights": "ADL失能评定给付、特定护理状态给付、等待期180天",
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 70,
+   "coverage_period_duration_unit": "to_age",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
   {
    "id": "NEW_HL_0647",
    "name": "新华保险福寿护理护理保险",

@@ -1,14 +1,55 @@
-# WPF 发布
+# WPF 持续集成与发布
 
-适配 [CI](../templates/ci.yml) 中的项目和测试路径。把 [package-release](../templates/package-release.ps1.txt)、[test-release-smoke](../templates/test-release-smoke.ps1.txt)、[publish-release](../templates/publish-release.ps1.txt) 和[安装验证](../templates/test-installed-release.ps1.txt)复制到 tools，去掉 .txt。按[部署检查](deployment-checks.md)验证模板。自有流程按等效行为核实。
+按交付范围选一份工作流复制到 .github/workflows/ci.yml。两份都限制令牌权限、禁用 checkout 凭据持久化，分支新提交可取消旧任务。
+
+[基础 CI](../templates/ci.yml)只构建和测试。将 SOLUTION 换成实际解决方案路径，沿用项目的 global.json 或在 setup-dotnet 中指定 SDK。示例用 VSTest，采用 MTP 时替换测试命令。每轮使用独立的 TRX 目录，缺报告、零执行或失败时停止。仅构建的项目可删除测试步骤。需要测试时核对[实际执行数量和结果](dev-switches.md)。
+
+[工作流检查](deployment-checks.md)识别直接构建、隐式构建的 dotnet test 和常见 GitHub Release 步骤。识别到发布时检查构建与测试是否在前面或上游任务中。它不执行脚本，也不展开矩阵、条件表达式、包装脚本或复用工作流。独立的发布工作流需另核来源提交、构件和上游运行结果。
+
+## 完整发布预设
+
+[发布 CI](../templates/ci-release.yml)适合提供安装器和多架构便携版的项目。**采用此模板后，推送符合 vX.Y.Z 的标签会自动公开正式版并更新 Latest。** 需要人工批准的项目应先给发布任务配置审批环境。未启用发布时使用基础 CI。
+
+1. 将 Xxx、项目路径、安装脚本和设置文件位置改成项目实际值。使用 .NET 10、MTP 测试项目，并在 global.json 顶层加入 `"test": { "runner": "Microsoft.Testing.Platform" }`。保留至少一项实际测试和应用启动烟测。用 [部署检查](deployment-checks.md)核对配置。
+2. 准备 win-x64、win-arm64 及两份带 -needs-dotnet10 后缀的 pubxml。分别输出到 bin/Release 下的 publish-x64、publish-arm64 及相应后缀目录。自包含和框架依赖的 RID、运行时模式和版本在打包前核对。将清单读取、打包、发布、烟测和安装验证五个脚本放到 tools，去掉 .txt 后缀。应用接入 [--smoke](dev-switches.md)，在临时目录写入与烟测脚本约定的成功标记。
+3. 安装器示例使用 Inno Setup 6、x64、按用户安装和 AppVersion 宏。安装测试会在一次性 Windows 跑机创建临时普通账户并在结束后删除。配置 Azure 签名时先签应用、构建并签安装器，再核对签名和计算摘要。未配置时在发布说明中标明签名情况。
+4. ARM64 任务复用同一提交和构件 ID，在原生跑机核对两份 ZIP 的摘要后执行烟测。发布任务串行执行，先检查标签提交、版本次序和文件，再创建禁止覆盖的草稿。核对草稿 ID 和附件摘要后公开，最后回读 Latest 和下载文件。
+
+保留 WPF_RELEASE_TEMPLATE 标识会自动启用配套严格检查。改用自有流程时可移除标识并使用通用检查，按实际包型保留等效验证。
+
+## 可选发布工具
+
+将[命名与清单脚本](../templates/read-release-plan.ps1.txt)和所需的[打包](../templates/package-release.ps1.txt)、[GitHub 发布](../templates/publish-release.ps1.txt)脚本复制到 tools，去掉 .txt。常用命名直接传应用名和标签，打包与发布核验共用参数。
 
 ```powershell
-./tools/package-release.ps1 -AppName Xxx -Tag v1.2.3 -PublishRoot src/Xxx.App/bin/Release -Installer artifacts/Xxx-v1.2.3-setup.exe -OutputDirectory artifacts/release -NativeLibraries e_sqlite3.dll
+$release = @{ AppName = 'App'; Tag = 'v1.2.3'; ZipTargets = @('x64', 'arm64'); PortableOnly = $true }
+./tools/package-release.ps1 @release -PublishRoot artifacts/build -OutputDirectory artifacts/release
+./tools/publish-release.ps1 @release -Commit $env:GITHUB_SHA -AssetDirectory artifacts/release
 ```
 
-按实际项目声明外置库、资源、产品版本与烟测标记。打包通过只覆盖 x64 解包烟测。ARM64 原生 runner 需验证同批两款 ZIP 和实际原生依赖。仅在托盘注册受限、另有交互测试并支持开关时用 WPF_SMOKE_NO_TRAY=1，披露缺口。
+上例将 publish-x64 和 publish-arm64 中的 App.exe 及其资源打包为 App-v1.2.3-win-x64.zip 和 App-v1.2.3-win-arm64.zip。省略 ZipTargets 时，带安装器的常规调用默认核对 x64、arm64 及各自的 -needs-dotnet10 四份 ZIP，缺包报错。PortableOnly 默认只取 x64。其他组合用 ZipTargets 覆盖。可用 x64-compact 等后缀区分包型。含安装器时移除 PortableOnly，打包用 -Installer 指定源文件，输出 App-v1.2.3-setup.exe。产品版本默认取标签去掉数字前的 v，可用 -ExpectedProductVersion 覆盖。
 
-可信发布 job 才用签名和写权限。核对本轮 tag、SHA、构件 ID 和摘要，失败留草稿，已公开版本发新版修复。按架构、包型和运行时写下载说明，未签名明确告知。公开后回读附件，winget 另核静默安装和旧版升级。
+### 自定义命名
+
+标签含路径、应用名与包名不一致或目录另有约定时，用 -Plan 替代上述命名参数，保留 -Tag。由项目提供可信的[发布清单](release-plan.json)，不要从下载结果反推期望文件。
+
+- tag 与本次 Git 标签精确匹配。version 填 EXE 的产品版本，可省略构建元数据。executable 是应用文件名。
+- 每个 ZIP 指定 name、arch 和 PublishRoot 下的一级目录 directory。支持 x86、x64 和 arm64。同架构多包用不同的 variant 区分。profile 与 selfContained 供[构建核验](deployment-checks.md)选用。
+- checksums 指定摘要文件名，省略时使用 SHA256SUMS.txt。如包含安装器，在清单中指定 installer 文件名，打包时用 -Installer 提供来源。仅有安装器时设置 `"packages": []`，安装器版本另验。
+
+```powershell
+$tag = $env:GITHUB_REF_NAME
+./tools/package-release.ps1 -Plan plan.json -Tag $tag -PublishRoot artifacts/build -OutputDirectory artifacts/release
+./tools/publish-release.ps1 -Plan plan.json -Tag $tag -Commit $env:GITHUB_SHA -AssetDirectory artifacts/release
+```
+
+打包时用 -NativeLibraries 和 -RequiredFiles 声明外置依赖。需要签名时加 -RequireSigning。执行烟测需提供同目录的[烟测脚本](../templates/test-release-smoke.ps1.txt)，常规命名和清单模式都默认对本机架构的 ZIP 执行烟测，确需跳过时传入 `-Smoke:$false` 并注明缺口。显式提供烟测标记或环境时也会执行。其他架构在对应主机上另验。使用[安装测试](../templates/test-installed-release.ps1.txt)时，在全新普通账户中传入 -ExecutableName，默认检查 ApplicationData 下的应用同名目录/settings.json。路径可用 -SettingsRelativePath 覆盖，使用本地目录时加 `-SettingsRoot LocalApplicationData`。
+
+GitHub 脚本使用 gh 和 GITHUB_REPOSITORY。默认 Guard 只读核对本地清单、标签提交及重复发布。草稿及上传由项目流程负责。用 `-Phase VerifyDraft -ReleaseId <编号>` 比对草稿、附件及摘要。预发布加 -Prerelease。仅获授权后才用 Publish 阶段公开对应草稿并下载复核。公开后的核验失败需报告，不自动重发。
+
+发布前确认测试与打包使用同一提交，跨任务传递本轮上传的构件 ID。签名应先于最终摘要计算。上传缺件时停止，草稿核验失败保留草稿。并发发布时按发布渠道串行处理，防止交错更新。检查脚本能跟踪直接的 needs 与步骤输出引用，仍需从实际运行记录核对提交和文件摘要。
+
+独立脚本默认不设为 Latest。需要提升正式版时显式加 -MakeLatest，标签 vX.Y.Z 与产品版本一致的正式版自动启用稳定渠道检查，拒绝回退到已公开稳定版之前，提升前复核当前 Latest。-StableChannel 可强制要求该格式。其他渠道如已有正式版，用 -ExpectedLatestTag 核对当前 Latest。其他标签策略由项目决定。签名及写权限仅给可信任务。
 
 ## 升级与卸载
 

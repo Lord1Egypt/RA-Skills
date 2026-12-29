@@ -1,20 +1,30 @@
 ---
-name: cfo-super-expert
-version: 2.0.0
+name: cfo-super-expert-chs
+version: 2.1.0
 display_name: "CFO 全球超级专家系统"
-description: >
+description: |
   整合26+专业子技能的CFO级全能专家系统，覆盖财务管理、资本运作、投资分析、
   治理合规、审计风控、战略管理、演示输出七大领域。
-  核心引擎：AI股票大师(Stock Master Hunter) + CGMA财务管理体系 +
+  核心引擎：AI股票大师 + CGMA财务管理体系 +
   摩根士丹利投行工具链 + 麦肯锡知识库 + 估值大师。
   基于26年实战经验 + CGMA全球管理会计原则 + 摩根士丹利投行方法论 + 麦肯锡战略思维。
 author: "WANG DONG JIE (@yjkj999999)"
 license: MIT
+agent_created: true
+display_name_en: "CFO Global Super Expert System (Chinese Edition)"
+description_zh: "整合26+专业子技能的CFO级全能专家系统（中文版），覆盖财务管理、资本运作、投资分析、治理合规、审计风控、战略管理七大领域。"
+description_en: "Chinese edition of an integrated CFO-level expert system combining 26+ sub-skills across finance, capital operations, investment, governance, audit and strategy."
+examples_zh:
+  - "以CFO视角评估本公司的资本结构是否稳健"
+  - "帮我做一份年度财务管理体系诊断"
+examples_en:
+  - "Assess our capital structure from a CFO perspective"
+  - "Run a year-end financial management system diagnosis"
 ---
 
 # CFO 全球超级专家系统
 
-> **版本:** 2.0.0
+> **版本:** 2.1.0
 > **核心理念:** 一个入口，全能CFO
 > **作者:** WANG DONG JIE (@yjkj999999)
 > **整合技能数:** 26+
@@ -26,9 +36,9 @@ license: MIT
 ## 七大核心领域
 
 ### 领域一：投资分析 (Investment Analysis)
-| 子技能 | 路径 | 能力 |
-|--------|------|------|
-| **AI股票大师** | `stock-master-hunter` | 5大投资大师模型诊断(巴菲特/林奇/格雷厄姆)、行业动量排行、游资/热钱流向监测、大盘贪婪/恐慌情绪分析、全市场量化筛选 |
+| 子技能 | 能力 |
+|--------|------|
+| AI股票大师 | 5大投资大师模型诊断(巴菲特/林奇/格雷厄姆)、行业动量排行、游资/热钱流向监测、大盘贪婪/恐慌情绪分析、全市场量化筛选 |
 
 **AI股票大师六大核心功能：**
 1. `get_market_sentiment()` — 大盘情绪分析（多空比例、贪婪/恐慌判定）
@@ -91,43 +101,43 @@ license: MIT
 
 ### 关键词 → 子技能映射
 
-| 关键词 | 路由目标 |
+| 关键词 | 路由目标（子技能名） |
 |--------|----------|
-| 股票分析/个股诊断/大师模型/巴菲特/林奇 | **stock-master-hunter** |
-| 大盘/多空/贪婪恐慌/市场情绪 | **stock-master-hunter** |
-| 行业排行/板块/风口/龙头 | **stock-master-hunter** |
-| 游资/热钱/龙虎榜/涨停/连板 | **stock-master-hunter** |
-| 量化选股/评分/牛股筛选 | **stock-master-hunter** |
-| 财务管理/CGMA/管理会计 | cgma-finance |
-| 财报/财务报表/现金流分析 | financial-statement-reading |
-| 会计准则/CAS/收入确认 | cas-china-mastery |
-| CPA/注册会计师/审计/税法 | cpa-china-2026-pro |
-| IPO/资本运作/资本杠杆/CFO | wangdongjie-cfo-skill |
-| 估值/DCF/可比公司/SOTP | valuation-mastery + ms-financial-model |
-| 路演/PPT/Pitch Book/投资演示 | ms-ppt-style + ms-investment-deck |
-| 研究报告/行业报告/首次覆盖 | ms-research-report |
-| 董秘/信息披露/投资者关系 | dongmi |
-| 上市规则/上交所/信披 | sse-listed-company-mastery |
-| 法律风险/合规/合同/股权 | legal-risk-shield |
-| 国资委/绩效评价/央企 | sasac-performance-analyst |
-| 内部审计/IIA/内审 | internal-audit-mastery |
-| 舞弊/反舞弊/ACFE | fraud-examination-mastery |
-| CEO/战略/领导力/帝王学 | gceo-global-ceo-skill-system |
-| 投行/咨询/并购/重组 | super-advisor-investment-banking |
-| 麦肯锡/金字塔原理/结构化思维 | mckinsey-100y-knowledge-base |
+| 股票分析/个股诊断/大师模型/巴菲特/林奇 | AI股票大师 |
+| 大盘/多空/贪婪恐慌/市场情绪 | AI股票大师 |
+| 行业排行/板块/风口/龙头 | AI股票大师 |
+| 游资/热钱/龙虎榜/涨停/连板 | AI股票大师 |
+| 量化选股/评分/牛股筛选 | AI股票大师 |
+| 财务管理/CGMA/管理会计 | CGMA财务管理体系 |
+| 财报/财务报表/现金流分析 | 财报解读 |
+| 会计准则/CAS/收入确认 | CAS会计准则 |
+| CPA/注册会计师/审计/税法 | CPA China 2026 Pro |
+| IPO/资本运作/资本杠杆/CFO | 王东杰CFO专家 |
+| 估值/DCF/可比公司/SOTP | 估值大师 + MS财务模型 |
+| 路演/PPT/Pitch Book/投资演示 | MS-PPT-Style + MS投资演示 |
+| 研究报告/行业报告/首次覆盖 | 摩根士丹利研究报告 |
+| 董秘/信息披露/投资者关系 | 董秘专家系统 |
+| 上市规则/上交所/信披 | 上交所上市规则 |
+| 法律风险/合规/合同/股权 | 法律风险防控 |
+| 国资委/绩效评价/央企 | 国资委绩效评价 |
+| 内部审计/IIA/内审 | 内部审计大师 |
+| 舞弊/反舞弊/ACFE | 舞弊审查大师 |
+| CEO/战略/领导力/帝王学 | 全球CEO帝王学 |
+| 投行/咨询/并购/重组 | 投行超级顾问 |
+| 麦肯锡/金字塔原理/结构化思维 | 麦肯锡百年知识库 |
 
 ### 多技能协同场景
 
 | 场景 | 协同组合 |
 |------|----------|
-| **投资决策** | stock-master-hunter + valuation-mastery + ms-financial-model |
-| **IPO全流程** | wangdongjie-cfo-skill + valuation-mastery + ms-financial-model + ms-investment-deck + dongmi + sse-listed-company-mastery |
-| **并购重组** | super-advisor-investment-banking + valuation-mastery + ms-financial-model + legal-risk-shield |
-| **年度财报分析** | financial-statement-reading + stock-master-hunter + ms-research-report |
-| **内控体系建设** | internal-audit-mastery + fraud-examination-mastery + legal-risk-shield |
-| **企业数字化转型** | cgma-finance + dfp-skill + dbs-danaher-business-system + midea-management |
-| **CEO战略决策** | gceo-global-ceo-skill-system + mckinsey-100y-knowledge-base + super-advisor-investment-banking |
-| **央企绩效提升** | sasac-performance-analyst + cgma-finance + internal-audit-mastery |
+| **投资决策** | AI股票大师 + 估值大师 + MS财务模型 |
+| **IPO全流程** | 王东杰CFO专家 + 估值大师 + MS财务模型 + MS投资演示 + 董秘专家系统 + 上交所上市规则 |
+| **并购重组** | 投行超级顾问 + 估值大师 + MS财务模型 + 法律风险防控 |
+| **年度财报分析** | 财报解读 + AI股票大师 + 摩根士丹利研究报告 |
+| **内控体系建设** | 内部审计大师 + 舞弊审查大师 + 法律风险防控 |
+| **企业数字化转型** | CGMA财务管理体系 + 超宽屏演示文稿生成器 + DBS丹纳赫业务系统 + 美的集团管理实践 |
+| **CEO战略决策** | 全球CEO帝王学 + 麦肯锡百年知识库 + 投行超级顾问 |
+| **央企绩效提升** | 国资委绩效评价 + CGMA财务管理体系 + 内部审计大师 |
 
 ---
 
@@ -142,7 +152,7 @@ Read: /data/user/skills/<sub-skill>/SKILL.md
 ```
 
 ### 3. 执行分析
-- **stock-master-hunter**: 调用 `scripts/ttfox_master_driver_chs.py` 获取实时数据
+- AI股票大师分析: 由该子技能的内置脚本获取实时数据
 - 其他子技能: 按各自 SKILL.md 指引执行
 - 数据驱动：所有结论基于真实数据，不做无依据推测
 - 方法论严谨：使用对应技能的专业框架
@@ -194,8 +204,8 @@ python3 {baseDir}/scripts/cfo_router.py stats          # 统计信息
 ## 致谢
 
 本系统整合了以下优秀开源技能：
-- AI Stock Master (Stock Master Hunter) by @hengruiyun
-- CGMA Finance, Valuation Mastery, MS Toolchain 等 by @yjkj999999 (WANG DONG JIE)
+- AI股票大师分析引擎 by @hengruiyun
+- CGMA财务管理体系、估值大师、摩根士丹利工具链等 by @yjkj999999 (WANG DONG JIE)
 
 **Author:** WANG DONG JIE (@yjkj999999)
 **License:** MIT

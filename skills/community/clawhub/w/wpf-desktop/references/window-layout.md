@@ -31,4 +31,4 @@ WindowChrome 中只让交互区域参与命中。核对空白拖动、双击、�
 
 浮窗测试先查截图模式或 ShowActivated=false 是否使 SourceInitialized 跳过定位。必要时先 EnsureHandle() 再禁止激活并透明展示。保留 SizeToContent，按[锚点采集](collection.md)在同屏移动后改变内容尺寸，复核 HWND 物理边界。移除 SizeChanged 重定位的对照应失败。
 
-托盘线程同步取快照时显式选泛型重载 `dispatcher.Invoke(BuildTraySnapshot, DispatcherPriority.Send, CancellationToken.None, timeout)`。仅传委托和超时可能返回 object。超时或 UI 退出时用缓存或默认主题。
+若后台线程需要同步读取 UI 状态，显式选泛型重载 `dispatcher.Invoke(ReadState, DispatcherPriority.Send, CancellationToken.None, timeout)`。仅传委托和超时可能返回 object。超时或 UI 退出时按需使用缓存或默认值。

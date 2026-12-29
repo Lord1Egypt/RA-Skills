@@ -30,7 +30,7 @@ def _bind(root):
     _ROOT = root
 
 
-VERSION = "9.8.0"
+VERSION = "10.2.0"
 
 
 # ---------------- 可选配置（v1.9，main() 按命令行/环境覆写） ----------------
@@ -734,10 +734,18 @@ def parse_bibtex(text: str) -> list:
 
 
 def load_refs_file(path: str) -> list:
-    """--refs 加载：JSON 数组或 BibTeX（v1.9）。.bib 扩展名直接走 BibTeX 解析；
-    JSON 解析失败且内容以 @ 开头时自动降级 BibTeX（用户存错扩展名也能跑）。"""
-    with open(path, encoding="utf-8", errors="replace") as f:
+    """--refs 加载：JSON 数组、BibTeX 或 RIS（v10.1.0 F111 补齐 RIS 导入闭环）。
+    .bib/.ris 扩展名直接走对应解析；JSON 解析失败且内容以 @ 或 TY 标签开头时
+    自动降级 BibTeX/RIS（用户存错扩展名也能跑）。"""
+    with open(path, encoding="utf-8-sig", errors="replace") as f:
         text = f.read()
+    if text.startswith("\ufeff"):
+        text = text[1:]
+    if path.lower().endswith(".ris"):
+        refs = parse_ris(text)
+        if not refs:
+            raise ValueError("RIS 文件中没有解析到任何条目（应有 TY  -  ... ER  - ）")
+        return refs
     if path.lower().endswith(".bib"):
         refs = parse_bibtex(text)
         if not refs:
@@ -758,6 +766,11 @@ def load_refs_file(path: str) -> list:
             refs = parse_bibtex(text)
             if not refs:
                 raise ValueError("内容以 @ 开头但 BibTeX 解析到 0 条，请检查文件格式")
+            return refs
+        if re.search(r"^\s*TY\s{1,4}-", text, re.M):
+            refs = parse_ris(text)
+            if not refs:
+                raise ValueError("内容为 RIS（TY 标签）但解析到 0 条，请检查文件格式")
             return refs
         raise
 
@@ -1391,3 +1404,497 @@ def predatory_signals(source: str) -> list:
     if len(words) > 9 and "journal" in words:
         hits.append("刊名超长（>9 词）含 journal——泛化模板特征")
     return hits
+
+# ---------------- v10.0.0 F110 可验证审计包（--bundle / --verify-bundle） ----------------
+
+_BUNDLE_FORMAT = "cite-holmes-audit-bundle/1"
+_BUNDLE_MAX_MANIFEST = 4 * 1024 * 1024
+_BUNDLE_MAX_ENTRY = 256 * 1024 * 1024
+_BUNDLE_MAX_FILES = 200
+_BUNDLE_RESERVED = {"CON", "PRN", "AUX", "NUL"} | {f"COM{i}" for i in range(1, 10)} | {
+    f"LPT{i}" for i in range(1, 10)}
+
+
+def _sha256_file(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _bundle_valid_name(name) -> bool:
+    """审计包条目名安全规则（生成/验证共用）：纯 basename、无路径/控制/保留字符、
+    无前导点/尾点、非 manifest.json、非 Windows 保留名。"""
+    if not isinstance(name, str) or not name or name != name.strip():
+        return False
+    if len(name) > 200:
+        return False
+    if any(c in name for c in '/\\:*?"<>|') or any(ord(c) < 32 for c in name):
+        return False
+    if name.startswith(".") or name.endswith(".") or name == "manifest.json":
+        return False
+    stem = name.split(".")[0].upper()
+    if stem in _BUNDLE_RESERVED:
+        return False
+    return True
+
+
+def _bundle_canonical_manifest(manifest: dict) -> bytes:
+    # ensure_ascii=True：ASCII 安全编码，避免孤立代理项/编码异常影响签名
+    return json.dumps({k: v for k, v in manifest.items() if k != "signature"},
+                      sort_keys=True, ensure_ascii=True,
+                      separators=(",", ":")).encode("utf-8")
+
+
+def _bundle_sign(manifest: dict, key: bytes) -> str:
+    import hmac
+    return hmac.new(key, _bundle_canonical_manifest(manifest), hashlib.sha256).hexdigest()
+
+
+def _bundle_read_key(path: str):
+    """读取 HMAC 密钥：只剥尾部 CR/LF（保留首尾空格等原始字节）。返回 (ok, bytes|msg)。"""
+    try:
+        with open(os.path.expanduser(str(path)), "rb") as f:
+            key = f.read(65536).rstrip(b"\r\n")
+    except OSError as e:
+        return False, f"签名密钥读取失败：{e}"
+    if not key:
+        return False, "签名密钥为空"
+    return True, key
+
+
+def _bundle_input_meta(args) -> list:
+    """实际参与本次运行的输入来源清单（与主流程装载优先级一致；读取失败抛
+    OSError/ValueError——不得静默降级为无输入）。"""
+    inputs = []
+
+    def _add_file(kind, path, label=""):
+        p = os.path.expanduser(str(path))
+        st = os.stat(p)
+        inputs.append({"kind": kind, "name": label or os.path.basename(p),
+                       "sha256": _sha256_file(p), "size": st.st_size})
+
+    claims = str(getattr(args, "claims", "") or "")
+    refs = str(getattr(args, "refs", "") or "")
+    rd = str(getattr(args, "refs_dir", "") or "")
+    doc = str(getattr(args, "check_document", "") or "")
+    if claims:
+        b = claims.encode("utf-8")
+        inputs.append({"kind": "claims", "sha256": hashlib.sha256(b).hexdigest(),
+                       "size": len(b)})
+    elif refs:
+        _add_file("refs", refs)
+    elif rd:
+        d = os.path.expanduser(rd)
+        if os.path.isfile(d):
+            _add_file("refs_dir_file", d)
+        elif os.path.isdir(d):
+            for fp in _ROOT.scan_ref_dir(d):
+                _add_file("refs_dir_file", fp, os.path.relpath(fp, d))
+        else:
+            raise OSError(f"--refs-dir 路径不存在：{rd}")
+    elif doc and not (getattr(args, "demo", False) or getattr(args, "discover", "")):
+        _add_file("document", doc)
+    elif getattr(args, "demo", False):
+        inputs.append({"kind": "demo", "sha256": "", "size": 0})
+    elif getattr(args, "discover", ""):
+        t = str(args.discover)
+        inputs.append({"kind": "discover",
+                       "sha256": hashlib.sha256(t.encode("utf-8")).hexdigest(),
+                       "size": len(t.encode("utf-8"))})
+    else:
+        inputs.append({"kind": "none", "sha256": "", "size": 0})
+    # 与 refs/claims 同给的文档同样被上下文核验消费
+    if doc and not (inputs and inputs[0].get("kind") == "document"):
+        _add_file("document", doc)
+    return inputs
+
+
+def _write_audit_bundle(args, files, bundle_path: str = "") -> tuple:
+    """v10.0.0 F110 可验证审计包：zip 内含本次产物 + manifest.json（逐文件
+    sha256/字节数 + 引擎版本/档位/离线/输入指纹清单），可选 HMAC-SHA256 签名。
+    产物流式读一次同时写 zip 与哈希（无 TOCTOU/低内存）；条目时间固定 1980-01-01
+    （包字节不承诺跨 zlib/平台完全一致，文件清单哈希确定）。原子写（tmp→replace）。
+    返回 (ok, path_or_err)。"""
+    import zipfile
+    if not isinstance(files, (list, tuple)):
+        files = []
+    stem = args.out.rsplit(".", 1)[0] if "." in os.path.basename(args.out) else args.out
+    out_path = os.path.expanduser(str(
+        bundle_path or getattr(args, "bundle_out", "") or (stem + ".bundle.zip")))
+    entries = {}
+    for p in files:
+        if not p or not isinstance(p, str) or not os.path.isfile(p):
+            continue
+        name = os.path.basename(p)
+        if not _bundle_valid_name(name):
+            return False, f"产物文件名不符合安全规则：{name!r}"
+        if name in entries and os.path.abspath(entries[name]) != os.path.abspath(p):
+            return False, f"产物重名：{name}"
+        entries[name] = p
+    if not entries:
+        return False, "无可打包产物"
+    if len(entries) > _BUNDLE_MAX_FILES:
+        return False, f"产物数量超过上限 {_BUNDLE_MAX_FILES}"
+    out_abs = os.path.abspath(out_path)
+    for name, p in entries.items():
+        if os.path.abspath(p) == out_abs:
+            return False, f"审计包输出路径与产物相同：{name}"
+    try:
+        inputs = _bundle_input_meta(args)
+    except (OSError, ValueError) as e:
+        return False, f"输入指纹计算失败：{e}"
+    key_path = str(getattr(args, "bundle_key", "") or "").strip()
+    manifest = {
+        "format": _BUNDLE_FORMAT,
+        "version": _ROOT.VERSION,
+        "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "profile": getattr(args, "profile", "general"),
+        "offline": bool(getattr(args, "offline", False)),
+        "inputs": inputs,
+        "files": [],
+    }
+    tmp_path = out_path + f".tmp.{os.getpid()}"
+    try:
+        parent = os.path.dirname(os.path.abspath(out_path))
+        if parent and not os.path.isdir(parent):
+            os.makedirs(parent, exist_ok=True)
+        with zipfile.ZipFile(tmp_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            def _zinfo(name, mode=0o600 << 16):
+                zi = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+                zi.compress_type = zipfile.ZIP_DEFLATED
+                zi.create_system = 3
+                zi.external_attr = mode
+                return zi
+            for name, p in sorted(entries.items()):
+                h = hashlib.sha256()
+                size = 0
+                with open(p, "rb") as src, zf.open(_zinfo(name), "w") as dst:
+                    while True:
+                        chunk = src.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        h.update(chunk)
+                        size += len(chunk)
+                        dst.write(chunk)
+                manifest["files"].append({"path": name,
+                                          "sha256": h.hexdigest(),
+                                          "size": size})
+            manifest["files"].sort(key=lambda x: x["path"])
+            if key_path:
+                okk, key = _ROOT._bundle_read_key(key_path)
+                if not okk:
+                    return False, key
+                manifest["signature"] = {"alg": "HMAC-SHA256",
+                                         "value": _bundle_sign(manifest, key)}
+            data = json.dumps(manifest, ensure_ascii=True, indent=2).encode("utf-8")
+            zf.writestr(_zinfo("manifest.json", 0o600 << 16), data)
+        os.replace(tmp_path, out_path)
+    except Exception as e:
+        try:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
+        except OSError:
+            pass
+        return False, f"{type(e).__name__}: {e}"
+    return True, out_path
+
+
+def _verify_bundle_file(bundle_path: str, key_path: str = "") -> tuple:
+    """v10.0.0 F110 离线验包：manifest 字段完整性 + 逐文件 sha256+大小/缺失/多余/
+    重复/目录/符号链接/哈希上限 + 签名。所有异常映射为 (False, msg)（rc=2）。
+    返回 (ok, msg)；不改任何文件、不解压落盘。"""
+    import hmac
+    import zipfile
+    p = os.path.expanduser(str(bundle_path or "").strip())
+    if not p:
+        return False, "bundle 路径为空"
+    if not os.path.isfile(p) or not zipfile.is_zipfile(p):
+        return False, f"不是有效的审计包 zip：{p}"
+    try:
+        with zipfile.ZipFile(p) as zf:
+            raw_names = zf.namelist()
+            if len(raw_names) != len(set(raw_names)):
+                return False, "zip 含重复条目（拒绝歧义包）"
+            if any(n.endswith("/") for n in raw_names):
+                return False, "zip 含目录条目（拒绝）"
+            if len(raw_names) > _BUNDLE_MAX_FILES + 1:
+                return False, f"zip 条目数超过上限 {_BUNDLE_MAX_FILES + 1}"
+            if "manifest.json" not in raw_names:
+                return False, "缺少 manifest.json"
+            minfo = zf.getinfo("manifest.json")
+            if minfo.file_size > _BUNDLE_MAX_MANIFEST:
+                return False, f"manifest.json 超过上限 {_BUNDLE_MAX_MANIFEST} 字节"
+            with zf.open("manifest.json") as mf:
+                raw = mf.read(_BUNDLE_MAX_MANIFEST + 1)
+            if len(raw) > _BUNDLE_MAX_MANIFEST:
+                return False, "manifest.json 超过上限"
+            try:
+                manifest = json.loads(raw.decode("utf-8"))
+            except Exception as e:
+                return False, f"manifest.json 解析失败：{type(e).__name__}"
+            if not isinstance(manifest, dict) or manifest.get("format") != _BUNDLE_FORMAT:
+                return False, "manifest 格式标识不符"
+            # 来源说明字段完整性（provenance）校验
+            if not isinstance(manifest.get("version"), str) or not manifest["version"]:
+                return False, "manifest 缺少/非法 version"
+            if not isinstance(manifest.get("profile"), str):
+                return False, "manifest 缺少/非法 profile"
+            if type(manifest.get("offline")) is not bool:
+                return False, "manifest 缺少/非法 offline"
+            if not isinstance(manifest.get("created_utc"), str):
+                return False, "manifest 缺少/非法 created_utc"
+            inputs = manifest.get("inputs")
+            if not isinstance(inputs, list) or not inputs:
+                return False, "manifest 缺少/非法 inputs"
+            for it in inputs:
+                if (not isinstance(it, dict) or not isinstance(it.get("kind"), str)
+                        or not isinstance(it.get("sha256"), str)
+                        or type(it.get("size")) is not int or it["size"] < 0):
+                    return False, "manifest.inputs 条目形态非法"
+            files = manifest.get("files")
+            if not isinstance(files, list) or not files:
+                return False, "manifest.files 为空或形态非法"
+            listed = {}
+            for it in files:
+                if not isinstance(it, dict):
+                    return False, "manifest.files 条目形态非法"
+                nm = it.get("path")
+                if not _bundle_valid_name(nm):
+                    return False, f"manifest 路径非法：{nm!r}"
+                if nm in listed:
+                    return False, f"manifest 路径重复：{nm!r}"
+                sh = it.get("sha256")
+                if not isinstance(sh, str) or not re.fullmatch(r"[0-9a-f]{64}", sh):
+                    return False, f"manifest sha256 形态非法：{nm}"
+                if type(it.get("size")) is not int or it["size"] < 0:
+                    return False, f"manifest size 形态非法：{nm}"
+                listed[nm] = it
+            extras = sorted(set(raw_names) - set(listed) - {"manifest.json"})
+            if extras:
+                return False, "包含未登记文件：" + ", ".join(extras[:5])
+            for nm, it in sorted(listed.items()):
+                if nm not in raw_names:
+                    return False, f"缺少文件：{nm}"
+                info = zf.getinfo(nm)
+                mode = (info.external_attr >> 16) & 0o170000
+                if mode not in (0, 0o100000):
+                    return False, f"条目非常规文件（拒绝）：{nm}"
+                if info.file_size != it["size"]:
+                    return False, f"文件大小不符：{nm}"
+                if it["size"] > _BUNDLE_MAX_ENTRY:
+                    return False, f"文件超过大小上限 {_BUNDLE_MAX_ENTRY}：{nm}"
+                with zf.open(nm) as f:
+                    data = f.read(it["size"] + 1)
+                if len(data) != it["size"]:
+                    return False, f"文件大小不符：{nm}"
+                if hashlib.sha256(data).hexdigest() != it["sha256"]:
+                    return False, f"哈希不符（内容被篡改）：{nm}"
+    except Exception as e:  # 任何畸形/加密/不支持压缩等异常 → FAIL rc=2
+        return False, f"审计包读取失败：{type(e).__name__}"
+    has_sig = "signature" in manifest
+    sig = manifest.get("signature") if has_sig else None
+    kp = str(key_path or "").strip()
+    if has_sig:
+        if not isinstance(sig, dict) or sig.get("alg") != "HMAC-SHA256":
+            return False, "签名形态非法"
+        val = sig.get("value")
+        if not isinstance(val, str) or not re.fullmatch(r"[0-9a-f]{64}", val):
+            return False, "签名值形态非法"
+        if not kp:
+            return False, "审计包已签名——验证须提供 --bundle-key"
+        okk, key = _ROOT._bundle_read_key(kp)
+        if not okk:
+            return False, key
+        try:
+            expect = _bundle_sign(manifest, key)
+        except Exception as e:
+            return False, f"签名计算失败：{type(e).__name__}"
+        if not hmac.compare_digest(val, expect):
+            return False, "HMAC 签名校验失败（密钥不符或 manifest 被改）"
+    elif kp:
+        return False, "提供了 --bundle-key 但审计包未签名"
+    return True, (f"manifest/files/sha256 OK（{len(listed)} 文件，版本 {manifest['version']}，"
+                  f"输入 {len(inputs)} 项）"
+                  + ("；签名校验 OK" if has_sig else "；未签名（无认证）"))
+
+
+def _verify_bundle_cmd(args) -> int:
+    vb = getattr(args, "verify_bundle", None)
+    if vb is None or not str(vb).strip():
+        print("[bundle] FAIL: --verify-bundle 路径为空", file=sys.stderr)
+        return 2
+    ok, msg = _ROOT._verify_bundle_file(vb, getattr(args, "bundle_key", "") or "")
+    if ok:
+        print(f"[bundle] PASS: {msg}")
+        return 0
+    print(f"[bundle] FAIL: {msg}", file=sys.stderr)
+    return 2
+
+
+def _bundle_preflight(args):
+    """--bundle 运行前预检：密钥可读且非空；--bundle-out 目录路径不撞产物？
+    返回 0 表示继续，非 0 为错误退出码。"""
+    if getattr(args, "bundle", False):
+        kp = str(getattr(args, "bundle_key", "") or "").strip()
+        if kp:
+            okk, key = _ROOT._bundle_read_key(kp)
+            if not okk:
+                print(f"❌ 审计包签名密钥不可用：{key}", file=sys.stderr)
+                return 2
+    return None
+
+
+def _bundle_warn_ignored(args, mode: str) -> None:
+    if (getattr(args, "bundle", False) or getattr(args, "bundle_out", "")
+            or getattr(args, "bundle_key", "")):
+        print(f"[bundle] {mode} 模式不生成审计包（--bundle 相关旗标已忽略）",
+              file=sys.stderr)
+
+# ---------------- v10.1.0 F111 统一引用目录扫描（refs-dir / corpus / bundle 共用） ----------------
+
+def scan_ref_dir(d: str) -> list:
+    """引用目录统一扫描：大小写不敏感扩展名 .json/.bib/.ris/.md；README* 大小写
+    不敏感排除；隐藏文件（点开头）排除；按文件名排序返回完整路径列表。"""
+    if not os.path.isdir(d):
+        return []
+    out = []
+    for fn in sorted(os.listdir(d)):
+        if fn.startswith("."):
+            continue
+        low = fn.lower()
+        if low.startswith("readme") or not low.endswith((".json", ".bib", ".ris", ".md")):
+            continue
+        fp = os.path.join(d, fn)
+        if os.path.isfile(fp):
+            out.append(fp)
+    return out
+
+
+# ---------------- v10.1.0 F111 RIS 导入（与既有 RIS 导出闭环） ----------------
+
+_RIS_GMAP = {"JOUR": "J", "EJOUR": "J", "MGZN": "J", "BOOK": "M", "CHAP": "C",
+             "CONF": "C", "CPAPER": "C", "THES": "D", "RPRT": "R", "ELEC": "EB",
+             "WEB": "EB", "STAND": "S", "PAT": "P", "DATA": "DB", "NEWS": "N"}
+
+
+def parse_ris(text: str) -> list:
+    """v10.1.0 F111 RIS 解析（Zotero/EndNote/期刊系统通用交换格式）。
+
+    支持多记录（TY ... ER）、续行（仅文本型标签接受无标签续行）、多值
+    AU/A1 与多 SN（逐值分类 isbn/issn）、单值标签重复出现后者覆盖、CRLF/BOM、
+    标签空白容错（1-4 空白）；映射到引用 schema：
+      TY→gbt_type（JOUR→J/BOOK→M/CHAP·CONF→C/THES→D/RPRT→R/ELEC→EB/
+                   STAND→S/PAT→P/DATA→DB）；TI/T1→title；
+      AU/A1→authors（", " 连接）；PY/Y1/DA→year（首个四位年）；
+      DO→doi；SN→isbn/issn；JO/JF/T2/JA→source；VL/IS→volume/issue；
+      SP/EP→pages；PB→publisher；CY→place；UR/L1/L2→url。
+    忽略 AB/KW/N1/LA 等展示字段；无标题记录跳过；坏输入不抛异常。"""
+    if not isinstance(text, str) or not text:
+        return []
+    if text.startswith("\ufeff"):
+        text = text[1:]
+    tag_re = re.compile(r"^\s*([A-Z][A-Z0-9])\s{1,4}-\s?(.*)$")
+    multi = {"AU", "A1", "SN", "KW", "N1"}
+    cont_tags = {"TI", "T1", "AB", "N1"}  # 仅文本型长字段接受续行
+    out = []
+    cur, last = {}, None
+
+    def _add(tag, val):
+        val = str(val or "").strip()
+        if not val:
+            return
+        if tag not in cur:
+            cur[tag] = [val]
+        elif tag in multi:
+            cur[tag].append(val)
+        else:
+            cur[tag] = [val]  # 单值标签重复出现：后者覆盖（不拼接损坏）
+
+    def _first(k):
+        v = cur.get(k)
+        return (v[-1] if isinstance(v, list) and v else "") or ""
+
+    def _flush():
+        if not cur:
+            return
+        title = _first("TI") or _first("T1")
+        if not title:
+            return
+        ref = {"title": title}
+        ty = _first("TY").upper()
+        g = _RIS_GMAP.get(ty, "")
+        if g:
+            ref["gbt_type"] = g
+        authors = list(cur.get("AU") or []) + list(cur.get("A1") or [])
+        if authors:
+            ref["authors"] = ", ".join(a.strip() for a in authors if a.strip())
+        for k in ("PY", "Y1", "DA"):
+            ym = re.search(r"(19|20)\d{2}", _first(k))
+            if ym:
+                ref["year"] = int(ym.group(0))
+                break
+        doi = _first("DO").strip()
+        doi = re.sub(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", "", doi, flags=re.I)
+        doi = doi.strip("<>").strip().rstrip(".,;")
+        if doi:
+            ref["doi"] = doi
+        for sn in (cur.get("SN") or []):
+            sn = str(sn or "").strip()
+            if not sn:
+                continue
+            dg = re.sub(r"[^0-9Xx]", "", sn).upper()
+            if len(dg) in (10, 13) and "isbn" not in ref:
+                ref["isbn"] = sn
+            elif len(dg) == 8 and "issn" not in ref:
+                ref["issn"] = sn
+        for k in ("JO", "JF", "T2", "JA"):
+            v = _first(k).strip()
+            if v and not v.isdigit():
+                ref["source"] = v
+                break
+        vol = re.sub(r"(?i)^(?:vol(?:ume)?\.?\s*)", "", _first("VL").strip()).strip()
+        if vol:
+            ref["volume"] = vol
+        iss = re.sub(r"(?i)^(?:no(?:mber)?\.?\s*|issue\s*)", "", _first("IS").strip()).strip()
+        if iss:
+            ref["issue"] = iss
+        sp, ep = _first("SP").strip(), _first("EP").strip()
+        if sp and ep:
+            ref["pages"] = f"{sp}-{ep}"
+        elif sp or ep:
+            ref["pages"] = sp or ep
+        for k, dst in (("PB", "publisher"), ("CY", "place")):
+            v = _first(k).strip()
+            if v:
+                ref[dst] = v
+        for k in ("UR", "L1", "L2"):
+            v = _first(k).strip()
+            if v and re.match(r"^https?://", v, re.I):
+                ref["url"] = v
+                break
+        out.append({k: v for k, v in ref.items() if v not in ("", None)})
+
+    for raw in text.splitlines():
+        line = raw.rstrip("\r")
+        if not line.strip():
+            continue
+        m = tag_re.match(line)
+        if m:
+            tag, val = m.group(1), m.group(2)
+            if tag == "TY":
+                _flush()
+                cur, last = {}, "TY"
+                _add("TY", val)
+            elif tag == "ER":
+                _flush()
+                cur, last = {}, None
+            else:
+                last = tag
+                _add(tag, val)
+        elif last and last != "TY" and cur.get(last) and last in cont_tags:
+            # 续行：仅文本型标签接受（不污染 SN/DO/PY/VL/IS/SP/EP 等标识字段）
+            cur[last][-1] = (cur[last][-1] + " " + line.strip()).strip()
+    _flush()
+    return out

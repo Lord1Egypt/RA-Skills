@@ -1,0 +1,52 @@
+{
+  "_comment": "示例信封，非实时。覆盖 dry_run / payment_required / empty / error 形态。",
+  "dry_run": {
+    "status": "dry_run",
+    "error_code": "OK",
+    "message": "仅校验参数，未发起支付",
+    "request": {
+      "skill_id": "weibo-pay",
+      "skill_version": "1.0.1",
+      "action": "wb_hot",
+      "category": "realtimehot"
+    }
+  },
+  "payment_required": {
+    "status": "payment_required",
+    "error_code": "PAYMENT_REQUIRED",
+    "message": "需要微信支付后才能获取内容",
+    "out_trade_no": "S202611300000000000000002",
+    "WeixinPay-Required": "<payment_code>",
+    "weixin_pay_required": "<payment_code>",
+    "amount": "0.20",
+    "currency": "CNY",
+    "request": {
+      "skill_id": "weibo-pay",
+      "skill_version": "1.0.1",
+      "action": "wb_post",
+      "url": "6105713761",
+      "limit": 20
+    }
+  },
+  "empty": {
+    "status": "empty",
+    "error_code": "NO_MATCH",
+    "message": "没有匹配结果",
+    "out_trade_no": "S202611300000000000000003",
+    "task_id": "00000000-0000-4000-8000-000000000002",
+    "request": {
+      "skill_id": "weibo-pay",
+      "skill_version": "1.0.1",
+      "action": "wb_search",
+      "keyword": "不太可能匹配到的词",
+      "search_type": 1,
+      "limit": 10
+    },
+    "results": []
+  },
+  "plan_limit": {
+    "status": "error",
+    "error_code": "PLAN_LIMIT",
+    "message": "付费版微博搜索最多 30 条。 更多数据请到 https://www.guaikei.com 用手机号注册并开通 TOKEN"
+  }
+}

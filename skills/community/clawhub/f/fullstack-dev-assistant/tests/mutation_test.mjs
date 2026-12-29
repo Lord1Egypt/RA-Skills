@@ -47,7 +47,7 @@ let pass = 0, fail = 0;
 let staleSeq = 0;
 function purge(dir) {
   if (!fs.existsSync(dir)) return;
-  fs.renameSync(dir, `${dir}.stale-${staleSeq++}`);
+  fs.renameSync(dir, ("" + (dir) + ".stale-" + (staleSeq++)));
 }
 write('src/good.js', 'export function add(a, b) { return a + b; }\n');
 let r = run(QUALITY, ['--strict']);
@@ -84,8 +84,8 @@ purge(tmp);
 write('src/good.js', 'export function add(a, b) { return a + b; }\n');
 const afterMd5 = md5(fs.readFileSync(path.join(tmp, 'src', 'good.js')));
 const beforeMd5 = md5(Buffer.from('export function add(a, b) { return a + b; }\n', 'utf8'));
-if (afterMd5 === beforeMd5) { console.log(`✅ 还原 md5 一致: ${beforeMd5.slice(0, 12)}`); pass++; }
-else { console.log(`❌ 还原 md5 不一致: ${beforeMd5} vs ${afterMd5}`); fail++; }
+if (afterMd5 === beforeMd5) { console.log(("" + "✅ 还原 md5 一致: " + (beforeMd5.slice(0, 12)))); pass++; }
+else { console.log(("" + "❌ 还原 md5 不一致: " + (beforeMd5) + " vs " + (afterMd5))); fail++; }
 
 // 变异 5: Lighthouse — 首屏图 lazy + 无尺寸
 purge(tmp);
@@ -180,7 +180,7 @@ const treeDir = path.join(tmp, 'readme-tree');
 fs.mkdirSync(treeDir, { recursive: true });
 fs.writeFileSync(
   path.join(treeDir, 'README.md'),
-  `${README}\n## 结构\n\n\`\`\`\napp/\n├── src/\n└── tests/\n\`\`\`\n`,
+  ("" + (README) + "\n" + "## 结构" + "\n" + "\n" + "\x60" + "\x60" + "\x60" + "\n" + "app/" + "\n" + "├── src/" + "\n" + "└── tests/" + "\n" + "\x60" + "\x60" + "\x60" + "\n"),
 );
 r = runIn(S('readme-check.mjs'), { cwd: treeDir, args: [treeDir] });
 judge(
@@ -196,7 +196,7 @@ judge(/不代表项目安全/.test(r.out) && !/has-readme/.test(r.out),
 
 // 变异 11-15: port-check（Windows 上此前整脚本不可用；用自有监听进程做样本）
 const port = await freePort();
-const listener = spawnX(process.execPath, ['-e', `require('http').createServer((q,s)=>s.end('ok')).listen(${port},'127.0.0.1')`], { stdio: 'ignore' });
+const listener = spawnX(process.execPath, ['-e', ("" + "require('http').createServer((q,s)=>s.end('ok')).listen(" + (port) + ",'127.0.0.1')")], { stdio: 'ignore' });
 await sleep(800);
 try {
   r = runIn(S('port-check.mjs'), { args: [String(port), '--strict'] });
@@ -224,7 +224,7 @@ purge(tmp);
 fs.mkdirSync(tmp, { recursive: true });
 const git = (args, cwd) => {
   const g = spawnSyncX('git', args, { cwd, encoding: 'utf8' });
-  if (g.status !== 0) throw new Error(`git ${args.join(' ')} 失败: ${g.stderr}`);
+  if (g.status !== 0) throw new Error(("" + "git " + (args.join(' ')) + " 失败: " + (g.stderr)));
   return g;
 };
 const repo = path.join(tmp, 'repo');
@@ -238,7 +238,7 @@ const put = (name, content) => {
 const dropBox = path.join(tmp, 'dropped');
 const drop = name => {
   fs.mkdirSync(dropBox, { recursive: true });
-  fs.renameSync(path.join(repo, name), path.join(dropBox, `${staleSeq++}-${path.basename(name)}`));
+  fs.renameSync(path.join(repo, name), path.join(dropBox, ("" + (staleSeq++) + "-" + (path.basename(name)))));
 };
 const checkRepo = () => runIn(S('git-check.mjs'), { cwd: root, args: [repo] });
 put('.gitignore', 'node_modules\n.env\ndist\nbuild\n');
@@ -296,7 +296,7 @@ const VULN = JSON.stringify({
 });
 const CLEAN = JSON.stringify({ metadata: { vulnerabilities: { info: 0, low: 0, moderate: 0, high: 0, critical: 0, total: 0 } } });
 const setFakeNpm = (body, code) => {
-  fs.writeFileSync(path.join(bin, 'npm-fake.js'), `process.stdout.write(${JSON.stringify(body)}); process.exit(${code});`);
+  fs.writeFileSync(path.join(bin, 'npm-fake.js'), ("" + "process.stdout.write(" + (JSON.stringify(body)) + "); process.exit(" + (code) + ");"));
   if (process.platform === 'win32') {
     fs.writeFileSync(path.join(bin, 'npm.cmd'), '@echo off\r\nnode "%~dp0npm-fake.js"\r\n');
   } else {
@@ -347,7 +347,7 @@ const fresh = (name) => {
   purge(d);
   fs.mkdirSync(d, { recursive: true });
   if (fs.readdirSync(d).length) {
-    throw new Error(`${name} 目录不是空的，样本会被上一轮的内容污染`);
+    throw new Error(("" + (name) + " 目录不是空的，样本会被上一轮的内容污染"));
   }
   return d;
 };
@@ -363,13 +363,13 @@ const runAt = (script, dir, args = [], env = process.env) => runIn(S(script), { 
 // --- env-template：值泄漏 / 覆盖 / 退出码 ---
 {
   const d = fresh('env-tpl');
-  put2(d, '.env', `API_KEY=${SECRET}\r\nDB_HOST=localhost\r\nDB_PORT=5432\r\n`);
+  put2(d, '.env', ("" + "API_KEY=" + (SECRET) + "\r" + "\n" + "DB_HOST=localhost" + "\r" + "\n" + "DB_PORT=5432" + "\r" + "\n"));
   let r = runAt('env-template.mjs', d);
   const ex = fs.readFileSync(path.join(d, '.env.example'), 'utf8');
   judge(r.code === 0 && !ex.includes(SECRET) && !ex.includes('localhost\r') && /API_KEY=your_api_key_here/.test(ex) && /DB_PORT=5432/.test(ex),
     '变异 env-template CRLF: 密钥不再泄漏、公开默认值保留', '变异 env-template CRLF 泄漏逃逸（旧版逐字抄进模板）', JSON.stringify(ex));
   const d2 = fresh('env-tpl2');
-  put2(d2, '.env', `export TOKEN=${SECRET}\n  INDENTED=abcdefghijklmnop\nMULTI="line-one-secret\n  continued-secret"\nWEIRD LINE without equals 123456\n`);
+  put2(d2, '.env', ("" + "export TOKEN=" + (SECRET) + "\n" + "  INDENTED=abcdefghijklmnop" + "\n" + "MULTI=\"line-one-secret" + "\n" + "  continued-secret\"" + "\n" + "WEIRD LINE without equals 123456" + "\n"));
   r = runAt('env-template.mjs', d2);
   const ex2 = fs.readFileSync(path.join(d2, '.env.example'), 'utf8');
   judge(
@@ -389,7 +389,7 @@ const runAt = (script, dir, args = [], env = process.env) => runIn(S(script), { 
   r = runAt('env-template.mjs', d3);
   judge(r.code === 2 && /不适用/.test(r.out), '变异 env-template 无 .env: exit 2 不适用', '变异 env-template 无 .env 退出码错误 ' + r.code);
   const d4 = fresh('env-tpl4');
-  put2(d4, '.env', `# DB_PASSWORD=comment-secret-123456\nNODE_ENV=production # trailing-secret-654321\nPUBLIC_NAME=hello\n`);
+  put2(d4, '.env', ("" + "# DB_PASSWORD=comment-secret-123456" + "\n" + "NODE_ENV=production # trailing-secret-654321" + "\n" + "PUBLIC_NAME=hello" + "\n"));
   r = runAt('env-template.mjs', d4);
   const ex4 = fs.readFileSync(path.join(d4, '.env.example'), 'utf8');
   judge(r.code === 0 && /NODE_ENV=production/.test(ex4) && !/comment-secret|trailing-secret/.test(ex4),
@@ -412,14 +412,14 @@ function put2(dir, rel, content) { const f = path.join(dir, rel); fs.mkdirSync(p
 // --- security-check：.env 系列真的被扫 / 未加引号密码 / 厂商密钥 / 占位符零误报 ---
 {
   const d = fresh('sec');
-  put2(d, '.env', `API_KEY=${SECRET}\n`);
+  put2(d, '.env', ("" + "API_KEY=" + (SECRET) + "\n"));
   let r = runAt('security-check.mjs', d);
   judge(r.code === 0 && /\.env - 本地配置文件含 1 个已填写的值/.test(r.out) && /含 \.env 系列 1 个/.test(r.out),
     '变异 security .env: 被扫描并如实提示（旧版 extname 为空从未扫过）', '变异 security .env 漏扫', r.out);
   put2(d, 'config.yaml', 'db:\n  password: hunter2secret\n  host: localhost\n');
   // 假样本在运行时拼接，源码里不出现完整的类真实 AccessKey 字面量（仓库 secret-guard 钩子会拦）
   put2(d, 'src/ali.py', 'access_key_id = "LTAI' + '5tAbCdEfGh1234567"\n');
-  put2(d, '.env.example', `OPENAI_API_KEY=${SECRET}\n`);
+  put2(d, '.env.example', ("" + "OPENAI_API_KEY=" + (SECRET) + "\n"));
   r = runAt('security-check.mjs', d);
   judge(r.code === 1 && /config\.yaml:2\s+疑似硬编码密码/.test(r.out) && /疑似阿里云/.test(r.out) && /模板文件残留真实值/.test(r.out),
     '变异 security YAML 未加引号密码 + 厂商密钥 + 模板残留: 三项全部被拦', '变异 security 新增模式漏报', r.out);
@@ -611,8 +611,8 @@ judge(
     r = runIn(S(s), { cwd: root, args: ['--timeout=abc'], env: process.env });
     judge(
       r.code === 2 && !/ERR_OUT_OF_RANGE|at .*\.mjs/.test(r.out) && /--timeout 需要正数秒/.test(r.out),
-      `变异 ${s} --timeout=abc: 不崩栈，exit 2 明确提示`,
-      `变异 ${s} 非法 timeout 仍崩栈或退出码错 ${r.code}`,
+      ("" + "变异 " + (s) + " --timeout=abc: 不崩栈，exit 2 明确提示"),
+      ("" + "变异 " + (s) + " 非法 timeout 仍崩栈或退出码错 " + (r.code)),
       r.out,
     );
   }
@@ -665,9 +665,9 @@ judge(
   ]) {
     r = runIn(S(script), { cwd: root, args: [flagName], env: process.env });
     judge(
-      r.code === 2 && new RegExp(`--${flagName.slice(2)} 必须跟值`).test(r.out) && !/TypeError|Cannot read/.test(r.out),
-      `变异 ${script} ${flagName} 缺值: exit 2 明确提示（不崩栈）`,
-      `变异 ${script} ${flagName} 缺值仍崩栈或退出码错 ${r.code}`,
+      r.code === 2 && new RegExp(("" + "--" + (flagName.slice(2)) + " 必须跟值")).test(r.out) && !/TypeError|Cannot read/.test(r.out),
+      ("" + "变异 " + (script) + " " + (flagName) + " 缺值: exit 2 明确提示（不崩栈）"),
+      ("" + "变异 " + (script) + " " + (flagName) + " 缺值仍崩栈或退出码错 " + (r.code)),
       r.out,
     );
   }
@@ -695,8 +695,8 @@ judge(
     const parsed = parseJsonOut(r.out);
     judge(
       parsed && parsed.exitCode === r.code && r.code === expectCode,
-      `变异 ${script} --json: exitCode 与真实退出码一致（${r.code}）`,
-      `变异 ${script} --json 的 exitCode 缺失或与实际退出码（${r.code}）不符`,
+      ("" + "变异 " + (script) + " --json: exitCode 与真实退出码一致（" + (r.code) + "）"),
+      ("" + "变异 " + (script) + " --json 的 exitCode 缺失或与实际退出码（" + (r.code) + "）不符"),
       r.out.slice(-400),
     );
   }
@@ -759,8 +759,8 @@ setFakeNpm(CLEAN, 0);
 {
   const p = await freePort();
   const srvCode =
-    `require('http').createServer((q,s)=>{s.statusCode=404;s.end('nope')})` +
-    `.listen(${p},'127.0.0.1')`;
+    ("" + "require('http').createServer((q,s)=>{s.statusCode=404;s.end('nope')})") +
+    ("" + ".listen(" + (p) + ",'127.0.0.1')");
   const srv = spawnX(process.execPath, ['-e', srvCode], { stdio: 'ignore' });
   await sleep(600);
   try {
@@ -782,21 +782,21 @@ setFakeNpm(CLEAN, 0);
     const p2 = await freePort();
     const pre = [
       'const big=Buffer.alloc(300*1024,120);',
-      `const html='<!doctype html><html><head><script src="/app.js"></script></head><body>'`,
-      `+'<span>x</span>'.repeat(1600)+'</body></html>';`,
+      ("" + "const html='<!doctype html><html><head><script src=\"/app.js\"></script></head><body>'"),
+      ("" + "+'<span>x</span>'.repeat(1600)+'</body></html>';"),
     ].join('');
     const srv2 = spawnX(
       process.execPath,
       [
         '-e',
         pre +
-          `require('http').createServer((q,s)=>{if(q.url==='/'){s.writeHead(200,{'content-type':'text/html'});s.end(html)}else if(q.url==='/app.js'){s.writeHead(200,{'content-type':'application/javascript'});s.end(big)}else{s.writeHead(200);s.end('ok')}}).listen(${p2},'127.0.0.1')`,
+          ("" + "require('http').createServer((q,s)=>{if(q.url==='/'){s.writeHead(200,{'content-type':'text/html'});s.end(html)}else if(q.url==='/app.js'){s.writeHead(200,{'content-type':'application/javascript'});s.end(big)}else{s.writeHead(200);s.end('ok')}}).listen(" + (p2) + ",'127.0.0.1')"),
       ],
       { stdio: 'ignore' },
     );
     await sleep(600);
     try {
-      r = runIn(S('perf-check.mjs'), { cwd: root, args: [`--base=http://127.0.0.1:${p2}`] });
+      r = runIn(S('perf-check.mjs'), { cwd: root, args: [("" + "--base=http://127.0.0.1:" + (p2))] });
       judge(
         r.code === 0 &&
           /初始 JS 300 KB/.test(r.out) &&
@@ -808,18 +808,18 @@ setFakeNpm(CLEAN, 0);
       );
       // 正向：defer + media=print 的小资源项目不能被误判成阻塞或超预算
       const p3 = await freePort();
-      const html3 = `<!doctype html><html><head><link rel="stylesheet" href="/s.css" media="print"><script src="/a.js" defer></script></head><body><h1>ok</h1></body></html>`;
+      const html3 = ("" + "<!doctype html><html><head><link rel=\"stylesheet\" href=\"/s.css\" media=\"print\"><script src=\"/a.js\" defer></script></head><body><h1>ok</h1></body></html>");
       const srv3 = spawnX(
         process.execPath,
         [
           '-e',
-          `const small=Buffer.alloc(20*1024,120);const html=${JSON.stringify(html3)};require('http').createServer((q,s)=>{if(q.url==='/'){s.writeHead(200,{'content-type':'text/html'});s.end(html)}else if(q.url==='/a.js'){s.writeHead(200,{'content-type':'application/javascript'});s.end(small)}else if(q.url==='/s.css'){s.writeHead(200,{'content-type':'text/css'});s.end(small)}else{s.writeHead(200);s.end('ok')}}).listen(${p3},'127.0.0.1')`,
+          ("" + "const small=Buffer.alloc(20*1024,120);const html=" + (JSON.stringify(html3)) + ";require('http').createServer((q,s)=>{if(q.url==='/'){s.writeHead(200,{'content-type':'text/html'});s.end(html)}else if(q.url==='/a.js'){s.writeHead(200,{'content-type':'application/javascript'});s.end(small)}else if(q.url==='/s.css'){s.writeHead(200,{'content-type':'text/css'});s.end(small)}else{s.writeHead(200);s.end('ok')}}).listen(" + (p3) + ",'127.0.0.1')"),
         ],
         { stdio: 'ignore' },
       );
       await sleep(600);
       try {
-        r = runIn(S('perf-check.mjs'), { cwd: root, args: [`--base=http://127.0.0.1:${p3}`] });
+        r = runIn(S('perf-check.mjs'), { cwd: root, args: [("" + "--base=http://127.0.0.1:" + (p3))] });
         judge(
           r.code === 0 && /无阻塞首屏的关键资源/.test(r.out) && /✅ 初始 JS 20 KB/.test(r.out),
           '变异 perf 健康首页: defer/media=print 不误判为阻塞',
@@ -884,7 +884,7 @@ setFakeNpm(CLEAN, 0);
   judge(r.code === 0 && valid, '变异 init-project 生成的 VS Code 配置: 合法 JSON（旧版 "files.eol": "<裸换行>"）', '变异 init-project 生成非法 JSON', r.out);
   const ai = fresh('ai');
   put2(ai, 'package.json', '{"name":"ai","dependencies":{"openai":"^4"}}');
-  put2(ai, '.env.example', `OPENAI_API_KEY=${SECRET}\n`);
+  put2(ai, '.env.example', ("" + "OPENAI_API_KEY=" + (SECRET) + "\n"));
   r = runAt('ai-app-check.mjs', ai);
   judge(r.code === 1 && /填了真实值/.test(r.out), '变异 ai-app 模板残留真实密钥: 被拦', '变异 ai-app 模板残留逃逸', r.out);
 }
@@ -994,7 +994,7 @@ setFakeNpm(CLEAN, 0);
 
   // 7. 密钥写在 .sh 里也必须扫到
   const d7 = fresh('sec-sh');
-  put2(d7, 'deploy.sh', `export AWS_KEY="${'AKI' + 'A' + 'Q'.repeat(16)}"\n`);
+  put2(d7, 'deploy.sh', ("" + "export AWS_KEY=\"" + ('AKI' + 'A' + 'Q'.repeat(16)) + "\"" + "\n"));
   r = runAt('security-check.mjs', d7);
   judge(/高危: [1-9]/.test(r.out) && r.code === 1,
     '变异 security 扫 .sh: 抓到密钥（旧版"扫描 0 个文件"）', '变异 security 漏扫 .sh', r.out);
@@ -1004,7 +1004,7 @@ setFakeNpm(CLEAN, 0);
   put2(d8, 'project.config.json', '{"appid":"wxtest123","setting":{"minified":true}}');
   put2(d8, 'app.json', '{"pages":["pages/index/index"]}');
   put2(d8, 'pages/index/index.js', 'Page({})');
-  for (let i = 0; i < 3; i++) put2(d8, `big${i}.js`, 'x'.repeat(800 * 1024));
+  for (let i = 0; i < 3; i++) put2(d8, ("" + "big" + (i) + ".js"), 'x'.repeat(800 * 1024));
   r = runAt('wechat-miniapp-doctor.mjs', d8);
   judge(r.code === 0 && !/主包未压缩体积.*必须缩减/.test(r.out),
     '变异 wechat 未压缩 2.4MB: 不判必改（旧版按未压缩 2MB 判 error）',
@@ -1023,7 +1023,7 @@ setFakeNpm(CLEAN, 0);
 /* ---- 真实项目实测带来的三条变异（2026-12-09） ---------------------- */
 
 // 变异 104: README 用 CRLF 时简介必须能读到
-// 旧正则带 m 标志，`$` 会匹配 `\r` 之前的位置（`\r` 本身是行终止符），
+// 旧正则带 m 标志，$ 会匹配 \r 之前的位置（\r 本身是行终止符），
 // 非贪婪的 [\s\S]*? 直接取 0 长度 → 所有 Windows 检出（core.autocrlf=true）的 README 都被判缺简介，
 // Vercel 官方 README 实测中招。fixture 故意不含「简介/Overview/Features」等兜底词。
 {
@@ -1045,7 +1045,7 @@ setFakeNpm(CLEAN, 0);
   fs.mkdirSync(pnpmProj, { recursive: true });
   fs.writeFileSync(path.join(pnpmProj, 'package.json'), JSON.stringify({ name: 'p', version: '1.0.0' }));
   fs.writeFileSync(path.join(pnpmProj, 'pnpm-lock.yaml'), 'lockfileVersion: 9\n');
-  fs.writeFileSync(path.join(bin, 'pnpm-fake.js'), `process.stdout.write(${JSON.stringify(VULN)}); process.exit(1);`);
+  fs.writeFileSync(path.join(bin, 'pnpm-fake.js'), ("" + "process.stdout.write(" + (JSON.stringify(VULN)) + "); process.exit(1);"));
   if (process.platform === 'win32') {
     fs.writeFileSync(path.join(bin, 'pnpm.cmd'), '@echo off\r\nnode "%~dp0pnpm-fake.js"\r\n');
   } else {
@@ -1057,7 +1057,7 @@ setFakeNpm(CLEAN, 0);
 }
 
 // 变异 106: 表单读取不算硬编码密码
-// flask 教程代码 `password = request.form["password"]` 是读表单，旧规则因右值任意标识符即命中，
+// flask 教程代码 password = request.form["password"] 是读表单，旧规则因右值任意标识符即命中，
 // 实测被判 2 条高危。判据：源码文件右值必须是引号字符串。
 {
   const passDir = fresh('py-formpass');
@@ -1120,7 +1120,7 @@ function runOneSourceMutation(copyRoot, taskIndex, item) {
   const eol = text.includes('\r\n') ? '\r\n' : '\n';
   const normalized = text.replace(/\r\n/g, '\n');
   if (!normalized.includes(from)) {
-    return { ok: false, line: `❌ ${label}: 找不到变异点（源码已变，这条变异失效）` };
+    return { ok: false, line: ("" + "❌ " + (label) + ": 找不到变异点（源码已变，这条变异失效）") };
   }
   const mutated = normalized.replace(from, to).replace(/\n/g, eol);
   let intercepted = false;
@@ -1132,7 +1132,7 @@ function runOneSourceMutation(copyRoot, taskIndex, item) {
       fs.writeFileSync(full, mutated, 'utf8');
       landed = fs.readFileSync(full, 'utf8') === mutated;
     }
-    if (!landed) return { ok: false, line: `❌ ${label}: 变异写不进去（读回内容不符，检查文件占用或安全软件拦截）` };
+    if (!landed) return { ok: false, line: ("" + "❌ " + (label) + ": 变异写不进去（读回内容不符，检查文件占用或安全软件拦截）") };
     try {
       execFileSync(process.execPath, [path.join(copyRoot, 'scripts', 'selftest.mjs')], {
         cwd: copyRoot,
@@ -1142,8 +1142,8 @@ function runOneSourceMutation(copyRoot, taskIndex, item) {
         env: {
           ...process.env,
           FDA_TEST_PORT_OFFSET: String((taskIndex + 1) * 10 + 100),
-          FDA_AUDIT_CACHE: path.join(os.tmpdir(), `fda-mut-cache-${process.pid}-${taskIndex}`),
-          FDA_OSV_CACHE: path.join(os.tmpdir(), `fda-mut-osv-${process.pid}-${taskIndex}`),
+          FDA_AUDIT_CACHE: path.join(os.tmpdir(), ("" + "fda-mut-cache-" + (process.pid) + "-" + (taskIndex))),
+          FDA_OSV_CACHE: path.join(os.tmpdir(), ("" + "fda-mut-osv-" + (process.pid) + "-" + (taskIndex))),
         },
       });
       // 全绿时再确认变异还在：不在就说明跑的是原文件，这种情况不能算「测试有效」
@@ -1164,10 +1164,10 @@ function runOneSourceMutation(copyRoot, taskIndex, item) {
       restoreOk = false;
     }
   }
-  if (!restoreOk) return { ok: false, line: `❌ ${label}: 副本还原后 md5 与真实源码不一致` };
+  if (!restoreOk) return { ok: false, line: ("" + "❌ " + (label) + ": 副本还原后 md5 与真实源码不一致") };
   return intercepted
-    ? { ok: true, line: `✅ ${label}: 变异被拦（在独立副本上改，真实源码未动）` }
-    : { ok: false, line: `❌ ${label}: 未被拦 ${tail}` };
+    ? { ok: true, line: ("" + "✅ " + (label) + ": 变异被拦（在独立副本上改，真实源码未动）") }
+    : { ok: false, line: ("" + "❌ " + (label) + ": 未被拦 " + (tail)) };
 }
 
 // 端点识别恒 false：应当是「镜像端点不可切换源」这件事彻底失效
@@ -1179,7 +1179,7 @@ sourceMutation(
   /端点判别错误/,
 );
 
-// yarn v1 的 `version "x"` 不支持：只认 berry 的 `version: x`
+// yarn v1 的 version "x" 不支持：只认 berry 的 version: x
 sourceMutation(
   '变异 源码: yarn v1 版本行解析丢失',
   'scripts/_lib.mjs',
@@ -1197,7 +1197,7 @@ sourceMutation(
 sourceMutation(
   '变异 源码: yarn 锁文件按包名去重（丢多版本）',
   'scripts/_lib.mjs',
-  '                const key = `${n}@${v}`;',
+  '                const key = ("" + (n) + "@" + (v));',
   '                const key = n;',
   /yarn\.lock 解析错误/,
 );
@@ -1401,7 +1401,7 @@ sourceMutation(
   '变异 源码: registry 把同一个脚本登记两次',
   'scripts/_registry.mjs',
   dupRegisteredFrom,
-  `${dupRegisteredFrom}\n  { file: 'error-triage.mjs', group: 'source' },`,
+  ("" + (dupRegisteredFrom) + "\n" + "  { file: 'error-triage.mjs', group: 'source' },"),
   /registry 重复登记/,
 );
 
@@ -1500,8 +1500,8 @@ sourceMutation(
 sourceMutation(
   '变异 源码: doctor 丢掉 --base 只认 --port',
   'scripts/doctor.mjs',
-  '  if (baseFlag && serverTarget) childArgs.push(`--${baseFlag}=${serverTarget}`);',
-  '  if (baseFlag && serverPort) childArgs.push(`--${baseFlag}=http://127.0.0.1:${serverPort}`);',
+  '  if (baseFlag && serverTarget) childArgs.push(("" + "--" + (baseFlag) + "=" + (serverTarget)));',
+  '  if (baseFlag && serverPort) childArgs.push(("" + "--" + (baseFlag) + "=http://127.0.0.1:" + (serverPort)));',
   /doctor --with-server --base 没有转发/,
 );
 
@@ -1536,7 +1536,7 @@ sourceMutation(
 sourceMutation(
   '变异 源码: test-run 阶段缺失仍判成功',
   'scripts/test-run.mjs',
-  '    stageUnverified = `${stage} 阶段脚本不存在，本阶段未执行`;',
+  '    stageUnverified = ("" + (stage) + " 阶段脚本不存在，本阶段未执行");',
   '    stageUnverified = null;',
   /test-run 阶段脚本缺失仍判成功/,
 );
@@ -1582,7 +1582,7 @@ sourceMutation(
 sourceMutation(
   '变异 源码: npm audit 首轮去掉官方 registry 固定',
   'scripts/_lib.mjs',
-  '  npm: `npm audit --json --ignore-scripts --registry=${OFFICIAL_REGISTRY}`,',
+  '  npm: ("" + "npm audit --json --ignore-scripts --registry=" + (OFFICIAL_REGISTRY)),',
   "  npm: 'npm audit --json --ignore-scripts',",
   /audit 未固定官方 registry/,
 );
@@ -1603,7 +1603,7 @@ sourceMutation(
 sourceMutation(
   '变异 源码: npm outdated 去掉官方 registry 参数',
   'scripts/dep-doctor.mjs',
-  '  const res = runShell(`npm outdated --json --depth=0 --registry=${OFFICIAL_REGISTRY}`,',
+  '  const res = runShell(("" + "npm outdated --json --depth=0 --registry=" + (OFFICIAL_REGISTRY)),',
   "  const res = runShell('npm outdated --json --depth=0',",
   /npm outdated 未固定 registry/,
 );
@@ -1663,7 +1663,7 @@ await (async () => {
         const res = runOneSourceMutation(dir, myIndex, pendingSourceMutations[myIndex]);
         results[myIndex] = res;
         done++;
-        console.log(`[源码变异 ${done}/${pendingSourceMutations.length}] ${res.line}`);
+        console.log(("" + "[源码变异 " + (done) + "/" + (pendingSourceMutations.length) + "] " + (res.line)));
       }
     }),
   );
@@ -1688,9 +1688,9 @@ let docDrift = false;
   }
   if (claim !== null && claim !== pass + fail) {
     docDrift = true;
-    console.log(`❌ 文档漂移: 安装说明写 ${claim} 项变异测试，实际 ${pass + fail} 项`);
+    console.log(("" + "❌ 文档漂移: 安装说明写 " + (claim) + " 项变异测试，实际 " + (pass + fail) + " 项"));
   } else if (claim !== null) {
-    console.log(`✅ 文档一致: 安装说明 ${claim} 项 = 实际 ${pass + fail} 项`);
+    console.log(("" + "✅ 文档一致: 安装说明 " + (claim) + " 项 = 实际 " + (pass + fail) + " 项"));
   }
 }
 
@@ -1703,8 +1703,8 @@ if (sameSnapshot(realBefore, snapshotScripts(root))) {
 }
 
 console.log('\n' + '='.repeat(70));
-console.log(`📊 变异测试: ${pass} 通过 / ${fail} 失败`);
+console.log(("" + "📊 变异测试: " + (pass) + " 通过 / " + (fail) + " 失败"));
 // 不做清理：删除护栏按本轮累计计数，删多了会连累同会话里的其他测试。
 // 临时目录都在系统临时目录下，每次运行一个新目录，互不干扰。
-console.log(`临时目录: ${path.dirname(tmp)}（fda-mutation-* 与 fda-mutation-skill-*，可随时删除）`);
+console.log(("" + "临时目录: " + (path.dirname(tmp)) + "（fda-mutation-* 与 fda-mutation-skill-*，可随时删除）"));
 if (fail > 0 || docDrift) process.exitCode = 1;

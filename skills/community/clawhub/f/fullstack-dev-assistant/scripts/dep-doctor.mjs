@@ -34,17 +34,17 @@ if (!fs.existsSync(pkgFile)) {
   if (hasPyManifest || hasGoManifest) {
     // Python / Go：不跑 pip / go 等外部二进制，只按锁定版本查 OSV。
     const ecosystem = hasPyManifest ? 'PyPI' : 'Go';
-    r.info(`非 Node 项目（${ecosystem}），按锁定依赖清单直接查询 OSV`);
+    r.info(("" + "非 Node 项目（" + (ecosystem) + "），按锁定依赖清单直接查询 OSV"));
     r.section('安全漏洞（OSV）');
     const nnAudit = auditDependencies(cwd, { noCache: hasFlag('no-cache') });
     let nnUnverified = false;
     if (!nnAudit.ok || nnAudit.skipped) {
       nnUnverified = true;
-      r.warn(`依赖漏洞未能验证：${nnAudit.reason || '未取到结果'}（查不到不等于没有漏洞）`);
+      r.warn(("" + "依赖漏洞未能验证：" + (nnAudit.reason || '未取到结果') + "（查不到不等于没有漏洞）"));
     } else {
       if (nnAudit.cache) r.info('结论来自缓存（清单与审计逻辑未变；--no-cache 可强制重查）');
       r.info(
-        `已查 ${nnAudit.lockPackages} 个精确锁定包（OSV ${nnAudit.ecosystem || ecosystem}，${nnAudit.advisories} 条相关记录）`,
+        ("" + "已查 " + (nnAudit.lockPackages) + " 个精确锁定包（OSV " + (nnAudit.ecosystem || ecosystem) + "，" + (nnAudit.advisories) + " 条相关记录）"),
       );
       const { critical, high, moderate, low, total } = nnAudit.counts;
       const unknown = nnAudit.counts.unknown || 0;
@@ -52,12 +52,12 @@ if (!fs.existsSync(pkgFile)) {
         r.ok('未发现已知漏洞（0 critical / 0 high）');
       } else if (critical + high > 0) {
         r.fail(
-          `发现 ${total} 个包受影响，其中 ${critical + high} 个高危（Critical: ${critical} / High: ${high} / ` +
-            `Moderate: ${moderate} / Low: ${low} / 未知: ${unknown}）`,
+          ("" + "发现 " + (total) + " 个包受影响，其中 " + (critical + high) + " 个高危（Critical: " + (critical) + " / High: " + (high) + " / ") +
+            ("" + "Moderate: " + (moderate) + " / Low: " + (low) + " / 未知: " + (unknown) + "）"),
         );
       } else {
         r.warn(
-          `发现 ${total} 个包存在中低危或未知严重度记录（Moderate: ${moderate} / Low: ${low} / 未知: ${unknown}）`,
+          ("" + "发现 " + (total) + " 个包存在中低危或未知严重度记录（Moderate: " + (moderate) + " / Low: " + (low) + " / 未知: " + (unknown) + "）"),
         );
       }
       if (total > 0) {
@@ -82,14 +82,14 @@ if (!fs.existsSync(pkgFile)) {
 
 const parsed = readJson(pkgFile);
 if (!parsed.ok) {
-  r.fail(`package.json 无法解析：${parsed.error}`);
+  r.fail(("" + "package.json 无法解析：" + (parsed.error)));
   r.done();
   process.exit(1);
 }
 const pkg = parsed.data;
 const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
 const depCount = Object.keys(deps).length;
-r.info(`依赖 ${depCount} 个（dependencies + devDependencies）`);
+r.info(("" + "依赖 " + (depCount) + " 个（dependencies + devDependencies）"));
 
 /* 1. 废弃/不推荐依赖 -------------------------------------------------- */
 const DEPRECATED = {
@@ -111,7 +111,7 @@ r.section('废弃依赖');
 let deprecatedHits = 0;
 for (const [dep, reason] of Object.entries(DEPRECATED)) {
   if (deps[dep]) {
-    r.warn(`${dep}: ${reason}`);
+    r.warn(("" + (dep) + ": " + (reason)));
     deprecatedHits++;
   }
 }
@@ -126,9 +126,9 @@ const detectedPm = detectPackageManager(cwd);
 if (locks.length === 0) {
   r.warn('没有锁文件，依赖版本不可复现，建议提交锁文件');
 } else if (locks.length > 1) {
-  r.fail(`同时存在多个锁文件: ${locks.join(', ')}`);
+  r.fail(("" + "同时存在多个锁文件: " + (locks.join(', '))));
 } else {
-  r.ok(`锁文件: ${locks[0]}`);
+  r.ok(("" + "锁文件: " + (locks[0])));
   const expected = {
     'pnpm-lock.yaml': 'pnpm',
     'package-lock.json': 'npm',
@@ -136,18 +136,18 @@ if (locks.length === 0) {
     'bun.lockb': 'bun',
   }[locks[0]];
   if (expected && detectedPm !== expected) {
-    r.warn(`包管理器是 ${detectedPm}，但锁文件来自 ${expected}，建议统一`);
+    r.warn(("" + "包管理器是 " + (detectedPm) + "，但锁文件来自 " + (expected) + "，建议统一"));
   }
 }
 
 /* 3. Node 版本要求 ---------------------------------------------------- */
 r.section('运行时约束');
 if (pkg.engines && pkg.engines.node) {
-  r.info(`engines.node: ${pkg.engines.node}`);
+  r.info(("" + "engines.node: " + (pkg.engines.node)));
 } else {
   r.warn('package.json 未声明 engines.node，协作时容易出现 Node 版本不一致');
 }
-if (pkg.packageManager) r.info(`packageManager: ${pkg.packageManager}`);
+if (pkg.packageManager) r.info(("" + "packageManager: " + (pkg.packageManager)));
 
 /* 4. 安全漏洞 --------------------------------------------------------- */
 r.section('安全漏洞');
@@ -157,51 +157,51 @@ let auditUnverified = false;
 // 否则“查不到”会被打成“跳过”，最后变成一句轻飘飘的“健康”。
 if (!audit.ok) {
   auditUnverified = true;
-  r.warn(`依赖漏洞未能验证：${audit.reason}（查不到不等于没有漏洞）`);
+  r.warn(("" + "依赖漏洞未能验证：" + (audit.reason) + "（查不到不等于没有漏洞）"));
 } else if (audit.skipped) {
-  r.info(`跳过 npm audit：${audit.reason}`);
+  r.info(("" + "跳过 npm audit：" + (audit.reason)));
 } else {
   const { critical, high, moderate, low, total } = audit.counts;
   const unknown = audit.counts.unknown || 0;
   // 说清楚这次结论是怎么来的：换了途径就得让用户知道，否则「没漏洞」的结论来源不明
   if (audit.cache) {
     const mins = Math.max(1, Math.round(audit.cache.ageSec / 60));
-    r.info(`结论来自 ${mins} 分钟前的缓存（锁文件与审计逻辑都没变；--no-cache 可强制重查）`);
+    r.info(("" + "结论来自 " + (mins) + " 分钟前的缓存（锁文件与审计逻辑都没变；--no-cache 可强制重查）"));
   }
   if (audit.via === 'osv') {
     // 两种情况都会走到 OSV：本机没装包管理器，或者装了但 audit 端点/网络不给结论
     const why = audit.fallbackReason
-      ? `${audit.pm} audit 未给出结论（${audit.fallbackReason}）`
-      : `本机没装 ${audit.pm}`;
-    r.info(`${why}，改用锁文件直接查 OSV（${audit.lockPackages} 个包 / ${audit.advisories} 条安全通报）`);
+      ? ("" + (audit.pm) + " audit 未给出结论（" + (audit.fallbackReason) + "）")
+      : ("" + "本机没装 " + (audit.pm));
+    r.info(("" + (why) + "，改用锁文件直接查 OSV（" + (audit.lockPackages) + " 个包 / " + (audit.advisories) + " 条安全通报）"));
   } else if (audit.via === 'registry-retry') {
-    r.info(`当前 registry 不提供审计接口，已改用官方源 ${audit.registry} 查询`);
+    r.info(("" + "当前 registry 不提供审计接口，已改用官方源 " + (audit.registry) + " 查询"));
   }
   if (total === 0) {
     r.ok('未发现已知漏洞（0 critical / 0 high）');
   } else {
     const worst = critical + high;
-    const unk = unknown > 0 ? ` / 严重度未知: ${unknown}` : '';
+    const unk = unknown > 0 ? ("" + " / 严重度未知: " + (unknown)) : '';
     /* 单位是「包」不是「通报条目」：同一包常有 2–3 条通报，按条目报会把数字放大
      * 2–3 倍（实测 vercel/commerce：pnpm 报 15 条 / 我们报 7 个包，包集合逐个相同）。
      * 用户要升级的是包，所以先给「受影响包总数」，再说其中多少个高危——
      * 只写「32 个包存在高危」而括号里 4+28+11+3=46，前后数字对不上，比不给还糟。 */
     if (worst > 0) {
       r.fail(
-        `发现 ${total} 个包受影响，其中 ${worst} 个高危（Critical: ${critical} / High: ${high} / Moderate: ${moderate} / Low: ${low}${unk}）`,
+        ("" + "发现 " + (total) + " 个包受影响，其中 " + (worst) + " 个高危（Critical: " + (critical) + " / High: " + (high) + " / Moderate: " + (moderate) + " / Low: " + (low) + (unk) + "）"),
       );
     } else {
       r.warn(
-        `发现 ${total} 个包存在中低危漏洞（Critical: 0 / High: 0 / Moderate: ${moderate} / Low: ${low}${unk}；按受影响包计数）`,
+        ("" + "发现 " + (total) + " 个包存在中低危漏洞（Critical: 0 / High: 0 / Moderate: " + (moderate) + " / Low: " + (low) + (unk) + "；按受影响包计数）"),
       );
     }
     // 修复建议必须是本机能执行的：本机没装那个包管理器时，别让用户去跑不存在的命令
     r.note(
       audit.via === 'osv'
         ? audit.fallbackReason
-          ? `修复：按上面的清单逐个升级受影响的包（${audit.pm} 能装包，只是查不了漏洞）`
-          : `修复：逐个升级受影响的包（本机没装 ${audit.pm}，无法用它执行 audit fix），改完重跑本检查`
-        : `修复：${detectedPm} audit fix（先看 npm audit 详情，避免破坏性升级）`,
+          ? ("" + "修复：按上面的清单逐个升级受影响的包（" + (audit.pm) + " 能装包，只是查不了漏洞）")
+          : ("" + "修复：逐个升级受影响的包（本机没装 " + (audit.pm) + "，无法用它执行 audit fix），改完重跑本检查")
+        : ("" + "修复：" + (detectedPm) + " audit fix（先看 npm audit 详情，避免破坏性升级）"),
     );
   }
 }
@@ -218,7 +218,7 @@ if (!hasFlag('size')) {
   sizes
     .slice(0, 10)
     .forEach((item, index) =>
-      r.note(`${String(index + 1).padStart(2)}. ${item.dep.padEnd(28)} ${humanSize(item.bytes)}`),
+      r.note(("" + (String(index + 1).padStart(2)) + ". " + (item.dep.padEnd(28)) + " " + (humanSize(item.bytes)))),
     );
 }
 
@@ -257,7 +257,7 @@ if (pkgDeps.length === 0) {
       if (!/\.(?:config\.[cm]?[jt]s|rc|json|ya?ml)$|^Dockerfile|^Makefile$/i.test(name)) continue;
       const file = path.join(cwd, name);
       try {
-        if (fs.statSync(file).isFile() && fs.statSync(file).size < 512 * 1024) configBlob += `\n${fs.readFileSync(file, 'utf8')}`;
+        if (fs.statSync(file).isFile() && fs.statSync(file).size < 512 * 1024) configBlob += ("" + "\n" + (fs.readFileSync(file, 'utf8')));
       } catch {
         /* ignore */
       }
@@ -270,11 +270,11 @@ if (pkgDeps.length === 0) {
       unusedDeps.push(dep);
     }
     if (unusedDeps.length === 0) {
-      r.ok(`dependencies 声明的 ${pkgDeps.length} 个包都有引用（源码/脚本/配置）`);
+      r.ok(("" + "dependencies 声明的 " + (pkgDeps.length) + " 个包都有引用（源码/脚本/配置）"));
     } else {
       r.warn(
-        `可能未使用的依赖 ${unusedDeps.length} 个: ${unusedDeps.slice(0, 10).join(', ')}` +
-          `${unusedDeps.length > 10 ? ` 等` : ''}（仅查 dependencies；动态加载/副作用包可能误报，确认后再删）`,
+        ("" + "可能未使用的依赖 " + (unusedDeps.length) + " 个: " + (unusedDeps.slice(0, 10).join(', '))) +
+          ("" + (unusedDeps.length > 10 ? ("" + " 等") : '') + "（仅查 dependencies；动态加载/副作用包可能误报，确认后再删）"),
       );
     }
   }
@@ -288,7 +288,7 @@ if (OFFLINE) {
 } else if (!fs.existsSync(path.join(cwd, 'node_modules'))) {
   r.info('node_modules 未安装，跳过过期依赖查询（需要 npm outdated）');
 } else if (detectedPm !== 'npm') {
-  r.info(`包管理器为 ${detectedPm}，跳过过期依赖查询（仅对 npm 执行）`);
+  r.info(("" + "包管理器为 " + (detectedPm) + "，跳过过期依赖查询（仅对 npm 执行）"));
 } else {
   // 子进程只带最小环境白名单：不透传 npm_config_*（避免 npm_config_registry / _authToken 改写目标源）
   const SAFE_ENV = ['PATH', 'Path', 'HOME', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'SystemRoot', 'SYSTEMROOT', 'ComSpec', 'COMSPEC', 'TEMP', 'TMP'];
@@ -296,7 +296,7 @@ if (OFFLINE) {
   for (const [key, value] of Object.entries(process.env)) {
     if (SAFE_ENV.includes(key) || /^(?:https?_proxy|no_proxy)$/i.test(key)) childEnv[key] = value;
   }
-  const res = runShell(`npm outdated --json --depth=0 --registry=${OFFICIAL_REGISTRY}`, { cwd, timeout: 30_000, env: childEnv, cleanEnv: true });
+  const res = runShell(("" + "npm outdated --json --depth=0 --registry=" + (OFFICIAL_REGISTRY)), { cwd, timeout: 30_000, env: childEnv, cleanEnv: true });
   let data = null;
   try {
     data = JSON.parse(String(res.stdout || '').trim() || '{}');
@@ -310,14 +310,14 @@ if (OFFLINE) {
     for (const [name, info] of Object.entries(data)) {
       const current = info && (info.current || info.wanted);
       if (!info || !current || !info.latest) continue;
-      if (major(info.latest) > major(current)) outdatedMajors.push(`${name} ${current} → ${info.latest}`);
+      if (major(info.latest) > major(current)) outdatedMajors.push(("" + (name) + " " + (current) + " → " + (info.latest)));
     }
     if (outdatedMajors.length === 0) {
       r.ok('没有发现落后主版本的依赖（按 npm outdated）');
     } else {
-      r.warn(`有 ${outdatedMajors.length} 个依赖落后主版本（大版本升级先看 CHANGELOG 与破坏性变更）`);
+      r.warn(("" + "有 " + (outdatedMajors.length) + " 个依赖落后主版本（大版本升级先看 CHANGELOG 与破坏性变更）"));
       outdatedMajors.slice(0, 10).forEach((item) => r.note(item));
-      if (outdatedMajors.length > 10) r.note(`... 另有 ${outdatedMajors.length - 10} 个`);
+      if (outdatedMajors.length > 10) r.note(("" + "... 另有 " + (outdatedMajors.length - 10) + " 个"));
     }
   }
 }

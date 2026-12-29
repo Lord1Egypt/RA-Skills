@@ -2,7 +2,7 @@
 name: apple-health-export-converter
 description: Convert an Apple Health export.zip into Excel-ready CSVs of daily steps, sleep, heart rate and weight, a workout log and GPX routes, with iPhone and Watch duplicates removed.
 summary: "Apple Health export to CSV: turn export.zip into daily tables of steps, sleep stages, heart rate, HRV and weight, a workout log and GPX routes, with iPhone and Watch duplicates removed."
-version: "1.0.0"
+version: "1.0.1"
 license: MIT
 tags: ["health", "fitness", "personal", "data", "file-conversion", "productivity"]
 keywords: ["apple health export", "apple health to csv", "export.xml", "apple health to excel", "apple watch data", "sleep data export", "heart rate export", "steps csv", "workout routes gpx", "healthkit export"]
@@ -22,14 +22,17 @@ standard library and streams the file, so multi-gigabyte exports work; nothing i
 
 - **Reads**: `export.zip`, the unzipped `apple_health_export` folder or `export.xml`, from any iOS version (old and
   new workout layouts), with samples from Apple Watch, iPhone and connected apps (Garmin, Oura, Withings, scales).
-- **De-duplicates** steps, distance, flights and energy the way the Health app does: when the Watch and the iPhone
-  both counted the same minutes, only the more trusted device counts (Watch, then iPhone, then apps; `--prefer`
-  changes the order). The report shows the before and after totals.
+- **De-duplicates** steps, distance, flights and energy by source priority: when the Watch and the iPhone both
+  counted the same minutes, only the more trusted device counts (Watch, then iPhone, then apps; `--prefer` changes
+  the order). This is the skill's own method, not a copy of Apple's, so totals can differ a little from the Health
+  app's. A sample that crosses midnight is split between the days in proportion to time, and exact duplicate
+  samples (same type, source, times and value) are dropped. The report shows the before and after totals.
 - **Writes**:
   - `daily.csv`: steps, distance, flights, active and resting energy, exercise minutes, stand hours, resting /
     average / min / max / walking heart rate, HRV, blood oxygen, breathing rate, VO2 max, weight, body fat, sleep
     (total, core, deep, REM, awake, in bed) and workouts, one row per day.
-  - `workouts.csv`: type, start, end, duration, distance, energy, average and max heart rate, source, route file.
+  - `workouts.csv`: type, indoor or outdoor (when the workout recorded it), start, end, duration, distance, energy,
+    average and max heart rate, source, route file.
   - `monthly.csv`: averages and totals per month.
   - `routes/<date> <type>.gpx` for workouts with a route.
   - `raw-<Type>.csv` for any type asked for with `--raw` (every sample, e.g. `--raw HeartRate`).
@@ -56,14 +59,15 @@ time, needs numbers for a doctor, coach or study, wants workout routes for Strav
 - Don't diagnose or give medical advice from the numbers. Describe what the data shows and suggest a professional
   for health questions.
 - Health data is sensitive: keep outputs on the person's computer, and use the date filters if only part is needed.
-- Sleep is counted on the day you wake up, from the most trusted source only (so a phone's "in bed" doesn't add to
-  the Watch's sleep stages).
+- Sleep samples less than four hours apart form one night, counted on the day it ends (the day you wake up), from
+  the most trusted source for each stage (so a phone's "in bed" doesn't add to the Watch's sleep stages).
 - Times are as the phone recorded them, in the time zone it was in. Travel days can look short or long.
 
 ## Files
 
 - `scripts/health_read.py`: streaming reader for export.zip/xml (records, workouts, activity rings, routes).
-- `scripts/health_export.py`: de-duplication, daily/workout/monthly tables, routes, raw exports and the report.
+- `scripts/health_export.py`: daily/workout/monthly tables, routes, raw exports and the report.
+- `scripts/health_merge.py`: de-duplication by source priority, splitting samples at midnight, grouping sleep into nights.
 - `references/exporting-health-data.md`: how to export, what each column means, and charting tips.
 - `examples/two_days/`: an invented export.xml and the tables it produces.
 

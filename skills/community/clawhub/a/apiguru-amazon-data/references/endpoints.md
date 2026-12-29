@@ -37,6 +37,12 @@ Pass as `geo`, chosen from the user's request or the Amazon domain they mention 
 | `ZA` | amazon.co.za |
 | `EG` | amazon.eg |
 
+## Product research (amazon.com, on an account)
+
+- `GET /v2/product-finder`: `words`, `department` (name), `price_min/max`, `bought_min/max`, `reviews_min/max`, `rating_min/max`, `revenue_min/max` (US dollars a month, price x bought: a floor, not exact sales), `launched_months`, `standard_size`, `in_stock`, `sort` (bought, revenue, price_low, price_high, reviews_low, reviews_high, rating, newest), `page` 1-10. Free with a key, daily limit; without a key three sample rows and no free call spent.
+- `GET /v2/profit`: `asins` (up to 20), `costs` in the same order, `extra_cost`, `shipped_by` (amazon, seller), `shipping_cost`. 1 request per product, key needed.
+- `GET /v2/price-history`: `asin`, `geo`. Free with a key, daily limit; 404 `no_history` is not billed.
+
 ## `GET /v2/product-details`
 
 Use for one product's current listing. Not for several ASINs (product_details_batch), seller offers or stock (offers_stock), or review text (product_reviews). Fetches the complete product record for one ASIN on one marketplace: title, price, star rating, rating count, images, description, feature bullets, variations and category.

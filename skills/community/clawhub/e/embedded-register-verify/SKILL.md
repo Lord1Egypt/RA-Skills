@@ -1,7 +1,7 @@
 ---
 displayName: 嵌入式寄存器验证器
 name: embedded-register-verify
-version: 1.17.7
+version: 1.17.8
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep
 description: "Bit-level register configuration verification against manual excerpts, plus SVD tooling: C macro generation, SVD diff and SVD structure lint. Reports verdicts and fixes for register values."
 license: MIT-0
@@ -24,7 +24,7 @@ examples_en:
 python scripts/verify.py demo
 ```
 
-`demo` 用**内置演示芯片 + 内置样例**跑一遍 E01–E13 自检：不需要 SVD、不需要芯片、
+`demo` 用**内置演示芯片 + 内置样例**跑一遍 E01–E16 自检：不需要 SVD、不需要芯片、
 不需要用户代码。输出会告诉你解析到多少处写入、检出多少问题，以及工具本身是否正常。
 **退出码 0 = 工具工作正常。** 想看本机能找到哪些 SVD，跑 `python scripts/verify.py doctor`。
 
@@ -36,8 +36,10 @@ python scripts/verify.py demo
 - 复查 AI 生成的初始化代码 / 驱动里的寄存器写入
 - 怀疑字段宏拼错、位位置写错、值超位宽、写到只读位
 - 检查"用外设前有没有开时钟"、有没有硬编码地址
+- 怀疑"把寄存器当整型整体存"：保留位被写 1、读写地址别名寄存器、读即清零位被读改写
 - 生成复查清单：给同事或上板前逐项确认
 - 对 git diff / 补丁里的新增寄存器代码做增量核验
+- 交付前要说明"本技能不覆盖最终状态对 spec"时，配合 `references/datasheet-loop.md`
 
 ## 何时不用
 
@@ -48,15 +50,17 @@ python scripts/verify.py demo
 - 只想知道某个寄存器的事实（用 embedded-register-lookup）
 - 配置语义的坑（上拉/复用/采样时间/低功耗/看门狗）：用 embedded-peripheral-pitfalls
 - 故障已发生要定位根因：用 embedded-debug-trees
+- **判断"最终状态是否满足 spec"**（时钟树/波特率/定时器频率/引脚复用/中断）：本技能不覆盖，
+  见 `references/datasheet-loop.md` §5
 
 ## 命令
 
 **零配置试用（不需要任何 SVD、芯片或代码文件，直接能跑）：**
 
 ```bash
-python scripts/verify.py demo      # 自检：用内置演示芯片 + 内置样例跑一遍 E01–E13，退出码 0 = 正常
+python scripts/verify.py demo      # 自检：用内置演示芯片 + 内置样例跑一遍 E01–E16，退出码 0 = 正常
 python scripts/verify.py doctor    # 环境体检：SVD 来源与上手建议
-python scripts/verify.py rules     # 列出核验规则 E01–E13
+python scripts/verify.py rules     # 列出核验规则 E01–E16
 ```
 
 **核验真实代码（需要芯片 SVD）：**
@@ -125,7 +129,7 @@ python scripts/verify.py check examples/verify_demo.c --demo                # �
 
 **不支持（一律进"未判定"，不当作错误）**：HAL/LL 调用、结构体成员赋值（`hi2c1.Init.X`）、运行时计算的地址、无法映射的字段宏、簇寄存器命名（如 `DMA1_Channel1->CCR` 对应 SVD 里 `DMA1` 的 `CH1` 簇）、内核外设（SysTick/NVIC 等在设备 SVD 之外）。
 
-## 判定口径（E01–E12）
+## 判定口径（E01–E16）
 
 | 编号 | 判定 | 标签 | 严重度 |
 |---|---|---|---|
@@ -142,13 +146,42 @@ python scripts/verify.py check examples/verify_demo.c --demo                # �
 | E11 | 使能（EN=1）后写 DMA 计数/地址寄存器（CNDTR/CMAR/CPAR 等） | 需查手册 | 中 |
 | E13 | 写 1 清零寄存器上的读改写（`\|=`/`SET_BIT`/`MODIFY_REG` 等；W1C 位未被掩码覆盖时会把已置位标志顺带清零，掩码未知记未判定） | 需查手册 | 中 |
 | E12 | 只写寄存器上的读改写（`\|=`/`&=`/`SET_BIT`/`MODIFY_REG`/`REG_SET_FIELD`/`REG_CLR_FIELD`，读回值不可靠） | 需查手册 | 中 |
+| E14 | 保留位被写 1（`=`/`\|=`/`^=`/`SET_BIT`/`WRITE_REG`/`MODIFY_REG` 置位值；只判写 1，写 0 与清位不报；SVD 未给该寄存器任何位域时不判） | 已核验 | 高 |
+| E15 | 读写地址别名寄存器（同外设同偏移存在多个寄存器名，按名字写入可能落到语义不同的寄存器） | 已核验 | 高 |
+| E16 | 读即清零位被读改写（`readAction` 为 clear/clearOne；读操作本身清标志，读改写必然丢状态） | 需查手册 | 中 |
 
-**条件编译块口径**：目标（外设/寄存器/位域）不存在、或**访问属性类问题（E10/E12）**出现在
-`#if/#ifdef` 块内时，记"未判定"并注明原因——厂商库源码常在一个文件里用 `#if` 区分芯片家族/配置
-（如 FSP 的 `R_GPT_ODC`、`R_ICU->INTSELR`；Gecko 的 Series 1/2 分支里 `CMU->CALCNT` 在 Series 2
-是只读），避免把其它型号的分支误报成错误；条件块**外**照常报 E01/E02/E03/E10/E12。
+**位域原子性三条（E14/E15/E16）**抓的是同一个根因的三种表现：把寄存器当整型整体存
+（`regs[addr] = val`），部分位域写入时冲刷相邻位。外部基准（17 颗外设芯片 / 612 份样本 / 黑盒
+pytest / 零 LLM 评判）实测：位域持久性失败 71.1%、读写地址别名寄存器 100% 全败、读即清零位
+95.8%。**E13 与 E16 的区别**：E13 管写语义（写 1 清零），E16 管读语义（读即清零），可同时命中。
+
+**条件编译块口径**：目标（外设/寄存器/位域）不存在、或**访问属性/写读语义/位域布局类问题
+（E10/E12/E13/E14/E15/E16）**出现在 `#if/#ifdef` 块内时，记"未判定"并注明原因——厂商库源码常在
+一个文件里用 `#if` 区分芯片家族/配置（如 FSP 的 `R_GPT_ODC`、`R_ICU->INTSELR`；Gecko 的 Series 1/2
+分支里 `CMU->CALCNT` 在 Series 2 是只读），避免把其它型号的分支误报成错误；条件块**外**照常报。
 
 完整判定细节与示例见 `references/rules.md`；支持形态与限制见 `references/syntax.md`。
+
+## 规则管不到的那一层（必须显式声明）
+
+`check` 核的是「写入与这份 SVD 是否一致」，**不是**「最终状态是否满足 spec」。交付时必须写清这一句，
+避免「check 全绿 = 板子能用」的误读。SVD **不含**：勘误、解锁序列、CRC/校验和的剔除规则、
+动态地址时序、读写别名语义；SVD 自身还有 15–20% 误差率（社区经验，未经独立复核）。
+
+三类必须保留为「未判定」、不许猜的项：**全局校验需剔除保留寄存器**、**非 8 路/字节位图掩码**、
+**改从机地址后新地址生效时机**；另有「最终状态对 spec」门（时钟树 / 波特率 / 定时器频率 /
+引脚复用 / 中断）——外部基准数据（**项目自述，未独立复现** `[自述]`）：只看串口与引脚抓 3/27（11%），加 SVD 解码对 spec 抓 26/27（96%）。
+作业规程（Datasheet 三步闭环 + 黄金向量门禁）见 `references/datasheet-loop.md`。
+
+上述第二、三步里的**确定性判据已下沉为脚本，调用时执行脚本，不是只读规程**：
+
+```bash
+python scripts/datasheet_gate.py check-metadata --meta <寄存器元数据.json> --strict   # 强制 Section/Table 编号与位域字段
+python scripts/datasheet_gate.py golden --vectors examples/golden_vectors.json --strict # 重算 CRC(含剔除保留寄存器)/官方帧/ADC + 位图掩码 0x77 类校验
+python scripts/datasheet_gate.py final-state --snapshot examples/final_snapshot.json --spec examples/final_spec.json --strict # 读回快照对 spec（含 BRR 波特率、PSC/ARR 定时器派生量）
+```
+
+退出码纪律（P0-1）：不一致或结构错误返回 `1`；文件/参数格式错误返回 `2`；不带 `--strict` 时未判定项（缺 Section/Table 编号、快照缺该项读回值、spec 缺出处）返回码仍为 `0` 但 `unverified` 非空、**不得当作通过**，CI/放行门禁统一加 `--strict`。快照必须由调试器/SVD 解码实读填入，脚本不连接仪器也不按代码推断补值。
 
 ## 怎么回答
 
@@ -166,4 +199,30 @@ python scripts/verify.py check examples/verify_demo.c --demo                # �
 - 外设/寄存器宏别名：支持 `#define NRF_GPIO NRF_P0` 这类别名链与 `((Type*)BASE)` 指针宏；`#define PSELSCL PSEL.SCL` 这类“寄存器.位域”别名按未判定处理，不冒充整寄存器核验。
 - 条件编译分支全部检查，可能与实际编译结果不同。
 - 值只能在文件内 `#define`/`--define` 范围内求值；`sizeof`、函数返回值等无法求值 → 未判定。
+- **E14 只判「保留位被写 1」**：写 0 到保留位、清位、SVD 未给该寄存器任何位域时都不判（不猜）。
+- **E15 只提示别名风险**，不判「写错了」——读写语义是否不同必须回手册。
+- **E16 依赖 SVD 的 `readAction` 数据**：厂商 SVD 不带该属性时不判，不猜。
+- 不覆盖「最终状态对 spec」（见 `references/datasheet-loop.md` §5）；SVD 不含勘误、解锁序列、
+  CRC 剔除规则、动态地址时序、读写别名语义。
 - 不修改被检查文件；不联网；不执行任何被检查的代码。
+
+## 报告落盘回读与风险标签（A1 / A15）
+
+- **风险标签（A15）**：被核验的源码与头文件全程只读（脚本绝不修改用户代码）；指定 `--out` 时仅对报告文件做 `Local-File-Write`。
+- **A1 写后回读步骤**：带 `--out` 生成核验报告后，重新读取该文件确认非空且包含结论汇总与规则编号列表；若退出码非 0 或报告缺失，按未通过处理，不把半截报告当核验证据。
+## Gotchas（踩坑实录）
+
+> 以下条目均来自本技能真实测试断言与既有规则行为，非推测；复现依据见对应测试文件。
+
+- **失效**：认为 SVD 里没建模位域的寄存器也会被 E14 标保留位写入，看到漏报就以为工具坏了  
+  **绕法**：SVD 未给位域时无法区分「保留位」与「未建模位」，E14 明确跳过不猜（tests/test_verify.py 已锁定）；需回手册核对保留位说明。
+- **失效**：拿普通可读改写寄存器（如 `IRQ->CR |= 0x1`）的读改写告警（E16）去改别人的合法代码  
+  **绕法**：E16 只针对特定原子语义寄存器，普通寄存器读改写不报；改代码前先确认寄存器类型。
+- **失效**：把外部不可信 `.diff` 补丁直接丢进 `check --patch`，补丁里带超大行号或 `../` 路径  
+  **绕法**：超大行号（如 10 亿行）会被「超出上限」明确拒绝，含 `../` 越界路径不会被读取；审查外部补丁先确认来源。
+
+## 能力边界
+
+- **明确不做**：SVD 未建模位域的寄存器不猜测保留位判错（E14 明确跳过）；不替代芯片勘误检索与运行时硬故障根因定位。
+- **已知限制**：核验范围以 SVD 描述为准，勘误与芯片个体缺陷不在判定内；补丁检查只针对补丁文本内容，越界路径与大行号按安全规则拒绝。
+- **证据强度**：规则集与拒绝路径经本地 24 项测试 [实测]（含 `datasheet_gate.py` 6 项门禁测试）；`datasheet_gate` 只在给定读回快照与手册黄金向量下做确定性重算比对，黄金向量正确性取决于手册原文抄录（非本工具生成），未经第三方审核，不宣称已审核。

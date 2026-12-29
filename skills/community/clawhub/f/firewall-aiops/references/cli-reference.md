@@ -16,7 +16,7 @@ firewall-aiops mcp                       # start the MCP server (stdio)
 ## Secrets (encrypted store)
 
 ```bash
-firewall-aiops secret set <target> [--value <secret>]  # store OPNsense secret / pfSense key (hidden prompt if no --value)
+firewall-aiops secret set <target> [--stdin] [--value <secret>]  # store OPNsense secret / pfSense key (hidden prompt if no --value)
 firewall-aiops secret list                             # list target names with a stored secret (values never shown)
 firewall-aiops secret rm <target>                      # delete a stored secret
 firewall-aiops secret migrate                          # import legacy plaintext .env into the encrypted store
@@ -50,3 +50,13 @@ firewall-aiops log --action block --limit 50   # only blocked traffic
 - High-risk writes (`apply_changes`, `reconfigure`, `reboot`) are labelled risk=high
   and audited. `FIREWALL_AUDIT_APPROVED_BY` (and `FIREWALL_AUDIT_RATIONALE`) are
   optional audit annotations, recorded when set but never required.
+
+
+## Sensitive credential input
+
+Use `firewall-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `firewall-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

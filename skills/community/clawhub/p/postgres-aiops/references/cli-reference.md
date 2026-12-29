@@ -15,7 +15,7 @@ postgres-aiops mcp                       # start the MCP server (stdio transport
 ## Secrets (encrypted store ~/.postgres-aiops/secrets.enc)
 
 ```bash
-postgres-aiops secret set <target> [--value <pw>]    # store password (hidden prompt if no --value)
+postgres-aiops secret set <target> [--stdin] [--value <pw>]    # store password (hidden prompt if no --value)
 postgres-aiops secret list                            # names only — values never shown
 postgres-aiops secret rm <target>
 postgres-aiops secret migrate                         # import legacy plaintext .env (PG_<T>_PASSWORD)
@@ -97,3 +97,13 @@ connect with a role that has no write privileges (a read-only role, or one
 without INSERT/UPDATE/DELETE/DDL) and the write fails at the server. Every
 call, over MCP and over the CLI alike, is still audited. See
 [agent-guardrails.md](agent-guardrails.md).
+
+
+## Sensitive credential input
+
+Use `postgres-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `postgres-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

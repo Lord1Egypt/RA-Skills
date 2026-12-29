@@ -6,7 +6,7 @@ import { stateStorage, translateBatch, translateBrowser, restoreCache } from './
 import { readPreferences, savePreferences, siteIdentity, siteTarget, siteState, setSite, setFloating } from './preferences.mjs';
 export { stateStorage };
 export const name = 'translate';
-export const description = '使用本机 Codex 或浏览器内置模型提供网页双语阅读';
+export const description = '使用本机 Agent 或浏览器内置模型提供网页双语阅读';
 export const pageRuntime = { version: 1, matches: ['http://*/*', 'https://*/*'], code: `(host) => (${installTranslation.toString()})(host, ${createBrowserTranslation.toString()}, ${createFloatingSwitch.toString()}, (${createLinkMarkup.toString()})())`, initialize: 'initialize-translation', events: {
   move: { command: 'move-floating', policy: 'latest', schema: { type: 'object', properties: { x: { type: 'number', minimum: 0, maximum: 1 }, y: { type: 'number', minimum: 0, maximum: 1 } }, required: ['x', 'y'], additionalProperties: false } },
   toggle: { command: 'toggle-translation', policy: 'latest', schema: { type: 'object', properties: {}, additionalProperties: false } },
@@ -14,8 +14,8 @@ export const pageRuntime = { version: 1, matches: ['http://*/*', 'https://*/*'],
   quick: { command: 'translate-browser', policy: 'latest', schema: { type: 'object', properties: { generation: { type: 'integer', minimum: 1 }, auto: { type: 'boolean' } }, required: ['generation', 'auto'], additionalProperties: false } },
   work: { command: 'translate-batch', policy: 'latest', schema: { type: 'object', properties: { generation: { type: 'integer', minimum: 1 }, auto: { type: 'boolean' } }, required: ['generation'], additionalProperties: false } },
 } };
-export const toolbox = { version: 1, title: '沉浸式翻译', description: '使用 Codex 或浏览器内置模型翻译网页', icon: 'languages', displayMode: 'popup',
-  locales: { en: { title: 'Immersive translation', description: 'Read webpages with Codex or browser built-in translation' } },
+export const toolbox = { version: 1, title: '沉浸式翻译', description: '使用本机 Agent 或浏览器内置模型翻译网页', icon: 'languages', displayMode: 'popup',
+  locales: { en: { title: 'Immersive translation', description: 'Read webpages with local Agent or browser built-in translation' } },
   page: { type: 'sandbox', runtime: 'preact', entry: 'assets/toolbox/index.html', commands: ['bootstrap', 'preferences', 'settings', 'start-page', 'start', 'state', 'stop-page', 'stop', 'display', 'retry'] }, order: 85 };
 
 export default function register(app) {

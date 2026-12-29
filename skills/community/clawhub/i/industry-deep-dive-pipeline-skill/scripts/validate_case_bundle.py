@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -20,6 +21,7 @@ STAGES = {
         "03-planning-brief.md",
         "04-draft.md",
         "05-machine-gate.json",
+        "05-machine-gate-final.json",
         "06-review-record.md",
         "07-final.md",
         "08-final-check.md",
@@ -70,9 +72,24 @@ def validate_json(path: Path, issues: list[dict]) -> None:
         issues.append({"severity": "P0", "file": path.name, "message": f"invalid JSON: {exc}"})
         return
     if not isinstance(data, dict):
-        issues.append({"severity": "P1", "file": path.name, "message": "machine gate JSON must be an object"})
+        issues.append({"severity": "P0", "file": path.name, "message": "machine gate JSON must be an object"})
+        return
     if data.get("status") not in {"pass", "passed"}:
         issues.append({"severity": "P0", "file": path.name, "message": "machine gate did not pass"})
+
+
+def final_approval_matches(text: str, article: Path) -> bool:
+    blocks = re.findall(r'^gate_b:[ \t]*\n((?:[ \t]+[^\n]+\n?)+)', text, re.M)
+    if len(blocks) != 1 or not article.is_file():
+        return False
+    def field(key):
+        values = re.findall(rf'^  {key}:[ \t]*([^\n]+)$', blocks[0], re.M)
+        return values[0].strip() if len(values) == 1 else ''
+    approval = field('approval_ref')
+    digest = hashlib.sha256(article.read_bytes()).hexdigest()
+    return (field('status') == 'approved' and bool(approval)
+            and approval.casefold() not in {'null', 'none', 'pending', 'tbd', 'actual user approval reference'}
+            and field('manuscript_sha256') == digest)
 
 
 def main() -> int:
@@ -101,8 +118,8 @@ def main() -> int:
                 issues.append({"severity": "P0", "file": brief.name, "message": f"required field missing: {field}"})
         if args.stage in {"planning", "final"} and not has_gate_status(text, "gate_a", {"approved"}):
             issues.append({"severity": "P0", "file": brief.name, "message": "Gate A is not approved"})
-        if args.stage == "final" and not has_gate_status(text, "gate_b", {"approved", "not_required"}):
-            issues.append({"severity": "P0", "file": brief.name, "message": "Gate B is neither approved nor not_required"})
+        if args.stage == "final" and not final_approval_matches(text, case_dir / "07-final.md"):
+            issues.append({"severity": "P0", "file": brief.name, "message": "Gate B needs a matching user approval record and manuscript SHA-256"})
 
     facts = case_dir / "01-fact-table.md"
     if args.stage == "final" and facts.is_file():
@@ -113,8 +130,10 @@ def main() -> int:
             issues.append({"severity": "P0", "file": facts.name, "message": "fact gate is not pass"})
 
     machine_gate = case_dir / "05-machine-gate.json"
-    if args.stage == "final" and machine_gate.is_file():
-        validate_json(machine_gate, issues)
+    if args.stage == "final":
+        for proof in (machine_gate, case_dir / "05-machine-gate-final.json"):
+            if proof.is_file():
+                validate_json(proof, issues)
 
     result = {
         "status": "pass" if not any(i["severity"] == "P0" for i in issues) else "fail",

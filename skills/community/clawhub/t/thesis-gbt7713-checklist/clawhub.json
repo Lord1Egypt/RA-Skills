@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "owner": "clip2md",
+  "slug": "thesis-gbt7713-checklist",
+  "name": "thesis-gbt7713-checklist",
+  "displayName": "毕业论文 GB/T 7713.2 国标格式自查与三线表助手",
+  "displayNameEn": "Thesis GB/T 7713.2 Format & Three-Line Table Checklist",
+  "version": "1.2.0",
+  "summary": "免登录按 GB/T 7713.2-2022 六大维度核查毕业论文页边距、字体、三线表（1.5pt/0.75pt）、图表题注与分节页码，支持衔接定稿盾无损导出双版 .docx。",
+  "license": "MIT",
+  "category": "academic-writing",
+  "tags": [
+    "gbt-7713-2",
+    "thesis-format",
+    "three-line-table",
+    "docx-openxml",
+    "papershield"
+  ],
+  "entrySkill": "SKILL.md",
+  "readme": "README.md",
+  "homepage": "https://paper.example.com/guides/gbt-7713-2-thesis-format",
+  "guideUrl": "https://paper.example.com/guides/workbuddy-paper-mcp",
+  "mcpDependency": {
+    "optional": true,
+    "server": "paper-selfcheck",
+    "endpoint": "https://paper.example.com/mcp"
+  },
+  "publishCommand": "clawhub publish . --owner clip2md --slug thesis-gbt7713-checklist --version 1.2.0"
+}

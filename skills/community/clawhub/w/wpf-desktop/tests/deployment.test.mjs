@@ -137,7 +137,7 @@ test('startup dispatch, protected data, update cache and package delivery', t =>
   const file = 'App-v1.10.0-win-arm64.zip';
   write(file,'sample');
   const sha256 = createHash('sha256').update('sample').digest('hex');
-  const update = {kind:'update',local:'1.9.9',remote:'1.10.0',arch:'arm64',app:'App',asset:file,prompt:true,sha256};
+  const update = {kind:'update',local:'1.9.9',remote:'1.10.0',arch:'arm64',tag:'release-10',plan:{version:'1.10.0',tag:'release-10',packages:[{arch:'arm64',name:file}]},asset:file,prompt:true,sha256};
   const cache = {kind:'cache',stage:'C:\\tmp',destination:'C:\\cache',events:['download','verified','extracted','executable','marker','commit']};
   const url = 'https://example.org/setup.exe';
   const winget = {kind:'winget',url,assetUrl:url,file,sha256,exitCode:0,scope:'user',installedScope:'user',
@@ -145,7 +145,20 @@ test('startup dispatch, protected data, update cache and package delivery', t =>
   const removed = {kind:'uninstall',result:'removed',userFiles:[{before:sha256,after:sha256}],
     managed:[{path:'app.exe',present:false}],registration:false,foreignBefore:['other'],foreignAfter:['other']};
   check('trace',[pending,saved,repair,uncertain,update,cache,winget,removed]);
-  check('trace',[{...update,remote:'v1.10.0'}, {...cache,stage:'c:/cache-new'}]);
+  check('trace',[{...update,local:'v1.9.9'}, {...cache,stage:'c:/cache-new'}]);
+  check('trace',[{...update,local:'1.9.9.4'},{...update,local:'rc.2',versionOrder:['rc.2','1.10.0']}]);
+  check('trace',[{...update,local:'rc.2',versionOrder:['1.10.0','rc.2']}],/non-newer/);
+  const conventional = {kind:'update',local:'1.9.9',remote:'1.10.0',arch:'arm64',app:'App',asset:file,prompt:true,sha256};
+  check('trace',[conventional, {...conventional,remote:'v1.10.0'}]);
+  const plain = file.replace('-v','-');
+  write(plain,'sample');
+  check('trace',[{...conventional,asset:plain}]);
+  check('trace',[{...conventional,asset:plain,tag:'v1.10.0'}],/wrong update/);
+  write('App.exe','sample');
+  check('trace',[{...update,asset:'App.exe',plan:{...update.plan,packages:[{arch:'arm64',name:'App.exe'}]}}],/wrong update/);
+  check('trace',[{...conventional,variant:'needs-dotnet10'}],/wrong update/);
+  check('trace',[{...conventional,arch:'x64'}],/wrong update/);
+  check('trace',[{...update,tag:'wrong'}],/wrong update/);
   check('trace',[{...update,local:'v1.10.0'}],/non-newer/);
   check('trace',[{...cache,stage:'C:/'}],/volume/);
   check('trace',[{...cache,stage:'C:\\CACHE\\temp'}],/volume/);

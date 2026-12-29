@@ -161,7 +161,10 @@ ACTION_CHOREOGRAPHY_FRAME_PATTERN = re.compile(
     re.IGNORECASE,
 )
 DIALOGUE_QUOTE_PATTERN = re.compile(
-    r"“(?P<c1>[^”\n]{2,260})”|「(?P<c2>[^」\n]{2,260})」|『(?P<c3>[^』\n]{2,260})』|\"(?P<c4>[^\"\n]{2,260})\""
+    r"“(?P<c1>[^”\n]{2,260})”|「(?P<c2>[^」\n]{2,260})」|『(?P<c3>[^』\n]{2,260})』|"
+    r"«(?P<c4>[^»\n]{2,260})»|\"(?P<c5>[^\"\n]{2,260})\"|"
+    r"^[ \t]*[—–-]{1,2}[ \t]+(?P<c6>[^\n]{4,260})$",
+    re.MULTILINE,
 )
 STIFF_DIALOGUE_PIVOT_ZH_PATTERN = re.compile(
     r"(?P<first>(?:我|你|他|她|这|那)?(?:不是|并不是|并非|没有|没)[^。！？!?\n]{1,28})[。！!]\s*"
@@ -195,9 +198,64 @@ ROBOTIC_DIALOGUE_REGISTER_PATTERN = re.compile(
 )
 ZH_SPOKEN_PARTICLE_PATTERN = re.compile(
     r"啊|呀|嘛|呗|呢|吧|哦|呵|哈|唉|哎|嗯|哼|啦|咧|呐|嘞|罢|哟|噢|"
-    r"算了|行了|得了|干嘛|哪儿|啥|咋|说白了|谁知道|反正"
+    r"算了|行了|得了|干嘛|哪儿|啥|咋|说白了|谁知道|反正|合着|凭啥|随你|得得得"
 )
-DIALOGUE_PUNCT_VARIATION_PATTERN = re.compile(r"[？?！!…—]")
+SPOKEN_CADENCE_MARKER_PATTERN = re.compile(
+    r"啊|呀|嘛|呗|呢|吧|哦|呵|哈|唉|哎|嗯|哼|啦|咧|呐|嘞|罢|哟|噢|"
+    r"算了|行了|得了|干嘛|哪儿|啥|咋|说白了|谁知道|反正|合着|凭啥|随你|得得得|"
+    r"\b(?:[A-Za-z]+(?:n't|'m|'re|'ve|'ll|'d))\b|"
+    r"\b(?:look|well|wait|come on|honestly|yeah|nah|fine|listen|huh|right|hey|oh|ugh)\b|"
+    r"\b(?:oye|mira|vamos|venga|pues|bueno|anda|vale|eh|qu[eé] va|anda ya)\b|"
+    r"\b(?:bon|ben|eh bien|dis donc|attends|allez|bof|quand m[eê]me|hein|quoi|tiens|écoute)\b|"
+    r"\b(?:olha|escuta|poxa|pois [eé]|t[aá] bom|u[eé]|sei l[aá]|pera[ií]|né|ora)\b|"
+    r"(?:^(?:ねえ|なあ|おい|ほら|まあ|ちょっと|えっ|うそ|いや|別に|だって)|"
+    r"(?:よ|ね|さ|な|ぞ|わ|かな|っけ|ってば|でしょ|じゃん|もん)[。！？!?\s]*$)|"
+    r"(?:^(?:아니|어머|잠깐|글쎄|진짜|솔직히|됐어|뭐야|응|어|야)\b|"
+    r"(?:야|어|지|잖아|거든|네요|군요|구나|라니까)[.!?…\s]*$)|"
+    r"\b(?:ya|yani|bak|hadi|aman|bo[şs] ver|vallahi|ne bileyim|tamam da|ee)\b",
+    re.IGNORECASE,
+)
+BOOKISH_DIALOGUE_REGISTER_PATTERN = re.compile(
+    r"并未|无需|应当|缺乏有效|恐怕没有|并非如此|此番|何况|诚然|倘若|"
+    r"\b(?:do not possess|i am unable to|furthermore|nevertheless|effective communication|"
+    r"let us proceed|it is imperative that|in accordance with|with regard to)\b|"
+    r"\b(?:no obstante|por consiguiente|carecemos de comunicaci[oó]n|me resulta imposible|es menester)\b|"
+    r"\b(?:n[eé]anmoins|par cons[eé]quent|je ne saurais|nous manquons de communication|il convient de)\b|"
+    r"\b(?:todavia|portanto|n[aã]o possuo|carecemos de comunica[çc][aã]o|conv[eé]m que)\b|"
+    r"しかしながら|したがって|遺憾ながら|不可欠である|効果的なコミュニケーション|"
+    r"그럼에도 불구하고|따라서|유감스럽게도|효과적인 소통이 부족|"
+    r"\b(?:bununla birlikte|dolay[ıi]s[ıi]yla|etkili ileti[şs]im eksikli[ğg]i|m[üu]mk[üu]n de[ğg]ildir)\b",
+    re.IGNORECASE,
+)
+REPETITIVE_SPEECH_TAG_PATTERN = re.compile(
+    r"轻声(?:道|说|回道)|淡淡地?(?:说|道)|缓缓开口(?:道)?|沉声(?:道|说)|冷笑(?:一声)?(?:道|着说)?|"
+    r"苦笑(?:着)?(?:道|说)|皱(?:着)?眉(?:道|说)|低声(?:道|说道)|笑了笑(?:说|道)|"
+    r"\b(?:said|replied|answered|whispered|murmured)\s+(?:softly|quietly|calmly|coldly|slowly|firmly|gently)\b|"
+    r"\b(?:dijo|respondi[oó]|murmur[oó])\s+(?:suavemente|en voz baja|con calma|lentamente|fr[ií]amente)\b|"
+    r"\b(?:dit|r[eé]pondit|murmura)(?:-(?:t-)?(?:il|elle|ils|elles|on))?\s+(?:doucement|calmement|lentement|froidement)\b|"
+    r"\b(?:disse|respondeu|murmurou)\s+(?:suavemente|calmamente|lentamente|baixinho|friamente)\b|"
+    r"静かに(?:言った|答えた|呟いた)|淡々と(?:言った|答えた)|ゆっくりと口を開いた|低い声で(?:言った|呟いた)|"
+    r"조용히\s*(?:말했다|대답했다)|담담하게\s*(?:말했다|대답했다)|천천히 입을 열었다|낮은 목소리로\s*(?:말했다|물었다)|"
+    r"\b(?:yumu[şs]ak[çc]a|sakin bir sesle|yava[şs][çc]a|so[ğg]uk[çc]a)\s+"
+    r"(?:dedi|s[oö]yledi|konu[şs]tu|yan[ıi]tlad[ıi])\b|"
+    r"\b(?:dedi|s[oö]yledi|konu[şs]tu|yan[ıi]tlad[ıi])\s+"
+    r"(?:yumu[şs]ak[çc]a|sakin bir sesle|yava[şs][çc]a|so[ğg]uk[çc]a)\b",
+    re.IGNORECASE,
+)
+AI_NARRATIVE_SHELL_PATTERN = re.compile(
+    r"某种|一丝|一抹|泛起|涌上心头|眼底闪过|空气仿佛|时间仿佛|不由得|不禁|片刻后|嘴角(?:微)?扬|"
+    r"\b(?:a hint of|a flicker of|a wave of|washed over|air seemed to freeze|"
+    r"time seemed to stop|couldn't help but|could not help but|a moment later|"
+    r"corner of (?:his|her|their) mouth)\b|"
+    r"\b(?:un destello de|una oleada de|el aire pareci[oó] congelarse|no pudo evitar|un instante despu[eé]s)\b|"
+    r"\b(?:une lueur de|une vague de|l'air sembla se figer|ne put s'emp[eê]cher de|un instant plus tard)\b|"
+    r"\b(?:um lampejo de|uma onda de|o ar pareceu congelar|n[aã]o p[oô]de evitar|um instante depois)\b|"
+    r"一筋の|わずかな|胸に込み上げ|空気が凍りついた|思わず|しばらくして|"
+    r"일말의|한 줄기|가슴속에서 밀려오|공기가 얼어붙은 듯|저도 모르게|잠시 후|"
+    r"\b(?:bir par[ıi]lt[ıi]|bir dalga gibi|hava donmu[şs] gibiydi|kendini alamad[ıi]|bir an sonra)\b",
+    re.IGNORECASE,
+)
+DIALOGUE_PUNCT_VARIATION_PATTERN = re.compile(r"[？?！!…—]|--|\.\.\.")
 DIALOGUE_PRESSURE_PATTERN = re.compile(
     r"[？?！!]|你|你们|请|别|不要|告诉我|回答|为什么|怎么|必须|不会|不许|"
     r"\b(?:why|how|tell me|answer|don't|do not|must|will not)\b",
@@ -630,6 +688,10 @@ DYNAMIC_RULE_CATALOG = [
     ("DIAL001", "stiff-dialogue-pivot", "medium", "Dialogue uses a stiff binary negation-affirmation cut without spoken transition or cadence."),
     ("DIAL002", "robotic-dialogue-register", "medium", "Spoken dialogue reads like customer-service or essay prose."),
     ("DIAL003", "particle-starved-dialogue", "low", "Sustained Chinese dialogue lines uniformly lack spoken particles, questions, or breath variation."),
+    ("VOICE001", "bookish-dialogue-register", "medium", "Spoken dialogue uses stiff written or essay diction instead of natural speech for the character's register."),
+    ("VOICE002", "repetitive-speech-tag", "medium", "Repeated adverb+said speech tags flatten dialogue delivery; replace some tags with concrete action or beats."),
+    ("VOICE003", "ai-narrative-shell-cluster", "medium", "Abstract AI narrative filler shells cluster densely; replace with concrete actions and observable state."),
+    ("VOICE004", "flat-dialogue-cadence", "medium", "Sustained multi-turn dialogue has flat cadence and zero spoken markers across turns."),
     ("PARA001", "fragment-run", "medium", "Short paragraphs run together without distinct turns."),
 ]
 
@@ -880,6 +942,57 @@ def _iter_dialogue_quotes(text: str) -> list[tuple[int, int, str]]:
     return quotes
 
 
+def _dialogue_turn_units(content: str) -> int:
+    han_count = len(re.findall(r"[\u4e00-\u9fff\u3040-\u30ff]", content))
+    if han_count >= 4:
+        return han_count
+    return len(re.findall(r"[A-Za-z0-9'\u00C0-\u024F\uac00-\ud7af]+", content))
+
+
+def _narrative_voice_shell_findings(
+    text: str,
+    masked: str,
+    style: str,
+    allowed: set[str],
+) -> list[LintFinding]:
+    if style not in FICTION_STYLES:
+        return []
+    findings: list[LintFinding] = []
+    if "VOICE002" not in allowed and "repetitive-speech-tag" not in allowed:
+        tag_matches = list(REPETITIVE_SPEECH_TAG_PATTERN.finditer(masked))
+        if len(tag_matches) >= 3 and (
+            len(tag_matches) * 900 >= max(len(masked), 1) or len(tag_matches) >= 5
+        ):
+            first = tag_matches[0]
+            findings.append(
+                _finding_from_span(
+                    text,
+                    "VOICE002",
+                    "repetitive-speech-tag",
+                    "medium",
+                    first.start(),
+                    first.end(),
+                    "Repeated adverb+said speech tags flatten dialogue rhythm; replace at least one tag in every three turns with a concrete physical action or let the line stand unattributed.",
+                )
+            )
+    if "VOICE003" not in allowed and "ai-narrative-shell-cluster" not in allowed:
+        shell_matches = list(AI_NARRATIVE_SHELL_PATTERN.finditer(masked))
+        if len(shell_matches) >= 4 and len(shell_matches) * 650 >= max(len(masked), 1):
+            first = shell_matches[0]
+            findings.append(
+                _finding_from_span(
+                    text,
+                    "VOICE003",
+                    "ai-narrative-shell-cluster",
+                    "medium",
+                    first.start(),
+                    first.end(),
+                    "Abstract AI narrative filler shells cluster here; cut generic mist/emotion wrappers and show concrete behavior, sensory change, or direct speech.",
+                )
+            )
+    return findings
+
+
 def _dialogue_naturalness_findings(
     text: str,
     masked: str,
@@ -898,6 +1011,8 @@ def _dialogue_naturalness_findings(
         return rule_id not in allowed and category not in allowed
 
     zh_lines: list[tuple[int, int, str]] = []
+    substantive_turns: list[tuple[int, int, str, int]] = []
+    has_short_beat = False
     for start, end, content in quotes:
         if enabled("DIAL001", "stiff-dialogue-pivot"):
             zh_match = STIFF_DIALOGUE_PIVOT_ZH_PATTERN.search(content)
@@ -952,8 +1067,28 @@ def _dialogue_naturalness_findings(
                 )
             )
 
+        if enabled("VOICE001", "bookish-dialogue-register") and BOOKISH_DIALOGUE_REGISTER_PATTERN.search(content):
+            findings.append(
+                _finding_from_span(
+                    text,
+                    "VOICE001",
+                    "bookish-dialogue-register",
+                    "medium",
+                    start,
+                    end,
+                    "Spoken dialogue contains stiff written diction; rewrite it as natural spoken phrasing matching how this character talks aloud.",
+                )
+            )
+
         if len(re.findall(r"[\u4e00-\u9fff]", content)) >= 6:
             zh_lines.append((start, end, content))
+
+        units = _dialogue_turn_units(content)
+        is_cjk = len(re.findall(r"[\u4e00-\u9fff\u3040-\u30ff]", content)) >= 4
+        if (is_cjk and units <= 5) or (not is_cjk and units <= 3):
+            has_short_beat = True
+        if (is_cjk and units >= 6) or (not is_cjk and units >= 3):
+            substantive_turns.append((start, end, content, units))
 
     if (
         style in FICTION_STYLES
@@ -977,6 +1112,40 @@ def _dialogue_naturalness_findings(
                     first_start,
                     first_end,
                     "Sustained Chinese dialogue lines uniformly lack spoken particles, questions, or breath variation; verify whether the flat declarative delivery fits the speakers or needs natural conversational cadence.",
+                )
+            )
+
+    if (
+        style in FICTION_STYLES
+        and enabled("VOICE004", "flat-dialogue-cadence")
+        and len(substantive_turns) >= 5
+        and not has_short_beat
+    ):
+        has_spoken_marker = any(
+            SPOKEN_CADENCE_MARKER_PATTERN.search(content)
+            for _, _, content, _ in substantive_turns
+        )
+        flat_punct = sum(
+            not DIALOGUE_PUNCT_VARIATION_PATTERN.search(content)
+            for _, _, content, _ in substantive_turns
+        )
+        lengths = [float(units) for _, _, _, units in substantive_turns]
+        length_cv = _coefficient_of_variation(lengths)
+        if (
+            not has_spoken_marker
+            and flat_punct * 100 >= len(substantive_turns) * 80
+            and length_cv < 0.28
+        ):
+            first_start, first_end, _, _ = substantive_turns[0]
+            findings.append(
+                _finding_from_span(
+                    text,
+                    "VOICE004",
+                    "flat-dialogue-cadence",
+                    "medium",
+                    first_start,
+                    first_end,
+                    "Multi-turn dialogue has uniform sentence length, declarative endings, and zero spoken cadence markers across turns; introduce emotional shifts, contractions/particles, short interruptions, or evasion.",
                 )
             )
 
@@ -1862,6 +2031,7 @@ def lint_text(
                 run_count = 0
 
         findings.extend(_narrative_naturalness_findings(text, masked, style, allowed))
+        findings.extend(_narrative_voice_shell_findings(text, masked, style, allowed))
         findings.extend(_dialogue_naturalness_findings(text, masked, style, allowed))
         findings.extend(_narrative_anchoring_findings(text, masked, style, allowed, existing_findings=findings))
 

@@ -12,7 +12,15 @@ from typing import Any
 from .audit_queue import list_audit_tasks
 from .audit_storage import atomic_write
 from .config import CONFIG_NAME, SUPPORTED_KEYS, load_project_config
-from .linter import lint_rule_catalog, lint_text
+from .linter import (
+    DIALOGUE_PUNCT_VARIATION_PATTERN,
+    SPOKEN_CADENCE_MARKER_PATTERN,
+    _coefficient_of_variation,
+    _dialogue_turn_units,
+    _iter_dialogue_quotes,
+    lint_rule_catalog,
+    lint_text,
+)
 from .longform import verify_long_form_package
 from .review import prepare_blind_comparison
 from .skills import list_style_skills, load_skill
@@ -750,5 +758,97 @@ def analyze_narrative_anchors(
             "anchor_rule_ids": anchor_rule_ids,
             "recommended_fix_codes": recommended_fix_codes,
             "recommended_fixes": _recommended_anchor_fixes(anchor_rule_ids),
+        },
+    }
+
+
+_VOICE_RULE_ORDER = (
+    "VOICE001",
+    "DIAL002",
+    "DIAL001",
+    "VOICE002",
+    "VOICE003",
+    "VOICE004",
+    "DIAL003",
+)
+_VOICE_RULE_IDS = frozenset(_VOICE_RULE_ORDER)
+
+
+def analyze_dialogue_voice(
+    text: str,
+    style: str = "fiction",
+    allow: set[str] | None = None,
+) -> dict[str, Any]:
+    """Analyze dialogue spoken cadence, emotional variation, speech tags, and AI narrative shells."""
+
+    report = lint_text(text, style=style, allow=allow).to_dict()
+    findings = report.get("findings", [])
+    quotes = _iter_dialogue_quotes(text)
+    voice_findings = [f for f in findings if f.get("rule_id") in _VOICE_RULE_IDS]
+    voice_rule_ids = sorted({f["rule_id"] for f in voice_findings})
+    flat_passage = "VOICE004" in voice_rule_ids or "DIAL003" in voice_rule_ids
+
+    turns: list[dict[str, Any]] = []
+    lengths: list[float] = []
+    marker_hits = 0
+    punct_hits = 0
+
+    for idx, (start, end, content) in enumerate(quotes, 1):
+        line = text[:start].count("\n") + 1
+        units = _dialogue_turn_units(content)
+        lengths.append(float(units))
+        has_marker = bool(SPOKEN_CADENCE_MARKER_PATTERN.search(content))
+        has_punct = bool(DIALOGUE_PUNCT_VARIATION_PATTERN.search(content))
+        if has_marker:
+            marker_hits += 1
+        if has_punct:
+            punct_hits += 1
+
+        turn_findings = [
+            f
+            for f in voice_findings
+            if (f.get("start", -1) < end and f.get("end", -1) > start) or f.get("line") == line
+        ]
+        rule_set = {f.get("rule_id") for f in turn_findings}
+        if rule_set & {"VOICE001", "DIAL002"}:
+            voice_code = "bookish_line"
+        elif "DIAL001" in rule_set:
+            voice_code = "stiff_pivot"
+        elif (not has_marker and not has_punct) or bool(rule_set & {"VOICE004", "DIAL003"}):
+            voice_code = "flat_turn"
+        else:
+            voice_code = "lively_turn"
+
+        flagged = bool(turn_findings) or (flat_passage and voice_code == "flat_turn")
+        turns.append(
+            {
+                "index": idx,
+                "line": line,
+                "excerpt": content[:88] + ("…" if len(content) > 88 else ""),
+                "length": units,
+                "has_spoken_marker": has_marker,
+                "has_emotion_punct": has_punct,
+                "voice_code": voice_code,
+                "status": "flagged" if flagged else "ok",
+                "findings": turn_findings,
+            }
+        )
+
+    total_turns = len(turns)
+    flagged_turns = sum(1 for item in turns if item["status"] == "flagged")
+    recommended_fix_codes = [code for code in _VOICE_RULE_ORDER if code in voice_rule_ids]
+    return {
+        "style": style,
+        "lint": report,
+        "turns": turns,
+        "summary": {
+            "total_turns": total_turns,
+            "flagged_turns": flagged_turns,
+            "spoken_marker_ratio": round(marker_hits / total_turns, 3) if total_turns else 0.0,
+            "punct_variation_ratio": round(punct_hits / total_turns, 3) if total_turns else 0.0,
+            "length_cv": round(_coefficient_of_variation(lengths), 3) if len(lengths) >= 2 else 0.0,
+            "voice_rule_ids": voice_rule_ids,
+            "recommended_fix_codes": recommended_fix_codes,
+            "rewrite_pass_needed": bool(voice_rule_ids),
         },
     }

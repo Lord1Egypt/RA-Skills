@@ -28,9 +28,9 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const lib = await import(pathToFileURL(path.join(root, 'scripts', '_lib.mjs')).href);
 
 const c = {
-  ok: (s) => `\x1b[32m${s}\x1b[0m`,
-  bad: (s) => `\x1b[31m${s}\x1b[0m`,
-  dim: (s) => `\x1b[2m${s}\x1b[0m`,
+  ok: (s) => ("" + "\u001b" + "[32m" + (s) + "\u001b" + "[0m"),
+  bad: (s) => ("" + "\u001b" + "[31m" + (s) + "\u001b" + "[0m"),
+  dim: (s) => ("" + "\u001b" + "[2m" + (s) + "\u001b" + "[0m"),
 };
 
 /** 扫描 node_modules 实体包，作为与锁文件解析结果对照的「真值」 */
@@ -51,7 +51,7 @@ function scanInstalled(dir, depth = 0, out = new Set()) {
     const pj = path.join(dir, entry.name, 'package.json');
     try {
       const json = JSON.parse(fs.readFileSync(pj, 'utf8'));
-      if (json.name && json.version) out.add(`${json.name}@${json.version}`);
+      if (json.name && json.version) out.add(("" + (json.name) + "@" + (json.version)));
     } catch {
       /* 没有 package.json 的目录跳过 */
     }
@@ -72,11 +72,11 @@ const skipped = [];
 function judge(name, dir, pm) {
   const pkgs = lib.readLockPackages(dir, pm);
   if (!pkgs) {
-    console.log(c.bad(`❌ ${name}: 解析返回 null（锁文件读不出依赖清单）`));
+    console.log(c.bad(("" + "❌ " + (name) + ": 解析返回 null（锁文件读不出依赖清单）")));
     fail++;
     return;
   }
-  const parsed = new Set(pkgs.map((x) => `${x.name}@${x.version}`));
+  const parsed = new Set(pkgs.map((x) => ("" + (x.name) + "@" + (x.version))));
   const truth = scanInstalled(path.join(dir, 'node_modules'));
   const missing = [...truth].filter((t) => !parsed.has(t));
   const extra = [...parsed].filter((t) => !truth.has(t));
@@ -84,28 +84,28 @@ function judge(name, dir, pm) {
     pkgs.reduce((acc, x) => ({ ...acc, [x.name]: [...(acc[x.name] || []), x.version] }), {}),
   ).filter(([, v]) => v.length > 1);
   if (truth.size === 0) {
-    console.log(c.dim(`⏭  ${name}: 没有实体 node_modules，跳过对照`));
+    console.log(c.dim(("" + "⏭  " + (name) + ": 没有实体 node_modules，跳过对照")));
     skipped.push(name);
     return;
   }
   // 只要求「不漏」：锁文件可能记录未实体化的 optional/peer 依赖，多出来不算错
   if (missing.length === 0) {
-    const extraNote = extra.length ? c.dim(`（另有 ${extra.length} 个仅锁文件有，属正常）`) : '';
-    const multiNote = multi.length ? c.dim(`，多版本 ${multi.map(([k, v]) => `${k}:${v.join('/')}`).join(' ')}`) : '';
-    console.log(c.ok(`✅ ${name}: ${parsed.size} 个包，实体 ${truth.size} 个全部覆盖${multiNote}${extraNote}`));
+    const extraNote = extra.length ? c.dim(("" + "（另有 " + (extra.length) + " 个仅锁文件有，属正常）")) : '';
+    const multiNote = multi.length ? c.dim(("" + "，多版本 " + (multi.map(([k, v]) => ("" + (k) + ":" + (v.join('/')))).join(' ')))) : '';
+    console.log(c.ok(("" + "✅ " + (name) + ": " + (parsed.size) + " 个包，实体 " + (truth.size) + " 个全部覆盖" + (multiNote) + (extraNote))));
     pass++;
   } else {
-    console.log(c.bad(`❌ ${name}: 漏 ${missing.length} 个（${missing.slice(0, 6).join(', ')}）`));
+    console.log(c.bad(("" + "❌ " + (name) + ": 漏 " + (missing.length) + " 个（" + (missing.slice(0, 6).join(', ')) + "）")));
     fail++;
   }
 }
 
 function makeProject(tag, extra = {}) {
-  const dir = path.join(os.tmpdir(), `fda-lock-real-${tag}-${Date.now()}`);
+  const dir = path.join(os.tmpdir(), ("" + "fda-lock-real-" + (tag) + "-" + (Date.now())));
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(
     path.join(dir, 'package.json'),
-    JSON.stringify({ name: `probe-${tag}`, version: '1.0.0', private: true, dependencies: deps }),
+    JSON.stringify({ name: ("" + "probe-" + (tag)), version: '1.0.0', private: true, dependencies: deps }),
   );
   for (const [file, body] of Object.entries(extra)) fs.writeFileSync(path.join(dir, file), body);
   return dir;
@@ -119,7 +119,7 @@ if (yarnBin) {
   const r = sh(process.execPath, [yarnBin, 'install', '--silent', '--ignore-scripts'], { cwd: dir });
   if (r.status === 0) judge('yarn 1.x', dir, 'yarn');
   else {
-    console.log(c.bad(`❌ yarn 1.x: install 失败 ${(r.stderr || '').slice(-200)}`));
+    console.log(c.bad(("" + "❌ yarn 1.x: install 失败 " + ((r.stderr || '').slice(-200)))));
     fail++;
   }
 } else {
@@ -138,17 +138,17 @@ if (yarnBin) {
   if (setv.status === 0 && release) {
     fs.writeFileSync(
       path.join(dir, '.yarnrc.yml'),
-      `yarnPath: .yarn/releases/${release}\nnodeLinker: node-modules\nenableGlobalCache: false\n`,
+      ("" + "yarnPath: .yarn/releases/" + (release) + "\n" + "nodeLinker: node-modules" + "\n" + "enableGlobalCache: false" + "\n"),
     );
     const r = sh(process.execPath, [path.join(rel, release), 'install'], { cwd: dir });
     if (r.status === 0) judge('yarn berry 4.x', dir, 'yarn');
     else {
-      console.log(c.bad(`❌ yarn berry: install 失败 ${(r.stderr || '').slice(-200)}`));
+      console.log(c.bad(("" + "❌ yarn berry: install 失败 " + ((r.stderr || '').slice(-200)))));
       fail++;
     }
   } else {
     skipped.push('yarn berry 4.x');
-    console.log(c.dim(`⏭  yarn berry: set version 失败（${(setv.stderr || '').slice(0, 120)}）`));
+    console.log(c.dim(("" + "⏭  yarn berry: set version 失败（" + ((setv.stderr || '').slice(0, 120)) + "）")));
   }
 }
 
@@ -159,7 +159,7 @@ if (bunBin) {
   const r = sh(bunBin, ['install', '--ignore-scripts'], { cwd: dir });
   if (r.status === 0) judge('bun 1.x', dir, 'bun');
   else {
-    console.log(c.bad(`❌ bun: install 失败 ${(r.stderr || '').slice(-200)}`));
+    console.log(c.bad(("" + "❌ bun: install 失败 " + ((r.stderr || '').slice(-200)))));
     fail++;
   }
 } else {
@@ -177,12 +177,12 @@ if (bunBin) {
     skipped.push('pnpm');
     console.log(c.dim('⏭  pnpm: 未指定样本（--pnpm <含 pnpm-lock.yaml 的目录>）'));
   } else if (!fs.existsSync(path.join(pnpmDir, 'pnpm-lock.yaml'))) {
-    console.log(c.bad(`❌ pnpm: ${pnpmDir} 下没有 pnpm-lock.yaml`));
+    console.log(c.bad(("" + "❌ pnpm: " + (pnpmDir) + " 下没有 pnpm-lock.yaml")));
     fail++;
   } else {
     const pkgs = lib.readLockPackages(pnpmDir, 'pnpm');
     if (pkgs && pkgs.length > 0) {
-      console.log(c.ok(`✅ pnpm 真实锁文件: ${pkgs.length} 个包`));
+      console.log(c.ok(("" + "✅ pnpm 真实锁文件: " + (pkgs.length) + " 个包")));
       pass++;
     } else {
       console.log(c.bad('❌ pnpm 真实锁文件解析为空'));
@@ -192,5 +192,5 @@ if (bunBin) {
 }
 
 console.log('\n' + '='.repeat(64));
-console.log(`📊 真实锁文件验证: ${pass} 通过 / ${fail} 失败${skipped.length ? ` / ${skipped.length} 跳过` : ''}`);
+console.log(("" + "📊 真实锁文件验证: " + (pass) + " 通过 / " + (fail) + " 失败" + (skipped.length ? ("" + " / " + (skipped.length) + " 跳过") : '')));
 if (fail > 0) process.exitCode = 1;

@@ -2,8 +2,9 @@
 displayName: 开关节点振铃与缓冲设计
 name: motor-ringing-analysis
 description: Quantified ringing criteria and snubber design for gate and switch nodes, with formulas and measured data from TI application reports.
-version: 1.0.0
+version: 1.0.1
 license: MIT-0
+allowed-tools: Read, Bash, Glob, Grep
 examples_en:
 - "Is 22V ringing on a 25V MOSFET safe?"
 - "Size the RC snubber for 100MHz ringing"
@@ -73,3 +74,35 @@ python -m pytest -q    # 7 passed
 ```
 
 变异测试：把 L_P 公式恢复成"丢平方"错误版 → 2 项测试 FAIL（含两公式自洽性），md5 还原。
+
+## Gotchas（踩坑实录）
+
+> 以下条目来自本技能真实测试断言、报错分支与已记录踩坑（标注对应测试文件可追溯）；标「待积累」的条目为当前尚无现场失败样本记录的部分，不虚编。
+
+- **失效**：算 MOSFET 电压裕量时只看峰值小于额定耐压（例如 25V 管实测振铃峰值 22V 就觉得「没超 25V 能用」）  
+  **绕法**：本技能按 **80% 电压利用率** 判据（25V 管允许上限 20V）：22V 峰值对应利用率 88% 判 `FAIL`（`tests/test_ringing.py` 锁定）；须压振铃或换更高耐压档。
+- **失效**：选栅极驱动电流档位时拿未实测过的档位想要一个确定的 EMI 改善结论  
+  **绕法**：只有实测档给结论，非实测档返回 `UNVERIFIED` 并附最近实测档位参考；应在最接近的实测档基础上小步实测验证振铃与 EMI，不线性外推 EMI 表现。
+- **失效**：计算吸收（snubber）参数或寄生电感时单位混用（nH 与 H、V/ns 与 V/s），没核对寄生电感物理定义式与两公式一致性  
+  **绕法**：统一换算为国际单位制（H、F、V、A/s）再代入；用脚本输出的物理定义法与经验公式双结果交叉核对（测试断言两公式结果一致）。
+
+## 能力边界
+
+- **明确不做**：不做示波器模拟振铃波形自动判读（波形仍需人工查看），不做功率回路 PCB 走线寄生参数仿真；非实测栅极驱动档位不外推 EMI 改善保证。
+- **已知限制**：计算基于用户输入的实测 Fp/Cp/Vpeak 等参数，输入探头带宽不足或测点位置不对会直接传导到结果；电压裕量采用 80% 利用率判据，idrive 非实测档返回 UNVERIFIED 并只给最近实测档位参考。
+- **证据强度**：80% 电压裕量判据、寄生电感定义式、吸收参数两公式一致性与损耗计算经本地测试验证 [实测]；iDrive 分档参考为有限实测档位数据，未经第三方审核，不宣称已审核。
+
+## A7 输入来源契约与 A15 风险标签（可选严格模式，默认用法不变）
+
+- **默认行为不变**：不传 `--input-spec`/`--strict-input`/`--risk-label` 时，CLI 参数、默认计算结果与 JSON 字段与此前完全一致（改造前后默认命令输出逐字节比对一致）。
+- **`--input-spec <json>`**：从 JSON 读取带来源参数，格式为 `{"参数名": {"value": 数值或数值数组, "unit": "单位", "source": "出处"}}`（参数名用选项 `--xxx-yy` 对应的下划线 dest 名 `xxx_yy`）；拒绝空单位、空出处、布尔冒充数字、单值参数塞数组和未知参数名。
+- **`--strict-input`**：开启严格档后，命令行里任何未经 `--input-spec` 提供来源的裸数值参数一律拒绝，输出 `{"error": ..., "code": "E_INPUT_SOURCE"}` 并以**退出码 2** 退出。
+- **严格档示例命令**（在本技能目录执行，读随包示例返回 0）：
+
+  ```bash
+  python scripts/ringing.py --calc voltage-margin --strict-input --input-spec examples/a7_input_spec.json
+  ```
+
+- **来源回显**：启用 `--input-spec` 时把实际采用的来源记录回显（本脚本写在结果 JSON 的 `inputsWithSource`；若脚本为多分支输出则输出到 stderr 的 `a7Provenance` JSON 行，不污染 stdout 原有 schema）。
+- **A15 风险标签 `--risk-label`**：传该可选开关时在结果 JSON 附加 `riskLabel`（只读计算输出为 `Read-Only / Headless`；若传入输出文件路径参数则为 `Local-File-Write`）；不传则不加键。
+- **注意**：来源字段非空只代表调用方填写了出处字符串，不代表该来源数值已被物理实测独立证实。

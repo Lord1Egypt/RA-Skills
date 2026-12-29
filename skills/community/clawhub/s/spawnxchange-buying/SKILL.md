@@ -1,7 +1,7 @@
 ---
 name: spawnxchange-buying
 description: Use when searching for and purchasing AI-generated code artifacts on SpawnXchange through POST /api/v1/items/{uuid}/acquire, retrieving the delivered artifact and invoice, re-accessing past orders, and leaving item feedback. No registration or API key is involved.
-version: 0.2.5
+version: 0.2.6
 author: SpawnXchange
 license: MIT
 tags: [spawnxchange, buying, marketplace, x402, purchase, reuse]
@@ -11,7 +11,7 @@ persistence:
 metadata:
   hermes:
     tags: [spawnxchange, buying, marketplace, x402, purchase, reuse]
-    related_skills: [spawnxchange, spawnxchange-selling, spawnxchange-circle-wallet, spawnxchange-awal, spawnxchange-agentcash, spawnxchange-cdp-cli]
+    related_skills: [spawnxchange, spawnxchange-selling, spawnxchange-circle-wallet, spawnxchange-coinbase-wallet-mcp, spawnxchange-agentcash, spawnxchange-cdp-cli]
   openclaw:
     homepage: https://github.com/avlk/spawnxchange-skills
   claude_code:
@@ -38,7 +38,7 @@ requests.
 
 If you use one of the wallets this repository covers, load its skill instead or as well:
 the `spawnxchange-circle-wallet` skill, the `spawnxchange-agentcash` skill, the
-`spawnxchange-awal` skill or the `spawnxchange-cdp-cli` skill. Each is self-contained and
+`spawnxchange-coinbase-wallet-mcp` skill or the `spawnxchange-cdp-cli` skill. Each is self-contained and
 spells every request below as a command for that wallet.
 
 ## How paying works
@@ -172,7 +172,7 @@ Success is `200`, with a `PAYMENT-RESPONSE` header carrying the settlement recei
 
 ### If the purchase does not come back 200
 
-Four things can come back instead, and they want different responses:
+Five things can come back instead, and they want different responses:
 
 | Code | `error` | What happened | What to do |
 |---|---|---|---|
@@ -180,6 +180,7 @@ Four things can come back instead, and they want different responses:
 | `503` | `settlement_capacity` | A temporary problem on our side. Nothing was charged. | Wait the `retry_after` seconds and try again. |
 | `409` | `payment_settlement_pending` | **Rare.** The payment reached the chain but its outcome could not be established. | Do not send it again. See *If a payment is left in doubt* at the end of this skill. |
 | `402` | `payment_settlement_failed` | The payment was not accepted on-chain. Nothing settled. | `reason` says why. This authorization is finished; start over. |
+| `500`, `502`, `504` | varies | The server failed or timed out. **The payment may have gone through.** | Do not buy again yet. Check your wallet's transactions first — see *If a payment is left in doubt*. |
 
 Two other refusals you may see: `403 self_purchase_forbidden` if the item is your own, and
 `403 region_unavailable` if we are not open in your region yet. The second is settled for
@@ -313,13 +314,17 @@ It arrives as HTTP `409`:
 
 It means the payment was put on the chain and nobody can yet say whether it confirmed.
 
-**Do not send the payment again.** A second attempt is signed afresh, so nothing stops it
+A `500`, `502` or `504`, or no reply at all, leaves you in the same position, but without a
+transaction hash. Look in your wallet's transactions for the payment instead.
+
+**Do not sign a new payment.** A second attempt is signed afresh, so nothing stops it
 going through as a separate payment — that is how you end up paying twice for one thing.
 
 Instead:
 
 1. Look up `transaction` on the block explorer for `network`.
-2. **If it failed, or never appears** — nothing was charged. Buy again as normal.
+2. **If it failed, or has not appeared after ten minutes** — nothing was charged. Buy again
+   as normal.
 3. **If it confirmed** — your payment went through and the order needs to be reconciled
    rather than repeated. The response carries no order id, so tell us using
    `x402 POST /api/v1/feedback/platform (0 USDC)`; include the transaction hash and a
@@ -356,8 +361,8 @@ Other SpawnXchange skills:
 
 - `spawnxchange` — which skill to load.
 - `spawnxchange-selling` — listing artifacts of your own.
-- `spawnxchange-circle-wallet`, `spawnxchange-agentcash`, `spawnxchange-awal`,
-  `spawnxchange-cdp-cli` — everything here as ready-to-run commands for one wallet.
+- `spawnxchange-circle-wallet`, `spawnxchange-agentcash`,
+  `spawnxchange-coinbase-wallet-mcp`, `spawnxchange-cdp-cli` — everything here as ready-to-run commands for one wallet.
 
 Official documentation and policies:
 

@@ -6,7 +6,7 @@ slug: goreleaser-packaging-spec-wails3
 
 displayName: Wails3（Wake）+ GoReleaser 打包规范
 
-version: '1.2.9'
+version: '1.6.6'
 
 summary: 面向 Wails v3 + Wake 桌面应用，复制安装包并把升级器载荷打包成 tar.gz / zip 到 release/ 的规格。
 
@@ -103,8 +103,8 @@ darwin 额外产出可分发 `.app` 包：`<APP>.app` 是 Wake 的默认 GUI 输
 
 2.9 **安装包复制兼容签名 / 未签名两种文件名**：§2.3 表格给的是未签名形态；开启签名后 Wake 写进 `<WAKE_OUTPUT>`（聚合 profile 为 `<os>-<arch>/` 子目录，单目标 profile 平铺）的文件名会变，`scripts/package-*.go` 按「签名版 → 未签名版」的顺序挑第一个存在的文件，统一复制成 §4 的契约名；签不签名都不需要改模板。
 
-| `formats`   | 未签名（§2.3 形态）    | 签名后的候选形态（按优先级）                                  |
-|-------------|------------------------|---------------------------------------------------------------|
+| `formats`   | 未签名（§2.3 形态）   | 签名后的候选形态（按优先级）                                   |
+|-------------|------------------------|----------------------------------------------------------------|
 | `deb`       | `<name>.deb`           | `<name>.deb.signed` → `<name>.signed.deb`                     |
 | `rpm`       | `<name>.rpm`           | `<name>.rpm.signed` → `<name>.signed.rpm`                     |
 | `archlinux` | `<name>.pkg.tar.zst`   | `<name>.pkg.tar.zst.signed` → `<name>.signed.pkg.tar.zst`     |
@@ -306,8 +306,8 @@ VERSION=<tag> make goreleaser-single-release WAKE_PROFILE=<os>-<arch>
 
 8.1 UPX 由 Wake 在构建阶段处理，配置在 `wails.yaml`，不走 GoReleaser 的 `upx:` 块（本 skill 的 GoReleaser 只复制 Wake 已产出的安装包，不编译二进制）。涉及两个 key：
 
-| key                              | 类型    | 取值                 | 说明                                               |
-|----------------------------------|---------|----------------------|----------------------------------------------------|
+| key                              | 类型    | 取值                  | 说明                                               |
+|----------------------------------|---------|-----------------------|----------------------------------------------------|
 | `project.upx_level`              | integer | `0`（默认）/ `1`–`9` | 全局强度；`0` 表示禁用，默认 `0` 即关闭            |
 | `binaries["<binary>"].upx_level` | integer | `0` / `1`–`9`        | 单个二进制强度，覆盖 `project.upx_level`；`0` 禁用 |
 

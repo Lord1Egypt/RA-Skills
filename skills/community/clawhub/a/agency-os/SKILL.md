@@ -1,14 +1,3 @@
----
-name: agency-os
-description: "Manage and mutate Notion-based agency task and corpus data via slash commands using medium-reasoning Sonnet subagent for accurate dispatch board updates."
-source: ClawHub
-version: 1.0.0
-tags: []
-compatible: [claude-code, openai-agents, hermes-agent, any-llm]
----
-
-# AutomateLab agency-os
-
 # agency-os
 
 Notion-as-source-of-truth dispatch board. One Tasks database, one Hub page, one page per Corpus, one page each for General Guidance and Resources. The skill mutates Notion via the Notion MCP (`mcp__*__notion-*` tools); only `references/notion-pointers.json` is committed to git.

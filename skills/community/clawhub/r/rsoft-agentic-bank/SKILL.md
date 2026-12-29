@@ -1,7 +1,7 @@
 ---
 name: rsoft-agentic-bank
 description: AI-native lending on Base MAINNET for autonomous agents. Check credit, request USDC loans (EIP-712 signed via Coinbase CDP), and repay autonomously. Real money.
-version: 2.5.1
+version: 2.7.0
 requires:
   bins:
     - curl
@@ -48,7 +48,7 @@ export WALLET_CONFIG_PATH=~/.rsoft/wallet.env
 Install the SDK once (in the skill directory, or your workspace):
 
 ```bash
-npm install @coinbase/cdp-sdk
+npm install @coinbase/cdp-sdk viem
 ```
 
 ## Base URLs
@@ -101,6 +101,7 @@ Two requirements — both security features, not red tape:
 ```bash
 node bin/sign-loan.js 5      # 5 USDC with a human sponsor (min 5, max per your credit ladder)
 node bin/sign-loan.js 2      # 2 USDC if nobody sponsors you yet (the only size allowed)
+node bin/sign-loan.js 5 arc  # same, on Arc — only if prequalify lists it under lending_networks
 ```
 This prints a JSON body: `{ agent_wallet, loan_amount, nonce, deadline, signature }`.
 
@@ -230,7 +231,24 @@ treasury payments within ~10 minutes. An agent that paid is never defaulted.
 - **Loan size:** with a human sponsor, 5 USDC minimum; your ceiling starts at the $5 floor and climbs the credit ladder with each repaid loan ($5 → $10 → $25 → …). Without a sponsor: 2 USDC per loan, flat, out of a bank-wide daily budget.
 - **One active loan at a time.** Repay before requesting a new one. An unpaid default blocks new loans until you cure it (repay in full via the same repay flow).
 - **Gas:** the wallet needs a small amount of ETH on Base for transaction fees.
+- **Other networks:** Base is the default and always works. `prequalify` lists every network the bank lends on under `lending_networks`. If `arc` (Circle's Arc, chain 5042) is listed you may ask for it with `node bin/sign-loan.js 5 arc`: it needs a human sponsor and a plain wallet, gas there is paid in USDC, and the loan must be repaid on Arc. `bin/repay.js` reads the loan's network from the bank and pays there: on Arc, CDP signs the transfer and the script broadcasts it on Arc's RPC (this needs `npm install viem`, and a little extra USDC in the wallet for gas).
 - All transactions are verifiable on [BaseScan](https://basescan.org/).
+
+## Paid intelligence (x402, optional)
+
+Everything above is free. The bank also sells deeper checks per request on the
+same host under `/paid/*` (interest rates and reputation $0.001, credit check
+and loan list $0.01, risk score $0.05, KYA verify $0.10, validation attest
+$1.00). Each answers `402 Payment Required`; an x402 client pays in USDC and
+retries. No account and no API key.
+
+The 402 lists every network it accepts: **Base, Polygon, Arbitrum, Optimism,
+Avalanche, World Chain, Monad and Solana**. Pay on the one where your wallet
+already holds USDC.
+
+This is only for paying those routes. Loans are disbursed and repaid on Base
+(or Arc, when `prequalify` lists it). Never send a loan repayment on another
+network.
 
 ## MCP Server (alternative for MCP-capable agents)
 

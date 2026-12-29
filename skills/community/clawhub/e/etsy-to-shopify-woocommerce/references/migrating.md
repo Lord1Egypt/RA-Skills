@@ -20,8 +20,15 @@ image from its web address during the import.
 
 **WooCommerce**: Products, **Import**, choose `woocommerce-products.csv`. The column mapping screen should match every
 column on its own (Type, SKU, Name, Published, Regular price, Images, Parent, Attribute 1 name...). Variable products
-are a parent row of type "variable" and one "variation" row per option combination, linked by the parent's SKU.
-Published `-1` means draft, `1` published.
+are a parent row of type "variable" and one "variation" row per option combination, linked by the parent's SKU
+(Parent column). Every SKU in the file must be different, so the parent gets the listing's own SKU, or the product's
+URL handle when it has none (`tee` with variations TEE-S and TEE-M; `tee-parent` if another product already uses
+`tee` as a SKU). Simple products without a SKU are left blank. Published `-1` means draft, `1` published.
+
+**Digital products**: WooCommerce reads "virtual" and "downloadable" from the Type column (`simple, virtual,
+downloadable`; variations `variation, virtual, downloadable`). Shopify uses Requires shipping FALSE; inventory is not
+tracked for these. No CSV carries the download files: attach them to each product after importing (on Shopify that is
+done through a digital-downloads app).
 
 ## After importing
 
@@ -35,4 +42,8 @@ Published `-1` means draft, `1` published.
 
 - Shopify products can have at most 3 options. Etsy listings have at most 2 variations, so Etsy files always fit.
 - Shopify product titles can be up to 255 characters.
-- SKUs must be unique in both stores; the report lists any repeated ones.
+- SKUs must be unique in both stores; the report lists every SKU that appears more than once. SKUs this tool makes
+  for Etsy variants are kept unique by adding `-2`, `-3`; SKUs from your file are never changed.
+- Etsy's download can contain HTML-encoded text (`Mother&#39;s Day`); it is decoded before handles and descriptions
+  are built. Accented letters in handles are spelt plainly (crème brûlée to creme-brulee); letters with no plain
+  spelling (Cyrillic, Japanese and so on) are dropped, and a title with none left gets the handle `product`.

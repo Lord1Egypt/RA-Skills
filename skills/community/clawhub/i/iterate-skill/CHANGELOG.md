@@ -5,6 +5,33 @@
 
 ---
 
+## [3.26.0] — 2026-12-26
+
+minor：新增 `iterate report --format junit`——把同一份 doctor 检查结果输出为
+JUnit XML，GitLab CI / Jenkins / CircleCI / Buildkite / GitHub Actions test
+reporter 等 CI 测试面板可直接展示每条项目健康检查（`warn` → failure、
+`error` → error、`ok` → 通过），无需再翻日志或解析 Markdown。测试套件
+2179 → 2188（+9）。
+
+### 新增功能
+- **`iterate report --format junit`**（+6 回归）：JUnit XML 1.0 文档（
+  `<testsuites><testsuite>`，`classname=iterate.doctor`、`name` 为 check），
+  `tests`/`failures`/`errors` 与 Markdown 摘要完全一致（`failures` = 警告数，
+  `errors` = 错误数），suite properties 带 project / skill_version / health /
+  strict / blocking，`ok` 检查也是真实通过的 testcase；`--out`/`--force`、
+  `--strict`、退出码与 Markdown/SARIF 报告一致；`--json --format junit` 为用法
+  错误（exit 2）。finding 文本中的 `& < > "` 会被转义，控制字符与孤立代理项会
+  被剔除，保证 XML 始终可解析。
+
+### 修复
+- **`iterate config schema --json` 失败契约**（+3 回归）：schema 缺失/损坏、
+  `--out` 文件已存在或写入失败时此前只打印 TUI 错误、stdout 为空，违反
+  `--json` "stdout 恰好一个 JSON 文档"的承诺；现在失败输出 `{"error": ...}`
+  （exit 1），`--out` 成功输出 `{"written": ...}` 回执；`--out` 写入改为原子
+  替换（同目录临时文件 + `os.replace`），失败时不会留下半截 schema 文件。
+
+---
+
 ## [3.25.1] — 2026-12-23
 
 patch：ClawHub 重新发布。3.25.0 在 ClawHub 的发布包误带了 `tests/`（125 文件 /

@@ -6,7 +6,7 @@ Base URL: `https://api.postfa.st`. Auth: the `pf-api-key` header with the worksp
 
 ## Endpoints
 
-32 endpoints. Rate limits are per endpoint and per API key; the table shows the windows an endpoint sets itself, and every other window uses the default (72/minute, 180/5 minutes, 360/hour, 2,400/day).
+33 endpoints. Rate limits are per endpoint and per API key; the table shows the windows an endpoint sets itself, and every other window uses the default (72/minute, 180/5 minutes, 360/hour, 2,400/day).
 
 | Endpoint | What it does | Own rate limits | Where |
 |---|---|---|---|
@@ -22,6 +22,7 @@ Base URL: `https://api.postfa.st`. Auth: the `pf-api-key` header with the worksp
 | `POST /social-media/connect-link` | Generates a secure connect link that lets someone connect their social accounts to your workspace without a PostFast account. | 180/hour | below |
 | `GET /social-posts` | Query and paginate your social posts with filters. | 216/minute, 540/5 minutes, 2,160/hour, 21,600/day | below |
 | `POST /social-posts` | Creates and schedules one or more social posts (up to 15 per request). | 180/minute, 1,260/day | below |
+| `PATCH /social-posts/:id` | Edits or reschedules one social post that hasn't gone out yet: a draft, a scheduled post or a failed one. | 600/hour, 6,000/day | below |
 | `DELETE /social-posts/:id` | Deletes one social post, in any status. | 600/hour, 6,000/day | below |
 | `POST /social-posts/bulk-delete` | Deletes up to 100 social posts in one request. | 600/hour, 6,000/day | below |
 | `GET /social-posts/analytics` | Fetch published posts with their latest performance metrics. | 216/minute, 540/5 minutes, 3,780/hour, 37,800/day | below |
@@ -265,7 +266,7 @@ Generates a secure connect link that lets someone connect their social accounts 
 
 **Response:** `{ "connectUrl": "https://app.postfa.st/connect?token=..." }`. The token is a JWT and can be long; use the full URL as returned, do not truncate.
 
-**Return URL:** when `redirectUrl` is set, the connect page offers a `Return to <your host>` button carrying `status` (`success` or `error`), plus `platform` and `accountId` on success or `message` on error, plus your `externalId`. `accountId` is the same id `GET /social-media/my-social-accounts` returns (for Facebook, the first Page the user picked; for Instagram, the first account), so it is the completion signal in the browser, with no need to poll and diff. After the step where the user picks, it also carries `accountIds`, every account connected, comma-separated: the chosen Pages (Facebook), the chosen accounts (Instagram), or the profile plus the chosen organization pages (LinkedIn). Facebook, Instagram and LinkedIn offer the button after that step, and closing the Facebook or Instagram picker without choosing returns no `accountId`; Bluesky and Telegram connect in the page and do not offer it. A Pinterest account with no board yet adds `needsBoard=true`, and a Google Business Profile account with no location adds `needsLocation=true`; neither can be posted to until it has one. A link made with `skipConnectPage` returns on its own instead, with the same params, but only in the browser tab that went out to the platform: if the platform hands back to any other tab or browser, or the link cannot start (no active plan, or the account limit is reached), the page shows the button, which then carries `status=error` and `message` for the failed start. Without a `redirectUrl`, a skip link ends on the connect page's success message. On your server, the `account.connected` webhook event (below) says the same thing, once per account, and carries your `externalId`; a Facebook login also sends one event for the personal profile, which is not a usable account.
+**Return URL:** when `redirectUrl` is set, the connect page offers a `Return to <your host>` button carrying `status` (`success` or `error`), plus `platform` and `accountId` on success or `message` on error, plus your `externalId`. `accountId` is the same id `GET /social-media/my-social-accounts` returns (for Facebook, the first Page the user picked; for Instagram, the first account), so it is the completion signal in the browser, with no need to poll and diff. After the step where the user picks, it also carries `accountIds`, every account connected, comma-separated: the chosen Pages (Facebook), the chosen accounts (Instagram), or the profile plus the chosen organization pages (LinkedIn). Facebook, Instagram and LinkedIn offer the button after that step, and closing the Facebook or Instagram picker without choosing returns no `accountId`; Bluesky and Telegram connect in the page and do not offer it. A Pinterest account with no board yet adds `needsBoard=true`, and a Google Business Profile account with no location adds `needsLocation=true`; neither can be posted to until it has one. A link made with `skipConnectPage` returns on its own instead, with the same params, but only in the browser tab that went out to the platform: if the platform hands back to any other tab or browser, or the link cannot start (no active plan, or the account limit is reached and the workspace has no account on that platform yet), the page shows the button, which then carries `status=error` and `message` for the failed start. At the account limit, a link still starts when the workspace already has an account on that platform, because the user may be reconnecting it. A new account is then refused after the sign-in, and the return URL carries `status=error` with `message` `sub.<plan>.maxSocialAccounts`, or `sub.<plan>.maxXAccounts` at X's own limit (`<plan>` is starter, creator, growth, pro or enterprise). With `skipConnectPage` the user lands straight on your `redirectUrl`, so handle these two codes there and tell them why. In the Facebook, Instagram and LinkedIn pickers, the refusal shows on our page instead. Without a `redirectUrl`, a skip link ends on the connect page's success message. On your server, the `account.connected` webhook event (below) says the same thing, once per account, and carries your `externalId`; a Facebook login also sends one event for the personal profile, which is not a usable account.
 
 **cURL:**
 
@@ -476,15 +477,134 @@ Body: `posts[]` (1-15, each with `content`, optional `mediaItems`, `scheduledAt`
 }
 ```
 
-**AI disclosure controls:** four separate flags, all optional booleans defaulting to false, each ignored by every platform other than its own. `tiktokIsAigc` applies TikTok's AIGC label; `instagramIsAiGenerated` adds Instagram's "AI info" label to images, videos, reels, stories, and carousels (labeling the whole post, not individual slides); `facebookIsAiGenerated` adds Facebook's "AI content" label to Reels (`facebookContentType` `REEL`) and video Stories (`STORY` with a video) only, and on a Facebook feed post (text, photo, link, video, or carousel) or a photo Story it returns 400 `facebookIsAiGenerated.contentType.notSupported`; `youtubeContainsSyntheticMedia` discloses realistic altered or synthetic content and is sent to YouTube only when true. All four are set at creation only - there is no update route for a post, and on Instagram and Facebook the label cannot be added or removed after publishing. The `controls` object is shared by every post in the request, so a flag set on a mixed batch applies to all of them: with `facebookIsAiGenerated` on, one Facebook feed post or photo Story fails the whole request, so send those in a separate request without the flag.
+**AI disclosure controls:** four separate flags, all optional booleans defaulting to false, each ignored by every platform other than its own. `tiktokIsAigc` applies TikTok's AIGC label; `instagramIsAiGenerated` adds Instagram's "AI info" label to images, videos, reels, stories, and carousels (labeling the whole post, not individual slides); `facebookIsAiGenerated` adds Facebook's "AI content" label to Reels (`facebookContentType` `REEL`) and video Stories (`STORY` with a video) only, and on a Facebook feed post (text, photo, link, video, or carousel) or a photo Story it returns 400 `facebookIsAiGenerated.contentType.notSupported`; `youtubeContainsSyntheticMedia` discloses realistic altered or synthetic content and is sent to YouTube only when true. All four can change until the post goes out (`PATCH /social-posts/:id`), not after: on Instagram and Facebook the label cannot be added or removed after publishing. The `controls` object is shared by every post in the request, so a flag set on a mixed batch applies to all of them: with `facebookIsAiGenerated` on, one Facebook feed post or photo Story fails the whole request, so send those in a separate request without the flag.
 
 **Threads topic:** `controls.threadsTopicTag` sets the post's topic on Threads. One topic per post: 1-50 characters, with no `.` or `&` (an invalid topic returns `threadsTopicTag.invalid`, 400). Only Threads posts use it. It shows as the post's topic in Threads; if the text also contains a #hashtag, the topic you set wins and the hashtag stays plain text. Like every key in `controls` it applies to every post in the request, so Threads posts that need different topics go in separate requests.
 
-**YouTube video language and captions:** `controls.youtubeLanguage` is the video's language as a BCP-47 code (`en`, `en-GB`, `es`, `es-419`, `fr`, `pt-BR`). It sets both YouTube's "Video language" (the spoken language) and its "Title and description language", and PostFast normalizes the code before sending it (`pt-br` becomes `pt-BR`). `controls.youtubeCaptionKey` is the key of an uploaded .srt or .vtt file (`file/<uuid>.srt` or `file/<uuid>.vtt`), added to the video as a caption track in that language right after the video uploads. Viewers see the track named by its language, and YouTube's automatic captions stay available separately. One caption track per video, and a caption needs `youtubeLanguage`. Upload the file first: POST /file/get-signed-upload-urls with `contentType` `application/x-subrip` (.srt) or `text/vtt` (.vtt) and `count` 1, then PUT the file to the returned `signedUrl`. Creating the post checks that the file exists, is at most 10 MB, and is timed SRT or WebVTT in plain UTF-8. If the captions still can't be added when the video publishes, the video publishes without them and the post gets a `CAPTIONS` entry in `publishWarnings`. Only YouTube posts use these two controls, and they are set at creation only (there is no update route for a post). Like every key in `controls` they apply to every post in the request, so videos in different languages, each with its own caption file, go in separate requests. **Errors (400 at creation):** `media.invalidMedia` (caption file missing, empty, over 10 MB, or not timed SRT or WebVTT in plain UTF-8), `youtubeCaptionKey.invalid` (not a `file/<uuid>.srt` or `.vtt` upload; checked on every platform), `youtubeCaptionKey.languageRequired` (a YouTube post with a caption key but no language), `youtubeLanguage.invalid` (an unknown code on a YouTube post; the message names it). If YouTube refuses the language when the video publishes (rare, since unknown codes stop at creation), the post fails once, without retrying, with `lastError.message` "YouTube doesn't accept the video language set on this post. Pick another language, or clear it, and try again."
+**YouTube video language and captions:** `controls.youtubeLanguage` is the video's language as a BCP-47 code (`en`, `en-GB`, `es`, `es-419`, `fr`, `pt-BR`). It sets both YouTube's "Video language" (the spoken language) and its "Title and description language", and PostFast normalizes the code before sending it (`pt-br` becomes `pt-BR`). `controls.youtubeCaptionKey` is the key of an uploaded .srt or .vtt file (`file/<uuid>.srt` or `file/<uuid>.vtt`), added to the video as a caption track in that language right after the video uploads. Viewers see the track named by its language, and YouTube's automatic captions stay available separately. One caption track per video, and a caption needs `youtubeLanguage`. Upload the file first: POST /file/get-signed-upload-urls with `contentType` `application/x-subrip` (.srt) or `text/vtt` (.vtt) and `count` 1, then PUT the file to the returned `signedUrl`. Creating the post checks that the file exists, is at most 10 MB, and is timed SRT or WebVTT in plain UTF-8. If the captions still can't be added when the video publishes, the video publishes without them and the post gets a `CAPTIONS` entry in `publishWarnings`. Only YouTube posts use these two controls, and they can change until the post goes out (`PATCH /social-posts/:id`), not after. Like every key in `controls` they apply to every post in the request, so videos in different languages, each with its own caption file, go in separate requests. **Errors (400 at creation):** `media.invalidMedia` (caption file missing, empty, over 10 MB, or not timed SRT or WebVTT in plain UTF-8), `youtubeCaptionKey.invalid` (not a `file/<uuid>.srt` or `.vtt` upload; checked on every platform), `youtubeCaptionKey.languageRequired` (a YouTube post with a caption key but no language), `youtubeLanguage.invalid` (an unknown code on a YouTube post; the message names it). If YouTube refuses the language when the video publishes (rare, since unknown codes stop at creation), the post fails once, without retrying, with `lastError.message` "YouTube doesn't accept the video language set on this post. Pick another language, or clear it, and try again."
 
 **Unknown fields:** unknown fields in the request body are ignored, not rejected. If a setting doesn't take effect, check the field name against this reference.
 
 **Request examples per platform and post type** (TikTok Video, Facebook Post, Facebook Reel, Facebook Story, Instagram Timeline, Instagram Story, Instagram Reel, Instagram Reel with Music, TikTok Carousel, TikTok Draft, TikTok AI-Generated, Instagram AI-Labeled, Facebook AI-Labeled Reel, Instagram Trial Reel, YouTube Shorts, X Retweet, Pinterest Pin, Threads Carousel, Instagram Carousel, X Post with First Comment, LinkedIn Document, Google Business Profile — Standard Update, Google Business Profile — Offer Post): [post-examples.md](post-examples.md).
+
+### PATCH /social-posts/:id
+
+Edits or reschedules one social post that hasn't gone out yet: a draft, a scheduled post or a failed one. Only the fields you send change.
+
+**Rate Limit:** 6,000 requests per day, 600 per hour
+
+**Path params:** `id` (UUID of the post to change; a non-UUID returns `400`). **Response 200:** the updated post, with the same fields as each post from `GET /social-posts`.
+
+**Only posts that haven't gone out yet:** You can edit a `DRAFT`, `SCHEDULED` or `FAILED` post. A post that is publishing or already published can't be edited: the request returns `403`, and the post on the platform stays as it is.
+
+```json
+{
+  "statusCode": 403,
+  "message": "forbidden.socialPost.update.published",
+  "error": "FORBIDDEN",
+  "description": "A post that is publishing or already published cannot be edited"
+}
+```
+
+**Body (every field is optional):**
+
+- `content` - The new text. An empty string removes it, which a scheduled post allows only if it has media.
+- `firstComment` - The new first comment. An empty string removes it.
+- `mediaItems` - The new media. It replaces the whole list, so send every item you want to keep. Each item has a `key`, a `type` and a `sortOrder`, plus the optional fields of `POST /social-posts`. The items `GET /social-posts` returns can be sent back as they are. An empty list removes the media, which TikTok, Instagram, Pinterest and YouTube posts don't allow. A file the post no longer uses is deleted once nothing else in PostFast uses it.
+- `scheduledAt` - The new time, in UTC. Must be in the future, within 1 year. On a draft or a failed post it also puts the post in the schedule.
+- `controls` - Platform-specific settings, the same as on `POST /social-posts`. Only the ones you name change.
+
+**How an edit works:** Send only what you want to change. A field you leave out, or send as `null`, keeps its value. Inside `controls`, only the settings you name change. A setting sent as `null` is cleared, which is not the same as its default on `POST /social-posts`: a video whose `youtubePrivacy` is cleared uploads as private. To change a setting back, send the value you want. The account, the status and the approval can't be changed here, and unknown fields are ignored. An approved post stays approved and goes out with the edit; a post waiting for approval keeps waiting.
+
+**Scheduling a draft or retrying a failed post:** Send `scheduledAt` to put a draft or a failed post in the schedule. For a failed post this is the retry, so fix what `lastError` names in the same request. Without `scheduledAt`, a draft stays a draft and a failed post stays failed. A retried post keeps its `failedAt` and `lastError` until it publishes, so go by its `status`.
+
+**Errors:**
+
+- `403` `forbidden.socialPost.update.published` - The post is publishing or already published
+- `404` `notFound.socialPost.notFound` - No post with this `id` in the workspace
+- `400` `content.required` - A scheduled post would be left with no text and no media
+- `400` `socialMediaDisconnected` - `scheduledAt` for a post whose account is disconnected
+- `403` `sub.<plan>.maxScheduledPosts` - `scheduledAt` for a draft or a failed post when the post queue is full
+- `400` - rejected by input validation; `message` is an array of strings - `scheduledAt` in the past or more than 1 year ahead, or a value of the wrong type
+
+Apart from input validation, the code is in `message` and the reason, in a sentence, in `description`. The text, media, first comment and `controls` are checked as on `POST /social-posts`, with the same codes. A refused edit leaves the post as it was.
+
+#### Example: Reschedule
+
+Move a scheduled post, schedule a draft, or retry a failed post
+
+**cURL:**
+
+```bash
+# On a draft or a failed post, this also puts it in the schedule.
+curl -X PATCH "https://api.postfa.st/social-posts/8d9e0f1a-2b3c-4567-8901-def123456789" \
+  -H "pf-api-key: $POSTFAST_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "scheduledAt": "2027-03-01T10:00:00.000Z"
+  }'
+```
+
+#### Example: Edit the text
+
+Change the text and the first comment
+
+**cURL:**
+
+```bash
+curl -X PATCH "https://api.postfa.st/social-posts/8d9e0f1a-2b3c-4567-8901-def123456789" \
+  -H "pf-api-key: $POSTFAST_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "content": "We launch on Thursday! Read the full announcement on our blog.",
+    "firstComment": "Questions? Ask them here."
+  }'
+```
+
+#### Example: Add an image
+
+Read the post's media, add an image, and send the whole list back
+
+**cURL:**
+
+```bash
+# mediaItems replaces the whole list: send the image the post has, then the new one.
+curl -X PATCH "https://api.postfa.st/social-posts/8d9e0f1a-2b3c-4567-8901-def123456789" \
+  -H "pf-api-key: $POSTFAST_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mediaItems": [
+      {
+        "key": "image/a1b2c3d4-e5f6-7890-1234-567890abcdef.png",
+        "type": "IMAGE",
+        "sortOrder": 0
+      },
+      {
+        "key": "image/b1c2d3e4-f5a6-7890-1234-567890abcdef.png",
+        "type": "IMAGE",
+        "sortOrder": 1
+      }
+    ]
+  }'
+```
+
+#### Example: Change a setting
+
+Change one platform setting; the others keep their values
+
+**cURL:**
+
+```bash
+# The other settings keep their values.
+curl -X PATCH "https://api.postfa.st/social-posts/8d9e0f1a-2b3c-4567-8901-def123456789" \
+  -H "pf-api-key: $POSTFAST_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "controls": {
+      "threadsTopicTag": "Product launch"
+    }
+  }'
+```
 
 ### DELETE /social-posts/:id
 

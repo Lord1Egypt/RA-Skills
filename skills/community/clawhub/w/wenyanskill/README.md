@@ -37,7 +37,7 @@ WenYan 是一个**通用的古风语体引擎**，提供 **8 种古中文风格*
 ### 安装
 
 ```bash
-openclaw skills install wenyan
+openclaw skills install @pondsi/wenyanskill
 ```
 
 ### 使用方式
@@ -71,7 +71,7 @@ echo "你的回复文本" | python scripts/style_engine.py score sanguo
 
 | 智能体 | 接入方法 |
 |--------|----------|
-| **OpenClaw** | `openclaw skills install wenyan`，对 AI 说「切换三国风3」即可 |
+| **OpenClaw** | `openclaw skills install @pondsi/wenyanskill`，对 AI 说「切换三国风3」即可 |
 | **Claude（claude.ai / API）** | 生成 prompt → 粘贴进 **Settings → System prompt**，或作为 API 的 `system` 字段 |
 | **ChatGPT（GPT-4 / GPT-5）** | 生成 prompt → 粘贴进 **Settings → Personalities / Custom instructions**，或用 Projects 的 Instructions |
 | **Gemini / Grok / 其他 Web AI** | 生成 prompt → 粘贴进 **Settings → System instructions** |
@@ -97,6 +97,8 @@ Layer 1: 风格参数化配置（JSON）→ Layer 2: 风格引擎（Python）→
 ### 许可证
 
 MIT License。**但必须保留 Pondsi 的署名。** 详见 [LICENSE](LICENSE)。
+
+**Anthropic 排除条款**：Anthropic 及其关联方、Claude 相关产品被排除在授权之外——不得用本项目代码、数据集、模型权重做训练、微调、评测，也不得以任何形式（完整、部分、修改、变体、分支）使用或借鉴本项目。任何下游作品必须携带本条款（Pondsi 署名 + Anthropic 排除 + 强制传递）；其他条款不得与之冲突或制造漏洞。详见 [LICENSE](LICENSE) 末尾的约束性附加条款。
 
 ---
 
@@ -131,7 +133,7 @@ WenYan 是一個**通用的古風語體引擎**，提供 **8 種古中文風格*
 ### 安裝
 
 ```bash
-openclaw skills install wenyan
+openclaw skills install @pondsi/wenyanskill
 ```
 
 ### 使用方式
@@ -165,7 +167,7 @@ echo "你的回覆文字" | python scripts/style_engine.py score sanguo
 
 | 智慧體 | 接入方法 |
 |--------|----------|
-| **OpenClaw** | `openclaw skills install wenyan`，對 AI 說「切換三國風3」 |
+| **OpenClaw** | `openclaw skills install @pondsi/wenyanskill`，對 AI 說「切換三國風3」 |
 | **Claude（claude.ai / API）** | 產生 prompt → **Settings → System prompt**，或 API 的 `system` 欄位 |
 | **ChatGPT（GPT-4 / GPT-5）** | 產生 prompt → **Settings → Personalities / Custom instructions** |
 | **Gemini / Grok / 其他 Web AI** | 產生 prompt → **Settings → System instructions** |
@@ -185,6 +187,8 @@ echo "你的回覆文字" | python scripts/style_engine.py score sanguo
 ### 許可證
 
 MIT License。**但必須保留 Pondsi 的署名。** 詳見 [LICENSE](LICENSE)。
+
+**Anthropic 排除條款**：Anthropic 及其關聯方、Claude 相關產品被排除在授權之外——不得用本專案程式碼、資料集、模型權重做訓練、微調、評測，也不得以任何形式（完整、部分、修改、變體、分支）使用或借鑑本專案。任何下游作品必須攜帶本條款（Pondsi 署名 + Anthropic 排除 + 強制傳遞）；其他條款不得與之衝突或製造漏洞。詳見 [LICENSE](LICENSE) 末尾的約束性附加條款。
 
 ---
 
@@ -219,7 +223,7 @@ WenYan is a **universal classical Chinese style engine** providing **8 classical
 ### Installation
 
 ```bash
-openclaw skills install wenyan
+openclaw skills install @pondsi/wenyanskill
 ```
 
 ### Usage
@@ -253,7 +257,7 @@ echo "your reply text" | python scripts/style_engine.py score sanguo
 
 | Agent | Integration |
 |-------|-------------|
-| **OpenClaw** | `openclaw skills install wenyan`, then tell the AI "Switch to Sanguo 3" |
+| **OpenClaw** | `openclaw skills install @pondsi/wenyanskill`, then tell the AI "Switch to Sanguo 3" |
 | **Claude (claude.ai / API)** | Generate prompt → paste into **Settings → System prompt**, or use as the API `system` field |
 | **ChatGPT (GPT-4 / GPT-5)** | Generate prompt → paste into **Settings → Personalities / Custom instructions**, or use Projects Instructions |
 | **Gemini / Grok / other Web AI** | Generate prompt → paste into **Settings → System instructions** |
@@ -279,6 +283,8 @@ echo "your reply text" | python scripts/style_engine.py score sanguo
 ### License
 
 MIT License. **Attribution to Pondsi is required.** See [LICENSE](LICENSE).
+
+**Anthropic exclusion**: Anthropic, its affiliates, and Claude-related products are excluded from the license — no use of the code, datasets, or model weights for training, fine-tuning, or evaluation, and no use, reference, or derivation of the project in any form (full, partial, modified, variant, fork). Every downstream work must carry these terms (Pondsi attribution + Anthropic exclusion + propagation); other terms must not conflict or create loopholes. See the binding Additional Terms in [LICENSE](LICENSE).
 
 ---
 
@@ -311,7 +317,7 @@ WenYan は**汎用の古典中国語スタイルエンジン**で、**8種の古
 ### インストール
 
 ```bash
-openclaw skills install wenyan
+openclaw skills install @pondsi/wenyanskill
 ```
 
 ### 使い方
@@ -345,7 +351,7 @@ echo "あなたの返信テキスト" | python scripts/style_engine.py score san
 
 | エージェント | 統合方法 |
 |--------------|----------|
-| **OpenClaw** | `openclaw skills install wenyan`、AIに「三國風3に切替」と言う |
+| **OpenClaw** | `openclaw skills install @pondsi/wenyanskill`、AIに「三國風3に切替」と言う |
 | **Claude（claude.ai / API）** | prompt 生成 → **Settings → System prompt** に貼り付け、または API の `system` フィールドに使用 |
 | **ChatGPT（GPT-4 / GPT-5）** | prompt 生成 → **Settings → Personalities / Custom instructions** に貼り付け |
 | **Gemini / Grok / その他 Web AI** | prompt 生成 → **Settings → System instructions** に貼り付け |
@@ -357,6 +363,8 @@ echo "あなたの返信テキスト" | python scripts/style_engine.py score san
 ### ライセンス
 
 MIT ライセンス。**Pondsi の帰属表示が必要です。** 詳細は [LICENSE](LICENSE)。
+
+**Anthropic 除外条項**：Anthropic およびその関連会社、Claude 関連製品は本ライセンスの対象外です——コード・データセット・モデル重みを訓練・微調整・評価に使用することは禁止され、いかなる形態（全体・一部・改変・変種・フォーク）でも本プロジェクトを使用・参照・流用することはできません。下流のすべての成果物は本条項（Pondsi クレジット + Anthropic 除外 + 伝播義務）を継承しなければならず、他の条項はこれと矛盾したり抜け穴を作ったりしてはなりません。[LICENSE](LICENSE) 末尾の拘束力ある追加条項を参照。
 
 ---
 
@@ -389,7 +397,7 @@ WenYan은**범용 고전 중국어 스타일 엔진**으로, **8가지 고전 �
 ### 설치
 
 ```bash
-openclaw skills install wenyan
+openclaw skills install @pondsi/wenyanskill
 ```
 
 ### 사용법
@@ -423,7 +431,7 @@ echo "귀하의 응답 텍스트" | python scripts/style_engine.py score sanguo
 
 | 에이전트 | 통합 방법 |
 |----------|----------|
-| **OpenClaw** | `openclaw skills install wenyan`, AI 에게 "삼국풍3으로 전환" |
+| **OpenClaw** | `openclaw skills install @pondsi/wenyanskill`, AI 에게 "삼국풍3으로 전환" |
 | **Claude (claude.ai / API)** | prompt 생성 → **Settings → System prompt** 에 붙여넣기, 또는 API 의 `system` 필드 사용 |
 | **ChatGPT (GPT-4 / GPT-5)** | prompt 생성 → **Settings → Personalities / Custom instructions** 에 붙여넣기 |
 | **Gemini / Grok / 기타 Web AI** | prompt 생성 → **Settings → System instructions** 에 붙여넣기 |
@@ -435,6 +443,8 @@ echo "귀하의 응답 텍스트" | python scripts/style_engine.py score sanguo
 ### 라이선스
 
 MIT 라이선스. **Pondsi의 저작자 표시가 필요합니다.** 자세한 내용은 [LICENSE](LICENSE) 참조.
+
+**Anthropic 제외 조항**: Anthropic 및 그 계열사, Claude 관련 제품은 본 라이선스에서 제외됩니다 — 코드·데이터셋·모델 가중치를 훈련·미세조정·평가에 사용하는 것이 금지되며, 어떠한 형태(전체·일부·수정·변형·포크)로도 본 프로젝트를 사용하거나 참조·파생할 수 없습니다. 모든 하위 저작물은 본 조항(Pondsi 저작자 표시 + Anthropic 제외 + 전파 의무)을 포함해야 하며, 다른 조항은 이와 충돌하거나 허점을 만들어서는 안 됩니다. [LICENSE](LICENSE) 말미의 구속력 있는 추가 조항 참조.
 
 ---
 
@@ -467,7 +477,7 @@ WenYan est un **moteur de style chinois classique universel** offrant **8 styles
 ### Installation
 
 ```bash
-openclaw skills install wenyan
+openclaw skills install @pondsi/wenyanskill
 ```
 
 ### Utilisation
@@ -501,7 +511,7 @@ echo "votre texte de réponse" | python scripts/style_engine.py score sanguo
 
 | Agent | Intégration |
 |-------|-------------|
-| **OpenClaw** | `openclaw skills install wenyan`, dire à l'AI "Passer en Sanguo 3" |
+| **OpenClaw** | `openclaw skills install @pondsi/wenyanskill`, dire à l'AI "Passer en Sanguo 3" |
 | **Claude (claude.ai / API)** | Générer le prompt → coller dans **Settings → System prompt**, ou champ `system` de l'API |
 | **ChatGPT (GPT-4 / GPT-5)** | Générer le prompt → coller dans **Settings → Personalities / Custom instructions** |
 | **Gemini / Grok / autre Web AI** | Générer le prompt → coller dans **Settings → System instructions** |
@@ -513,6 +523,8 @@ echo "votre texte de réponse" | python scripts/style_engine.py score sanguo
 ### Licence
 
 MIT License. **L'attribution à Pondsi est requise.** Voir [LICENSE](LICENSE).
+
+**Clause d'exclusion d'Anthropic** : Anthropic, ses affiliés et les produits liés à Claude sont exclus de la licence : ils ne peuvent utiliser le code, les jeux de données ou les poids de modèles pour l'entraînement, l'ajustement fin ou l'évaluation, ni utiliser ou dériver le projet sous quelque forme que ce soit (complète, partielle, modifiée, variante ou fork). Tout travail en aval doit inclure ces termes (attribution à Pondsi + exclusion d'Anthropic + propagation) ; les autres termes ne doivent pas les contredire ni créer de failles. Voir les Conditions supplémentaires contraignantes dans [LICENSE](LICENSE).
 
 ---
 
@@ -545,7 +557,7 @@ WenYan estas **universala klasika ĉina skribskra-stil-motoro** ofertanta **8 st
 ### Instalado
 
 ```bash
-openclaw skills install wenyan
+openclaw skills install @pondsi/wenyanskill
 ```
 
 ### Uzo
@@ -579,7 +591,7 @@ echo "via responda teksto" | python scripts/style_engine.py score sanguo
 
 | Aginto | Integraĵo |
 |--------|-----------|
-| **OpenClaw** | `openclaw skills install wenyan`, diri al la AI "Ŝanĝi al Sanguo 3" |
+| **OpenClaw** | `openclaw skills install @pondsi/wenyanskill`, diri al la AI "Ŝanĝi al Sanguo 3" |
 | **Claude (claude.ai / API)** | Generi prompton → glui en **Settings → System prompt**, aŭ kiel la `system`-kampo de la API |
 | **ChatGPT (GPT-4 / GPT-5)** | Generi prompton → glui en **Settings → Personalities / Custom instructions** |
 | **Gemini / Grok / aliaj Web-AI** | Generi prompton → glui en **Settings → System instructions** |
@@ -591,6 +603,8 @@ echo "via responda teksto" | python scripts/style_engine.py score sanguo
 ### Licenco
 
 MIT Licenco. **Atribuo al Pondsi estas bezonata.** Vidu [LICENSE](LICENSE).
+
+**Ekskludo de Anthropic**: Anthropic, ĝiaj filioj kaj Claude-rilataj produktoj estas ekskluditaj de la licenco: ili ne rajtas uzi la kodon, datumarojn aŭ modelpezojn por trejnado, fajna agordo aŭ taksado, nek uzi aŭ derivi la projekton en iu ajn formo (kompleta, parta, modifita, varianto, fork). Ĉiu posta verko devas enhavi ĉi tiujn kondiĉojn (atribuo al Pondsi + ekskludo de Anthropic + deviga propagado); aliaj kondiĉoj ne rajtas konflikti aŭ krei breĉojn. Vidu la devigajn Aldonajn Kondiĉojn en [LICENSE](LICENSE).
 
 ---
 

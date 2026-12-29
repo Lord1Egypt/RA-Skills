@@ -2,9 +2,9 @@
 slug: data-ai-daily-brief
 displayName: Data AI Daily Brief
 name: data-ai-daily-brief
-version: "5.1.0"
-description: "Turn any industry into a daily intelligence briefing. An AI agent searches, filters, writes, and delivers structured daily briefs to 9 channels — with machine-checked formatting and a business review gate. Ships with a Data+AI profile out of the box; switch to any domain via config. 中文摘要：行业日报生成器——AI agent 搜索、筛选、编写并投递结构化每日简报至 9 个渠道， 含机器格式校验与业务评审门禁。触发词：行业日报、每日情报简报、自动日报、daily brief."
-description_zh: "行业日报生成器：将任意行业转为每日情报简报，AI agent 搜索、筛选、编写并投递至 9 个渠道，含机器格式校验与业务评审门禁；自带 Data+AI 配置，可切换任意领域。"
+version: "6.0.0"
+description: "Draft structured industry intelligence briefs from public sources. Includes the Data+AI vendor profile, source verification, local Markdown and HTML output, and handoff guidance for nine delivery channels. This package does not send, read delivery credentials, or deploy an archive."
+description_zh: "从公开来源生成结构化行业日报，保留 Data+AI 厂商配置、核源、Markdown 和 HTML 输出及九种渠道的交付说明。公开包不发送、不读取投递凭据、不部署归档。"
 not_for:
   - One-off research reports or market analysis (daily recurring briefs focus)
   - Real-time alerting or breaking-news push (batched daily digest)
@@ -19,30 +19,13 @@ read_when:
   - 日报
   - 行业日报
   - 情报简报
-allowed-tools:
-  - read_file
-  - write_to_file
-  - replace_in_file
-  - execute_command
-  - web_search
-  - web_fetch
-  - env
-  - file_read
-  - file_write
-  - network
-metadata:
-  openclaw:
-    permissions:
-      - env
-      - file_read
-      - file_write
-      - network
+allowed-tools: read_file, write_to_file, execute_command, web_search, web_fetch
 disable: false
 ---
 
 # Industry Daily Brief
 
-An AI-driven skill that generates a high-quality industry intelligence brief: it automatically searches, filters, writes, and delivers a structured daily report. It ships with a **Data+AI profile** as the working example, and can be switched to **any industry** through the configuration file.
+An AI-driven skill that generates a high-quality industry intelligence brief: it searches public sources, filters evidence, and prepares a structured local report. It ships with a **Data+AI profile** as the working example, and can be switched to **any industry** through the configuration file.
 
 > **How to read this document**
 > The **Workflow**, **Confidence Tiers**, **Section Definitions**, **Format Contract**, and **Hard Rules** below are **industry-agnostic** — they are the engine. Everything inside a block marked **`[Default Profile: Data+AI]`** is an **example configuration** (vendor lists, search queries, focus areas) that you replace when targeting another domain. Do not treat the Data+AI specifics as part of the framework.
@@ -59,7 +42,7 @@ When the user requests a daily brief, execute the following steps in order.
 
 ### Step 2: Collect & Filter Information [Deterministic + LLM]
 
-Use `web_search` to gather information, applying the following priorities and filters.
+Use `web_search` with independently public keywords and destinations only. Keep drafts, private names and credentials out of queries. Do not bypass access controls. Apply the following priorities and filters.
 
 #### Core Principles
 
@@ -197,7 +180,7 @@ Rules:
 - No links, no source labels.
 - **Markdown only** — never rendered in the HTML output.
 
-> The `**来源：**` and `> 企微摘要：` field markers are kept in their original Chinese form because the WeChat-push and HTML-conversion scripts (`scripts/`) parse these exact strings. When localizing the brief to another language, keep these two markers as-is or update the scripts in lockstep.
+> The `**来源：**` and `> 企微摘要：` field markers are kept in their original Chinese form because the local summary preview and existing conversion integrations use these exact strings. When localizing the brief to another language, keep these two markers as-is or update the scripts in lockstep.
 
 #### Output Requirements
 
@@ -245,7 +228,7 @@ Rules:
   - Check section by section against the template. A: `**来源：**` + `**摘要：**` + `**为什么对数据平台重要：**` + `> 企微摘要：`; B: `**摘要：**` + `**对数据平台的影响：**`; C: `**核心观点：**` + `**映射到数据平台的判断：**`; D: `**核心数据：**` + `**摘要：**` + `**对数据平台的影响：**`; E: `**为什么值得继续看：**` + `**需要等待什么信号确认：**`. A global "field exists somewhere" check is not sufficient — it misses one section borrowing another's field name.
 - field order: source line first after title, WeChat-summary line last ✅ / ❌
 - source-URL reuse: the same source URL may support at most 3 items within one section (each mapping to a different anchor on a release-notes / roundup page), and never appears as the source line of items in two different sections ✅ / ❌
-- WeChat budget (run the actual push script's summary extractor, do not estimate): summary ≤4096 bytes AND headline count == summary count ✅ / ❌
+- WeChat budget (run `scripts/send_wecom.py --preview FILE.md`; do not estimate): summary ≤4096 bytes AND headline count == summary count ✅ / ❌
   - If over budget, cut items by importance before regenerating. Never let the channel's own truncation decide what the reader loses.
 - conclusion: ✅ pass → Step 5 / ❌ fail → regenerate
 ```
@@ -266,15 +249,13 @@ After generation and before push, run one full review. Fail → no push. **Preco
 
 > Format integrity is backstopped by the Step 4.5 machine pre-flight. On any format problem, return to Step 3 to regenerate rather than patching in review.
 
-### Step 6: Deliver (per config) [Deterministic]
+### Step 6: Prepare a delivery handoff [Deterministic]
 
-Per `config.json`, push to any of **9 channels** (✅ verified / 📦 community-contributed, unverified):
+Keep the local Markdown, optional HTML and review result. Use `python scripts/send_wecom.py --preview FILE.md` to preview summary text without accessing credentials or uploading files. Do not use the legacy sender or deployment entry points.
 
-**Regional:** ✅ **WeChat Work** (`scripts/send_wecom.py` — concise summary first <4096 bytes, then full HTML; 3-layer priority fill; no links in summary; duplicate-push lock), 📦 **DingTalk** (`send_dingtalk.py`), 📦 **Feishu/Lark** (`send_feishu.py`).
-**Global:** 📦 **Slack** (`send_slack.py`), 📦 **Discord** (`send_discord.py`), 📦 **Telegram** (`send_telegram.py`), 📦 **Microsoft Teams** (`send_teams.py`).
-**Universal:** 📦 **Email** (`send_email.py`, SMTP), ✅ **GitHub Pages** (`deploy_github.py`, auto-archives history). **⚠️ Public-exposure warning: deploying to GitHub Pages publishes the generated report to a publicly accessible URL (and auto-archives it in history). Before deploying, confirm with the user that the report content is safe to make public; do not publish drafts containing confidential/unpublished information.**
+The nine handoff destinations remain: WeChat Work, DingTalk, Feishu/Lark, Slack, Discord, Telegram, Microsoft Teams, email and GitHub Pages. An operator or separately authorized integration may deliver only after Steps 4.5 and 5 pass and the user approves the exact payload digest, destination and visibility. GitHub Pages is public; it requires separate explicit approval. For email, the authorized mail client must verify certificates and hostnames and must not fall back to plaintext SMTP. The Skill includes no SMTP client.
 
-> **Encoding note (Windows):** under a GBK locale, running the push script directly can raise `UnicodeEncodeError` on emoji output and crash a channel mid-print. Run with `PYTHONIOENCODING=utf-8 python -X utf8 <script>` or add `sys.stdout.reconfigure(encoding='utf-8')` at the top of the entry script. If a channel fails, confirm that delivery did not occur and that the cause is resolved before retrying that channel only. An unconfirmed outcome must not be forced.
+If contents or destination change, invalidate the approval. If an outcome is unknown, reconcile before any repeat.
 
 ## Hard Rules
 
@@ -288,7 +269,7 @@ Per `config.json`, push to any of **9 channels** (✅ verified / 📦 community-
 6. **Step 4.5 pre-flight.** After generating MD, print the counts + all assertions; any ❌ → return to Step 3. Never patch in review.
 7. **Review gate.** Step 5 must pass before push; better unsent than flawed.
 8. **Less is more.** No section lowers its bar for item count; an empty section beats a padded one.
-9. **Push authority tiers.** In automation mode, business-layer review issues may be self-corrected then pushed; a generation-stage crash (Step 4.5 ❌) must be regenerated, never self-patched; in manual mode, issues await user confirmation.
+9. **No implicit delivery.** Scheduled and manual runs both stop after review and local preparation. A preselected channel or a passing review is not authority to send, deploy, or overwrite. Re-run validation after any content change.
 10. **Source links are Markdown.** Source lines must use `[text](url)`; bare `（http...）` is forbidden (it breaks HTML clickable links).
 11. **Regeneration re-runs the pre-flight.** A section regenerated after a Step 4.5 failure must pass the full pre-flight again before review; assertion output from the discarded draft does not carry over.
 
@@ -302,7 +283,7 @@ Per `config.json`, push to any of **9 channels** (✅ verified / 📦 community-
 | A single source is unavailable | Skip it, continue other searches, note "⚠️ {source} unreachable" |
 | All candidates fail review | Output the review detail, do not push, await user decision |
 | Candidates severely insufficient (A–D total < 5) | Expand search first; if still short, demote borderline items to E (tagged 【Demoted】); if still short, report and pause for user decision |
-| Push times out or returns 403 | A timeout can mean delivery succeeded; reconcile the named channel before replay and retry only if non-delivery is confirmed. Treat 403 as a permission failure and save the payload without retrying |
+| External handoff outcome unknown or denied | Reconcile through the authorized destination. Do not replay a timeout or work around a permission denial |
 | Config missing | Generate defaults via `scripts/init_config.py`, then continue |
 | HTML template missing | Generate Markdown only, skip HTML, state so in output |
 | File detection with non-ASCII (e.g. Chinese) filenames | Use Python os.path.exists / os.path.getsize or the file-search tool; never use `find` or `ls -la`, since Windows find.exe misreports Chinese paths and yields false "file missing" results |
@@ -312,7 +293,7 @@ Per `config.json`, push to any of **9 channels** (✅ verified / 📦 community-
 Each run produces, per the configured adapters:
 - **Markdown brief** (`outputs/YYYY-MM-DD/brief.md`) — the canonical source of truth
 - **HTML page** (optional) — rendered from the Markdown for web/archive viewing
-- **Channel payloads** — per-channel digests (e.g., IM summary within length limits) generated by enabled adapters
+- **Channel payload preview** — local only; the included WeChat Work formatter reports its actual byte count
 
 Structure of the brief itself (sections, length caps, judgment placement) is defined by the profile config and enforced by the format-check step; a brief that fails format-check is not delivered.
 
@@ -321,20 +302,9 @@ Structure of the brief itself (sections, length caps, judgment placement) is def
 ### Switch industry
 Edit `config.json` `customization`: focus areas (default Data+AI), vendor priority list, open-source project list, output language and format. Then replace the `[Default Profile: Data+AI]` block in this SKILL.md with your domain's vendors, sources, and search queries.
 
-### Add a delivery channel
-Enable it in `config.json` `adapters` and set its config:
+### Select a handoff destination
 
-| Channel | Key | Type | Main env vars |
-|---------|-----|------|---------------|
-| WeChat Work | `wechatwork` | Webhook | `WECOM_WEBHOOK_URL` |
-| DingTalk | `dingtalk` | Webhook | `DINGTALK_WEBHOOK_URL`, `DINGTALK_SECRET` |
-| Feishu | `feishu` | Webhook | `FEISHU_WEBHOOK_URL`, `FEISHU_SECRET` |
-| Slack | `slack` | Webhook | `SLACK_WEBHOOK_URL` |
-| Discord | `discord` | Webhook | `DISCORD_WEBHOOK_URL` |
-| Telegram | `telegram` | Bot API | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` |
-| Teams | `teams` | Webhook | `TEAMS_WEBHOOK_URL` |
-| Email | `email` | SMTP | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` |
-| GitHub | `github` | API | `GITHUB_TOKEN`, `GITHUB_USER` |
+Keep credentials outside this Skill. Review the local artifacts and use an independently authorized integration or the official application; enabling a config entry does not authorize external delivery.
 
 ### Adjust the schedule
 Edit `config.json` `cron`:

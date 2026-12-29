@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-academic-figures v8.9.0: Publication-quality academic figure generator.
+academic-figures v9.2.0: Publication-quality academic figure generator.
 
 Generates charts from JSON/CSV data with:
 - Publication-grade aesthetics (Nature/Science/Lancet style)
@@ -51,7 +51,7 @@ except ImportError:  # v2.3 新图型/统计模块不在同目录时降级
 import af_palette as afpal
 from af_shared import (has_cjk, HATCH_PATTERNS, _STYLE_NO_GRID, _SKETCH_MODE,
                         _ensure_ylabel_clear, CHART_NOTES, DEMO_DATA, list_flags_query, parse_inline_data, hero_panel_mode,
-                        add_sig_bracket_arg, add_sig_auto_arg, add_to_mermaid_arg, load_cjk_font, ensure_figure_fit, advise_colorblind, dotplot_rowgroups_terminal_check, parse_palette, apply_theme_craft, apply_area_tint, apply_stroke_contrast, apply_protagonist_arg, apply_font_choice, type_scale, apply_xtick_rotation, audit_accessibility, apply_palette_spec)
+                        add_sig_bracket_arg, add_sig_auto_arg, add_to_mermaid_arg, load_cjk_font, ensure_figure_fit, advise_colorblind, dotplot_rowgroups_terminal_check, parse_palette, apply_theme_craft, apply_area_tint, apply_stroke_contrast, apply_protagonist_arg, apply_font_choice, type_scale, apply_xtick_rotation, audit_accessibility, apply_palette_spec, legend_place)
 from af_draw import (GENERATORS, apply_base_style, _darken_color, _sig_stars, suggest_arena_note,
                      pairwise_vs_first, draw_bootstrap_brackets, annotate_bootstrap_stats, draw_stat_brackets,
                      annotate_auto_stats, annotate_multi_stats, gen_bar,
@@ -74,7 +74,10 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 # ── Style presets ──────────────────────────────────────────────────────
 THEMES = {
     "atlas": {"figsize": (10, 6), "dpi": 600, "font_size": 11, "colors": afpal.PALETTES["atlas"], "grid_alpha": 0.10, "spines": ["top", "right"], "colorblind_safe": True},
-    "atelier": {"figsize": (10, 6), "dpi": 600, "font_size": 11, "colors": afpal.PALETTES["atelier"], "grid_alpha": 0.55, "spines": ["top", "right"], "colorblind_safe": True, "ink": "#26221c", "ink_muted": "#6e675e", "hairline": "#d9d2c6", "grid_color": "#d9d2c6", "grid_linestyle": "-", "area_fill": "tint"},  # v8.6.0 aesthete 语域移植
+    "atelier": {"figsize": (10, 6), "dpi": 600, "font_size": 11, "colors": afpal.PALETTES["atelier"], "grid_alpha": 0.55, "spines": ["top", "right"], "colorblind_safe": True, "ink": "#26221c", "ink_muted": "#6e675e", "hairline": "#d9d2c6", "grid_color": "#d9d2c6", "grid_linestyle": "-", "area_fill": "tint"},
+    "editorial": {"figsize": (10, 6), "dpi": 600, "font_size": 11, "colors": afpal.PALETTES["editorial"], "grid_alpha": 0.55, "spines": ["top", "right"], "colorblind_safe": True},
+    "gallery": {"figsize": (10, 6), "dpi": 600, "font_size": 11, "colors": afpal.PALETTES["gallery"], "grid_alpha": 0.55, "spines": ["top", "right"], "colorblind_safe": True},
+    "product": {"figsize": (10, 6), "dpi": 600, "font_size": 11, "colors": afpal.PALETTES["product"], "grid_alpha": 0.55, "spines": ["top", "right"], "colorblind_safe": True}, "deep-pine": {"figsize": (10, 6), "dpi": 600, "font_size": 11, "colors": afpal.PALETTES["deep-pine"], "grid_alpha": 0.55, "spines": ["top", "right"], "colorblind_safe": True, "ink": "#d0d0c0", "ink_muted": "#889988", "hairline": "#2a3a42", "grid_color": "#2a3a42", "grid_linestyle": "-", "area_fill": "tint", "dark_theme": True, "facecolor": "#0d1a22"},  # v8.6.0 aesthete 语域移植
     # v7.9.0 AF29：默认 glm-brand（品牌标识）。NOT colorblind-safe（字典如实标注；
     # 色盲安全场景用 okabe-ito，3+ 系列 stderr 提示）。语义色见各主题注释。
     # The old matplotlib-default palette is preserved as "classic".
@@ -213,7 +216,7 @@ THEMES = {
 THEME_ALIASES = {
     "okabe": "okabe-ito", "colorblind": "okabe-ito", "colorblind-safe": "okabe-ito",
     "okabeIto": "okabe-ito", "okabeito": "okabe-ito",
-    "classic": "classic", "matplotlib": "classic", "default": "atelier", "atlas": "atlas", "atelier": "atelier",
+    "classic": "classic", "matplotlib": "classic", "default": "atelier", "atlas": "atlas", "atelier": "atelier", "editorial": "editorial", "gallery": "gallery", "product": "product", "deep-pine": "deep-pine",
     "glm": "glm", "glm-blog": "glm", "glmblog": "glm", "glm-brand": "glm-brand", "brand": "glm-brand", "glmb": "glm-brand",
     "cool": "cool", "cool-toned": "cool",
     "nature": "nature", "npg": "nature",
@@ -223,8 +226,11 @@ THEME_ALIASES = {
     "conservative": "conservative", "conserv": "conservative",
 }
 
-THEME_SWATCH_DESCRIPTIONS = {"atelier": "Atelier 暖纸编辑部风（默认）· 面积浅填充+同色相深描边 · 色盲可辨",
-    "atlas": "Atlas 编辑风 · OKLCH 亮度阶梯 · 色盲可辨 · 无斜纹",
+THEME_SWATCH_DESCRIPTIONS = {"editorial": "Editorial 出版编辑风 · 暖纸底 + 深蓝/绿主色 · 素雅",
+    "gallery": "Gallery 画廊冷调风 · 深青/海沫 · 冷淡高级感",
+    "product": "Product 产品 ledger 风 · 暖冷混合 · 商务感",
+    "deep-pine": "Deep Pine 暗底风 · Deep Pine 森林色板 · 暗底亮色",
+    "atelier": "Atelier 暖纸编辑部风（默认）· 面积浅填充+同色相深描边 · 色盲可辨", "atlas": "Atlas 编辑风 · OKLCH 亮度阶梯 · 色盲可辨 · 无斜纹",
     "glm": "GLM 素雅莫兰迪风 · 色盲安全 · 钢蓝/暖黄/鼠尾草绿/灰紫/珊瑚",
     "glm-brand": "GLM 品牌视觉 · 信号黄·同系深色斜纹（可选）",
     "classic": "经典 matplotlib 色板（v2.0 前的旧默认）",
@@ -237,7 +243,7 @@ THEME_SWATCH_DESCRIPTIONS = {"atelier": "Atelier 暖纸编辑部风（默认）�
     "cool": "冷色调 · 深海军蓝→浅钢蓝 8 阶 · 色盲安全",
 }
 
-THEME_ORDER = ["atelier", "atlas", "glm-brand", "glm", "classic", "okabe-ito", "nature", "lancet",
+THEME_ORDER = ["atelier", "editorial", "gallery", "product", "deep-pine", "atlas", "glm-brand", "glm", "classic", "okabe-ito", "nature", "lancet",
                "nejm", "science", "conservative", "cool"]
 
 def resolve_theme(name):
@@ -3346,8 +3352,7 @@ def main():
         # 主流程无参 ax.legend() 会用主轴 handles 重建→右轴系列（如 CRP）从图例消失。
         if not _dl and args.type != "dual_axis" and not args.no_legend \
                 and args.legend and ax.get_legend_handles_labels()[1]:
-            ax.legend(fontsize=type_scale(theme["font_size"])["legend"], loc='best', framealpha=0.9,
-                      prop=cjk_fp if cjk_fp else None)
+            legend_place(ax, theme, args.type, cjk_fp)  # v9.1.0：atelier stacked 外置（实测宽让边距）；他型 loc=best 原行为
         if args.type in ("bar", "grouped_bar", "hbar", "horizontal_bar", "line", "stacked_bar"):
             n_series = len(data.get("series", data.get("datasets", {})))
         elif args.type == "scatter":
@@ -3396,7 +3401,7 @@ def main():
 
     if not is_self_managed:
         if theme.get("poster_margins"): fig.subplots_adjust(**theme["poster_margins"])
-        else: plt.tight_layout()
+        elif not getattr(fig, "_af_legend_outside", False): plt.tight_layout()  # v9.1.0：外置图例已按实测宽让边距，重排会压回轴内
         if getattr(args, "source", None): fig.subplots_adjust(bottom=0.18)  # v7.6.1 来源注与两行 x 标签防挤压
 
     apply_xtick_rotation(fig, getattr(args, "xtick_rotate", "auto")); fix_tick_overlaps(fig)  # Mechanism-level anti-overlap
@@ -3529,7 +3534,6 @@ def main():
 
 
 
-
 # ── A1(v2.8)：渲染看门狗（v2.10：退出码分级与异常诊断拆至 af_diagnostics.py）──
 
 _WD_BASE_BUDGET = {
@@ -3539,7 +3543,6 @@ _WD_BASE_BUDGET = {
 _WD_DEFAULT_BUDGET = 90.0
 _WD_MIN, _WD_MAX = 30.0, 1800.0
 _WD_HARD_CAP = 7200.0  # --timeout 0（禁用自适应预算）时的硬保险，防无限挂起；不随重试放宽
-
 
 def _wd_estimate_rows(data):
     """粗估数据规模（行数），供自适应预算；取不到返回 0。"""
@@ -3562,7 +3565,6 @@ def _wd_estimate_rows(data):
         pass
     return 0
 
-
 def _wd_scale(budget):
     """v6.2.0：重试代看门狗预算放宽（AF_WD_BUDGET_SCALE=1.5^N，由重试层写入）。"""
     try:
@@ -3571,13 +3573,11 @@ def _wd_scale(budget):
         s = 1.0
     return budget * (s if s >= 1.0 else 1.0)
 
-
 def _wd_budget_for(chart_type, data):
     rows = _wd_estimate_rows(data)
     base = _WD_BASE_BUDGET.get(chart_type, _WD_DEFAULT_BUDGET)
     factor = 1.0 + min(3.0, rows / 2000.0)
     return _wd_scale(max(_WD_MIN, min(_WD_MAX, base * factor)))
-
 
 def _watchdog_arm(chart_type, data, budget=None):
     """A1(v2.8)：看门狗。监控线程发现主线程超过预算仍未结束 → 中文三段式诊断 +
@@ -3627,7 +3627,6 @@ def _watchdog_arm(chart_type, data, budget=None):
     t = threading.Thread(target=_monitor, name="af-watchdog", daemon=True)
     t.start()
     return t
-
 
 if __name__ == "__main__":
     try:

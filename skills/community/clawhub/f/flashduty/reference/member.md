@@ -66,13 +66,12 @@ Delete member
 
 ### info
 Get current member info
-- response: single object (`data` unwrapped to the top level) — fields: account_avatar (string); account_email (string); account_id (integer); account_locale (string); account_name (string); account_role_ids (array<integer>); account_time_zone (string); avatar (string); country_code (string); created_at (string); domain (string); email (string); email_verified (boolean); is_external (boolean); locale (string); member_id (integer); member_name (string); mp_account_id (string); mp_plat (string); phone (string); phone_verified (boolean); resolved_time_zone (string); time_zone (string)
+- response: single object (`data` unwrapped to the top level) — fields: account_avatar (string); account_email (string); account_id (integer); account_locale (string); account_name (string); account_role_ids (array<integer>); account_time_zone (string); avatar (string); country_code (string); created_at (string); domain (string); email (string); email_verified (boolean); enabled_products (array<string>); is_external (boolean); locale (string); member_id (integer); member_name (string); mp_account_id (string); mp_plat (string); phone (string); phone_verified (boolean); resolved_time_zone (string); time_zone (string)
 
 ### info-reset
 Reset member info
 - `--country-code` string — Region hint for parsing 'phone' when it has no "+" prefix — an ISO 3166-1 alpha-2 code such as "CN" (the default when omitted). Legacy digit calling codes like "86" are still accepted in this parsing context.
 - `--email` string — Email address used to identify the member.
-- `--from` string — Set to 'api' to mark an updated phone or email as verified. Only takes effect when the account has member invites disabled and the member is not the caller; any other value is ignored.
 - `--member-id` int64 — Member ID used to identify the member.
 - `--member-name` string — Member name used to identify the member.
 - `--phone` string — Phone number used to identify the member. Include country_code when the number is not in E.164 format.
@@ -81,7 +80,6 @@ Reset member info
 
 ### invite
 Invite members
-- `--from` string — Invite source. Only takes effect when the account has member invites disabled and the value is 'api': members are created directly in the enabled state with email/phone marked verified and no invitation sent. Any other value follows the normal invite flow
 - body-only (`--data`): members (array<object>) (required)
 - response: `{items: [...]}` page wrapper — pipe `--json | jq '.items[]'` (NOT top-level `.[]`) — items fields: member_id (integer); member_name (string)
 

@@ -1,0 +1,4 @@
+{
+  "rpm": {"value": 3000, "unit": "rpm", "source": "客户工况额定机械转速需求"},
+  "pole_pairs": {"value": 7, "unit": "对极", "source": "电机铭牌极对数 7（14 极）"}
+}

@@ -1,0 +1,10 @@
+{
+  "name": "fb-comments",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Facebook 帖子评论分步采集 Skill CLI (会话制, 每步 1 点数, 支持主评论/展开回复/逐楼推进)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -43,7 +43,7 @@ if (args.includes('--help') || args.includes('-h')) {
   } catch {
     /* 读不到就只给路径 */
   }
-  process.stdout.write(`${usage || '（该脚本没有写文件头用法说明）'}\n\n---\n`);
+  process.stdout.write(("" + (usage || '（该脚本没有写文件头用法说明）') + "\n" + "\n" + "---" + "\n"));
   process.stdout.write('通用参数: --json（纯 JSON）  --no-fix  --dry-run  --help\n');
   process.exit(0);
 }
@@ -51,8 +51,8 @@ if (args.includes('--help') || args.includes('-h')) {
 const jsonMode = args.includes('--json');
 // --json 的约定是“stdout 只有一个 JSON 对象”（与其它脚本一致）：
 // 人读日志全部静默，否则 CI 拿到的是日志 + JSON 混排，JSON.parse 直接失败。
-const say = jsonMode ? () => {} : (...parts) => process.stdout.write(`${parts.map(String).join(' ')}\n`);
-const emitJson = () => process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+const say = jsonMode ? () => {} : (...parts) => process.stdout.write(("" + (parts.map(String).join(' ')) + "\n"));
+const emitJson = () => process.stdout.write(("" + (JSON.stringify(report, null, 2)) + "\n"));
 const noFix = args.includes('--no-fix');
 const dryRun = args.includes('--dry-run');
 
@@ -86,7 +86,7 @@ const dryRun = args.includes('--dry-run');
       if (d > 0 && d < best) { best = d; near = k; }
     }
     if (near) {
-      process.stderr.write(`❌ 未知参数 --${body}，你是不是想写 --${near}？\n`);
+      process.stderr.write(("" + "❌ 未知参数 --" + (body) + "，你是不是想写 --" + (near) + "？" + "\n"));
       process.stderr.write('   用 --help 查看支持的参数\n');
       process.exit(2);
     }
@@ -167,8 +167,8 @@ function stage(name, detail) {
 }
 
 say('🚀 一句话接手：交付闭环\n' + '='.repeat(70));
-say(`项目目录: ${cwd}`);
-say(`模式: ${dryRun ? '🔍 预演' : noFix ? '👀 不自动修复' : '🔧 允许低风险修复'}\n`);
+say(("" + "项目目录: " + (cwd)));
+say(("" + "模式: " + (dryRun ? '🔍 预演' : noFix ? '👀 不自动修复' : '🔧 允许低风险修复') + "\n"));
 
 // ── 阶段 1：接手（探测项目画像）─────────────────────────────
 say('[1/4] 🎯 接手：探测项目画像');
@@ -187,7 +187,7 @@ const profile = {
   scripts: has('scripts', 'tools', 'lib'),
 };
 const kinds = Object.keys(profile).filter(k => profile[k]);
-say(`  探测到: ${kinds.join('、') || '（无）'}`);
+say(("" + "  探测到: " + (kinds.join('、') || '（无）')));
 stage('intake', { profile, kinds });
 
 if (!profile.node && !profile.python && !profile.go && !profile.miniapp && !profile.scripts) {
@@ -213,9 +213,9 @@ if (!profile.node && !profile.python && !profile.go && !profile.miniapp && !prof
   }
   const before = summary.summary;
   const beforeLine =
-    `  体检结果: ${before.passed}/${before.total} 通过，必改失败 ${before.requiredFailed}` +
-    `，建议失败 ${before.optionalFailed ?? 0}，建议项 ${before.advisory ?? 0}` +
-    `，必改未验证 ${before.requiredUnverified ?? 0}`;
+    ("" + "  体检结果: " + (before.passed) + "/" + (before.total) + " 通过，必改失败 " + (before.requiredFailed)) +
+    ("" + "，建议失败 " + (before.optionalFailed ?? 0) + "，建议项 " + (before.advisory ?? 0)) +
+    ("" + "，必改未验证 " + (before.requiredUnverified ?? 0));
   say(beforeLine);
   stage('diagnose', {
     command: 'node scripts/doctor.mjs --json',
@@ -235,9 +235,9 @@ if (!profile.node && !profile.python && !profile.go && !profile.miniapp && !prof
   const optional = failed.filter(r => !r.required);
   const unverifiedRequired = (summary?.results || []).filter(r => r.status === 'unverified' && r.required);
 
-  for (const f of required) say(`  ❌ 必改: ${f.name}`);
-  for (const f of optional) say(`  ⚠️  建议: ${f.name}`);
-  for (const f of unverifiedRequired) say(`  ❓ 必改但未能验证: ${f.name}`);
+  for (const f of required) say(("" + "  ❌ 必改: " + (f.name)));
+  for (const f of optional) say(("" + "  ⚠️  建议: " + (f.name)));
+  for (const f of unverifiedRequired) say(("" + "  ❓ 必改但未能验证: " + (f.name)));
 
   const fixable = [];
   if (!dryRun && !noFix) {
@@ -245,7 +245,7 @@ if (!profile.node && !profile.python && !profile.go && !profile.miniapp && !prof
     if (profile.env && !has('.env.example')) {
       const r = run(path.join(scriptDir, 'env-template.mjs'));
       fixable.push({ item: '.env.example', action: '生成模板（敏感值已清空）', exitCode: r.code, ok: r.code === 0 && has('.env.example') });
-      say(`  ${fixable.at(-1).ok ? '✅' : '❌'} .env.example ${fixable.at(-1).ok ? '已生成' : '生成失败'}`);
+      say(("" + "  " + (fixable.at(-1).ok ? '✅' : '❌') + " .env.example " + (fixable.at(-1).ok ? '已生成' : '生成失败')));
     }
     if (profile.node && !has('README.md', 'README_安装说明.md', 'readme.md')) {
       // README 属必改，但内容需人来写，不自动生成——明确标为阻塞，不假装修好
@@ -282,9 +282,9 @@ if (!profile.node && !profile.python && !profile.go && !profile.miniapp && !prof
   }
   const afterSummary = after.summary;
   const unverified = afterSummary.requiredUnverified ?
-    `，必改未验证 ${afterSummary.requiredUnverified}` : '';
-  say(`  验收结果: ${afterSummary.passed}/${afterSummary.total} 通过，` +
-    `必改 ${afterSummary.requiredFailed}${unverified}`);
+    ("" + "，必改未验证 " + (afterSummary.requiredUnverified)) : '';
+  say(("" + "  验收结果: " + (afterSummary.passed) + "/" + (afterSummary.total) + " 通过，") +
+    ("" + "必改 " + (afterSummary.requiredFailed) + (unverified)));
   stage('verify', {
     command: 'node scripts/doctor.mjs --json',
     before,
@@ -297,7 +297,7 @@ if (!profile.node && !profile.python && !profile.go && !profile.miniapp && !prof
     report.final = 'BLOCKED';
     const blockers = (after?.results || []).filter(r => r.status === 'fail' && r.required).map(r => r.name);
     report.blockers = blockers;
-    say(`\n🛑 BLOCKED: 必改项 ${blockers.join('、')} 未清零`);
+    say(("" + "\n" + "🛑 BLOCKED: 必改项 " + (blockers.join('、')) + " 未清零"));
     say('   （这些项需人工处理，本工具不擅自修改或提交）');
   } else if ((afterSummary.requiredUnverified ?? 0) > 0) {
     // fail-closed：必改项"没能验证"不等于"通过"，不能判 SHIPPED/PARTIAL
@@ -305,15 +305,15 @@ if (!profile.node && !profile.python && !profile.go && !profile.miniapp && !prof
     const blockers = (after?.results || []).filter(r => r.status === 'unverified' && r.required).map(r => r.name);
     report.blockers = blockers;
     report.blockReason = 'unverified';
-    say(`\n🛑 BLOCKED: 必改项 ${blockers.join('、')} 未能验证，不能视为通过`);
+    say(("" + "\n" + "🛑 BLOCKED: 必改项 " + (blockers.join('、')) + " 未能验证，不能视为通过"));
     for (const r of (after?.results || []).filter(r => r.status === 'unverified' && r.required)) {
       const hint = (r.keyLines || []).find(l => /未验证/.test(l));
-      if (hint) say(`   - ${r.name}: ${hint.trim()}`);
+      if (hint) say(("" + "   - " + (r.name) + ": " + (hint.trim())));
     }
     say('   （通常是离线 / npm 不可用 / 缺少文件；补齐环境后重跑）');
   } else if ((afterSummary.optionalFailed ?? 0) > 0) {
     report.final = 'PARTIAL';
-    say(`\n⚠️  PARTIAL: 必改项已清零，仍有 ${afterSummary.optionalFailed} 个建议项，交付前请人工确认`);
+    say(("" + "\n" + "⚠️  PARTIAL: 必改项已清零，仍有 " + (afterSummary.optionalFailed) + " 个建议项，交付前请人工确认"));
   } else {
     report.final = 'SHIPPED';
     say('\n🎉 SHIPPED: 全绿，可交付');
@@ -322,8 +322,8 @@ if (!profile.node && !profile.python && !profile.go && !profile.miniapp && !prof
 
 report.finished = new Date().toISOString();
 say('\n' + '='.repeat(70));
-say(`\n📊 终止状态: ${report.final}`);
-say(`📋 完整报告: node scripts/deliver.mjs ${cwd} --json`);
+say(("" + "\n" + "📊 终止状态: " + (report.final)));
+say(("" + "📋 完整报告: node scripts/deliver.mjs " + (cwd) + " --json"));
 say('🔴 红线: 本工具从不自动 commit/push/PR、装依赖、删文件或做生产操作');
 
 // 退出码先定，再写进 JSON：与其它脚本一样，--json 里必须能直接读到 exitCode，

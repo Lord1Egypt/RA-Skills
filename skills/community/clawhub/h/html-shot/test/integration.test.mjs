@@ -373,10 +373,12 @@ test("CSS, JS modules, srcset and explicit base resolve locally", async () => {
 });
 test("root containment blocks hidden ancillary files", async () => {
   const inside = outdir("inside");
-  writeFileSync(join(inside, ".env"), "secret");
+  writeFileSync(join(inside, ".private.css"), "body { color: red }");
   const src = join(inside, "index.html");
-  writeFileSync(src, html('<img src="/.env">'));
-  bad(await shot(src, "boundary.png"));
+  writeFileSync(src, html('<link rel="stylesheet" href="/.private.css">'));
+  const result = await shot(src, "boundary.png");
+  bad(result);
+  assert.match(result.stderr, /was refused: hidden files are not served/);
   assert.equal(existsSync(output("boundary.png")), true);
 });
 test("root containment blocks a directory alias escape", async () => {
@@ -653,6 +655,122 @@ test("simplified ICO uses alternate mark for 16/32 entries", async () => {
     [16, 32, 48, 64, 128, 256],
   );
 });
+// Decode each explicit ICO payload, not just the directory sizes: a scaler that
+// silently reuses the largest frame can otherwise appear to pass.
+function pngIcoFrames(path) {
+  const b = readFileSync(path);
+  assert.equal(b.readUInt16LE(0), 0);
+  assert.equal(b.readUInt16LE(2), 1);
+  const frames = new Map();
+  for (let i = 0; i < b.readUInt16LE(4); i++) {
+    const p = 6 + 16 * i;
+    const size = b[p] || 256;
+    assert.equal(b[p + 1] || 256, size);
+    assert.equal(frames.has(size), false);
+    const offset = b.readUInt32LE(p + 12);
+    const len = b.readUInt32LE(p + 8);
+    assert.ok(offset + len <= b.length);
+    const payload = b.subarray(offset, offset + len);
+    assert.equal(payload.subarray(1, 4).toString("ascii"), "PNG");
+    frames.set(size, payload);
+  }
+  return frames;
+}
+
+test("explicit ICO frames preserve exact sizes and independently authored raster pixels", async () => {
+  const folder = outdir("exact-ico");
+  const sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256];
+  const inputs = new Map();
+  for (const [i, size] of sizes.entries()) {
+    const pixels = Buffer.alloc(size * size * 4);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const pos = (y * size + x) * 4;
+        pixels.set([i * 23, x, y, x === 0 ? 0 : 255], pos);
+      }
+    }
+    const file = join(folder, `图稿 ${size}=独立.png`);
+    await sharp(pixels, { raw: { width: size, height: size, channels: 4 } }).png().toFile(file);
+    inputs.set(size, { file, pixels });
+  }
+  const flags = [...inputs].reverse().flatMap(([size, { file }]) =>
+    ["--ico-frame", `${size}=${pathToFileURL(file).href}`]);
+  // A 32px positional master is sufficient since no master-sized output is selected.
+  good(await icons(tiny, folder, ["--preset", "electron", "--only", "ico", ...flags]));
+  const frames = pngIcoFrames(join(folder, "icon.ico"));
+  assert.deepEqual([...frames.keys()], sizes);
+  for (const [size, data] of frames) {
+    const { info, data: pixels } = await sharp(data).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    assert.deepEqual([info.width, info.height], [size, size]);
+    assert.deepEqual(pixels, inputs.get(size).pixels);
+  }
+});
+
+test("explicit ICO SVG and HTML frames render at their own viewport", async () => {
+  const folder = outdir("vector-ico");
+  const svgFrame = fixture("exact-frame.svg", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" fill="#12ab34"/></svg>');
+  const htmlFrame = fixture("exact-frame.html", '<!doctype html><style>html,body{margin:0;width:100%;height:100%;background:red}@media(min-width:20px) and (max-width:20px){html,body{background:#2244aa}}</style>');
+  good(await icons(raster, folder, [
+    "--only", "ico", "--offline", "--wait", "0", ...browser,
+    "--ico-frame", `16=${svgFrame}`, "--ico-frame", `20=${htmlFrame}`,
+  ]));
+  const frames = pngIcoFrames(join(folder, "favicon.ico"));
+  assert.deepEqual([...frames.keys()], [16, 20]);
+  for (const [size, expected] of [[16, [18, 171, 52]], [20, [34, 68, 170]]]) {
+    const meta = await sharp(frames.get(size)).metadata();
+    assert.deepEqual([meta.width, meta.height], [size, size]);
+    const pixel = await sharp(frames.get(size)).extract({ left: 5, top: 5, width: 1, height: 1 }).raw().toBuffer();
+    assert.deepEqual([...pixel.subarray(0, 3)], expected);
+  }
+});
+
+test("explicit ICO validates all sources and keeps previous outputs atomic", async () => {
+  const folder = outdir("frame-invalid");
+  const dest = join(folder, "favicon.ico");
+  writeFileSync(dest, "old");
+  const nonsquare = join(folder, "nonsquare.png");
+  await sharp({ create: {width: 24, height: 16, channels: 4, background: "#aabbcc"} }).png().toFile(nonsquare);
+  for (const flags of [
+    ["--ico-frame", "0=" + tiny],
+    ["--ico-frame", "257=" + tiny],
+    ["--ico-frame", "1.5=" + tiny],
+    ["--ico-frame", "16="],
+    ["--ico-frame", "16=" + tiny, "--ico-frame", "016=" + tiny],
+    ["--ico-frame", "16=https://example.invalid/icon.svg"],
+    ["--ico-frame", "16=" + join(folder, "missing.png")],
+    ["--ico-frame", "16=" + folder],
+    ["--ico-frame", "16=" + tiny, "--small", tiny],
+    ["--ico-frame", "40=" + tiny],
+    ["--ico-frame", "16=" + tiny, "--ico-frame", "20=" + nonsquare],
+  ]) {
+    bad(await icons(raster, folder, ["--only", "ico", ...flags]));
+    assert.equal(readFileSync(dest, "utf8"), "old");
+    assert.equal(readdirSync(folder).some(n => n.startsWith(".html-shot-")), false);
+  }
+  bad(await icons(raster, folder, ["--only", "apple", "--ico-frame", "16=" + tiny]));
+  good(await icons(tiny, folder, ["--only", "ico", "--ico-frame", "40=" + tiny, "--allow-upscale"]));
+  assert.deepEqual([...pngIcoFrames(dest).keys()], [40]);
+});
+
+test("ICO frame sources cannot be overwritten and other outputs use the positional master", async () => {
+  const folder = outdir("frame-source-collision");
+  const frame = join(folder, "apple-touch-icon.png");
+  await sharp({create: {width: 32, height: 32, channels: 4, background: "#ad1020"}}).png().toFile(frame);
+  const before = readFileSync(frame);
+  bad(await icons(raster, folder, ["--only", "ico,apple", "--ico-frame", "32=" + frame]));
+  assert.deepEqual(readFileSync(frame), before);
+  assert.equal(existsSync(join(folder, "favicon.ico")), false);
+  const independent = join(folder, "independent.png");
+  writeFileSync(independent, before);
+  good(await icons(raster, folder, ["--only", "ico,apple", "--ico-frame", "32=" + independent]));
+  const data = pngIcoFrames(join(folder, "favicon.ico")).get(32);
+  const pixel = await sharp(data).extract({left: 5, top: 5, width: 1, height: 1}).raw().toBuffer();
+  assert.deepEqual([...pixel.subarray(0,3)], [173,16,32]);
+  const masterPixel = await pixelAt(frame, 90, 90);
+  assert.notDeepEqual(masterPixel, [173,16,32]);
+  await dims(frame, 180, 180);
+});
+
 test("invalid bg/options and impossible output selection fail cleanly", async () => {
   const folder = outdir("invalid-icons");
   for (const args of [

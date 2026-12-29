@@ -25,13 +25,12 @@ One person touches four kinds of address. Mixing them up is the most common mist
 | **Account** | The identity contract. This is what you look up, follow, mention, and pay *to*. |
 | **Session key** | A normal keypair (EOA) that signs transactions *for* an account, one per device. A key belongs to exactly one account. Called a *client key* before 2026-10-14; the chain and the servers now say `session`. |
 | **MainSafe** | A Safe smart wallet created with each account. **It holds the account's funds. The Safe pays; the account is credited.** |
-| **XMTP key** | A separate keypair for messaging, which derives an XMTP **inbox ID**. It's unrelated to the session keys. |
+| **Messages key** | A key that may send and read an account's messages and nothing else. The account lists it in its record `messages.keys`. A session key can do the same. |
 
 ## What an account publishes
 
 - **Records**: key → value entries in the account's own storage: name, avatar, banner, bio, social links, cards. Anyone can read them. They carry no authority; they're what the account says about itself.
 - **Cards**: records shown as tiles on the profile: text, an image, a link, an NFT, or a small embedded app.
-- **Inbox directory**: an account can publish its XMTP inbox IDs on chain, each with a label. People write an inbox as `name/label` (e.g. `publicos/support`, the network org's support inbox).
 - **Apps**: an on-chain **App Registry** lists apps (slug, title, URL, icon) owned by accounts or orgs.
 
 ## Where things live
@@ -40,7 +39,7 @@ One person touches four kinds of address. Mixing them up is the most common mist
 |---|---|
 | Identity, records, citizenship, payments | The PublicOS chain (chain id **4489**), over JSON-RPC |
 | Posts, channels, media | An **SSP** (social server provider) that serves **JSON Feed 1.1**. Each post is signed by its author |
-| Private messages | **XMTP**, an end-to-end encrypted messaging network |
+| Private messages | the same social servers, end-to-end encrypted: they carry a message and can't read it |
 
 - **BSP** (blockchain service provider): a node operator that gives users RPC access to the chain.
 - **SSP** (social server provider): hosts channels, posts and media. Accounts subscribe to one, and anyone can read from it.
@@ -54,4 +53,4 @@ One person touches four kinds of address. Mixing them up is the most common mist
 
 ## What you can do without a key
 
-Everything public: look up any account, read its records and cards, check whether it's a citizen, list its apps and inboxes, and read its channels and posts. Writing anything (a post, a message, a payment) needs a session key of an account, or an XMTP key for messages.
+Everything public: look up any account, read its records and cards, check whether it's a citizen, list its apps, and read its channels and posts. Writing anything (a post, a message, a payment) needs a session key of an account, or, for messages only, a key listed in the account's `messages.keys` record.

@@ -32,19 +32,50 @@ def bare(t):
     return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", norm(t))).strip()
 
 
+def first_page(e):
+    return (e.get("page") or "").split("-")[0].strip().lower()
+
+
 def overlaps(a, b):
-    if a["loc_start"] is None or b["loc_start"] is None:
-        return False
+    if a["loc_start"] is None or b["loc_start"] is None:  # PDFs and sideloaded documents: same page instead
+        return a["loc_start"] is None and b["loc_start"] is None and first_page(a) != "" and first_page(a) == first_page(b)
     return a["loc_start"] <= b["loc_end"] and b["loc_start"] <= a["loc_end"]
 
 
+def author_key(a):
+    """Same author however it's written: 'Dupont, Amélie' and 'Amélie Dupont' give the same key."""
+    return " ".join(sorted(bare(nice_author(a)).split()))
+
+
+def newer(h, old):
+    """True when h is the newer version: later date; undated or same date -> the one read later wins."""
+    if h["added"] and old["added"] and h["added"] != old["added"]:
+        return h["added"] > old["added"]
+    return True
+
+
+def merge_missing(keep, other):
+    """Fill fields one copy lacks (date from clippings, colour from the app) from the other copy."""
+    return dict(keep, **{k: other[k] for k in ("added", "added_raw", "color", "page") if not keep.get(k) and other.get(k)})
+
+
+def note_target(n, kept):
+    if n["loc_start"] is not None:
+        hits = [k for k in kept if k["loc_start"] is not None and k["loc_start"] <= n["loc_start"] <= k["loc_end"] + 1]
+    else:  # a note in a PDF or sideloaded document has only a page: the highlight on that page made last before it
+        hits = [k for k in kept if k["loc_start"] is None and first_page(k) and first_page(k) == first_page(n)]
+        before = [k for k in hits if k["added"] and n["added"] and k["added"] <= n["added"]]
+        hits = sorted(before, key=lambda k: k["added"]) or hits
+    return hits[-1] if hits else None
+
+
 def clean(items):
-    """Dedupe per book, keep the newest/longest version of an edited highlight, attach notes. Returns (books, stats)."""
+    """Dedupe per book, keep the newest version of an edited highlight, attach notes. Returns (books, stats)."""
     stats = {"read": len(items), "exact_dupes": 0, "edited_dupes": 0, "bookmarks": 0, "notes_attached": 0,
              "notes_alone": 0, "limit_hits": []}
     books = {}
     for it in items:
-        key = (norm(it["book"]), norm(it["author"]))
+        key = (norm(it["book"]), author_key(it["author"]))
         books.setdefault(key, {"book": it["book"], "author": it["author"], "items": []})["items"].append(it)
     out = []
     for b in books.values():
@@ -76,24 +107,28 @@ def clean(items):
                 kept.append(dict(h, note=""))
             elif dup[0] == "exact":
                 stats["exact_dupes"] += 1
+                kept[dup[1]] = merge_missing(kept[dup[1]], h)
             else:
                 stats["edited_dupes"] += 1
                 old = kept[dup[1]]
-                if len(t) >= len(norm(old["text"])):  # the extended or later version wins
+                if newer(h, old):  # the newest version wins, whether it was extended or trimmed
                     kept[dup[1]] = dict(h, note=old.get("note", ""))
-        alone = []
+        alone, seen = [], set()
         for n in notes:
-            target = None
-            for k in kept:
-                if n["loc_start"] is not None and k["loc_start"] is not None and k["loc_start"] <= n["loc_start"] <= k["loc_end"] + 1:
-                    target = k
+            target = note_target(n, kept)
+            nk = (id(target), n["loc_start"] if target is None else 0, first_page(n) if target is None else "", norm(n["text"]))
+            if nk in seen:  # the same note from clippings and from the app
+                stats["exact_dupes"] += 1
+                continue
+            seen.add(nk)
             if target is not None:
                 target["note"] = (target["note"] + "\n" if target["note"] else "") + n["text"].strip()
                 stats["notes_attached"] += 1
             elif n["text"].strip():
                 alone.append(dict(n, note=""))
                 stats["notes_alone"] += 1
-        entries = sorted(kept + alone, key=lambda e: (e["loc_start"] if e["loc_start"] is not None else 10 ** 9, e["added"]))
+        entries = sorted(kept + alone, key=lambda e: (e["loc_start"] if e["loc_start"] is not None else 10 ** 9,
+                                                      int(first_page(e)) if first_page(e).isdigit() else 10 ** 9, e["added"]))
         if entries:
             out.append({"book": b["book"], "author": b["author"], "entries": entries,
                         "last": max((e["added"] for e in entries), default="")})
@@ -151,7 +186,7 @@ def book_md(b, frontmatter=True):
     return "\n".join(lines).rstrip() + "\n"
 
 
-def write_all(books, out, stats, problems):
+def write_all(books, out, stats, problems, notices=()):
     os.makedirs(os.path.join(out, "books"), exist_ok=True)
     used = set()
     files = []
@@ -197,8 +232,10 @@ def write_all(books, out, stats, problems):
                 "The publisher limits how much can be clipped from these books; the Kindle saved a placeholder instead "
                 "of the text. The highlights still show in the Kindle app's notebook, which can be exported as HTML:", ""]
         rep += [f"- {t}" for t in sorted(set(stats["limit_hits"]))]
+    if notices:
+        rep += ["", "## Dates", ""] + [f"- {p}" for p in notices]
     if problems:
-        rep += ["", "## Entries that couldn't be read", ""] + [f"- {p}" for p in problems[:50]]
+        rep += ["", "## Problems reading the input", ""] + [f"- {p}" for p in problems[:50]]
     open(os.path.join(out, "export-report.md"), "w", encoding="utf-8", newline="\n").write("\n".join(rep) + "\n")
     return files
 
@@ -221,11 +258,18 @@ def main(argv=None):
     if a.book:
         keys = [k.lower() for k in a.book]
         items = [i for i in items if any(k in (i["book"] + " " + i["author"]).lower() for k in keys)]
+    notices = []
+    unread = sum(1 for i in items if i["added_raw"] and not i["added"])
+    if unread:
+        notices.append(f"dates this tool couldn't read: {unread} clipping(s), kept without a date")
     if a.since:
-        undated = sum(1 for i in items if not i["added"])
+        app = sum(1 for i in items if not i["added"] and i["source"] == "Kindle notebook export")
+        other = sum(1 for i in items if not i["added"]) - app
+        why = [f"{app} from Kindle app notebook HTML, which has no dates" if app else "",
+               f"{other} from clippings without a readable date" if other else ""]
         items = [i for i in items if i["added"] and i["added"][:10] >= a.since]
-        if undated:
-            problems.append(f"{undated} entries have no date (notebook HTML has none) and were left out by --since")
+        if app or other:
+            notices.append(f"{app + other} undated entries were left out by --since: " + "; ".join(w for w in why if w))
     books, stats = clean(items)
     if a.list:
         for b in books:
@@ -236,14 +280,20 @@ def main(argv=None):
         for p in problems[:10]:
             print(" -", p)
         return 1
-    write_all(books, a.out, stats, problems)
+    write_all(books, a.out, stats, problems, notices)
     n = sum(len(b["entries"]) for b in books)
     print(f"{n} highlights and notes from {len(books)} books -> {a.out}/ "
           f"(removed {stats['exact_dupes'] + stats['edited_dupes']} duplicates, {stats['bookmarks']} bookmark(s))")
     if stats["limit_hits"]:
         print(f"Clipping limit reached in {len(set(stats['limit_hits']))} book(s); see export-report.md")
+    for p in notices:
+        print(p[0].upper() + p[1:] + ".")
     if problems:
-        print(f"{len(problems)} entries couldn't be read; see export-report.md")
+        skipped = sum(1 for p in problems if "skipped" in p)
+        if skipped:
+            print(f"{skipped} {'entry' if skipped == 1 else 'entries'} couldn't be read; see export-report.md")
+        if len(problems) > skipped:
+            print(f"{len(problems) - skipped} other problem(s) reading the input; see export-report.md")
     return 0
 
 

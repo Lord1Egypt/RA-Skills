@@ -389,6 +389,12 @@ PALETTES = {
     # 面积标记由 area_fill=tint 出浅档（见 tint_fill/edge_tone）
     "atelier": ["#2b5074", "#99624c", "#266b64", "#b9a272",
                 "#3f2007", "#90c0d0", "#8e8881", "#060301"],
+    # v9.0.0 主题系统 v3：aesthete 语域族——editorial(暖纸出版)/gallery(冷调画廊)/
+    # product(冷暖 ledger)/deep-pine(暗底 Pine 身份)
+    "editorial": ["#e6c8a8", "#2d5a8e", "#001e09", "#c38b49", "#c59ae2", "#003164", "#9a5456", "#4c82c2"],
+    "gallery": ["#012f55", "#004a4b", "#6f4b17", "#406b95", "#348b8b", "#b18958", "#7facd9", "#7acfcf"],
+    "product": ["#4e1c05", "#184269", "#684f12", "#1c766e", "#a56c54", "#6a96c2", "#bfa46a", "#7dcfc5"],
+    "deep-pine": ["#5aabce", "#4c7989", "#000901", "#421f0e", "#97d7fd", "#d1b293", "#62947f", "#775f00"],
 }
 
 # 色带锚点 {位置: (OKLCH L, C, h)}；L 单调是硬约束（ramp_probe 锁）

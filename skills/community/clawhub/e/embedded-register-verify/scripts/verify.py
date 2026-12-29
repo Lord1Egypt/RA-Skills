@@ -57,7 +57,7 @@ def build_parser():
             "示例：\n"
             "  verify.py demo                          # 零配置自检（内置演示芯片 + 内置样例）\n"
             "  verify.py doctor                        # 环境体检：SVD 来源与上手建议\n"
-            "  verify.py rules                         # 列出核验规则 E01–E13\n"
+            "  verify.py rules                         # 列出核验规则 E01–E16\n"
             "  verify.py check main.c --chip STM32G431 # 核验真实代码（需要本机 CMSIS-Pack）\n"
             "  verify.py check src/ --demo --checklist  # 用内置演示芯片核验整个目录\n"
             "  verify.py check --patch changes.diff --chip STM32G431\n"
@@ -84,7 +84,7 @@ def build_parser():
                    help="在报告里内联对应寄存器的定义（来自寄存器百事通的同一份 SVD）")
     p.add_argument("--limit", type=int, default=200, help="每个文件最多列出条数（默认 200）")
 
-    sub.add_parser("rules", parents=[io], help="列出核验规则 E01–E13")
+    sub.add_parser("rules", parents=[io], help="列出核验规则 E01–E16")
     sub.add_parser("demo", parents=[io], help="零配置自检：用内置演示芯片与内置样例跑一遍核验（无需任何参数）")
     sub.add_parser("doctor", parents=[io], help="环境体检：报告 SVD 来源与上手建议（不需要 SVD 也能跑）")
     return parser
@@ -403,7 +403,7 @@ def _run_doctor(args):
         lines.extend("  - " + item for item in found)
     lines.append("")
     lines.append("上手建议：")
-    lines.append("  - 零配置试用：verify.py demo（内置演示芯片 + 内置样例，自检 E01–E13 规则）")
+    lines.append("  - 零配置试用：verify.py demo（内置演示芯片 + 内置样例，自检 E01–E16 规则）")
     lines.append("  - 查看规则：verify.py rules")
     lines.append("  - 环境体检：verify.py doctor")
     lines.append("  - 核验真实代码：verify.py check main.c --chip STM32G431（需要本机装了 CMSIS-Pack）")
@@ -423,7 +423,7 @@ def _run(args):
                 "常用命令：",
                 "  verify.py demo      零配置自检（内置演示芯片 + 内置样例，退出码 0 = 工具正常）",
                 "  verify.py doctor    环境体检：SVD 来源与上手建议",
-                "  verify.py rules     列出核验规则 E01–E13",
+                "  verify.py rules     列出核验规则 E01–E16",
                 "  verify.py check <文件或目录> --chip <芯片名>   核验真实代码",
                 "",
                 "用 verify.py --help 查看完整参数。",
@@ -696,7 +696,7 @@ def _format_addr(data):
 # ---------- 渲染 ----------
 
 def _render_rules(res):
-    lines = ["核验规则（E01–E13）："]
+    lines = ["核验规则（E01–E16）："]
     for item in res["rules"]:
         lines.append("  %s %s（%s）｜桶：%s｜标签：%s｜严重度：%s" % (
             item["class"], item["name"], item["verdict"], item["bucket"], item["label"], item["severity"]))

@@ -36,13 +36,13 @@ static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out int value, in
 DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out int cloaked, sizeof(int));
 ```
 
-## 面板刚唤出就消失
+## 失焦时自动隐藏的浮窗刚显示就消失
 
-按时间记录 Show()、IsVisibleChanged、Deactivated、Hide() 和内容 Opacity。可见但透明时查动画是否在显示后重置起点。确实隐藏时查失焦回调，显示前启用必要保护，处理排队通知和结束保护时以 GetForegroundWindow() 核对前台。验证面板可输入且切换到其他应用时仍能收起。
+按时间记录 Show()、IsVisibleChanged、Deactivated、Hide() 和内容 Opacity。可见但透明时查动画是否在显示后重置起点。确实隐藏时查失焦回调，显示前启用必要保护，处理排队通知和结束保护时以 GetForegroundWindow() 核对前台。验证浮窗可输入且切换到其他应用时仍能收起。
 
 ## 托盘和性能
 
-按安装路径保持稳定托盘身份。单独测注册时用隔离 ID，退出后核对常驻图标。普通烟测不足以证明注册成功。
+保持托盘图标身份稳定。若支持多份安装并存，可按规范化安装路径分配独立标识，验证同路径升级后身份不变、并行副本互不覆盖。单独测注册时用隔离 ID，退出后核对常驻图标。普通烟测不足以证明注册成功。
 
 区分新进程、常驻首开和重复唤出。固定查询与窗口，对比不同列表规模的查询、重绑和布局耗时。核对重复刷新、虚拟化及索引初始化。预布局只处理实际首屏内容，避免提前创建窗口句柄。
 

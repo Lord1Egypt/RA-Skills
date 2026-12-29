@@ -41,7 +41,8 @@ from engine import kit  # noqa: E402
 from engine.worlds import WORLDS  # noqa: E402
 
 SCHEMA = "aesthete.doc/1"
-TYPES = {"plates", "table", "essay", "form", "kpis", "swatches", "prose"}
+TYPES = {"plates", "table", "essay", "form", "kpis", "swatches", "prose",
+         "columns", "code", "callout", "countdown", "logos"}
 
 
 def validate(doc):
@@ -82,6 +83,16 @@ def _section_html(s):
         inner = kit.kpis(s.get("items") or [])
     elif t == "swatches":
         inner = kit.swatches(s.get("items") or [])
+    elif t == "columns":
+        inner = kit.columns(s.get("paras") or [])
+    elif t == "code":
+        inner = kit.codeblock(s.get("code", ""), s.get("lang", ""))
+    elif t == "callout":
+        inner = kit.callout(s.get("callout_title", ""), s.get("body", ""))
+    elif t == "countdown":
+        inner = kit.countdown(s.get("items") or [])
+    elif t == "logos":
+        inner = kit.logos(s.get("items") or [])
     else:  # prose
         inner = "".join(f"<p class=\"dek\">{kit.esc(p)}</p>" for p in s.get("paras") or [])
     return kit.section(s["id"], s.get("title", ""), s.get("lead", ""), inner, s.get("kicker", ""))
@@ -99,6 +110,7 @@ def render(doc):
         vertical=bool(doc.get("vertical", False)),
     )]
     body += [_section_html(s) for s in doc["sections"]]
+    stick = kit.stickbar(**doc["stickbar"]) if doc.get("stickbar") else ""
     footer = kit.esc(doc.get("footer", ""))
     roles = ",".join([w.palette["bg"], w.palette["ink"], w.palette["accent"]])
     return f"""<!DOCTYPE html>
@@ -111,6 +123,7 @@ def render(doc):
 <body>
 <a class="skip" href="#main">跳到主内容</a>
 <main id="main">{''.join(body)}</main>
+{stick}
 <footer class="wrap" style="padding-block:26px;border-top:1px solid var(--line);font:400 12px/1.7 {kit.MONO};color:var(--muted)">{footer}</footer>
 {kit.DIALOG}
 <script>{kit.LIGHTBOX}</script>

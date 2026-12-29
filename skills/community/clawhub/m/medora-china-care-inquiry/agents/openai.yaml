@@ -1,0 +1,4 @@
+interface:
+  display_name: "China Medical Travel & Health Checkups | Medora"
+  short_description: "Draft a free China medical travel or checkup inquiry"
+  default_prompt: "Use $medora-china-care-inquiry to help me draft a short request about a China hospital, health checkup or cost estimate that I can review before sending."

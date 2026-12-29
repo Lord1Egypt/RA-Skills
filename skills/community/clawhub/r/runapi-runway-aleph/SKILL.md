@@ -29,8 +29,7 @@ This model family is retired. Authenticate with environment auth or saved CLI co
 
 ```shell
 runapi auth status
-runapi runway-aleph --help
-runapi runway-aleph <operation> --help
+runapi wait --help
 curl --fail --location https://runapi.ai/docs/api/runway-aleph/<operation>.md --output contract.md
 runapi wait <existing-task-id> --service runway-aleph --action edit-video > result.json
 ```

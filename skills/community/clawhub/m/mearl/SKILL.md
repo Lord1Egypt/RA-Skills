@@ -1,7 +1,7 @@
 ---
 name: mearl
 description: Automate or debug sites, mobile browsers and debuggable WebViews with existing logins. Inspect network/console logs, mock responses, send HTTP/Protocol requests or control native desktop/mobile apps and Electron (CDP). Manage or troubleshoot local/remote browsers and Providers, build Skills/Providers or install/update/remove Mearl. Emulate devices/time zones; App clients, JSBridge or containers only on explicit request. Use even if Mearl is not named.
-version: "3.14.1"
+version: "3.14.3"
 ---
 
 # Mearl
@@ -28,17 +28,17 @@ When only MCP tools are available and the CLI cannot be executed, follow the act
 
 Actual availability of Apps, Providers, and plugins is governed by the target browser's capability catalog and installed capability metadata. Enable App mode only when the user explicitly requests client, JSBridge, or container emulation.
 
-For specialized capabilities, run `mearl guide skills` to check how to select and install dedicated Skills. When the user explicitly requests such a task and a required plugin is missing, install it with the Mearl setup installer per the guide and continue.
+For specialized capabilities, reuse any Skill or tool already available for the task without prompting to install another. When no capable Skill or tool is available, run `mearl guide skills` to locate the dedicated Skill; if it is not installed and install authorization has not been granted, do not silently skip or guess private platform endpoints—tell the user which Skill is missing and ask whether to install it. Once authorized, install it with the Mearl setup installer per the guide and continue.
 
 ## On-Demand Browser Providers
 
 Choose a Provider by task. First run `mearl browser_list --local` to inspect locally registered external Providers and reusable browsers. When a task explicitly requires an uninstalled Provider, run `npx --yes @mearl/setup provider install <npm-package>`, then run `mearl <provider-id> --help` for device setup and connection options.
 
-| Task | Provider ID | npm package |
+| Use case | Provider ID | npm package |
 | --- | --- | --- |
-| Control native apps on Android, iOS, and HarmonyOS devices (over USB or direct Wi-Fi, including non-macOS Linux/Windows without `usbmuxd`) and iOS Simulators, or debug Android Chrome, iPhone Safari, and debuggable App WebViews | `mobile` | `@mearl/provider-mobile` |
-| Launch or attach to native desktop apps on macOS, Windows, and Linux, inspect window trees, and operate native controls | `desktop` | `@mearl/provider-desktop` |
-| Attach to Firefox with WebDriver BiDi enabled | `firefox` | `@mearl/provider-firefox` |
-| Connect to a local Ego Lite browser or manage its Agent Space | `ego` | `@mearl/provider-ego` |
+| Connect to local Android, iOS, or HarmonyOS devices (USB / Wi-Fi) and iOS Simulators to operate native apps, mobile browsers, and WebViews | `mobile` | `@mearl/provider-mobile` |
+| Launch or attach to native desktop apps on macOS, Windows, and Linux to inspect window trees and operate controls | `desktop` | `@mearl/provider-desktop` |
+| Attach to a Firefox browser with WebDriver BiDi enabled for web automation and debugging | `firefox` | `@mearl/provider-firefox` |
+| Connect to a local Ego Lite browser to manage Agent Spaces and operate pages | `ego` | `@mearl/provider-ego` |
 
 If you only need mobile viewport, User-Agent, or touch emulation, check `mearl guide environment`. For remote hosts and general Provider routing, see `mearl guide browsers`.

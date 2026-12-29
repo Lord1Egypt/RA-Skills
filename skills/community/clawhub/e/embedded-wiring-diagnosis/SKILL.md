@@ -2,8 +2,9 @@
 displayName: 嵌入式接线排障
 name: embedded-wiring-diagnosis
 description: "Wiring diagnosis for embedded boards: SWD/JTAG, UART garbage, I2C/SPI WHO_AM_I failures, USB enumeration, CAN bus-off, level mismatch and grounding. Evidence first."
-version: 1.1.1
+version: 1.1.2
 license: MIT-0
+allowed-tools: Read, Glob, Grep
 examples_en:
   - SWD probe cannot connect to the board, reports no target connected
   - Serial log is all garbage even after changing the baud rate
@@ -11,6 +12,8 @@ examples_en:
 ---
 
 
+
+<!-- quickstart: prompt-only -->
 
 # 嵌入式接线排障
 
@@ -164,3 +167,20 @@ CAN 一上电就 bus-off / 错误帧刷屏
 
 基于 `embedded/experts/embedded-debugger/samples/` 下 34 个真实案例整理，主要引用已在各决策树末标注。
 案例均为真实求助/实测记录，来源级别标注见各案例文件头。
+
+## Gotchas（踩坑实录）
+
+> 以下条目来自本技能真实测试断言、报错分支与已记录踩坑（标注对应测试文件可追溯）；标「待积累」的条目为当前尚无现场失败样本记录的部分，不虚编。
+
+- **失效**：用户只说一句「串口不通/下载器没反应」就直接给软件寄存器配置答案，跳过电压、共地、线序实测步骤（测试要求每个症状下必须有可执行的测量动作）  
+  **绕法**：按症状清单先量供电电压与纹波、共地连续性、TX/RX 交叉与 SWDIO/SWCLK 线序，再给软件排查；测量步骤不可省略（`tests/test_wiring.py`）。
+- **失效**：把外设寄存器配置坑、元器件参数或工具链静默失败都揽在接线上，不给用户明确转介方向（`test_boundary_names_referrals` 锁定边界节必须点名转介对象）  
+  **绕法**：物理连接与电平测量排除后，外设配置转介 `embedded-peripheral-pitfalls`、寄存器事实查 `embedded-register-lookup`、器件参数查 `component-pitfalls`、编译下载静默失败转 `silent-toolchain-failure-diagnosis`。
+- **失效**：【待积累】当前测试只验证症状小节完整性与动作可执行性，尚无本技能在线上按步骤指导后成功定位的真实案例台账  
+  **绕法**：后续收集现场接线排障闭环记录（症状→实测电压/波形→根因→修复验证）后再补具体型号接线反例，现阶段不编造成功率。
+
+## 能力边界
+
+- **明确不做**：不做远程无测量的「隔空定故障」承诺，不提供带电短接等危险测量操作建议；不替代外设寄存器配置排查、元器件选型参数核对与工具链软件问题诊断（各有明确转介对象）。
+- **已知限制**：排障结论完全依赖用户现场用万用表/示波器按步骤实测反馈的准确性；复杂高速信号完整性问题超出基础电压/共地/线序测量范围。
+- **证据强度**：症状步骤完整性与边界转介点名经本地结构测试验证 [实测]；接线排障流程为工程经验整理，尚缺现场案例闭环统计记录，未经第三方审核，不宣称已审核。

@@ -1,6 +1,6 @@
 ---
 name: mesh-station-connect
-description: "Pair a Mesh Monitor Station with OpenClaw by chat, check or disconnect it, store and show channel messages, the station list, a map with streets or satellite."
+description: "Connect a Mesh Monitor Station to OpenClaw: allow channels, station list and map, or disconnect. Explains its pages: nodes, amateur radio, APRS, pager, ACARS."
 homepage: https://github.com/fintlp/mesh-monitor-station
 metadata: { "openclaw": { "os": ["darwin", "linux"], "requires": { "bins": ["python3", "ssh", "ssh-keygen", "openclaw"] } } }
 ---
@@ -9,7 +9,17 @@ metadata: { "openclaw": { "os": ["darwin", "linux"], "requires": { "bins": ["pyt
 
 The Mesh Monitor Station is a Raspberry Pi with a touch display that shows the state of a radio mesh. This skill connects it to OpenClaw, so that it gets the numbers of the plugins `@fintlp/openclaw-meshtastic` and `@fintlp/openclaw-meshcore`. The owner stands at the display with a phone and chats with you. They need no terminal.
 
-Use it when the owner says "connect my mesh station", sends a code or a photo of the display, says that the station shows OLD DATA or NO DATA, wants to see the messages of a channel, the list of stations or a map on it, or wants to disconnect it. Do not use it to connect a radio: that is the job of `meshtastic-connect` and `meshcore-connect`.
+Use it when the owner says "connect my mesh station", sends a code or a photo of the display, says that the station shows OLD DATA or NO DATA, wants to see the messages of a channel, the list of stations or a map on it, or wants to disconnect it. Use it also when the owner asks what the station can do. Do not use it to connect a node to OpenClaw: that is the job of `meshtastic-connect` and `meshcore-connect`.
+
+## No station yet
+
+The station is a free project to build at home. If the owner has none, tell them what it takes, and give them the links:
+
+- a Raspberry Pi 3B or newer, a touch display (the layout is made for the official 7 inch one) and a strong power supply: [What you need](https://github.com/fintlp/mesh-monitor-station#what-you-need)
+- the software, with a guide step by step: [Install](https://github.com/fintlp/mesh-monitor-station#install)
+- a case for their own 3D printer, if they like: [housing](https://github.com/fintlp/mesh-monitor-station/tree/main/housing)
+
+They set it up themselves. Come back to "Connect" when the display shows its first page.
 
 ## Who may ask
 
@@ -193,13 +203,13 @@ On the page MAP, a button then switches between MAP and RINGS. `map streets off`
 
 Only when the owner asks for it. The rules are the same as for the streets: say it first, and wait for a clear yes.
 
-> I load a satellite picture of the region around you from ESA WorldCover once, about 100 MB, and store less than 1 MB of it on the station. Everybody at the display can then see where you are, and it is also on its memory card. The server sees our internet address and which region we load. Shall I do it?
+> I load a satellite picture of the region around you once, about 100 MB, and store a bit more than 1 MB of it on the station. It comes from ESA WorldCover and the Sentinel-2 mosaic of Sentinel Hub, both at Amazon. Everybody at the display can then see where you are, and it is also on its memory card. The servers see our internet address and which region we load. Shall I do it?
 
 ```bash
 python3 {baseDir}/mesh-station.py map satellite on
 ```
 
-This takes up to a minute. The button on the page MAP then also has SAT. `map satellite off` deletes the picture.
+This takes one to three minutes. It reaches 1000 km to each side, as far as the map, and is finer near the owner. A picture from before version 1.5.0 reaches only 130 km: run the command again to replace it. The button on the page MAP then also has SAT. `map satellite off` deletes the picture.
 
 ## A node of its own for one mesh
 
@@ -218,6 +228,28 @@ python3 {baseDir}/mesh-station.py mesh meshtastic off
 **3. Tell the owner the last step at the display:** cog wheel, Mesh setup, the mesh, USB cable or Network.
 
 `mesh` alone shows the state. `mesh meshtastic on` sends the mesh again, after a yes, also the channels, the list and the map that were allowed before. Then the owner sets the display back to Through OpenClaw.
+
+## What the station does by itself
+
+For questions like "can it show APRS?". The owner sets all of this at the display. This skill has no command for it: you cannot tune the radio, read what it receives, or send anything. Explain it, name the place, and give the link.
+
+| What | Where on the display |
+| --- | --- |
+| Several nodes of one network, over the network or USB, each with its own name and history. OpenClaw delivers one node of each network. | Mesh setup, Add |
+| Position, locator and height of a node that the station reads itself | the node, page GPS |
+| Channels, direct messages, answers and tools like trace route, for a node that the station reads itself | What to show, and the pages of the node |
+| What went wrong and came back, for 30 days | page What happened |
+| An amateur radio, the RT-950 Pro with the Ferrite firmware, on its programming cable: its three receivers with tuning, mode and squelch, APRS stations and messages, pager messages of DAPNET, SSTV pictures, GPS | Mesh setup, Add, Amateur radio. Then the page Radio |
+| ACARS, the messages between aircraft and airlines, with the same radio | Settings, Extended functionality. In version 2026.12.10 it is called Experimental features |
+| Passes of amateur radio satellites with the Doppler shift | an add-on from the source, page Satellites |
+| Pager messages of DAPNET with an RTL-SDR stick, in beta | an add-on from the source, page Pager |
+| A look around without a node | example data, on the first page of a new station |
+
+- With APRS on receiver C, the radio transmits by itself what is set on it, for example its position. The display asks first and wants the PIN. Say this before the owner switches it on, and that it needs a licence.
+- For a radio, ask the owner to respect the local laws and regulations.
+- An older station does not have all of it. Version 2026.12.10 has everything in this list.
+
+More: [all features](https://github.com/fintlp/mesh-monitor-station/blob/main/docs/FEATURES.md), [the amateur radio](https://github.com/fintlp/mesh-monitor-station/blob/main/addons/radio/README.md), [satellites](https://github.com/fintlp/mesh-monitor-station/blob/main/addons/satellites/README.md), [pager with a stick](https://github.com/fintlp/mesh-monitor-station/blob/main/addons/sdr/README.md)
 
 ## Check and disconnect
 

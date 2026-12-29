@@ -4,7 +4,9 @@ All 137 tools exposed by the Selora AI integration **v1.0.0** at `/api/selora_ai
 
 🔒 = needs admin access: a Selora Connect user with an admin role or the `mcp:write` scope, or an MCP token with **Admin** permission (or one that lists the tool in its **Custom** allowlist). Some of these tools only *read*, but they are still gated because Home Assistant itself keeps the data admin-only (logs, traces, backups, camera images, config files, HACS, apps).
 
-Every tool returns its own schema through `tools/list`. The descriptions there are authoritative: read them before calling a tool for the first time.
+Over a home's own URL, every tool your credential allows is listed directly. Over `https://home.selorahomes.com/mcp`, only a few are: find the others with `selora_search_tools` and run them through the `selora_call_read_tool` / `selora_call_write_tool` / `selora_call_delete_tool` proxy its `call_with` names, passing the `home` id from `list_homes` (see [Homes and tool discovery](../SKILL.md#homes-and-tool-discovery-homeselorahomescom)).
+
+Every tool returns its own schema through `tools/list` (or `selora_search_tools` with `tools`). The descriptions there are authoritative: read them before calling a tool for the first time.
 
 ## Home state & entities
 

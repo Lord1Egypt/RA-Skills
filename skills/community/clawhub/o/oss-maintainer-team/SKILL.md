@@ -2,7 +2,7 @@
 
 Triages issues, reviews pull requests, writes release notes and keeps documentation current on a public repository.
 
-Version 1.0.0 · 5 roles · fingerprint `2076d50e95abdf23`
+Version 1.0.0 · 5 roles · fingerprint `ef6769b79616985a`
 
 ## Roles
 

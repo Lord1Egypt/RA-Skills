@@ -57,7 +57,7 @@
         });
     } else if (act === "download") {
       var a = document.createElement("a");
-      a.href = "/view/" + encodeURIComponent(filename);
+      a.href = "/raw/" + encodeURIComponent(filename);
       a.download = filename;
       document.body.appendChild(a);
       a.click();

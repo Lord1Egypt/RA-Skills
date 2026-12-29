@@ -1,0 +1,13 @@
+{
+  "name": "geo-viz-map-live",
+  "private": true,
+  "version": "1.2.0",
+  "type": "module",
+  "scripts": {
+    "prepare-runtime": "node scripts/prepare.mjs",
+    "check": "node scripts/check.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "serve": "node scripts/prepare.mjs && node scripts/serve.mjs",
+    "record": "node scripts/record.mjs"
+  }
+}

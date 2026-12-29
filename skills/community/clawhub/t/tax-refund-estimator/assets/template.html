@@ -8,7 +8,6 @@
 *{box-sizing:border-box}html,body{margin:0;background:var(--night);color:var(--ink);font:16px/1.6 var(--sans);-webkit-text-size-adjust:100%}
 .wrap{max-width:1100px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-left)) 60px}
 .band{display:flex;justify-content:space-between;align-items:center;padding:18px 0 0}
-.band svg{height:30px;width:auto;display:block}
 .eyebrow,.lab,.mono{font-family:var(--mono);text-transform:uppercase;letter-spacing:.16em;font-size:11px;color:var(--mut)}
 h1{font-size:clamp(30px,5.2vw,46px);font-weight:800;letter-spacing:-.025em;line-height:1.08;margin:26px 0 6px}
 .rule{width:56px;height:3px;background:var(--green);border-radius:2px;margin:14px 0 10px}
@@ -52,14 +51,11 @@ details{margin-top:2px;border-bottom:1px solid var(--line)}summary{cursor:pointe
 .toggle input{width:44px;height:44px;flex:0 0 44px;margin:0;accent-color:var(--green)}
 a{color:var(--green)}
 .foot{text-align:center;margin-top:34px;padding-top:18px;border-top:1px solid var(--line)}
-.foot .tag{font-family:var(--sans);text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);margin:8px 0 4px}
-.foot a{display:inline-block;padding:12px 6px;min-height:44px;min-width:56px;color:var(--green);text-decoration:none}
-.foot svg{height:22px;width:auto}
 @media (prefers-reduced-motion:no-preference){.rise{opacity:0;transform:translateY(10px);animation:rise .5s cubic-bezier(.2,.8,.2,1) forwards}
 .d1{animation-delay:.05s}.d2{animation-delay:.12s}.d3{animation-delay:.19s}.d4{animation-delay:.26s}.d5{animation-delay:.33s}
 @keyframes rise{to{opacity:1;transform:none}}}
 </style></head><body><div class="wrap">
-<div class="band"><a href="https://istep.dev" target="_blank" rel="noopener" aria-label="iStep" style="min-height:44px;display:flex;align-items:center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 40" role="img" aria-label="iStep"><g fill="#C6FF3D"><rect x="2" y="27" width="6" height="9" rx="1" opacity=".4"/><rect x="10" y="21" width="6" height="15" rx="1" opacity=".6"/><rect x="18" y="15" width="6" height="21" rx="1" opacity=".8"/><rect x="26" y="9" width="6" height="27" rx="1"/></g><text x="40" y="35" font-family="Inter, Helvetica, Arial, sans-serif" font-weight="800" font-size="31" letter-spacing="-1.2" fill="#F2F4F8">iStep</text></svg></a><span class="eyebrow">Tax Planner</span></div>
+<div class="band"><span class="eyebrow">Tax Planner</span></div>
 <h1 id="title" class="rise">Tax Refund Estimator</h1><div class="rule"></div>
 <div class="sub rise d1" id="subtitle"></div>
 <div class="card rise d2"><div class="hero">
@@ -82,7 +78,7 @@ a{color:var(--green)}
   <button class="btn alt" id="reset">Reset everything</button></div>
 <div class="card" style="margin-top:14px"><h2 id="reconTitle">Checked against last year's return</h2><div id="recon" class="note"></div></div>
 <div class="card" style="margin-top:14px"><h2>Read this before acting</h2><ul class="note" id="notes"></ul></div>
-<div class="foot mono"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 40" role="img" style="height:22px" aria-label="iStep"><g fill="#C6FF3D"><rect x="2" y="27" width="6" height="9" rx="1" opacity=".4"/><rect x="10" y="21" width="6" height="15" rx="1" opacity=".6"/><rect x="18" y="15" width="6" height="21" rx="1" opacity=".8"/><rect x="26" y="9" width="6" height="27" rx="1"/></g><text x="40" y="35" font-family="Inter, Helvetica, Arial, sans-serif" font-weight="800" font-size="31" letter-spacing="-1.2" fill="#F2F4F8">iStep</text></svg><div class="tag">Innovative solutions to everyday problems.</div>An estimate to plan with, not tax advice · Your numbers never leave this page<br>Made with the free iStep Tax Planner skill for Claude · <a href="https://istep.dev" target="_blank" rel="noopener">istep.dev</a> · <span id="stamp"></span></div>
+<div class="foot mono">An estimate to plan with, not tax advice · Your numbers never leave this page<br><span id="stamp"></span></div>
 </div>
 <script>/*__ENGINE__*/</script>
 <script>window.TAX_DATA = /*__DATA__*/;</script>
@@ -114,7 +110,7 @@ a{color:var(--green)}
     { k: 'iraDeductible', on: true, label: 'Deductible traditional IRA', max: lim.ira * (joint ? 2 : 1), step: 100, hint: 'Deductible only if you are under the income limits or have no workplace plan. Can be made until the April filing deadline.' },
     { k: 'rothConversion', on: true, label: 'Roth conversion', max: 200000, step: 500, hint: 'Converted money counts as income this year.' },
     { k: 'extraGains', on: true, label: 'Sell investments: gain (+) or loss (−)', min: -50000, max: 100000, step: 500, hint: 'Long-term gains. Losses offset gains, then up to $3,000 of other income.' },
-    { k: 'extraCharity', on: true, label: 'Extra charitable giving', max: 50000, step: 100, hint: Y >= 2026 ? 'Itemizers: only giving above 0.5% of AGI counts. Non-itemizers: up to $1,000 ($2,000 joint) of cash gifts.' : '' },
+    { k: 'extraCharity', on: true, label: 'Extra charitable giving', max: 50000, step: 100, hint: Y >= 2026 ? 'Itemizers: only giving above 0.5% of AGI counts. Non-itemizers: up to $1,000 of cash gifts, or $2,000 if filing jointly.' : '' },
     { k: 'wageChange', on: wages0 > 0, label: 'Change in pay vs your inputs', min: -Math.round(wages0 * 0.5 / 1000) * 1000, max: Math.round(wages0 * 0.5 / 1000) * 1000, step: 500, hint: 'Raise, bonus, job change or lost hours. Applies to the main job.' },
   ].filter((d) => (show ? show.includes(d.k) : d.on));
   defs.forEach((d) => { if (LV[d.k] == null) LV[d.k] = 0; LV0[d.k] = LV[d.k]; d.max = Math.max(d.max, LV[d.k] || 0); });
@@ -178,22 +174,22 @@ a{color:var(--green)}
     const br = E.LAW[Y].brackets[status === 'qss' ? 'mfj' : status];
     const top = Math.max(br[2][0] * 1.25, r.ordinaryTI * 1.1);
     let lad = '', lo = 0; br.forEach((b, i) => { if (lo >= top) return; const w = (Math.min(b[0], top) - lo) / top * 100; lad += '<div class="' + (i === r.bracket.i ? 'on' : '') + '" style="width:' + w + '%">' + (w > 7 ? Math.round(b[1] * 100) + '%' : '') + '</div>'; lo = b[0]; });
-    const key = hasBiz && defs.some((d) => d.k === 'bizExtra') ? 'bizExtra' : (defs.some((d) => d.k === 'extra401k') ? 'extra401k' : null);
-    const dp = key ? E.dropPoint(P, Y, Object.assign({}, LV, { withholdFollowsPay: document.getElementById('follow').checked }), key, 600000) : null;
+    const leverName = hasBiz && defs.some((d) => d.k === 'bizExtra') ? 'bizExtra' : (defs.some((d) => d.k === 'extra401k') ? 'extra401k' : null);
+    const dp = leverName ? E.dropPoint(P, Y, Object.assign({}, LV, { withholdFollowsPay: document.getElementById('follow').checked }), leverName, 600000) : null;
     let ghost = '';
-    if (dp) { const rd = C({ [key]: LV[key] + dp.extra }); ghost = '<span class="marker ghost" style="left:' + Math.min(99.5, rd.ordinaryTI / top * 100) + '%"></span>'; }
+    if (dp) { const rd = C({ [leverName]: LV[leverName] + dp.extra }); ghost = '<span class="marker ghost" style="left:' + Math.min(99.5, rd.ordinaryTI / top * 100) + '%"></span>'; }
     document.getElementById('ladder').innerHTML = lad + '<span class="marker" style="left:' + Math.min(99.5, r.ordinaryTI / top * 100) + '%"></span>' + ghost;
     document.getElementById('scale').innerHTML = '<span>$0</span><span>' + fmt(br[1][0]) + '</span><span>' + fmt(br[2][0]) + '</span><span>' + fmt(top) + '</span>';
     let t = 'Taxable income (ordinary part): <b>' + fmt(r.ordinaryTI) + '</b>. That puts you in the <b>' + Math.round(r.bracket.rate * 100) + '% federal bracket</b> (' + fmt(r.bracket.floor) + ' to ' + (r.bracket.ceil === Infinity ? 'and up' : fmt(r.bracket.ceil)) + ').' + (r.state.marginal ? ' Your state adds about ' + (r.state.marginal * 100).toFixed(2) + '%.' : '');
-    const what = key === 'bizExtra' ? 'business spending' : '401(k) contributions';
+    const what = leverName === 'bizExtra' ? 'business spending' : '401(k) contributions';
     if (dp) {
-      t += '<br><br>To drop to <b>' + Math.round(dp.toRate * 100) + '%</b> you would need about <b>' + fmt(dp.extra) + ' more</b> in ' + what + '. That gets you <b>' + fmt(dp.saved) + '</b> more back' + (key === 'bizExtra' ? ', so you would be <b>out ' + fmt(dp.extra - dp.saved) + '</b>.' : '.');
-      if (key === 'bizExtra' || dp.extra <= k401max) t += '<br><button class="btn" id="goDrop">Show me that</button>';
+      t += '<br><br>To drop to <b>' + Math.round(dp.toRate * 100) + '%</b> you would need about <b>' + fmt(dp.extra) + ' more</b> in ' + what + '. That gets you <b>' + fmt(dp.saved) + '</b> more back' + (leverName === 'bizExtra' ? ', so you would be <b>out ' + fmt(dp.extra - dp.saved) + '</b>.' : '.');
+      if (leverName === 'bizExtra' || dp.extra <= k401max) t += '<br><button class="btn" id="goDrop">Show me that</button>';
     }
     document.getElementById('bracketTxt').innerHTML = t;
-    const g = document.getElementById('goDrop'); if (g) g.onclick = () => { LV[key] += dp.extra; const rg = document.getElementById('lv_' + key); if (LV[key] > +rg.max) rg.max = LV[key]; render(); };
-    if (key) { const r1 = C({ [key]: LV[key] + 1000 }); const pk = r1.totalRefund - r.totalRefund;
-      document.getElementById('perK').innerHTML = 'Right now, every extra <b>$1,000</b> of ' + what + ' saves <b>' + fmt(pk) + '</b> in tax' + (key === 'bizExtra' ? ' and costs you <b>' + fmt(1000 - pk) + '</b>.' : '.');
+    const g = document.getElementById('goDrop'); if (g) g.onclick = () => { LV[leverName] += dp.extra; const rg = document.getElementById('lv_' + leverName); if (LV[leverName] > +rg.max) rg.max = LV[leverName]; render(); };
+    if (leverName) { const r1 = C({ [leverName]: LV[leverName] + 1000 }); const pk = r1.totalRefund - r.totalRefund;
+      document.getElementById('perK').innerHTML = 'Right now, every extra <b>$1,000</b> of ' + what + ' saves <b>' + fmt(pk) + '</b> in tax' + (leverName === 'bizExtra' ? ' and costs you <b>' + fmt(1000 - pk) + '</b>.' : '.');
     } else document.getElementById('perK').style.display = 'none';
     document.getElementById('warnings').innerHTML = r.warnings.map((w) => '<div class="callout warn">' + w + '</div>').join('');
     const rows = [['Total income', r.totalIncome], hasBiz ? ['Business net (Schedule C)', r.bizNet] : null, ['Adjusted gross income (AGI)', r.agi, 1],

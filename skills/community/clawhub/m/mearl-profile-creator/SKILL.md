@@ -1,7 +1,7 @@
 ---
 name: mearl-profile-creator
 description: "Create, update, or review a Mearl App Profile for H5 or WebView emulation. 适用于新建、修改或审查 Mearl App Profile，包括客户端 UA、JSBridge、WebView 行为及 Profile 分发。使用现有端模拟时走通用 Mearl 流程。"
-version: "3.14.1"
+version: "3.14.3"
 ---
 
 # Mearl Profile Creator

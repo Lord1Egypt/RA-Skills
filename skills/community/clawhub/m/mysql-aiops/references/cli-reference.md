@@ -16,7 +16,7 @@ mysql-aiops mcp                       # start the MCP server (stdio transport)
 ## Secrets (encrypted store ~/.mysql-aiops/secrets.enc)
 
 ```bash
-mysql-aiops secret set <target> [--value <pw>]    # store password (hidden prompt if no --value)
+mysql-aiops secret set <target> [--stdin] [--value <pw>]    # store password (hidden prompt if no --value)
 mysql-aiops secret list                            # names only — values never shown
 mysql-aiops secret rm <target>
 mysql-aiops secret migrate                         # import legacy plaintext .env (MYSQL_<T>_PASSWORD)
@@ -76,3 +76,13 @@ mysql-aiops query reset [--dry-run]                            # (medium) trunca
 - `--target, -t <name>` — target name from `config.yaml` (omit to use the default/first target)
 - `--dry-run` — print the statement that would run, change nothing
 - State-changing commands require two confirmations at the CLI layer
+
+
+## Sensitive credential input
+
+Use `mysql-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `mysql-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

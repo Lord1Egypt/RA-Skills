@@ -4,7 +4,7 @@ description: Searches online videos - TikTok by keyword (latest, most liked, by 
 compatibility: Needs a VidNavigator API key, and either the VidNavigator MCP server or Node.js 18+ with network access to api.vidnavigator.com.
 metadata:
   author: VidNavigator
-  version: "1.10.0"
+  version: "1.11.2"
   openclaw:
     primaryEnv: VIDNAVIGATOR_API_KEY
     requires:
@@ -16,7 +16,7 @@ metadata:
         description: VidNavigator API key (starts with vna_), created at https://vidnavigator.com/studio/api. The bundled CLI also reads it from ~/.config/vidnavigator/api_key and sends it only to api.vidnavigator.com.
       - name: VIDNAVIGATOR_MCP_URL
         required: false
-        description: Another VidNavigator MCP endpoint for the bundled CLI, https on a vidnavigator.com host or localhost for testing; any other address is refused. Defaults to https://api.vidnavigator.com/mcp/.
+        description: Another VidNavigator MCP endpoint for the bundled CLI, https on a vidnavigator.com host or localhost for testing; any other address is refused. The CLI calls the REST API on the same host. Defaults to https://api.vidnavigator.com/mcp/.
     emoji: "🎬"
     homepage: https://github.com/vidnavigator/skills
 ---
@@ -50,7 +50,7 @@ Each step names a VidNavigator tool and its arguments. Call it in whichever way 
   node "$SKILL_DIR/scripts/vn.mjs" search_videos query="how mRNA vaccines work" purpose=explain max_results=5 --out youtube.json
   ```
 
-  Same tools, same arguments, written `key=value`. Quote a value that holds spaces, `&` or `?`. A value that starts with `@` is read from a file, so give a channel to the CLI as its link or its `UC...` ID, not as `@name`. A list such as `features` is written with commas: `features=hd,subtitles`. The CLI waits for background tasks and gathers every page of a TikTok search; a YouTube list or the Snapchat trending feed comes a page at a time. `--out FILE` writes the full result to a file and prints what it holds: use it, then read the file. It needs Node.js 18+ and the user's API key. When it reports that no key was found, give the user its instructions and stop. `node "$SKILL_DIR/scripts/vn.mjs" help <tool>` lists a tool's arguments.
+  Same tools, same arguments, written `key=value`. Quote a value that holds spaces, `&` or `?`. A value that starts with `@` is read from a file, except a `channel` or a `username`. A list such as `features` is written with commas: `features=hd,subtitles`. The CLI waits for background tasks and gathers every page of a TikTok search; a YouTube list or the Snapchat trending feed comes a page at a time. `--out FILE` writes the full result to a file and prints what it holds: use it, then read the file. It needs Node.js 18+ and the user's API key. When it reports that no key was found, give the user its instructions and stop. `node "$SKILL_DIR/scripts/vn.mjs" help <tool>` lists a tool's arguments.
 
 ## TikTok
 

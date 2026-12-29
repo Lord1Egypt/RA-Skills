@@ -31,7 +31,7 @@ needed and no wildcard should ever be used:
 
 | Destination | Files |
 |-------------|-------|
-| `<skill-dir>/` | `SKILL.md`, `README.md`, `说明.md`, `CHANGELOG.md`, `SPONSORS.md`, `LICENSE`, `checksums.txt` |
+| `<skill-dir>/` | `SKILL.md`, `README.md`, `说明.md`, `SPONSORS.md`, `LICENSE` |
 | `<skill-dir>/scripts/` | `session_to_sqlite.py`, `search.py`, `cleanup.py`, `secure_fs.py` |
 | `<skill-dir>/references/` | `architecture.md`, `languages.md` |
 

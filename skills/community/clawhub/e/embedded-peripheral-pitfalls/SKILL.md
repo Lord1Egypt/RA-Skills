@@ -1,7 +1,8 @@
 ---
 displayName: 嵌入式外设避坑指南
 name: embedded-peripheral-pitfalls
-version: 1.3.1
+version: 1.3.2
+allowed-tools: Read, Bash, Glob, Grep
 description: "Peripheral init and usage pitfalls: clock gating, pin mux conflicts, interrupt priorities and DMA coherence, each with citations."
 license: MIT-0
 examples_en:
@@ -79,3 +80,20 @@ RCC/时钟、GPIO、EXTI/NVIC 中断、定时器、ADC、DMA、USART、I2C、SPI
 | 核验寄存器写入合法性 | embedded-register-verify |
 
 详细坑表见 `references/pitfalls.md`（由 assets/pitfalls.json 自动生成，与检索数据同源）。
+
+## 能力边界
+
+- **明确不做**：不替代现场测量与真实接线排障，不直接修改用户固件；未收录的新型外设或芯片勘误不在本清单覆盖内。
+- **已知限制**：条目基于已知 MCU 外设配置经验，具体适用性随芯片系列与 HAL 库版本变化；避坑提示为配置前参考，故障已发生须配合故障决策树定位。
+- **证据强度**：166 坑 28 类清单规模经脚本核验 [实测]，各坑条目主要来自实战经验整理 [自述]/[基线]；未经第三方审核，不宣称已审核。
+
+## Gotchas（踩坑实录）
+
+> 以下条目来自本技能真实测试断言、报错分支与已记录踩坑（标注对应测试文件可追溯）；标「待积累」的条目为当前尚无现场失败样本记录的部分，不虚编。
+
+- **失效**：检索外设坑位没命中（返回 `E_NOT_FOUND`）就把相近外设/型号的坑硬套上去，或者把「库里没收录」理解成「该外设没坑」（`test_search_miss_is_explicit` 锁定显式未命中）  
+  **绕法**：未命中就明确告知未收录，先确认芯片系列与外设具体型号（不同 MCU 系列同名外设行为不同），未收录项回芯片参考手册核对（`tests/test_pitfalls.py`）。
+- **失效**：只引用坑位标题不看症状与绕法配对，或凭记忆改写坑位 ID（测试断言全部坑位 ID 全局唯一且每条都有症状与绕法）  
+  **绕法**：按类别展示输出该类全部坑位原文，按坑位 ID 与原始现象描述对照引用，不凭印象编号。
+- **失效**：拿配置前避坑清单去解决已经发生的现场 HardFault/通信死锁，顺序颠倒（坑位清单定位是配置前参考，不替代接线与故障树定位）  
+  **绕法**：故障已发生时先用接线排障与故障决策树取证定位，再回到本清单核对配置项是否踩了对应坑。

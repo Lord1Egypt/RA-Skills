@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "name": "Repair clinic drafts",
+  "posts": [
+    {
+      "id": "buffer-01",
+      "platform": "buffer",
+      "action": "draft",
+      "contentFile": "sample-post.md",
+      "metadata": { "channel": "linkedin" }
+    },
+    {
+      "id": "newsletter-01",
+      "platform": "newsletter",
+      "action": "draft",
+      "contentFile": "sample-post.md",
+      "metadata": {
+        "subject": "Repair clinic this Saturday",
+        "preview": "Bring one broken thing; volunteers will check it with you."
+      }
+    },
+    {
+      "id": "cms-01",
+      "platform": "cms",
+      "action": "draft",
+      "contentFile": "sample-post.md",
+      "metadata": { "title": "Saturday repair clinic", "format": "markdown" }
+    },
+    {
+      "id": "youtube-01",
+      "platform": "youtube",
+      "action": "draft",
+      "contentFile": "sample-post.md",
+      "metadata": { "title": "Saturday repair clinic", "tags": ["repair", "community"] }
+    }
+  ]
+}

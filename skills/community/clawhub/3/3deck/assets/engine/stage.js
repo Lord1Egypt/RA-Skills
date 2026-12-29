@@ -891,7 +891,7 @@
   // --- hooks for verify.mjs and for screenshots ---
   window.__3deck = {
     ok: true,
-    v: 7,   // engine hook level; verify.mjs refuses a build whose engine is older than it expects (bump with every new hook it uses)
+    v: 8,   // engine hook level; verify.mjs refuses a build whose engine is older than it expects (bump with every new hook it uses)
     at: at,
     zones: api.zones,
     cuts: !!S.cuts,   // the scene hops between separate places on purpose (verify.mjs comfort does not count its dissolves against it)
@@ -959,6 +959,31 @@
         return { share: p.px / (W * H), x: +p.x.toFixed(3), y: +p.y.toFixed(3), hits: near.map(function (h) { var m = h.object.material; return { name: h.object.name || (h.object.parent && h.object.parent.name) || h.object.type, color: m && m.color ? '#' + m.color.getHexString() : '', at: [h.point.x, h.point.y, h.point.z].map(function (v) { return +v.toFixed(2); }) }; }) };
       });
       return { share: changed / (W * H), patches: patches, grid: withGrid ? { w: gw, h: gh, g: Array.from(g) } : undefined };
+    },
+    // verify.mjs contrast: signs of the scene whose lettering shows behind these words. boxes: [{x0, y0, x1, y1}], 0..1 of the
+    // screen. Returns, per box, null or { text, share }: the sign seen behind most of its sample points, and their share.
+    signsBehind: function (boxes) {
+      var rc = new THREE.Raycaster(), signs = [], solid = [], NX = 32, NY = 3;
+      var textOf = function (o) { var m = o.material; return m && m.map && m.map.userData && m.map.userData.sign; };
+      scene.updateMatrixWorld();
+      (function walk(o) {
+        if (!o.visible) return;
+        if (o.isMesh) { var m = o.material; if (textOf(o)) signs.push(o); if (Array.isArray(m) || !m.transparent || m.opacity > 0.6 && m.depthWrite) solid.push(o); }
+        o.children.forEach(walk);
+      })(scene);
+      return boxes.map(function (b) {
+        var n = {}, top = null;
+        for (var j = 0; j < NY; j++) for (var i = 0; i < NX; i++) {
+          rc.setFromCamera(new THREE.Vector2((b.x0 + (b.x1 - b.x0) * (i + 0.5) / NX) * 2 - 1, 1 - (b.y0 + (b.y1 - b.y0) * (j + 0.5) / NY) * 2), cam);
+          rc.far = cam.far;
+          var h = rc.intersectObjects(signs, false)[0]; if (!h) continue;
+          rc.far = h.distance - 0.02;   // anything solid in front of the sign hides it
+          if (rc.intersectObjects(solid, false).length) continue;
+          var t = textOf(h.object); n[t] = (n[t] || 0) + 1;
+        }
+        Object.keys(n).forEach(function (t) { if (!top || n[t] > n[top]) top = t; });
+        return top && { text: top, share: n[top] / (NX * NY) };
+      });
     },
     // idle camera drift on/off (the scene's tick keeps running); verify.mjs turns it off to measure ambient motion
     // verify.mjs calm: watch every visible object's own transform for `ms` and report the ones that move on screen.

@@ -5,23 +5,32 @@ import { FONT } from "../theme";
 /** Absolute URL of a file in public/ (MapLibre resolves tile templates against the page). */
 export const publicUrl = (path: string) => new URL(staticFile(path), window.location.href).href;
 
-/** Load JSON from public/ before the first frame is captured. `null` = optional file not used. */
-export const useJson = <T,>(path: string | null): T | null => {
+/** Load JSON from public/ before the first frame is captured. `path === null` = skip；`optional` 时缺文件返回 null。 */
+export const useJson = <T,>(path: string | null, opts?: { optional?: boolean }): T | null => {
+  const optional = !!opts?.optional;
   const [data, setData] = useState<T | null>(null);
   const [handle] = useState(() => (path === null ? null : delayRender(`Loading ${path}`)));
   useEffect(() => {
     if (path === null || handle === null) return;
     fetch(staticFile(path))
       .then((r) => {
-        if (!r.ok) throw new Error(`${path}: HTTP ${r.status}. Run "npm run data" first.`);
+        if (!r.ok) {
+          if (optional) {
+            setData(null);
+            continueRender(handle);
+            return null;
+          }
+          throw new Error(`${path}: HTTP ${r.status}. Run "npm run data" first.`);
+        }
         return r.json();
       })
       .then((j) => {
+        if (j == null) return;
         setData(j);
         continueRender(handle);
       })
       .catch((e) => cancelRender(e));
-  }, [handle, path]);
+  }, [handle, path, optional]);
   return data;
 };
 

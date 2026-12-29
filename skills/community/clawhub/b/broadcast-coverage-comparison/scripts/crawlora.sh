@@ -56,14 +56,10 @@ esac
 # segment; unlike a case '*', [^/]+ cannot consume another slash.
 route_allowed=false
 case "$path" in
-  /gdelt/tv-concept-entities) route_allowed=true ;;
   /gdelt/tv-search) route_allowed=true ;;
-  /gdelt/tv-showchart) route_allowed=true ;;
   /gdelt/tv-stationchart) route_allowed=true ;;
   /gdelt/tv-stationdetails) route_allowed=true ;;
   /gdelt/tv-timeline) route_allowed=true ;;
-  /gdelt/tv-visual-entities) route_allowed=true ;;
-  /gdelt/tv-wordcloud) route_allowed=true ;;
 esac
 if [ "$route_allowed" = false ]; then
   route_regexes=(

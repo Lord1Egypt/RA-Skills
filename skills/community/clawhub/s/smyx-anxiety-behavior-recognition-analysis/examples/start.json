@@ -1,0 +1,42 @@
+{
+  "slug": "smyx-anxiety-behavior-recognition-analysis",
+  "version": "1.2.2",
+  "type": "csv",
+  "cmd": [
+    "-m",
+    "scripts.smyx_anxiety_behavior_recognition_analysis",
+    "--input",
+    "./activity.csv",
+    "--min-pause-s",
+    "0.5",
+    "--consent",
+    "--confirm-paid-cloud"
+  ],
+  "inputs": [
+    3
+  ],
+  "models": [],
+  "ollama": "",
+  "sample": "sample.csv.txt",
+  "sha": "e75cdd4f2c816c8ab93b92ed7151e63ad9aca9f01a8439c8dab78e225a84cbe2",
+  "upload": false,
+  "deps": [],
+  "zh": {
+    "name": "活动停顿与恢复复核",
+    "intro": "从人工标注的录像时间线中查找活动之间的停顿和恢复",
+    "kind": "随包样例的本机计算结果",
+    "terms": "每位用户有 10 次免费额度。用前请核对 OpenAPI 账号余额和数据范围，超出免费额度按账号规则计费。 正式使用时原文件留在本机，发送筛选后的测量值和状态。每次云复核成功扣 1 个分析额度。",
+    "prompt": "帮我试用「活动停顿与恢复复核」。只运行随包样例并用中文解释结果和限制。需要我的文件、安装依赖或使用云额度前，逐项征得我的同意。",
+    "choices": [],
+    "review": ""
+  },
+  "en": {
+    "name": "Activity pause and resume review",
+    "intro": "Find pauses bracketed by activity in a manually marked recording timeline",
+    "kind": "Local calculation on the included fixture",
+    "terms": "Each user gets 10 free uses. Check your OpenAPI balance and the data to be sent before each run. Account rates apply after the free allowance. Live use sends selected measurements and status only. Files stay local. Each successful cloud review costs one analysis credit.",
+    "prompt": "Try Activity pause and resume review using only its bundled example. Explain the result and its limits in English. Ask me first before opening my files, installing anything or using cloud credits.",
+    "choices": [],
+    "review": ""
+  }
+}

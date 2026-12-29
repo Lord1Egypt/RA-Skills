@@ -1,0 +1,10 @@
+{
+  "name": "yt-channel-scraper",
+  "version": "1.0.0",
+  "private": true,
+  "description": "YouTube 频道数据采集 Skill CLI (资料+视频/Shorts/帖子多标签页批量编排, 本地适配层免费)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

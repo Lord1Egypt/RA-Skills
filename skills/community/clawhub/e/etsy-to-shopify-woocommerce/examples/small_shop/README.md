@@ -47,6 +47,10 @@ Etsy's listing download has no price, stock or SKU per variant, so every variant
 
 - Linen tote bag: Colour (Oat, Sage), Size (Small, Large)
 
+## Problems
+
+None found.
+
 ## Not in the files
 
 - Weights, shipping profiles, reviews, sales history and personalisation settings aren't in a listings CSV; set them in the new store.

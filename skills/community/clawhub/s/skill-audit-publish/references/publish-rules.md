@@ -86,18 +86,13 @@ clawhub publish <clean-dir> --slug <slug> --version <semver> --changelog "<one-l
 - If overriding `latest` tag, version number must be higher than current latest
 
 ### GitHub
-Authenticate with a PAT from your environment: set `GITHUB_TOKEN` (or `GITHUB_PAT`) before syncing. Never hardcode a token or a token-file path inside the skill.
-
-- **Create the repo manually first** (github.com/new, or `POST /user/repos` with your own token outside this skill).
-- **Sync files with the bundled helper** `scripts/sync_skill_to_github.js` — it only creates or updates files via the Contents API (upsert-only). It has **no delete capability**; removing a file from the repo is a manual action in the GitHub web UI.
-- Prefer a small Node.js `https.request` script over `curl` in Git Bash (avoids pipe/TLS quirks).
+Use the existing verified mirror only. Pass the approved file list, SHA-256 digests, repository ID and pinned ref to an independently authorized publisher. The bundled legacy helper is a disabled migration stub. Do not discover credentials, create a repository, force-push, delete files or overwrite history.
 
 ### Optimal strategy
-1. Create clean temp directory (copy whitelisted files only)
-2. Publish to ClawHub from temp dir (avoids leaking local files)
-3. Push individual files to GitHub via API
-4. Delete temp dir
-5. Verify both platforms
+1. Stage and audit the exact allowlisted files.
+2. Obtain approval bound to hashes and destinations.
+3. Have the authorized publisher submit in applicable platform order and verify each before advancing.
+4. Keep the evidence and leave original files and unrelated mirror entries unchanged.
 
 ## 6. Post-Publish Verification
 

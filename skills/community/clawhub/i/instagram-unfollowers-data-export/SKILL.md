@@ -2,7 +2,7 @@
 name: instagram-unfollowers-data-export
 description: Find who doesn't follow you back on Instagram from your own data download, track new and lost followers, and turn Instagram or Facebook exports into readable HTML and CSV, offline.
 summary: "Instagram not following back checker: find who doesn't follow you back, track new and lost followers, and read your Instagram or Facebook data download as HTML and CSV, with no login."
-version: "1.0.0"
+version: "1.0.1"
 license: MIT
 tags: ["social-media", "personal", "data", "file-conversion", "privacy", "productivity"]
 keywords: ["instagram not following back", "instagram unfollowers", "who unfollowed me on instagram", "instagram data download", "instagram followers export", "instagram json viewer", "facebook data export", "messenger chat export", "instagram dm export", "facebook friends list export"]
@@ -43,6 +43,10 @@ challenged or locked). Runs offline with the standard library.
      local times (default UTC). `--no-media` skips copying photos.
 3. **Read `report.md` first**, then open `index.html`. Main files: `not-following-back.csv`,
    `fans-you-dont-follow-back.csv`, `mutuals.csv`, `changes/*.csv`, `people/*.csv`, `posts.csv`, `messages/`.
+   Each people CSV's last column is the date Meta recorded for that relationship, named for what it means:
+   `you_followed_on` (following, not following back, mutuals, started/stopped following), `followed_you_on`
+   (followers, fans, new/lost followers), `friends_since`, `requested_on`, `unfollowed_on`, `blocked_on`,
+   `added_on` or `date`. Dates (CSV and HTML) follow `--tz`; HTML-format exports have no dates.
 4. **Explain the limits** in `report.md` before they act on the lists: renamed, deactivated and blocked accounts can
    look like unfollowers, and the lists are as of the export date.
 

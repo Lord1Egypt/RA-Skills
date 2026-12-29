@@ -2,7 +2,7 @@
 
 用户要在抖音公域「找客户 / 挖线索 / 竞品截流 / 私域引流 / 找高意向用户」时使用。本剧本**不新增命令**，复用现有 CLI。取数成功并等进程结束后，再按下面步骤整理线索。只使用本次命令返回的数据。
 
-与 `demand-mining.md` 的区别：本剧本产出**线索名单**（谁在问、在哪、说了什么）；需求挖掘产出**痛点/诉求聚类报告**。两者同时出现时，先追问用户要哪一种，不要擅自两边都做。
+与 `demand-mining.md` 的区别：本剧本产出**线索名单**（谁在问、在哪、说了什么）；需求挖掘产出**痛点/诉求聚类报告**。找低粉爆款素人见 [low-follower-viral.md](low-follower-viral.md)。与获客、痛点、低粉爆款同时出现时，先追问用户要哪一种，不要擅自两边都做。
 
 ## 1. 主链路（必须按顺序）
 
@@ -15,7 +15,7 @@ search-cli  ──aweme_id 或 url──▶  comment-cli
 ### 1.1 关键词搜索，定位候选视频
 
 ```bash
-node src/douyin/search-cli.js --keyword "<垂直关键词>" --sort 1 --limit 20
+node scripts/douyin/search-cli.js --keyword "<垂直关键词>" --sort 1 --limit 20
 ```
 
 - 截流场景优先 `--sort 1`（最多点赞）。
@@ -25,12 +25,12 @@ node src/douyin/search-cli.js --keyword "<垂直关键词>" --sort 1 --limit 20
 ### 1.2 用视频 ID 拉评论
 
 ```bash
-node src/douyin/comment-cli.js --url <aweme_id> --limit 50
+node scripts/douyin/comment-cli.js --url <aweme_id> --limit 50
 ```
 
 - `--url` **可直接传**上一步的 `aweme_id` 字符串，无需拼完整 URL；传 `url` 字段也可以。
 - 获客默认建议至少 50 条评论才够筛意向；用户未同意前不要擅自加大。包月评论上限 50，再多可能 `PLAN_LIMIT`。
-- `status` 不是 `success` 或 `results` 为空：按 `SKILL.md` 第 8 节处理，不编造线索。
+- `status` 不是 `success` 或 `results` 为空：按 `SKILL.md` 第 7 节处理，不编造线索。
 
 ## 2. 辅助入口（可选）
 

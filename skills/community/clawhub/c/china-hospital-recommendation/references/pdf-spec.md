@@ -1,40 +1,25 @@
 # PDF Spec
 
-## Goal
+Optional report layout for users who explicitly select the supported English report format. Other languages use a conversational text draft. No language is forced; China-specific hospital names may be retained as helpful labels.
 
-Produce a polished English report suitable for paid delivery, not a plain debug export.
+## Layout
 
-## Required PDF Characteristics
+- Clear headings, cover title, date, opaque report identifier and a compact contents list
+- Consistent blue/neutral palette, readable contrast, A4 margins and page numbers
+- CJK-safe typography for Chinese hospital names
+- Comparison and cost tables, hospital option cards, limitations and public source notes
+- Neutral medical disclaimer; no promotional footer or compulsory external contact
 
-- English-first typography
-- Chinese hospital names render correctly inline
-- clear section hierarchy
-- cover-style header with title, report id, and date
-- ChinaMed brand palette based on the main design system: `#3B82F6`, `#1E40AF`, `#DBEAFE`, `#1F2937`, `#4B5563`, `#6B7280`, `#D1D5DB`, `#F3F4F6`
-- compact front-page metadata with short bullet items instead of long two-column text tables
-- table of contents
-- wrapping-safe layout for long hospital names and department lines
-- table readability for comparison and cost sections
-- page breaks should not split hospital headings from their key bullets when avoidable
+## Local export boundaries
 
-## Rendering Expectations
+- ReportLab only, preinstalled by the operator. Use the version described in `../requirements-pdf.txt`; no automatic installation.
+- Structured JSON input only (regular selected file, at most 512 KiB); never parse patient-provided executable markup or arbitrary documents.
+- Every dynamic PDF text field is escaped. Markdown data is escaped and kept inert instead of injecting markup or YAML.
+- No user-provided file references, image loads, external converter subprocesses or network requests are required. Use a local filesystem-restricted, network-disabled environment.
+- Require explicit existing private output directory (POSIX mode 0700 or stricter, owned by current user, no symlink path components). Filename stem is ASCII and independent of report ID. Exclusive creation uses mode 0600; existing files, symbolic links and hard-link destinations are refused.
+- PDF output is generated in memory before creating either file. On failure, do not automatically switch tools or upload. Offer separately authorized Markdown-only export.
+- Output and input are not transmitted by the script. Retention and sharing remain the user's decision.
 
-- Keep Markdown as the editable intermediate layer.
-- Use a `reportlab`-based premium layout as the primary PDF path.
-- Generate the PDF directly from the structured report payload instead of relying on Markdown tables for the front page.
-- Use CJK-safe fonts for mixed English and Chinese hospital names.
-- Prefer A4 layout and compact but readable margins.
-- Use a branded first-page accent bar, stronger title hierarchy, and a softer metadata card.
-- Hospital sections should render as recommendation cards with clear hierarchy between summary, metadata, evidence, limitation, and booking checks.
-- Cost tables should use more generous row padding and clearer separation from explanatory notes.
-- Use a restrained branded footer with product identifier on the left and page number on the right.
-- Preserve `Evidence Notes` and disclaimer sections at the end.
-- Final Disclaimer output must append: `If you need consult service, please contact ChinaMed Select (https://www.chinamed.cc, info@chinamed.cc).`
+## Reviewed dependency limitation (2026-12-29)
 
-## Fallback
-
-If premium PDF export fails:
-
-1. retry with the Markdown-to-`pandoc` fallback path and a simpler CJK-safe font fallback
-2. keep the Markdown file
-3. surface the failure reason clearly
+ReportLab 5.2.0 requires Pillow 13.0.0 or newer. The current released Pillow 13.0.0 still has [CVE-2026-137940](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9), a denial-of-service condition when ImageMath divides or takes a remainder of certain signed integer image pixels. The upstream advisory names 13.1.0 as the patch, but that version is not released on PyPI as of this review. The renderer accepts only structured text, performs no image decoding/math, and escapes image tags. A synthetic regression blocks Pillow Image.open, ImageMath operations and ReportLab URL reads while rendering image-like text, and still produces valid output. Keep image support out of this renderer. Recheck the dependency when a patched release is available; if the operator cannot accept this residual dependency risk, use the Markdown-only route. A dependency-consistency check is not a clean security audit.

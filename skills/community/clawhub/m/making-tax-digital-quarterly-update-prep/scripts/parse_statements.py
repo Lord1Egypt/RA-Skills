@@ -4,17 +4,15 @@
     python parse_statements.py operating.csv savings.csv [--account-names "Operating,Savings"] [--out transactions.json]
                                [--date-format auto|dmy|mdy|ymd]
 
-Each file is one account (a file with several accounts gives one account each). Reads CSV, TSV or
-semicolon-separated text (UTF-8 or Windows/Latin-1), Excel .xlsx (first sheet), OFX/QFX and QIF; CAMT.053/052/054,
-MT940/MT942 and Plaid / FDX / UK Open Banking / GoCardless JSON through bank_formats.py. Title rows
-above the header are skipped. Columns are found by name, case- and accent-insensitive, in English, German,
-French, Spanish, Italian and Dutch: date; description / details / memo / payee; amount (signed) or debit +
-credit (paid out + paid in, withdrawals + deposits); balance (optional); type / CR-DR (optional). Amounts may
-use currency symbols, comma or dot decimals, space or apostrophe thousands, parentheses, Unicode minus, CR/DR
-or OD suffixes. Dates: ISO, US or UK numeric (with / - or .), "5 Mar 2026", "Mar 5, 2026", Excel serial
-numbers; with "auto" the day/month order is inferred from values over 12 and you should confirm it. A row with
-no date and no amount directly under a transaction is a wrapped description and is joined to it. For PDF
-statements, extract the transaction table to CSV first.
+Each file is one account (or one per account inside it). Reads CSV, TSV or semicolon text (UTF-8 or Windows),
+Excel .xlsx (first sheet), OFX/QFX and QIF; CAMT, MT940 and bank API JSON through bank_formats.py. Title rows above
+the header are skipped (an account number or IBAN there is kept in ACCOUNT_NO). Columns are found by name in six
+languages: date; description (with Counter Party in front when there is one); a debit + credit pair (Debit Amount
++ Credit Amount, Money out + Money in, Paid out + Paid in, Withdrawals + Deposits) or else a signed amount;
+balance and type / CR-DR (optional). Amounts may use symbols, comma or dot decimals, parentheses, CR/DR or OD.
+Dates: ISO, US or UK numeric, "5 Mar 2026", "Mar 5, 2026", Excel serials; with "auto" the day/month order is
+inferred from values over 12 (else AMBIGUOUS) and should be confirmed. A row with no date and no amount under a
+transaction is a wrapped description. For PDF statements, extract the table to CSV first.
 
 Balance check: where a balance column exists, each row's balance should equal the previous balance plus the
 amount. Breaks are listed (possible missing pages, edits or misread rows). Standard library only.
@@ -27,6 +25,7 @@ COLS = {
     "date": ("transaction date", "posting date", "posted date", "date posted", "booking date", "date", "posted", "trans date", "txn date",
              "buchungstag", "buchungsdatum", "datum", "date operation", "date de l'operation", "fecha", "fecha operacion", "data operazione",
              "data", "boekdatum", "value date", "valuta", "date valeur"),
+    "party": ("counter party", "counterparty"),
     "desc": ("description", "transaction description", "details", "narrative", "memo", "payee", "particulars", "reference", "name",
              "verwendungszweck", "libelle", "libelle de l'operation", "concepto", "descripcion", "descrizione", "causale", "omschrijving",
              "mededelingen", "transaction"),
@@ -47,15 +46,24 @@ def find_cols(header):
     """Exact header names first, then headers containing a known word (e.g. "Transaction details")."""
     h = [fold(x) for x in header]
     out = {}
+
+    def find(key, exact):
+        for n in COLS[key]:
+            hit = [i for i, x in enumerate(h) if (x == n if exact else len(n) > 3 and re.search(r"\b" + re.escape(n) + r"\b", x))
+                   and i not in out.values() and (key == "type" or x not in COLS["type"])]
+            if hit:
+                return hit[0]
+    for k in ("debit", "credit"):  # a debit + credit pair wins over a signed amount
+        i = find(k, True)
+        out[k] = find(k, False) if i is None else i
+    if None in out.values():
+        out = {}
     for exact in (True, False):
-        for key, names in COLS.items():
-            if key in out:
-                continue
-            for n in names:
-                hit = [i for i, x in enumerate(h) if (x == n if exact else len(n) > 3 and re.search(r"\b" + re.escape(n) + r"\b", x))]
-                hit = [i for i in hit if i not in out.values()]
-                if hit:
-                    out[key] = hit[0]; break
+        for key in COLS:
+            if key not in out and not (key == "amount" and "debit" in out):
+                i = find(key, exact)
+                if i is not None:
+                    out[key] = i
     return out
 
 
@@ -109,6 +117,7 @@ def parse_date(s, order):
     raise ValueError(f"unreadable date '{s}'")
 
 
+ACCOUNT_NO = {}  # file -> account number above the header
 AMBIGUOUS = "mdy"  # order assumed when no date settles it; a calling script may set "dmy" (UK banks)
 
 
@@ -186,7 +195,7 @@ def read_ofx(text, name):
 
 
 def read_qif(text, name, order):
-    txns, cur, n = [], {}, 0
+    txns, n = [], 0
     recs = [r for r in re.split(r"\n\^\s*", text.replace("\r", "")) if r.strip()]
     dates = [re.search(r"^D(.*)$", r, re.M).group(1) for r in recs if re.search(r"^D", r, re.M)]
     if order == "auto":
@@ -245,6 +254,10 @@ def read_account(path, name, order_opt):
     if hi is None:
         sys.exit(f"{path}: couldn't find a header row with a date and an amount or debit/credit columns")
     cell = lambda r, k: r[c[k]] if k in c and len(r) > c[k] else ""
+    m = re.search(r"(?i)\b(?:iban|account(?: number| no\.?)?|acct|a/c|konto(?:nummer)?)\W+([A-Z]{2}\d\d(?: ?[A-Z\d]{4}){2,7}(?: ?\d{1,3})?|\d[\d -]{5,})",
+                  "\n".join(",".join(map(str, r)) for r in rows[:hi]))
+    if m:
+        ACCOUNT_NO[path] = m.group(1).strip(" -")
     body = [r for r in rows[hi + 1:] if any(str(x).strip() for x in r)]
     note = None
     order = order_opt
@@ -263,7 +276,7 @@ def read_account(path, name, order_opt):
         else:
             dr, cr = money(cell(r, "debit")), money(cell(r, "credit"))
             amt = (abs(cr) if cr else 0) - (abs(dr) if dr else 0) if (dr or cr) else None
-        desc = re.sub(r"\s+", " ", str(cell(r, "desc"))).strip()
+        desc = re.sub(r"\s+", " ", " — ".join(dict.fromkeys(x for x in (str(cell(r, "party")).strip(), str(cell(r, "desc")).strip()) if x))).strip()
         if (d is None and amt is None and desc and last == n - 1 and txns and not str(cell(r, "balance")).strip()
                 and not re.search(r"(?i)balance|\btotals?\b|brought forward|carried forward|\b[bc]/f\b|saldo|solde|^page \d", desc)):  # wrapped description
             txns[-1]["description"] = (txns[-1]["description"] + " " + desc).strip()

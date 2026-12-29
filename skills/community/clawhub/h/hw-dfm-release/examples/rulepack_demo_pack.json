@@ -1,0 +1,81 @@
+{
+  "schemaVersion": "dfm-rulepack/1.0",
+  "name": "通用 DFM 自定义规则包示例（源自本仓分册已公开阈值）",
+  "sourceBenchmarkNote": "规则阈值全部引自 references/gerber-bom-stencil-panel-rules.md；非德业专有规则库。",
+  "categories": [
+    {
+      "id": "cat-01",
+      "name": "钢网开口",
+      "rules": [
+        {
+          "id": "RP-EX-AR",
+          "title": "钢网面积比下限",
+          "metric": "stencilAreaRatio",
+          "op": ">=",
+          "threshold": 0.66,
+          "unit": "ratio",
+          "severity": "ERROR",
+          "source": "references/gerber-bom-stencil-panel-rules.md §3（IPC-7525 面积比脱模经验下限 0.66）"
+        }
+      ]
+    },
+    {
+      "id": "cat-02",
+      "name": "拼板 V-CUT 与工艺边",
+      "rules": [
+        {
+          "id": "RP-EX-VCUT",
+          "title": "V-CUT 离板边最小距离",
+          "metric": "vcutEdgeDistMm",
+          "op": ">=",
+          "threshold": 0.4,
+          "unit": "mm",
+          "severity": "ERROR",
+          "source": "references/gerber-bom-stencil-panel-rules.md §4 P-VCUT-EDGE"
+        },
+        {
+          "id": "RP-EX-RAIL",
+          "title": "工艺边宽度下限",
+          "metric": "railWidthMm",
+          "op": ">=",
+          "threshold": 5.0,
+          "unit": "mm",
+          "severity": "WARN",
+          "source": "references/gerber-bom-stencil-panel-rules.md §4 P-RAIL-WIDTH"
+        }
+      ]
+    },
+    {
+      "id": "cat-03",
+      "name": "CNC 锣板",
+      "rules": [
+        {
+          "id": "RP-EX-CNC",
+          "title": "CNC 锣边距铜/元件最小距离",
+          "metric": "cncEdgeDistMm",
+          "op": ">=",
+          "threshold": 0.3,
+          "unit": "mm",
+          "severity": "ERROR",
+          "source": "references/gerber-bom-stencil-panel-rules.md §4 P-CNC-EDGE"
+        }
+      ]
+    },
+    {
+      "id": "cat-04",
+      "name": "拼板连接间距",
+      "rules": [
+        {
+          "id": "RP-EX-GAP",
+          "title": "连接间距下限参考",
+          "metric": "panelGapMm",
+          "op": ">=",
+          "threshold": 0.8,
+          "unit": "mm",
+          "severity": "WARN",
+          "source": "references/gerber-bom-stencil-panel-rules.md §4 P-PANEL-GAP（0<间距<0.8 mm 报 WARN 的用户阈值化表达）"
+        }
+      ]
+    }
+  ]
+}

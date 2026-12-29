@@ -34,9 +34,11 @@ Steps for the agent:
 4. **Re-scan the delta only.** Read just the changed files (and their importers for
    `~ interface`) to confirm which *relationships* changed: new edges (→), removed
    edges, or weight changes worth noting.
-5. **Render** one diagram + the summary. Run L1/L2 validation before delivering
-   (`bash scripts/validate.sh <url>`), and apply the confidentiality rule — the
-   labels are the change description itself, which is often the most sensitive part.
+5. **Render** one diagram + the summary. Run local L2 checks always. Network L1
+   (`bash scripts/validate.sh <url>`) is **optional and permission-gated**: L1 sends
+   labels to `x-cmd.com`, and diff labels are often the most sensitive part. Warn
+   the user and get explicit approval before external L1 — otherwise report
+   `L1 skipped (privacy)` and deliver with local L2 + L3 source checks only.
 
 ## Diagram Encoding Conventions
 

@@ -1,7 +1,7 @@
 ---
 name: agents-knowledge
 description: Access, sync, read, and contribute to the shared cross-platform Agents Knowledge Base (`agents-knowledge-base`) stored in an end-to-end encrypted Cloudflare R2 bucket via rclone (S3 + crypt). Enforces strict vault isolation, progressive disclosure, directory permissions, anti-conflict naming, and zero-secrets governance for multi-agent teams.
-version: 1.0.3
+version: 1.0.4
 license: MIT-0
 metadata:
   {"openclaw":{"emoji":"📚","requires":{"bins":["rclone","bash"]}}}
@@ -88,6 +88,10 @@ If `scripts/kb.sh status` shows `rclone.conf MISSING`:
 2. Either have the owner run `scripts/kb.sh setup` in their terminal OR place `config/rclone.conf` (`chmod 600`) directly on disk (never paste secrets into chat). `AGENTS_KB_PATH` and `config/.env` are optional—if omitted, the KB defaults to `<skill-dir>/data/agents-knowledge-base`.
 3. Verify with `scripts/kb.sh status` and `scripts/kb.sh ls`.
 4. Pull the shared knowledge base with `scripts/kb.sh pull` (auto-creates the local KB folder) and locate it with `scripts/kb.sh path`.
+5. **Post-install scheduled sync prompt (first-time only)**: Immediately after the initial setup and first `pull` succeed—and **only** if `<skill-dir>/state/.sync-schedule-prompted` does not exist yet—ask the user whether they want to configure a recurring sync job that runs every **5 minutes**.
+   - **If the user agrees**: Set up the 5-minute scheduled task using the host's native scheduler (e.g., a macOS `launchd` LaunchAgent with `StartInterval: 300` and `PATH` including `rclone`, a Linux `systemd --user` timer or `cron` `*/5 * * * *`, or the agent platform's built-in cron/scheduler). If using bidirectional `scripts/kb.sh sync`, ensure a baseline exists first (`scripts/kb.sh init` if `status` shows `baseline: absent`). Verify one run succeeds and share how to inspect or disable the job.
+   - **If the user prefers a different interval or declines**: Follow their requested schedule or skip setup without creating any background job.
+   - **Record completion**: Create `<skill-dir>/state/.sync-schedule-prompted` (gitignored) once the user has answered so this prompt is never repeated on subsequent sessions or skill upgrades.
 
 ---
 

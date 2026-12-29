@@ -1,0 +1,71 @@
+{
+ "_chart_type": "treemap",
+ "_command": "python3 scripts/gen_figure.py -t treemap -d templates/113-treemap-china-pop.json -o treemap_china_pop.pdf --cjk --theme atlas",
+ "_note": "矩形树图：中国分省常住人口 Top12（2023 年末统计公报），颜色=四大区域。",
+ "_insight": "广东一省≈1.27 亿人独占一格；区域色把『东部密集、西部地广人疏』的空间结构压进一张图。label_min_area 默认 1.5%——占比过小的格子自动免字防挤压。",
+ "color_mode": "group",
+ "value_label": "万人",
+ "pct_label": true,
+ "items": [
+  {
+   "label": "广东",
+   "value": 12706,
+   "group": "东部"
+  },
+  {
+   "label": "山东",
+   "value": 10123,
+   "group": "东部"
+  },
+  {
+   "label": "河南",
+   "value": 9815,
+   "group": "中部"
+  },
+  {
+   "label": "江苏",
+   "value": 8526,
+   "group": "东部"
+  },
+  {
+   "label": "四川",
+   "value": 8368,
+   "group": "西部"
+  },
+  {
+   "label": "河北",
+   "value": 7393,
+   "group": "东部"
+  },
+  {
+   "label": "浙江",
+   "value": 6627,
+   "group": "东部"
+  },
+  {
+   "label": "湖南",
+   "value": 6568,
+   "group": "中部"
+  },
+  {
+   "label": "安徽",
+   "value": 6121,
+   "group": "中部"
+  },
+  {
+   "label": "湖北",
+   "value": 5844,
+   "group": "中部"
+  },
+  {
+   "label": "广西",
+   "value": 5027,
+   "group": "西部"
+  },
+  {
+   "label": "云南",
+   "value": 4673,
+   "group": "西部"
+  }
+ ]
+}

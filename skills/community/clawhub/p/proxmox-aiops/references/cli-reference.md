@@ -60,3 +60,13 @@ proxmox-aiops mcp                                   # start the MCP server (stdi
 
 > Proxmox writes are asynchronous and return a task UPID. Poll completion with
 > `cluster task-status <UPID>` rather than re-issuing the operation.
+
+
+## Sensitive credential input
+
+Use `proxmox-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `proxmox-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

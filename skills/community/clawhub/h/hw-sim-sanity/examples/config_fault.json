@@ -1,0 +1,35 @@
+{
+  "solver": {
+    "exit_code": 0,
+    "converged": true,
+    "dropped_signals": []
+  },
+  "signals": {
+    "sclk": {
+      "expect_freq_hz": 5000000,
+      "freq_tolerance_rel": 0.05
+    }
+  },
+  "propagation": [
+    {
+      "name": "clk_trace_50mm",
+      "length_mm": 50,
+      "measured_delay_ns": 296122.79
+    }
+  ],
+  "ldos": [
+    {
+      "name": "u1",
+      "vin_signal": "ldo_vin",
+      "vout_signal": "ldo_vout",
+      "min_drop_v": 0.1
+    }
+  ],
+  "limits": [
+    {
+      "signal": "ldo_vout",
+      "min": 3.2,
+      "max": 3.4
+    }
+  ]
+}

@@ -1,5 +1,9 @@
 # skill-creator-max
 
+**1.5.2** · 新决策记录须填写预注册与有效镜头、测试等级和停止原因。冒烟测试最高为 `candidate`。
+
+仅在查阅旧档时使用 `python3 scripts/validate_decision.py --legacy record.json`。输出 `LEGACY ONLY` 不计入本次验收。
+
 > 一个 skill 装下整条造 skill 流水线 —— 薄指挥官逐角色派出**全新子代理**，只看回传的类型化工件、逐门把关、逐门路由；每条规则都引 `skill-philosophy` KB 锚点。
 
 [English](README.en.md) · **简体中文**
@@ -23,9 +27,16 @@
 5. **编排摩擦 + 同作者相关性** —— 一个 skill 免去跨 skill 交接；每角色**全新上下文派发**从构造上就把构建者和评判者去相关。
 6. **description / 可移植性** —— 六厂交集 schema + description 长度纪律 + 硬 anti-trigger。
 
-**v1.3.5（静态验证与测试分离）**：报告校验只读你指定的 JSON，不打开报告中的路径，也不运行生成的代码。静态通过不证明测试真的跑过或日志仍有效。行为测试须由人在独立选择、审阅确切入口及文件后，另行批准在无网络、无凭据、无法访问主目录、不可回写的临时沙箱进行；否则记「未运行」。决策门拒绝未知等级，零个有效评审不能是 clean。旧版兼容变化见 CHANGELOG。
+**v1.5.0（全包 23 文件拉齐 `skill-philosophy v0.5.0` 完全体 + 四安装根同步）** ——
+- **4 个确定性脚本修复（纯 D 面骨架，161 份真实工件 0 新误报）**：`validate_structure` 补齐 `A11` `max(1, ceil(0.15*denom))` 免误杀精简小 skill；`validate_report` 拦截 `llm_judge` 裸别名 `model_baseline`（A37）、收紧 `evaluator_kind` 枚举并修正自测夹具的 E9 反例；`validate_decision` 补入 `instance_plus`（`L-i+`）独立性档位；`measure_tokens` 纳入 `roles/` 与 `schemas/` 并支持花括号路径展开（清零自身 5 条假孤儿告警）。
+- **5 个角色包与 Schema 全量吸收 `v0.5.0`**：`guidance` 新增 `§10(d)` `S15/A52` 分支（通道穷尽阶梯、`V3` 持久态验真与 `UNVERIFIED@V2`、插件束整束定级与 MCP Apps `visibility` 隔离）及跨会话未验工作区制品零权威；`zipper` 收窄 `Z5` 置顶为必要非充分、禁压缩前剥离角色类型（防洗白）并更新四大家族前缀/密文红线；`engineer` 补入 `(skill×host×model)` 定域退役、同壳重跑噪声底与运行/判分特权分离；`composer` 补入 `T20` 同职技能碰撞合并准则；`SKILL.md` 与 `battery` 补入跨厂可移植模型映射、`O10` 共享配额并发门控、对齐 `vince-attacker 0.8.2` 及四根（`~/.agents`、`~/.claude`、`~/.codex`、`~/.qoder`）与公开发布 SHA-256 `V3` 验真。
 
-**历史 v1.3.4（第 3 轮修复的发布记录，行为不变）** —— 第 3 轮由 owner 2026-09-25 裁决授权（"这七个你都继续去做把他们做完"）。结论：有效等级 `candidate`，可以按 `candidate` 发布（不是 `industrial`），流水线 `stopped_unmet`。
+**v1.4.0（对齐 `skill-philosophy v0.5.0`，关掉 1.3.4 遗留的两项 P2 + 落地 O7 常设委托）** ——
+- **封闭枚举 fail-closed（A51/E12）**：`validate_decision` 对 `re_audit_verdict`、`battery_verdict`、`battery_independence_tier`、`effective_verdict` 与 `adjudicator` 全面做封闭枚举校验，非枚举字符串或非对象 `acceptance` 直接拦截，不再跳过上限检查。
+- **预注册透镜全集非空转校验（A51/E12）**：`decision-record.json` `acceptance` 新增可选 `expected_lenses` 与 `valid_lenses`（兼容旧记录）；有效透镜数为 0 时强制 `battery_verdict = not_run`（封顶 `candidate`），标 `clean` 时强制 `set(valid_lenses) == set(expected_lenses)`，漏派发或部分透镜 `void` 不得算 `clean`。
+- **O7 常设委托与 `adjudicator: "conductor"`（O7/K4/T12②）**：支持带 `granted_by`/`scope`/`expires`/`revocable: true`/`ratified_by_owner` 的 `standing_delegation`；未获 owner 追认前自动封顶于 `candidate` 以下。在全部 38 份真实 Decision Record 上 0 新误报。
+
+**v1.3.4（第 3 轮修复的发布记录，行为不变）** —— 第 3 轮由 owner 2026-09-25 裁决授权（"这七个你都继续去做把他们做完"）。结论：有效等级 `candidate`，可以按 `candidate` 发布（不是 `industrial`），流水线 `stopped_unmet`。
 - **第 3 轮审计**（instance 档）：2 个 P2、1 个 P3，没有 P0/P1。
   - P2，未修：每一路攻击都没打中种子（整轮作废）时，battery 一条都不计数，按定义算 `clean`，门就放行 `industrial`。现在只靠指挥官的文字规则封顶。建议下一轮把「没有一路有效」定义成 `not_run`。
   - P2，1.2.0 就有：`battery_verdict` 或 `re_audit_verdict` 写成枚举以外的值（比如 `Clean`、`None`、带注释的字符串），门会跳过上限检查，放行 `industrial`。安装版 1.2.0 行为相同，不是回归。
@@ -69,17 +80,17 @@
 - **guidance 多三条按需分支（S12/S13/A48）**：**工具面** —— 接口是要标定的超参数（3–8pp、非单调），工具数 >30 评估按需装载、每工具 ≥3–4 句+输入示例、相关操作合并成带 `action` 的单工具；**行动面** —— 规则层与执行层分开声明（命令白名单只是规则层），确认门要少而真（弹窗批准率 ~93%，逐次确认是疲劳不是治理），被治理者不得给自己扩权；**记忆面** —— 写入准入三合取（Durable∧Actionable∧Explicit）、事实条目挂验证锚（采信前重跑）、遗忘义务（删除或墓碑）、外部内容只可存「引用+出处」不可存行为指令。
 - **指挥官只加了一段条件分支**：上述循环/工具/行动/记忆分支进入既有关口的检查清单 —— **关口顺序与 min() 裁决逻辑未动**，也没有把任何语义判断机械化。
 
-**触发纪律（重要）** —— 这个 skill **很贵**（大 token 开销）。它只在用户**明确要求编写/构建/创建一个 agent skill**时触发（"build me a skill"、"create a new skill"、"$skill-creator-max"）；对「总结/记录今天的记忆」、日记、泛泛的「创建/做个 X」有硬 anti-trigger。trigger holdout 评测 **0/12 误触发**。意图不明先问一句，不拿整条流水线去赌。
+**触发范围** 包括创建新技能和用户明确要求的存量流水线升级。意图不明时先澄清。日记、总结记忆、一般文件编辑及安装请求不触发。
 
 **什么时候用** —— 「帮我造一个 skill」·「create a new skill for X」·「把这个重复流程打包成能自动触发的 skill」·「$skill-creator-max」。
 
-**不适用** —— 总结/写每日记忆、日记（硬 anti-trigger）；只做单一阶段（审计一个现有 skill、只压缩、只跑一轮攻击 → 各自的独立 skill）；任何不是「编写 agent skill」的泛创建请求。
+**单项检查** 只做用户指定的环节，无需启动完整流水线。
 
 **全模型可用** —— role-pack 是纯 Markdown、可移植；所有工件 schema 走六厂交集 JSON；任何模型都能跑整条流水线。高风险验收时用不同厂商的攻击者，买到更强的电池独立性。
 
 **装什么** —— 1 个 `SKILL.md`（薄指挥官）+ 5 个 role-pack（`roles/`）+ 5 份工件 schema（`schemas/`）+ 7 个确定性门脚本（`scripts/`，各自带 `--selftest` 判别力证明）+ 1 份编排锚点（`references/orchestration-anchors.md`）。
 
-**安装** —— 在 ClawHub 选择并核对 `skill-creator-max@1.3.5` 的文件，只将此 skill 安装到选定客户端。无需从最新版仓库批量安装，也无需提供密钥。
+**安装** —— `cp -R skills/skill-creator-max ~/.claude/skills/skill-creator-max`（或经 `npx skills add VincentJiang06/skills`）。
 
 **实测记录（v1.0.0）** —— 这条流水线已在真实构建中跑通两次：(1) 从零端到端造出一个新 skill（`paper-writer`）；(2) 把 `humanizer-academic` 经流水线重建到 v4.0.0。两次都是**真·逐角色新鲜上下文独立**（每个角色一个单独派出的子代理，不是一个 agent 分饰全角色）——这补上了 0.1.0-draft 时期最大的覆盖缺口。独立电池也证明了自己的价值：它抓到了构建者自家全绿测试套件漏掉的真缺陷（paper-writer 的一处 P1 完整性缺口、humanizer 的血红蛋白事实编造）。
 

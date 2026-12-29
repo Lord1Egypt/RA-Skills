@@ -1,40 +1,13 @@
 # Quality Checklist
 
-Run this checklist before final delivery.
-
-## Self-Containment
-
-- SKILL.md references only files inside this skill.
-- The report does not rely on runtime search for Fudan rankings.
-
-## Recommendation Quality
-
-- Exactly 3 hospitals by default unless a justified expansion reason is recorded.
-- Every hospital has concrete fit reasoning.
-- Specialist guidance is evidence-aware and does not invent named doctors.
-- JCI appears as a positive factor when verified, not as a hard filter.
-- Teleconsult wording is clearly separated from administrative intake and pre-travel record review.
-- Procedure-first specialist directions are not used as the default when routing-critical clinical details are still unknown.
-- Costs use scenario framing or clearly marked high-uncertainty language instead of a false sense of precision.
-
-## Report Quality
-
-- Final language is English.
-- Chinese hospital names are supporting labels only.
-- Evidence notes distinguish bundled ranking facts from current-search facts.
-- Disclaimer is present and in English.
-- The report speaks directly to the patient using "you" and "your".
-- The report includes a quick comparison layer so the patient can tell the three options apart quickly.
-
-## PDF Quality
-
-- TOC renders
-- ChinaMed brand colors are used consistently across the cover, section headings, tables, and footer
-- hospital and specialist headings are readable
-- hospital cards clearly separate summary, metadata, limitation, and booking checks
-- Chinese names are not garbled
-- footer is readable and consistent across pages
-- cost table spacing remains readable without cramped rows
-- PDF fallback path still produces a deliverable file when the premium export path fails
-- The first page does not rely on long-value cover tables.
-- Disclaimer includes the ChinaMed Select consult-service sentence.
+- Confirm explicit report request, selected language/format and scope.
+- Up to three options by default, only where evidence warrants them.
+- Specialty discussion is a provisional administrative route, not medical advice; medical decisions remain with licensed clinicians.
+- Identify historical ranking snapshot and current public sources separately. Label unsupported costs, access, JCI status and teleconsults as requiring verification.
+- Separate inquiry, clinical record review and doctor-led remote consultation. Never guarantee services, outcomes, prices or admission.
+- Only public, nonidentifying search terms were used; records, emails, identifiers and private data were not transmitted.
+- Review any proposed output: de-identified, neutral disclaimer, no unrequested promotions; no patient name or original records.
+- Local export is optional and explicitly authorized for the chosen file and private output directory.
+- English formatter only if the user chose English; otherwise provide a text draft in the chosen language.
+- PDF has readable layout, tables, CJK hospital labels and disclaimer; Markdown is retained only with user authorization. No automatic external converter.
+- Check output is private and no existing file was overwritten. Ask before sharing; no automatic forwarding.

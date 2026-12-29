@@ -1,37 +1,4 @@
-#!/usr/bin/env python3
-"""
-职业规划报告生成器（2026-09-08 T09 安全加固；2026-10-26 ClawHub 复审加固；
-2026-11-10 ClawHub 安全整改：导出根收敛到 ./exports/ 之内）
-
-变更要点：
-  1. --output-dir 必须位于 ./exports/ 之内（唯一允许根 DEFAULT_EXPORT_ROOT）。
-     环境变量 AIERA_EXPORT_ROOT **不再能扩展到任意路径**：它只能追加
-     ./exports/ **之内**的子目录；相对路径、根目录 `/`、家目录、绝对路径逃逸
-     一律丢弃并记日志（2026-11-10 整改，消 SDI-3「env 扩展写边界」）。
-  2. **符号链接检查顺序修正（2026-10-26）**：先对**未解析**的原始路径逐级做
-     os.path.islink() 检查（命中即拒绝），再 realpath + commonpath 包含性校验。
-     旧实现先 resolve() 再查 is_symlink()——resolve() 已经跟随了符号链接，导致
-     检查永远为 False、形同虚设。现实现对终端 symlink 与父目录链任一级 symlink
-     均拒绝。
-  3. 使用独占创建模式（O_CREAT|O_EXCL），同一天多次导出生成 collision-resistant
-     文件名而非覆盖旧文件——保证不静默覆盖已有导出。
-  4. 拒绝绝对路径越界、相对路径穿越（..）、NUL 字节等异常输入。
-  5. 显式以 0600 权限写入（仅宿主用户可读写）；导出目录以 0700 创建。
-
-🆕 2026-11-25 ClawHub SQP-3 整改（Output Handling / MEDIUM）：报告语言硬编码中文。
-  · 新增 --lang（别名 --language）：zh（默认，向后兼容）/ en（英文）。
-  · 标题、字段标签、fallback 文案、推荐条目标签全部随语言切换；
-    英文报告不含任何中文字符。默认中文的理由见 SKILL.md「报告语言」段。
-  · 未改变任何导出安全边界（允许根 / symlink / .. / NUL / 独占创建 / 0600 / 0700 /
-    最小环境变量白名单）。
-
-调用方式：
-  python3 scripts/report_generator.py --data '<json>' --output-dir ./exports
-  python3 scripts/report_generator.py --data '<json>'   # 默认输出到 SKILL_DIR/exports/
-  python3 scripts/report_generator.py --data '<json>' --lang en   # 英文报告
-  python3 scripts/report_generator.py --print-report --lang en --data '<json>'
-      # 只读自省：把该语言的报告打到 stdout，不写任何文件
-"""
+""
 import json
 import math
 import os
@@ -43,39 +10,17 @@ from pathlib import Path
 THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 SKILL_DIR = os.path.dirname(THIS_DIR)
 DEFAULT_EXPORT_ROOT = os.path.join(SKILL_DIR, "exports")
-# 🆕 2026-11-10 整改：环境变量语义收窄 —— 只能追加 ./exports/ 之内的子目录，
-# 不再是「任意允许根」。名字保留是为了兼容外部调用方（环境变量名不变）。
 EXPORT_ROOT_SUBDIR_ENV = "AIERA_EXPORT_ROOT"
 
-
 def _warn(msg):
-    """只读告警：写到 stderr（stdout 保留给 JSON 输出）。"""
+    ""
     print(f"[report_generator] WARNING: {msg}", file=sys.stderr)
 
-
 def _load_allowed_roots():
-    """读取允许的导出根目录集合。
-
-    返回 dict：{字面路径(abspath, 未解析 symlink): 真实路径(realpath)}。
-
-    2026-11-10 整改（ClawHub SDI-3 / TP4）：**允许根集合 = {DEFAULT_EXPORT_ROOT}**
-    （= SKILL_DIR/exports/）。环境变量 AIERA_EXPORT_ROOT 不再能扩展写边界，
-    只能追加 ./exports/ **之内**的子目录；候选路径必须同时满足：
-      1) 是绝对路径（相对路径一律丢弃）；
-      2) 字面路径位于 DEFAULT_EXPORT_ROOT 之内；
-      3) 解析符号链接后的真实路径仍位于 DEFAULT_EXPORT_ROOT 的真实路径之内；
-      4) 候选自身不是符号链接，且 DEFAULT_EXPORT_ROOT 自身也不是符号链接。
-    不满足者**丢弃并记日志**（根目录 `/`、家目录、任何绝对路径逃逸均被丢弃）。
-
-    2026-10-27 加固（保留）：**允许根自身是符号链接时，该根被直接剔除**——
-    它不再能授权任何写入。旧实现把允许根的「字面路径」当作豁免锚点，
-    允许根本身是 symlink 时检查被跳过，文件可写到允许根之外。
-    """
+    ""
     allowed = {}
 
     default_literal = os.path.abspath(DEFAULT_EXPORT_ROOT)
-    # 默认根自身是 symlink → 不可用于授权（连同下面的 env 候选一并作废：
-    # 否则 `<exports>/sub` 会把 realpath 解析到 skill 目录之外）。
     default_trustworthy = not os.path.islink(default_literal)
     if default_trustworthy:
         allowed[default_literal] = os.path.realpath(default_literal)
@@ -108,18 +53,15 @@ def _load_allowed_roots():
             allowed[literal] = real
     return allowed
 
-
 def _is_within(child, parent):
-    """child 是否位于 parent 之内（含 parent 自身）。两者都应为绝对路径。"""
+    ""
     try:
         return os.path.commonpath([child, parent]) == parent
     except ValueError:
-        # 不同盘符（Windows）或混合路径：不视为包含关系。
         return False
 
-
 def _iter_levels(path):
-    """从叶子逐级向上产出 path 的各级目录（含 path 自身，直到根）。"""
+    ""
     current = path
     while True:
         yield current
@@ -128,18 +70,8 @@ def _iter_levels(path):
             break
         current = parent
 
-
 def _pick_anchor(literal_path, allowed_roots):
-    """挑选可作为「豁免边界」的允许根**字面路径**（最长匹配）。
-
-    2026-10-27 加固（收窄豁免范围）：
-      - 锚点**本身这一级照样做 symlink 检查**（旧实现把锚点当成豁免起点，
-        允许根本身是 symlink 时整条链被跳过 → 可写出允许根之外）；
-      - 只有锚点**之上**的宿主系统级路径前缀才豁免（例如 macOS 的
-        /tmp -> /private/tmp），这一段的 realpath 必然落在允许根的
-        realpath 之内，由后续 commonpath 包含性校验兜底。
-    若 literal_path 不在任何允许根之下，则返回 None —— 整条链都要检查。
-    """
+    ""
     best = None
     for literal_root in allowed_roots:
         if _is_within(literal_path, literal_root):
@@ -147,15 +79,8 @@ def _pick_anchor(literal_path, allowed_roots):
                 best = literal_root
     return best
 
-
 def _validate_output_dir(output_dir_arg, allowed_roots):
-    """验证 --output-dir 在允许根（默认 ./exports/）之内；拒绝越界/符号链接/穿越。
-
-    顺序（2026-10-26 加固）：
-      a) 参数类型 / NUL 字节 / ".." 穿越检查
-      b) **未解析**原始路径的终端 symlink + 逐级 symlink 检查
-      c) realpath 规范化 + commonpath 包含性校验
-    """
+    ""
     if not output_dir_arg or not isinstance(output_dir_arg, str):
         raise ValueError("output-dir must be a non-empty string")
     if "\x00" in output_dir_arg:
@@ -163,16 +88,11 @@ def _validate_output_dir(output_dir_arg, allowed_roots):
     if ".." in Path(output_dir_arg).parts:
         raise ValueError("output-dir must not contain '..' path traversal")
 
-    # 归一化为绝对路径，但**不** resolve()——resolve 会跟随符号链接，
-    # 导致随后的 islink() 检查永远为 False。
     literal = os.path.abspath(output_dir_arg)
 
-    # 终端 symlink（--output-dir 本身就是软链）直接拒绝
     if os.path.islink(literal):
         raise ValueError(f"output-dir path traverses a symlink: {literal}")
 
-    # 逐级 symlink 检查：从 literal 向上逐级检查，锚点（允许根字面路径）
-    # **本身这一级也要检查**；只有锚点之上的系统级前缀豁免。
     anchor = _pick_anchor(literal, allowed_roots)
     for level in _iter_levels(literal):
         if os.path.islink(level):
@@ -180,7 +100,6 @@ def _validate_output_dir(output_dir_arg, allowed_roots):
         if anchor is not None and level == anchor:
             break
 
-    # 真实路径包含性校验（防止越界写入授权根之外的位置）
     real = os.path.realpath(literal)
     for real_root in allowed_roots.values():
         if _is_within(real, real_root):
@@ -190,33 +109,12 @@ def _validate_output_dir(output_dir_arg, allowed_roots):
         f"Requested (resolved): {real}; allowed: {sorted(allowed_roots.values())}"
     )
 
-
-# ==== SQP-3 language localization (begin) ====
-# 🆕 2026-11-25 ClawHub SQP-3 整改（Output Handling / MEDIUM）：报告语言硬编码中文。
-#   官方 finding：The report template fixes the output language to Chinese
-#                without a user language choice.
-#   官方 explanation：Report headings, field labels, and fallback text are
-#                unconditionally generated in Chinese, regardless of the user's
-#                language. The file provides no language selection or opt-in and
-#                documents no region-specific requirement justifying this restriction.
-#   官方 remediation：Add a language option and localized templates, selecting
-#                the user's requested language or obtaining explicit opt-in
-#                before producing a Chinese-language report.
-#   本块实现（两库逐字等价，仅页脚常量按库保留既有差异）：
-#     · CLI 增加 --lang（别名 --language），取值 zh / en；兼容 zh-CN / en-US 等写法
-#     · generate_report(data, lang=...) / build_recs(recs, lang=...) 的标题、
-#       字段标签、fallback 文案、推荐条目标签与行首全部随语言切换
-#     · 默认语言仍是 zh（向后兼容）：不传 --lang 时输出与整改前逐字一致
-#     · 英文输出的标题 / 标签 / fallback / 推荐行首全部为英文，不含任何中文字符
-#   ⚠ 本块**不触碰**导出安全边界（./exports/ 之内、NUL/symlink/.. 拒绝、
-#     O_CREAT|O_EXCL 独占创建、文件 0600 / 目录 0700、最小环境变量白名单）。
 REPORT_FOOTER_ZH = '由 AI时代职业规划师 生成'
 REPORT_FOOTER_EN = 'Generated by AI Era Career Planner'
 
 DEFAULT_LANG = "zh"
 SUPPORTED_LANGS = ("zh", "en")
 
-# 语言别名 → 规范语言码：容忍 zh-CN / zh_CN / en-US / en_US 等常见写法
 LANG_ALIASES = {
     "zh": "zh",
     "zh-cn": "zh",
@@ -231,7 +129,6 @@ LANG_ALIASES = {
     "english": "en",
 }
 
-# 报告模板（标题 / 字段标签 / fallback 文案 / 推荐条目标签与行首）按语言各一份
 REPORT_TEMPLATES = {
     "zh": {
         "title": "# 个性化职业规划报告",
@@ -357,14 +254,8 @@ REPORT_TEMPLATES = {
     },
 }
 
-
 def resolve_lang(value):
-    """归一化用户写的语言写法，返回 (规范语言码, 是否被识别)。
-
-    - None / 空写法 → (DEFAULT_LANG, True)：不传语言参数时保持中文（向后兼容）
-    - 'zh' / 'zh-CN' / 'zh_CN' / 'EN' / 'en-US' 等 → 规范语言码，绝不判非法
-    - 无法识别的写法 → (DEFAULT_LANG, False)：由调用方给出可读提示后退出
-    """
+    ""
     if value is None:
         return DEFAULT_LANG, True
     raw = str(value).strip().lower().replace("_", "-")
@@ -377,9 +268,8 @@ def resolve_lang(value):
         return primary, True
     return DEFAULT_LANG, False
 
-
 def normalize_lang(value):
-    """把语言写法归一到 'zh' / 'en'；无法识别时抛 ValueError。"""
+    ""
     lang, ok = resolve_lang(value)
     if not ok:
         raise ValueError(
@@ -388,9 +278,8 @@ def normalize_lang(value):
         )
     return lang
 
-
 def build_recs(recs, lang=DEFAULT_LANG):
-    """生成推荐方向 Markdown 片段；标签与行首随语言切换。"""
+    ""
     tpl = REPORT_TEMPLATES[normalize_lang(lang)]
     lines = []
     star = chr(9733)
@@ -410,14 +299,12 @@ def build_recs(recs, lang=DEFAULT_LANG):
         lines.append('')
     return '\n'.join(lines)
 
-
 MAX_REPORT_INPUT_CHARS = 128_000
 MAX_REPORT_TEXT_CHARS = 8_000
 MAX_RECOMMENDATIONS = 10
 
-
 def _validate_report_data(data):
-    """Validate the untrusted JSON report payload before formatting or writing files."""
+    ""
     if not isinstance(data, dict):
         raise ValueError("--data 根节点必须是 JSON 对象")
 
@@ -463,7 +350,6 @@ def _validate_report_data(data):
             raise ValueError(f"{prefix}.score 必须在 1-5 之间")
         for field in ("title", "reason", "ai_rating", "salary", "path", "expectation", "risk"):
             _text(recommendation.get(field), f"{prefix}.{field}")
-
 
 def generate_report(data, lang=DEFAULT_LANG):
     _validate_report_data(data)
@@ -530,31 +416,18 @@ def generate_report(data, lang=DEFAULT_LANG):
         raise ValueError(f"生成后的报告超过 {MAX_REPORT_INPUT_CHARS} 字符限制")
     return result
 
-
 def _generate_collision_resistant_name(date_str, lang=DEFAULT_LANG):
-    """collision-resistant 文件名：职业规划报告_YYYYMMDD_HHMMSS_<8hex>.md
-
-    同一秒多次导出也基本不会冲突；不再使用固定文件名避免覆盖。
-    英文报告使用等价的英文文件名前缀（career_plan_report_...）。
-    """
+    ""
     prefix = REPORT_TEMPLATES[normalize_lang(lang)]["file_prefix"]
     time_str = datetime.now().strftime("%H%M%S")
-    suffix = secrets.token_hex(4)  # 8 hex chars = 32 bits entropy
+    suffix = secrets.token_hex(4)
     return f"{prefix}_{date_str}_{time_str}_{suffix}.md"
-# ==== SQP-3 language localization (end) ====
-
 
 def _self_check():
-    """只读自检：验证内部路径校验行为，**不写任何文件**。
-
-    用途：让测试用外部进程触发内部校验逻辑（尤其是含 NUL 字节的路径 ——
-    NUL 无法通过 argv 传递），而不必动态加载本模块。
-    输出 JSON 报告到 stdout；exit 0 表示全部通过。
-    """
+    ""
     checks = {}
     allowed = _load_allowed_roots()
 
-    # 1. NUL 字节路径必须被拒绝
     nul_path = os.path.join(os.sep, "a\x00b")
     try:
         _validate_output_dir(nul_path, allowed)
@@ -562,22 +435,20 @@ def _self_check():
     except ValueError as e:
         checks["nul_rejected"] = "NUL" in str(e)
         checks["nul_message"] = str(e)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         checks["nul_rejected"] = False
         checks["nul_message"] = f"{type(e).__name__}: {e}"
 
-    # 2. '..' 穿越必须被拒绝
     try:
         _validate_output_dir(os.path.join(DEFAULT_EXPORT_ROOT, "..", "..", "etc"), allowed)
         checks["traversal_rejected"] = False
     except ValueError as e:
         checks["traversal_rejected"] = "traversal" in str(e)
         checks["traversal_message"] = str(e)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         checks["traversal_rejected"] = False
         checks["traversal_message"] = f"{type(e).__name__}: {e}"
 
-    # 3. 默认导出根必须位于允许根之内
     checks["default_root_allowed"] = os.path.realpath(DEFAULT_EXPORT_ROOT) in [
         os.path.realpath(p) for p in allowed.values()
     ]
@@ -586,7 +457,6 @@ def _self_check():
     checks["all_passed"] = ok
     print(json.dumps(checks, ensure_ascii=False))
     return 0 if ok else 1
-
 
 if __name__ == '__main__':
     import argparse
@@ -607,20 +477,12 @@ if __name__ == '__main__':
                         '不创建任何目录、不写任何文件')
     args = p.parse_args()
 
-    # 🆕 2026-10-28：只读自省参数。
-    # 用途：让测试用外部进程查询 DEFAULT_EXPORT_ROOT 常量、
-    # 以及触发内部校验逻辑（NUL 字节路径无法通过 argv 传递），
-    # 而不必动态加载本模块（动态执行会被安全扫描器判为
-    # suspicious.dynamic_code_execution / critical）。
-    # 这些分支在 --data 解析与任何目录创建之前返回：纯查询、零副作用。
     if args.print_default_export_root:
         print(DEFAULT_EXPORT_ROOT)
         sys.exit(0)
     if args.self_check:
         sys.exit(_self_check())
 
-    # 🆕 2026-11-25 SQP-3：解析语言选项（默认 zh = 中文，向后兼容）。
-    #    无法识别的写法 → 明确报错退出，绝不静默产出中文报告。
     lang, lang_ok = resolve_lang(args.lang)
     if not lang_ok:
         print(f"[ERROR] 不支持的语言: {args.lang!r}（支持: {', '.join(SUPPORTED_LANGS)}）",
@@ -634,11 +496,6 @@ if __name__ == '__main__':
         print(f"[ERROR] --data 校验失败: {e}", file=sys.stderr)
         sys.exit(2)
 
-    # 🆕 2026-11-25 SQP-3：只读自省参数 —— 打印指定语言的报告内容后退出。
-    #    本分支在**任何目录创建 / 文件写入之前**返回：纯查询、零副作用。
-    #    用途：让测试用外部进程做纯函数级断言（默认语言 == zh、英文零中文、
-    #    别名解析、未知语言拒绝），而不必动态加载本模块
-    #    （动态执行会被安全扫描器判为 suspicious.dynamic_code_execution / critical）。
     if args.print_report:
         print(generate_report(data, lang=lang))
         sys.exit(0)
@@ -657,12 +514,10 @@ if __name__ == '__main__':
     filename = _generate_collision_resistant_name(date_str, lang=lang)
     target = safe_dir / filename
 
-    # Exclusive creation: refuse to overwrite an existing file
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
     try:
         fd = os.open(str(target), flags, 0o600)
     except FileExistsError:
-        # 极小概率：随机冲突；再生成一次
         filename = _generate_collision_resistant_name(date_str, lang=lang)
         target = safe_dir / filename
         fd = os.open(str(target), flags, 0o600)
@@ -671,7 +526,6 @@ if __name__ == '__main__':
         with os.fdopen(fd, 'w', encoding='utf-8') as f:
             f.write(md)
     except Exception:
-        # 如果写失败，清理半成品文件
         try:
             os.unlink(str(target))
         except OSError:

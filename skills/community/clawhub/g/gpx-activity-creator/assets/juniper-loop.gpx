@@ -1,0 +1,20 @@
+<gpx version="1.1" creator="GPX Toys demo" xmlns="http://www.topografix.com/GPX/1/1">
+  <wpt lat="0.112" lon="-30.108"><name>Pine Spring</name></wpt>
+  <wpt lat="0.109" lon="-30.091"><name>Fox Meadow</name></wpt>
+  <trk><name>Juniper Loop</name><trkseg>
+    <trkpt lat="0.100" lon="-30.100"><ele>120</ele></trkpt>
+    <trkpt lat="0.104" lon="-30.102"><ele>140</ele></trkpt>
+    <trkpt lat="0.106" lon="-30.107"><ele>180</ele></trkpt>
+    <trkpt lat="0.112" lon="-30.108"><ele>200</ele></trkpt>
+    <trkpt lat="0.116" lon="-30.105"><ele>215</ele></trkpt>
+    <trkpt lat="0.115" lon="-30.100"><ele>230</ele></trkpt>
+    <trkpt lat="0.118" lon="-30.096"><ele>245</ele></trkpt>
+    <trkpt lat="0.117" lon="-30.090"><ele>260</ele></trkpt>
+    <trkpt lat="0.113" lon="-30.087"><ele>220</ele></trkpt>
+    <trkpt lat="0.109" lon="-30.091"><ele>190</ele></trkpt>
+    <trkpt lat="0.106" lon="-30.090"><ele>160</ele></trkpt>
+    <trkpt lat="0.103" lon="-30.093"><ele>150</ele></trkpt>
+    <trkpt lat="0.103" lon="-30.097"><ele>135</ele></trkpt>
+    <trkpt lat="0.100" lon="-30.100"><ele>120</ele></trkpt>
+  </trkseg></trk>
+</gpx>

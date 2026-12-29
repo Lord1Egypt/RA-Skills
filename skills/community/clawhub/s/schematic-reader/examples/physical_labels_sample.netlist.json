@@ -1,0 +1,13 @@
+{
+  "universalNetlistSchemaVersion": 1,
+  "components": {
+    "R1": {"pins": {"1": "3V3", "2": "I2C_SDA"}, "footprint": "R_0402", "sheet": "MCU"},
+    "R2": {"pins": {"1": "3V3", "2": "I2C_SCL"}, "footprint": "", "sheet": "SENSOR"},
+    "J1": {"pins": {"1": "I2C_SDA", "2": "I2C_SCL"}, "sheet": "CONN"}
+  },
+  "nets": {
+    "3V3": {"R1": ["1"], "R2": ["1"]},
+    "I2C_SDA": {"R1": ["2"], "J1": ["1"]},
+    "I2C_SCL": {"R1": ["2"], "J1": ["2"]}
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "schema": "aesthete.manifest/1",
+  "world": "event",
+  "name": "活动 / 会议",
+  "status": "built",
+  "source": "docs/demo/w-event.html",
+  "sha256": "ac1d23b209ea0ea76b10b6b0ace50ed3f5f6bde9581466d00364b69f440d55d1",
+  "palette": {
+    "bg": "#12151C",
+    "ink": "#ECE7DC",
+    "accent": "#E0673F",
+    "roles": [
+      "#12151C",
+      "#ECE7DC",
+      "#E0673F"
+    ]
+  },
+  "arch": "color-field",
+  "type_voice": "sans-grotesk",
+  "type": {
+    "serif": false,
+    "sans": true,
+    "mono": true,
+    "swiss": true,
+    "dark": true
+  },
+  "layout": [
+    "hero-countdown",
+    "schedule",
+    "speakers",
+    "venue-map",
+    "tickets",
+    "faq"
+  ],
+  "components": [
+    "countdown",
+    "schedule",
+    "speaker",
+    "map",
+    "form",
+    "faq"
+  ],
+  "motion": "countdown+reveal",
+  "density": "high",
+  "hero": "image",
+  "content": {
+    "title": "NIGHT — 夜与花论坛",
+    "h1": "夜与花",
+    "sections": [
+      {
+        "id": "countdown",
+        "h2": "倒计时",
+        "kind": "section"
+      },
+      {
+        "id": "schedule",
+        "h2": "日程",
+        "kind": "section"
+      },
+      {
+        "id": "speakers",
+        "h2": "讲者",
+        "kind": "section"
+      },
+      {
+        "id": "scenes",
+        "h2": "现场",
+        "kind": "section"
+      },
+      {
+        "id": "tickets",
+        "h2": "预约",
+        "kind": "section"
+      }
+    ],
+    "chars": 841,
+    "figures": 3,
+    "tables": 1,
+    "images": 4,
+    "svgs": 0,
+    "forms": 1,
+    "inputs": 2,
+    "lightbox": true
+  },
+  "assets": [
+    {
+      "src": "assets/hokusai/album.jpg",
+      "alt": "北斋与门人画帖",
+      "width": "1400",
+      "height": "1050",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/bird.jpg",
+      "alt": "迦陵频伽",
+      "width": "1000",
+      "height": "1000",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/seaside.jpg",
+      "alt": "冬之海滨村",
+      "width": "1000",
+      "height": "1000",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/stilllife.jpg",
+      "alt": "静物",
+      "width": "1000",
+      "height": "1000",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    }
+  ],
+  "credit": "NIGHT / 夜与花论坛 · 2026.12.31 · 图像：The Metropolitan Museum of Art, Open Access（公有领域）"
+}

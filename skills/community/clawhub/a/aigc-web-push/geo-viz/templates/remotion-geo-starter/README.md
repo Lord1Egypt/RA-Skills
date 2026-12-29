@@ -21,7 +21,7 @@
 | `TrackMap` | 台风路径（IBTrACS 最佳路径）或任意轨迹：按强度分段着色、风眼符号、登陆点、实时风力信息卡 | `track` | 1：SVG 矢量 | 否 |
 | `CityPlan` | 城市平面图：行政区高亮 + 地铁线网逐线生长、换乘站、线路与里程统计 | `cityPlan` | 1：SVG 矢量 | 否 |
 | `SatelliteCompare` | 同一地点多个年份的真彩色卫星影像对比（划变），年份角标、比例尺 | `satellite` | 0：本地影像 + 叠层 | 否 |
-| `SpaceZoom` | 从太空一镜到底俯冲到城市街区：地球 → 国家 → 区域 → 城市，分段大字、城市边界 | `space` | 3：MapLibre 地球投影逐帧相机 | 是 |
+| `SpaceZoom` | 从太空一镜到底俯冲到主题地点：地球 → 国家 → 区域 → 地点，分段大字与边界 | `space` | 3：MapLibre 地球投影逐帧相机 | 是 |
 | `RouteMap` | 真实底图上的路线：全程 → 推近终点 | `route` | 2：MapLibre 固定底板 + CSS 推拉 | 是 |
 | `CityMassing` | 三维城市：OSM 建筑按高度挤出、楼群生长、地标标注 | `city` | 2：MapLibre 固定底板，逐帧只改建筑高度 | 是 |
 | `TerrainPlate` | 三维山体：高程配色 + 晕渲 + 倾斜视角缓推 | `terrain` | 4a：MapLibre 地形固定底板 | 是 |
@@ -30,7 +30,7 @@
 | `SolarSystem` | 太阳系：行星按真实星历在轨道上运行，日期计数，视角从俯视转向黄道面 | `solar`（不取数） | 1：SVG 矢量 | 否 |
 | `GeoLayers` | 通用图层：任意线、点、面（OSM 查询或自备 GeoJSON/CSV）铺在卫星影像、地形、矢量地图或省界底图上，按日期、顺序或沿线点亮，相机按关键帧推拉，带年份与累计里程、图例 | `layers` | 3：MapLibre 逐帧相机 | 是 |
 | `BlenderFlyover` | 电影级光照与大气的地形飞越（Blender 预渲，Remotion 叠字） | `blender`（需先 `flyover`） | 4b：Blender Cycles 预渲 | 否 |
-| `Film` | `film.json` 里的全部镜头按顺序剪成一支片子：转场、片头片尾卡、逐镜标题 | 镜头各自的节；有卡片时加 `earth` | — | 随镜头 |
+| `Film` | `film.json` 里的全部镜头按顺序剪成一支片子：转场、片头片尾卡、逐镜标题 | 镜头各自的节；仅 `card.visual: "globe"` 时加 `earth` | — | 随镜头 |
 
 ## 使用步骤
 
@@ -38,17 +38,21 @@
 mkdir -p <作品目录> && cp -r <geo-viz 目录>/templates/remotion-geo-starter <作品目录>/remotion
 cd <作品目录>/remotion
 npm install
-# 1. 写 film.json（要哪些镜头、什么顺序、什么转场、音轨 audio），改 scenes.config.json 里这些镜头的配置节（其余节不用管）
-npm run data -- film           # 2. 只下载 film.json 用到的镜头的数据到 public/geo/，写 manifest.json；之后渲染不联网
+# 可选：cp credentials.example.json credentials.json，填 amapWebServiceKey → route 取数走高德（无 Key 则 OSRM）；
+#    填 tiandituTk → 中国区域影像走天地图高清瓦片（更锐利、年份新；失败自动回退 EOX，无 Key 则纯 EOX）
+#    也可设环境变量 AMAP_WEB_SERVICE_KEY / TIANDITU_TK；取数按序尝试：环境变量 → 本工程/上级/map-live 的 credentials.json → 机器级 ~/.cache/geo-viz/credentials.json（配一次跨作品跨会话生效）
+# 1. 按提示词重写 film.json（禁止照抄模板示例片单）与用到的 scenes.config 节
+npm run data -- film           # 2. 只下载 film.json 用到的镜头的数据到 public/geo/，写 manifest.json；之后渲染不联网。新增/移除 tiandituTk 后必须重跑，瓦片来源与署名才会同步
 npm run still -- Film-Landscape  # 3. 每个镜头中段和每个转场中点各一张到 out/stills/，逐张看
 npm run check -- frames          #    静帧里的地图、影像是否满屏
 npm run render -- Film-Landscape # 4. 导出 out/Film-Landscape.mp4
-npm run check                    # 5. 计划规则 + 静帧满屏 + 成片抖动、跳帧；有问题时报出镜头、时段和原因
+npm run check                    # 5. 计划规则 + 静帧满屏 + 成片抖动/跳帧/停滞构图须通过；色调突跳报警后过眼确认；有问题时报出镜头、时段和原因
+# 批量出片时注意磁盘：Remotion/Webpack 临时产物在 /tmp 与 node_modules/.cache，成片后清理作品 build/ 与系统临时目录，避免多集连发撑爆磁盘
 ```
 
 只做单个镜头时：`npm run data -- route city`（配置节名）→ `npm run still -- RouteMap-Landscape`（合成 ID = 镜头名 + 画幅）→ `npm run render -- RouteMap-Landscape`。
 
-- `npm run data` 不带参数会准备全部镜头，其中 `flyover`、`space`、`layers` 要下载几百到几千块瓦片（`blender` 复用 `flyover` 已下载的瓦片）（`space` 可能超过 10 分钟），`satellite` 要读几景卫星影像（每年份约 1–3 分钟），`track` 首次要下载约 100 MB 的 IBTrACS 表格，**只在用到时再取**。`film` 展开为 `film.json` 里全部镜头的节，有卡片时再加 `earth`（一张 4096×2048 的地球贴图，约 0.7 MB）。上游瓦片和边界等写入 `$HOME/.cache/geo-viz`（可用 `GEO_VIZ_CACHE` 改路径）。
+- `npm run data` 不带参数会准备全部镜头，其中 `flyover`、`space`、`layers` 要下载几百到几千块瓦片（`blender` 复用 `flyover` 已下载的瓦片）（`space` 可能超过 10 分钟），`satellite` 要读几景卫星影像（每年份约 1–3 分钟），`track` 首次要下载约 100 MB 的 IBTrACS 表格，**只在用到时再取**。`film` 展开为 `film.json` 里全部镜头的节；仅当某张卡写了 `"visual": "globe"` 才加 `earth`（一张 4096×2048 的地球贴图，约 0.7 MB）。上游瓦片和边界等写入 `$HOME/.cache/geo-viz`（可用 `GEO_VIZ_CACHE` 改路径）。
 - 配置节名不区分大小写（`chinaData` 和 `chinadata` 都行）；写错会报错并列出全部可用名。只改了 `title`、`subtitle`、`attribution`、`notice`、`sample` 或 `dashboard` 的图表数字不用重跑 data；改了标注、城市、节点的名称或说明，或者地点、范围、数据值、镜头时长，都要重跑（这些会写进 `public/geo/` 的数据文件）。`chinadata` 同时生成 `ChinaChoropleth` 和 `ChinaExtrude` 的数据。
 - `npm run still` 不带参数时每个镜头出 4 张：20% / 45% / 75% / 最后一帧（跳过开场淡入）；`SpaceZoom` 出开场地球一帧、每段大字最清楚的一帧和落地帧；`Film-*` 为每个镜头的 60% 处和每个转场的中点。文件名 `out/stills/<合成ID>-<帧号四位>.png`。指定帧：`npm run still -- ChinaLocator-Landscape --frames=60,200`。
 - 只渲部分：`npm run render -- RouteMap-Landscape RiverBasin-Portrait`。
@@ -57,7 +61,7 @@ npm run check                    # 5. 计划规则 + 静帧满屏 + 成片抖动
 
 ## 成片：`film.json`
 
-写法示例（`audio` 指向你放进 `public/audio/` 的音轨，没有音轨就删掉这一行）：
+字段写法见下表。仓库根目录的 `film.json` 只是**语法/计划规则示例**（含 `waive.sample`），**禁止**当默认叙事顺序照抄。下面是最短可跑骨架（**单镜语法**，地点请换成你的；交付 / 导出 HyperFrames 前加上 `audio`，片长超过 15 秒且无音轨时 HyperFrames 的 `check` 会报 `film_silent`）：
 
 ```json
 {
@@ -65,11 +69,9 @@ npm run check                    # 5. 计划规则 + 静帧满屏 + 成片抖动
   "fadeOut": 1,
   "audio": "audio/music.mp3",
   "shots": [
-    { "card": { "title": "上海", "subtitle": "从太空到外滩", "note": "城市影像片", "seconds": 4 } },
-    { "scene": "SpaceZoom", "task": "where", "beat": "从太空落到上海：先交代城市在哪", "transition": "dip" },
-    { "scene": "LocationRings", "task": "links", "beat": "长三角中心：几百公里内连着哪些城市", "transition": "zoom-out", "title": "长三角的圆心" },
-    { "scene": "CityMassing", "task": "looks", "beat": "陆家嘴天际线：城市长什么样", "transition": { "type": "zoom-in", "seconds": 1 } },
-    { "card": { "title": "连接世界的城市" }, "transition": "flash" }
+    { "card": { "title": "片名", "subtitle": "一句话主题", "note": "示例·须替换", "seconds": 4 } },
+    { "scene": "RouteMap", "task": "route", "beat": "示例·须替换：A 到 B 怎么走", "transition": "dip" },
+    { "card": { "title": "收束标题", "note": "示例·须替换" }, "transition": "flash" }
   ]
 }
 ```
@@ -79,23 +81,29 @@ npm run check                    # 5. 计划规则 + 静帧满屏 + 成片抖动
 | `shots[].scene` | `src/scene-list.json` 里的镜头名（不带画幅）；写错会报错并列出全部可用名 |
 | `shots[].task` | 这一镜的叙事任务，必填，七选一：`where`（在哪）、`looks`（长什么样）、`spread`（怎么分布、怎么铺开）、`change`（随时间怎么变）、`numbers`（数字多少）、`links`（和外面怎么联系）、`route`（路线、河道、轨迹）。每个镜头能讲哪几种写在 `scene-list.json` 的 `tells` 里 |
 | `shots[].beat` | 这一镜讲故事的哪一段，一句话，必填（通常就是这一镜下面那段旁白的意思）。只用于检查和交接，不上画面，改它不会让 `--reuse` 重渲 |
-| `shots[].card` | 片头、章节、片尾卡：`title` 必填，`subtitle`、`note`（标题上方的小字）可选，`seconds` 默认 4。旁边是一颗完整的真实地球（NASA Blue Marble）在星空中缓慢自转；`center`（`[经度, 纬度]`，WGS-84）是卡片中点时正对观众的位置，默认 `[110, 22]`（东亚）。贴图由 `npm run data -- film`（或 `earth`）下载 |
+| `shots[].card` | 片头、章节、片尾卡：`title` 必填，`subtitle`、`note`（标题上方的小字）可选，`seconds` 默认 4。`visual` 按本片尺度选背景，默认 `"clean"`（干净排版 + 轻经纬网格）；`"image"` 需同时给 `image`（`public/` 下已有路径，如本片卫星/地形图）暗化铺底；`"globe"` 为太空旋转地球（NASA Blue Marble），用于全球/洲际/太空叙事。`center`（`[经度, 纬度]`，WGS-84）仅 `globe` 可写，对准主题地点，缺省 `[110, 22]`（模板示例用，做片时按主题改）。地球贴图仅 `visual: "globe"` 时由 `npm run data -- film`（或 `earth`）下载 |
 | `shots[].title` / `subtitle` | 覆盖该镜头配置里的标题、副标题（同一个镜头在不同片子里换说法时用） |
 | `shots[].titles` | `false` 时不显示该镜头的标题（示例数据角标始终保留） |
 | `shots[].transition` | 进入这个镜头的转场，写名字或 `{ "type", "seconds" }`；第一个镜头总是直接开始 |
 | `transition` | 没写转场的镜头用它；默认 `fade` 0.8 秒。转场与前后镜头重叠，最长不超过任一镜头的三分之一 |
-| `credits` | 来源放哪：`"end"`（默认）把各镜头配置节的 `attribution`、`notice` 去重后列在片尾卡的“数据与影像来源”，镜头画面上不显示来源行，最后一镜必须是卡片；`"shots"` 每个镜头左下保留来源行（数据新闻、科普） |
+| `credits` | 来源放哪：`"end"`（默认）把各镜头配置节 `attribution` 里的出版方来源去重合并成短行，并追加取数后才能确定的 `credit` 文件（如实际使用天地图还是 EOX）列在片尾卡；`notice` 与 attribution 里的免责说明（示意图、体量示意、示意航线等）仍留在该镜头上；最后一镜必须是卡片。`"shots"` 每个镜头左下保留完整来源行（数据新闻、科普） |
 | `fadeOut` | 结尾黑场淡出秒数，`0` 不淡出 |
 | `waive` | 免检某条计划规则（见下）：`{ "realism": "用户只要数据图" }`，理由至少 4 个字；只在用户明确要求或题材确实用不上时写 |
 | `audio` | 整片的成品音轨（配乐，或配乐混好旁白），放在 `public/audio/`：`"audio/music.mp3"` 或 `{ "file": "audio/music.mp3", "volume": 0.8 }`。必须覆盖全片（短了渲染前报错），最后 1.5 秒自动淡出；Remotion 成片和 HyperFrames 导出都带上它 |
 
-`film.json` 在 `npm run still` / `render` / `hyperframes.mjs` 前自动按五条规则检查，不通过就报错并说明原因（`npm run check -- plan` 单独查）：
+| `sfx` / `shots[].sfx` | 动作点音效：`[{ "file": "audio/sfx/whoosh.wav", "at": <秒>, "volume": 0.5 }]`。影片级的 `at` 从片头算起（必填）；镜头级的 `at` 相对该镜头开头（缺省 0，即随镜头入场）。文件必须在 public/ 里存在、`at` 不得超出片长、音效余音不得越出片尾（否则被截断），违反即报错 |
+
+音效来自 Remotion 官方音效库（清单与试听 <https://www.remotion.dev/sfx>；免署名，峰值已归一 -3 dB）：制作准备阶段按名下载到 `public/audio/sfx/`（`curl -o public/audio/sfx/<名>.wav https://remotion.media/<名>.wav`），严肃纪实内容用 whoosh/ding/page-turn/switch/shutter 这类中性反馈音，`bruh` 等迷因音仅用于明确戏谑题材。**不要在镜头组件里写 `<Audio>`：本工程按分段静音渲染、再用 ffmpeg 混音，组件里的音频不会进成片**——音效一律按上表写进 `film.json` 的 `sfx`，渲染时按声明时间混进音轨，HyperFrames 导出则生成对应的定时 `<audio>` 元素。电平参照旁白压低（`design-video.md` §7.4）。
+
+`film.json` 在 `npm run still` / `render` / `hyperframes.mjs` 前自动检查计划规则与交付规则，不通过就报错并说明原因（`npm run check -- plan` 单独查）：
 
 - `realism`（真实）：三个及以上镜头，或有 `task` 为 `looks` 时，至少一个卫星影像或三维镜头（`scene-list.json` 里 `source` 为 `imagery`）；只写一两镜数据/区位/线网时不强制。
-- `journey`（尺度旅程）：三个及以上镜头时至少跨两级尺度，第一个镜头从全片最大的尺度附近开始；只写一两镜时不要求。
+- `journey`（尺度旅程）：三个及以上镜头时至少跨两级尺度；开场跟本片主尺度走。只写一两镜时不要求。
 - `variety`（变化）：同一镜头不连用；不连续三镜素材和尺度都相同。
 - `sample`（真实数据）：成片里不用示例数字。配置节里有 `"sample": true` 的镜头不通过，换成真实数据后改为 `false`。本工程自带的 `film.json` 是示例片，豁免了这条，做自己的片子时删掉那条 `waive`。
 - `story`（叙事）：每一镜的镜头讲得了它的 `task`。报错时会列出能讲这种任务的镜头。镜头顺序按分镜表的叙事走，不照搬配方。
+- 交付（不可 `waive`）：`credits: "end"` 时片尾必须有短署名（≤ 4 行、单行不过长）；用了 DataV 边界的配置节必须保留 `notice: "示意图，非标准地图"`（成片时这句仍画在该地图镜头上）。静帧另查满屏与地形板边（`npm run check -- frames`）。
+- motion 检查的一个已知边界：地球自转类镜头（`GlobeRoute`、`GlobeNetwork` 等三维旋转投影）在运镜减速收尾段，逐帧位移跌入测量的亚像素噪声区，可能报出小幅 reverse（几个 px、三四帧）——画面实际平滑、不可感知。判读方法：抽该时段静帧连续对比，若画面无可见抖动即为测量噪声而非真缺陷；真抖动（跟踪失败、帧率错配）的幅度大且全程反复。
 
 | 转场 | 效果 | 适合 |
 | --- | --- | --- |
@@ -139,12 +147,14 @@ cd ../hf && npm run check -- --json && npm run render -- -q delivery   # 工作�
 
 所有数据和场景内部一律使用 **WGS-84**。从高德、腾讯、谷歌中国、DataV 取的坐标是 **GCJ-02**，从百度取的是 **BD-09**，在中国境内会偏 300–700 米（标注落到河里、楼标错位）。
 
+模板示例里，中国城市场景（`route` / `city` / `rings` / `space` / `dashboard` / `landmark` 等）已标 `"crs": "gcj02"`；`river` / `layers` 的线网与 bbox 仍按 WGS，只在城市标注上标 gcj02。
+
 - 整份配置统一来源：顶层加 `"crs": "gcj02"`（或 `"bd09"`）。
-- 某一节来源不同：在该节加 `"crs"`，节内所有点都按它换算。
-- 个别点来源不同：在该点上加 `"crs"`，如 `city.labels[].crs`。点上的优先于节上的，节上的优先于顶层。
-- `globe.from/to` 和 `density.lines`、`density.callouts` 不做换算，直接写 WGS-84（这些镜头尺度大，偏几百米看不出来）。
+- 某一节来源不同：在该节加 `"crs"`，节内点都按它换算（**不要**给 `layers.bbox` / `river.mouth` 这类开放数据几何误标 gcj02）。
+- 个别点来源不同：在该点上加 `"crs"`。点 > 节 > 顶层。
+- `globe` / `density.lines` / `density.callouts` 尺度大，偏几百米看不出，可直接写近似 WGS-84。
 - 单点换算核对：`node scripts/lib/china-coords.mjs gcj02 121.5055 31.2335`。
-- `city` 会把标注吸附到 80 米内最高的建筑（填了 `height` 时改为按高度认楼）；找不到建筑时直接报错并提示检查 `crs`。标注要在 `city.center` 附近、画面能拍到的范围内，远处的地标放进别的镜头。
+- `city` 会把标注吸附到 80 米内最高的建筑（填了 `height` 时改为按高度认楼）；找不到建筑时直接报错并提示检查 `crs`。
 - `npm run data` 打印的每一条 `!` 警告都要处理，不能忽略。
 
 ## 配色与语言
@@ -197,7 +207,7 @@ cd ../hf && npm run check -- --json && npm run render -- -q delivery   # 工作�
 | `river.labels[]` / `sourceLabel` | 沿途地名 `{ name, coord }`；源头处的标注文字 |
 | `river.stat` / `river.facts` | 结尾的大字和小字，都写权威数字并注明出处（如"流域面积约 79.5 万平方公里"+"干流全长约 5464 公里；数据：黄河水利委员会"）。取数时会打印 HydroBASINS 算出的流域面积，**只用来核对**：流域划法不同（内流区、三角洲），与官方数字可能差两成 |
 | `china.province/city` | 行政区划代码（6 位，如河南 `410000`、郑州 `410100`）；`notice` 固定显示在画面上 |
-| `route.from/to/via` | 由 OSRM 计算真实道路；`profile` 写 `driving`：公共演示服务器只有驾车路网，只适合少量请求；步行、骑行路线要自托管 OSRM |
+| `route.from/to/via` | 须自备坐标（中国点写 `"crs": "gcj02"`）。有 `amapWebServiceKey` 时走高德算路（驾车可带 `via`；步行/骑行忽略 via）；否则 OSRM。`profile`：`driving`/`walking`/`cycling`（`bike`/`riding` 会归一成 `cycling`）。路线缓存键含 provider、规范化 profile、各点 crs 标签与 WGS 坐标（改 crs 会失效重拉）。高德算路时画面署名自动追加「路径 © 高德」（`public/geo/routes/credit.json`）。本模板取数**不做地址地理编码**（编码在 `map-live` prepare） |
 | `route.endZoom` | `null` 时自动：从全程推近约 0.9 级；过大会被限制，以保证始终不露出底板边缘 |
 | `route.styleUrl` / `city.styleUrl` | 不写时随 `theme` 深浅自动选 `dark` / `positron`；也可写任意免 Key 的 MapLibre style（OpenFreeMap `dark` / `positron` / `liberty` / `bright` / `fiord`）；底图自带文字一律隐藏，地名由场景用内置字体绘制 |
 | `city.center/zoom/pitch/bearing` | 城市核心区；`zoom` 15–16，`pitch` 50–60；`maxHeight` 为配色上限（米） |
@@ -211,7 +221,7 @@ cd ../hf && npm run check -- --json && npm run render -- -q delivery   # 工作�
 | `flyover.smoothing/exaggeration/labels` | 控制点平滑次数（Chaikin，默认 3）；垂直夸张（默认 1）；地名标注 `{ name, note?, coord }`，镜头中段出现 |
 | `flyover.seconds` | 航拍镜头时长（默认 12 秒，`TerrainFlyover` 和 `BlenderFlyover` 共用，4–60）。镜头要在这段时间里飞完整条航线，航线越长飞得越快；取数和 `npm run check` 会按“画面底边的地面每秒移过多少个画面高度”检查，超过 0.5 就报错，并按当前配置算出三种改法：只飞关键一段、加长 `seconds`、抬高 `heightAboveGround`（参考：12 秒、俯仰 77° 时，离地 2200 米最多约 28 公里，3500 米约 39 公里）。几十上百公里的河流、公路不要一镜飞完，飞最好看的一段，全程交给 `RiverBasin`、`RouteMap` 或 `ChinaLocator` |
 | `landmark.target` | 地物中心 `[经度, 纬度]`（可写 `crs`）；相机始终看着这一点 |
-| `landmark.startDistanceKm/endDistanceKm/heading/orbitDegrees/pitch` | 相机到地物的水平距离（起、止，公里）、起始朝向（相机看过去的方位角，0 = 朝北）、全程绕转的角度、俯仰角（20–80，越大越平视）。影像最高 14 级（约 10 米），`endDistanceKm` 小于 4 时画面发软 |
+| `landmark.startDistanceKm/endDistanceKm/heading/orbitDegrees/pitch` | 相机到地物的水平距离（起、止，公里）、起始朝向（相机看过去的方位角，0 = 朝北）、全程绕转的角度、俯仰角（20–80，越大越平视）。免 Key 影像最高 14 级（约 10 米），有 `tiandituTk` 且地物在中国时自动加深到 15 级用天地图；`endDistanceKm` 小于 4 时画面发软 |
 | `landmark.exaggeration/clearance/labels` | 垂直夸张（默认 1，真实比例）；相机离地最小高度（米，取数时沿轨迹检查并自动抬高）；地名标注 `{ name, note, coord }`，从第一个开始依次出现 |
 | `solar.start/end` | 起止日期（ISO，如 `"2026-01-01"`）；行星位置按每一帧的日期计算。一年内内行星转动明显，看外行星要放长到几十年 |
 | `solar.bodies/highlight` | 要画的行星（`Mercury` `Venus` `Earth` `Mars` `Jupiter` `Saturn` `Uranus` `Neptune`）；`highlight` 的那颗画出走过的轨迹 |
@@ -226,13 +236,13 @@ cd ../hf && npm run check -- --json && npm run render -- -q delivery   # 工作�
 | `layers.counter` | 左下大字年份 + 累计值：`{ "layer": 0, "measure": "length" \| "count", "within": "highlight", "label", "unit" }`。长度按“走廊”算：相距 60 米内的并行轨道、重叠线段只算一次，记在最早开通的那条上；`within: "highlight"` 只算高亮单元内。OSM 的日期和线路会有缺漏，算出的是估算值（来源行自动注明），只用于草稿和核对；交付时在 `values` 填权威数字 `{ "2010": 672, "2025": 2833 }`（按年份平滑计数，来源行不加 OSM 估算说明），`attribution` 写明出处 |
 | `layers.labels[]` | 额外地名 `{ name, note?, coord, at? }`，`at`（0–1）为出现时刻，不写时在相机到位后依次出现 |
 | `layers.seconds/sample` | 镜头时长（默认 14 秒，4–60；改后重跑 `npm run data -- layers`）；数据不真实时写 `sample: true` |
-| `blender.samples/subdivisions/sun` | Cycles 采样数、网格细分、太阳高度角与方位角（度）；`marginKm` 为航线外扩的地形范围 |
+| `blender.samples/subdivisions/sun` | Cycles 采样数、网格细分、太阳高度角与方位角（度）；`marginKm` 为航线外扩的**最小**范围。取数时会按 `heightAboveGround`、`pitch`、`lookAheadKm` 和相机视野自动抬高，使地形板边留在画外；写得比自动值更小无效。露边（四周黑/灰、像半截瓦片）须加大边距或改相机后重跑 `npm run data -- flyover blender` 再渲 |
 | `chinaData.region` | `"100000"` = 全国按省；填省代码（如 `"440000"`）= 该省按地级市。`ChinaChoropleth` 和 `ChinaExtrude` 共用这一节 |
 | `chinaData.values` | `{ "广东": 75.4, ... }`，键写简称、全称或 6 位代码都行；名字对不上会报错并列出可用名。没给值的地区显示灰色“无数据”。数据多时用 `valuesFile`：CSV，首行表头，第一列名称或代码、第二列数值，路径相对工程根目录；按逗号切分，名称和数值里不能有逗号或千分位（填了就不读 `values`） |
 | `chinaData.sample` | **示例数据保持 `true`**（画面显示“示例数据”水印）；换成真实数据、`attribution` 写明来源后才改 `false`。只填比率类指标（占比、人均、密度），总量不要填色 |
 | `chinaData.classes/method/breaks/palette` | 同 `choropleth`；`highlightTop` 为引线标注的前 N 名，`rankTitle` 为榜单标题 |
 | `chinaData.extrude` | `heightRatio`：最高柱 = 区域跨度 × 该比例（默认 0.05，省级和全国观感一致）；`pitch` 40–55；`pushZoom` 缓推级数 ≤ 0.5。面积不到本区主体 2% 的小岛不长柱，只平铺 |
-| 各节的 `notice`（`china`、`chinaData`、`cityPlan`、`dashboard`，`basemap` 为 `"china"` 的 `density` 和 `rings`，画中国省界的 `track`，设了 `outline` 的 `space`，`outline` 用 DataV 边界的 `layers`） | DataV 边界不是标准地图，`"示意图，非标准地图"` 必须保留在画面上；正式发布见 `<geo-viz 目录>/references/cartography.md` §10 |
+| 各节的 `notice`（`china`、`chinaData`、`cityPlan`、`dashboard`；`basemap` 为 `"china"` 的 `density`；`basemap` 为 `"china"` 或设了 `highlight` 的 `rings`；`chinaProvinces` 为 true 的 `track`；设了 `outline` 的 `space`；`outline` 为 `"china"` / `"100000"` / 其它 6 位代码的 `layers`） | DataV 边界不是标准地图，`"示意图，非标准地图"` 必须保留在画面上；不画 DataV 时（如 `track.chinaProvinces: false`、`rings.basemap` 非 china 且无 highlight）`notice` 可写 `""`，并应从 `attribution` 去掉 DataV 字样。正式发布见 `<geo-viz 目录>/references/cartography.md` §10 |
 | `satellite.center/sizeKm` | 方形范围的中心和边长（公里，3–40）。越小越清楚：Sentinel-2 为 10 米，Landsat 为 30 米，边长 > 30 公里时 1080p 已经看不出细节差异 |
 | `satellite.frames[]` | `{ "label": "2010", "date": "2010" }`；`date` 可写年 `2019`、年月 `2019-06` 或区间 `2019-01-01/2019-12-31`，在区间内挑云最少、覆盖最全的一景。`source` 默认 `auto`：2017 年起用 Sentinel-2（10 米），更早用 Landsat（30 米，1982 年起；2013 年起为 Landsat 8（2021 年底起另有 Landsat 9），此前为 Landsat 4/5/7）。2003 年后的 Landsat 7 有扫描条带，只在当地没有 Landsat 5 时使用，条带自动用同期另一景补齐（取数日志会打印 `scan gaps filled`）；也可在单帧上写 `"source": "landsat"` 统一传感器 |
 | `satellite.maxCloud/gamma/maxPx` | 云量上限（%，找不到时脚本报错，放宽到 30–50 或换年份）；`gamma` < 1 提亮暗部；`maxPx` 影像边长像素上限 |
@@ -247,7 +257,7 @@ cd ../hf && npm run check -- --json && npm run render -- -q delivery   # 工作�
 | `density.callouts[]` | 额外地名 `{ name, coord }`，≤ 5 个 |
 | `track.source/storms` | `ibtracs`：`storms` 写 `{ "name": "MANGKHUT", "season": 2018, "basin": "WP", "label": "山竹" }`，`name` 用英文名，名字或年份不对会报错并列出当年全部名字；`basin`：`WP` 西北太平洋、`EP` 东太平洋、`NA` 北大西洋、`NI` 北印度洋、`SI` 南印度洋、`SP` 南太平洋。可放 2–3 个台风同框比较。`file`：CSV 表头 `id,lng,lat,time[,value]`，每行一个定位点（迁徙、船只、车辆轨迹） |
 | `track.scale/utcOffset/timeZoneLabel` | `china`：中国台风六级（中国气象局 2 分钟平均风速，信息卡写“中心附近最大风力 X 级”，西北太平洋用这个）；`sshs`：萨菲尔—辛普森飓风等级（美国国家飓风中心 1 分钟平均，信息卡写“最大持续风速”，大西洋、东太平洋用这个）。`utcOffset` 为画面时间的时区；`timeZoneLabel` 为时区名称（如 `"美国中部夏令时（UTC−5）"`），`null` 时 8 显示“北京时间”，其他显示 `UTC±n`。登陆点与登陆时刻（精确到分钟）取自 IBTrACS |
-| `track.chinaProvinces/cities/bbox/notice` | 是否画中国省界；沿途参考城市 `{ name, coord, anchor? }`（≤ 5 个，`anchor` 让标签避开路径）；`bbox` 为 `null` 时按路径外扩 4° 自动取。不画中国省界时没有 DataV 边界，`notice` 可写 `""` |
+| `track.chinaProvinces/cities/bbox/notice` | 是否画中国省界；沿途参考城市 `{ name, coord, anchor? }`（≤ 5 个，`anchor` 让标签避开路径）；`bbox` 为 `null` 时按路径外扩 4° 自动取。不画中国省界时没有 DataV 边界：`notice` 可写 `""`，并删掉 `attribution` 里的 DataV/GeoAtlas 字样 |
 | `cityPlan.city` | 城市 6 位代码（深圳 `440300`、北京 `110000`、上海 `310000`）；`highlight` 为要高亮的区名（写错会列出全部区名），`highlightNote` 为高亮说明 |
 | `cityPlan.metro` | `network` 为 OSM 线网名的正则（如 `"深圳地铁"`、`"北京地铁"`；写错会列出本市所有线网名）；`routes` 为 `subway` / `light_rail` / `tram` / `monorail`；`only` 只画指定线路（如 `["1号线", "2号线"]`）。OSM 可能滞后于新线开通，发布前对照运营方线路图；`enabled: false` 不画地铁 |
 | `space.target/endZoom/endPitch/endBearing` | 落点坐标、落地缩放（12–13.2；本镜影像取到 `imageryMaxZoom` 级，默认 13，更大只会变糊）、落地俯仰与方位 |
@@ -293,8 +303,8 @@ npm run render -- BlenderFlyover-Landscape
 
 ## 渲染环境
 
-- 有 GPU：默认 `--gl=angle`。没有可用的 WebGL2（服务器、WSL、容器）时，脚本自动改用软件渲染 `swangle`；也可以手动设 `REMOTION_GL=swangle`。
-- 浏览器用 Remotion 自己下载的 chrome-headless-shell。只能用本机浏览器时，`REMOTION_BROWSER_EXECUTABLE` 指向一个 chrome-headless-shell；指向完整版 Chrome 时，软件渲染下地图镜头会慢十几倍。
+- 有 GPU：默认 `--gl=angle`。没有可用的 WebGL2 时，脚本自动改用软件渲染 `swangle`；也可以手动设 `REMOTION_GL=swangle`。远程无桌面 GPU 机的 Agent / Web UI 环境引导见技能根目录 `design-video.md` §9.3。
+- 浏览器用 Remotion 自己下载的 chrome-headless-shell。若只能指定本机浏览器，指向 chrome-headless-shell；指向完整版 Chrome 时，软件渲染下地图镜头会慢十几倍。
 - 软件渲染下 MapLibre 场景（第 2、3、4a 档）很慢：`TerrainPlate` 首帧约 1 分钟；`CityMassing` 每帧都重绘建筑高度，`TerrainFlyover`、`Landmark`、`SpaceZoom` 每帧都移动相机（`Landmark` 每帧约 10 秒），`ChinaExtrude` 每帧都改柱高，一条 10 秒成片可能要数十分钟。先用 `npm run still` 定稿再全片渲染。SVG 场景（第 1 档）和 `SatelliteCompare` 很快。
 - `still` 和 `render` 同时开多个浏览器：`still` 把各张静帧分给各个浏览器；`render` 把每个视频切成若干段（每段至少 90 帧）分给各个浏览器渲染，最后无损拼接，再用 ffmpeg 混入 `film.json` 的音轨。浏览器个数默认取“核数 / 2”和“可用内存 / 2 GB”中较小的一个，`RENDER_WORKERS=3` 可改；每个浏览器只开一个标签页（同一浏览器的标签页共用一个 GPU 进程，多开不会更快）。
 - 软件渲染下一个浏览器就能占满 8 个左右的核：`RouteMap`、`CityMassing` 这类计算密集的镜头并行后约快两成；`SpaceZoom` 这类逐帧等瓦片加载的镜头约快 4 倍。有 GPU 的机器每个浏览器占用少，并行收益更大。
@@ -302,14 +312,14 @@ npm run render -- BlenderFlyover-Landscape
 
 ## 数据与许可
 
-`npm run data` 写入 `public/geo/manifest.json`，逐项记录来源、日期、许可、署名。来源取自各配置段的 `attribution` 和 `notice`，换数据时一起改：单个镜头显示在画面左下，成片默认集中在片尾卡（`film.json` 的 `credits`）。
+`npm run data` 写入 `public/geo/manifest.json`，逐项记录来源、日期、许可、署名。画面署名 = 各配置段的固定 `attribution` / `notice` + 取数后生成的动态 `credit`：天地图 / EOX 影像来源由取数结果生成，`flyover`、`landmark`、`blender`、`space` 与影像型 `layers` 会自动追加实际来源。换固定数据时一起改 `attribution`：单个镜头在左下；成片默认出版方 attribution 进片尾卡，notice 与免责说明留在地图镜头上（`film.json` 的 `credits`）。
 
 | 数据 | 用于 | 许可 / 注意 |
 | --- | --- | --- |
 | Natural Earth（国家、标注点、河流、湖泊、陆地） | `choropleth` `globe` `bubble` `flow` `river` `rings` `network` `track`，`basemap` 不是 `china` 的 `density`，`outline` 为 `world` 的 `layers` | 公有领域。**默认国界不是面向中国大陆发布的合规底图**，涉及中国国界时按 `<geo-viz 目录>/references/cartography.md` 处理 |
 | 世界银行 WDI API | `bubble` | CC BY 4.0，注明"世界银行" |
 | HydroBASINS | `river` 流域面 | 允许商用，须署名 Lehner & Grill (2013) |
-| 阿里云 DataV.GeoAtlas | `china` `chinaData` `density` `track` `cityPlan` `rings` `dashboard`，设了 `outline` 的 `space` 和 `layers` | 坐标为 GCJ-02，脚本已转 WGS-84；**不是标准地图**，只用于示意稿并在画面标注"示意图，非标准地图"；正式出版用自然资源部标准地图服务的底图 |
+| 阿里云 DataV.GeoAtlas | `china` `chinaData` `cityPlan` `dashboard`；`basemap` 为 `"china"` 的 `density`；`basemap` 为 `"china"` 或设了 `highlight` 的 `rings`；`chinaProvinces` 为 true 的 `track`；设了 `outline` 的 `space`；`outline` 为 `"china"` / `"100000"` / 其它 6 位代码的 `layers` | 坐标为 GCJ-02，脚本已转 WGS-84；**不是标准地图**，只用于示意稿并在画面标注"示意图，非标准地图"；正式出版用自然资源部标准地图服务的底图 |
 | OpenFreeMap 矢量瓦片 | `route`、`city`，`basemap` 为 `map` 的 `layers` | 只下载当前镜头范围，属于用户发起的小范围离线下载；不要批量自动抓取 |
 | Mapterhorn 高程瓦片 | `terrain`、`flyover`、`landmark`、`blender`，`basemap` 为 `terrain` 的 `layers` | 按镜头范围下载；署名见 mapterhorn.com/attribution |
 | EOX Sentinel-2 cloudless **2016** | `flyover`、`landmark`、`blender`、`space`，`basemap` 为 `imagery`/`terrain` 的 `layers` | CC BY 4.0，可商用须署名。**2018 年及以后的版本是 CC BY-NC-SA，不能商用**，不要换 URL 里的年份 |
@@ -317,7 +327,7 @@ npm run render -- BlenderFlyover-Landscape
 | OSRM 公共演示服务器 | `route` | 一次性路线计算；批量生产请自托管 |
 | Sentinel-2 L2A（Element84 Earth Search，匿名） | `satellite`（2017 年起） | Copernicus 数据免费可商用，须注明“含修改的 Copernicus Sentinel 数据（年份）”，脚本自动生成来源行 |
 | Landsat Collection 2 L2（Microsoft Planetary Computer，匿名令牌） | `satellite`（2016 年及以前） | USGS 公有领域，注明“Landsat 影像：USGS” |
-| NASA Blue Marble（GIBS） | `space` 地球段、卡片的地球（`earth`） | 公有领域，请求署名 NASA |
+| NASA Blue Marble（GIBS） | `space` 地球段；`card.visual: "globe"` 的片头/片尾卡（`earth`） | 公有领域，请求署名 NASA |
 | GeoNames | `density`（`geonames`） | CC BY 4.0；人口来自不同年份的普查，只作示意，画面注明 |
 | USGS 地震目录 | `density`（`usgs`） | 公有领域 |
 | NOAA IBTrACS v04r01 | `track` | 公有领域；风速优先取中国气象局（2 分钟平均），没有时取 WMO 区域中心、再取美国机构（大西洋和东太平洋为国家飓风中心 NHC，其余海域为 JTWC，均为 1 分钟平均，数值偏大），取数时打印实际用的机构 |

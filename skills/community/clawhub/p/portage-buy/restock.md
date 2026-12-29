@@ -64,4 +64,4 @@ Show the result as one table before pricing: item, in stock, minimum, on its way
 
 **Finish** with what was bought, what is waiting for the user to pay, what was skipped and why. An item that was handed off isn't ordered until the user pays, so don't mark it as restocked.
 
-There is no schedule: run this when the user asks.
+Restocking has no schedule: run this when the user asks. The `shop-research` skill can watch one item's price on the host's scheduler, but that only sends a message and never orders.

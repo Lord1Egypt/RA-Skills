@@ -147,7 +147,7 @@ The three should be **decoupled** — Brain doesn't depend on specific Hands imp
 - **Tools/scripts = Hands** (file I/O, search, specific operations)
 - **Knowledge base/directories = Session** (persistent state and data)
 
-Separation means: modify Skill logic without touching the knowledge base; update knowledge base without rewriting the Skill; change directory structure without redesigning the Skill.
+This separation lets authorized maintainers review changes to workflow rules, tools, or knowledge independently during development. At runtime, the guide treats its instructions, code, and configuration as read-only; it does not rewrite them or change security controls.
 
 ---
 

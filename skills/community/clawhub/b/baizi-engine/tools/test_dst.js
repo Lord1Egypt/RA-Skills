@@ -60,12 +60,12 @@ assert('B7 不传 mm 时默认 0（旧调用方行为不变）', applyDst(1986,7
 let b8=applyDst(1986,7,15,10,30);
 let cb8=paipan('透传','男',b8.y,b8.m,b8.d,b8.hh,b8.mm,'广州市','no');
 assert('B8 applyDst→paipan 分钟真的入盘（useH=9/useMin=30）', cb8!==null&&cb8.useH===9&&cb8.useMin===30, cb8?('时柱='+cb8.pillars[3]+' useH='+cb8.useH+' useMin='+cb8.useMin):'null');
-// 分钟不是装饰：10:30 →(DST 9:30)→(真太阳时 9:03)= 巳时；10:00 →(9:00)→(8:33)= 辰时。
+// 分钟不是装饰：10:35 →(DST 9:35)→(真太阳时含7月15日均时差 9:02)= 巳时；10:00 →(9:00)→(8:27)= 辰时。
 // 若 mm 丢失（旧 applyDst），后者会被当成 9:00 之外的乱值甚至直接 null。
-let b9a=applyDst(1986,7,15,10,30), b9b=applyDst(1986,7,15,10,0);
-let c9a=paipan('分钟30','男',b9a.y,b9a.m,b9a.d,b9a.hh,b9a.mm,'广州市','yes');
+let b9a=applyDst(1986,7,15,10,35), b9b=applyDst(1986,7,15,10,0);
+let c9a=paipan('分钟35','男',b9a.y,b9a.m,b9a.d,b9a.hh,b9a.mm,'广州市','yes');
 let c9b=paipan('分钟0','男',b9b.y,b9b.m,b9b.d,b9b.hh,b9b.mm,'广州市','yes');
-assert('B9 分钟参与真太阳时校正并跨时辰（10:30→巳时 / 10:00→辰时）',
+assert('B9 分钟参与真太阳时校正并跨时辰（10:35→巳时 / 10:00→辰时）',
   !!c9a&&!!c9b&&c9a.pillars[3][1]==='巳'&&c9b.pillars[3][1]==='辰',
   (c9a?c9a.pillars[3]+'/useMin='+c9a.useMin:'null')+' vs '+(c9b?c9b.pillars[3]+'/useMin='+c9b.useMin:'null'));
 

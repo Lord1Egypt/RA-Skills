@@ -25,7 +25,9 @@ wording into all three relations or require a new term for every product.
    published terms by slug. Propose a new term only when no equivalent exists
    and the sources support its meaning and the product's association with it.
    Keep the existing citation and verification requirements for each relation;
-   assess capabilities and jobs semantically from the cited pages.
+   assess capabilities and jobs semantically from the cited pages. For jobs,
+   [match by outcome](#match-jobs-by-outcome) before you reuse or propose a
+   term.
 3. Preserve existing associations unless evidence supports a correction. Submit
    only changes through `add`, `remove`, or `propose`; omit unchanged relations.
    A category-focused assignment still needs the capability and job assessment,
@@ -42,6 +44,25 @@ research capability, and Research a topic in depth job. Check the published
 vocabulary and the specific product's evidence before attaching any of them. If
 one association is already present, retain it and report it; if support for
 another is uncertain, leave it unresolved rather than inventing a term.
+
+### Classify a directory by what users choose
+
+Inspect the listings and follow one through to the result. If users select a
+reusable set of instructions to copy or install in an AI agent, look for an
+agent skill directory category. If they compare applications to decide which
+product to use, look for software discovery and comparison. A product that
+publishes its own skill needs separate evidence that it runs a directory.
+
+Check each collection in a mixed directory. Both categories can apply when users
+can independently find skills and software products. Check the job separately.
+Use **Discover agent skills** when users compare reusable skills or playbooks
+for a task. Use **Discover business software** when users can choose between
+applications for a business need. A dedicated selection guide can serve this
+job. An incidental article comparing the apps that run the skills does not
+establish it. Link both jobs only when users can make both choices as distinct
+parts of the service.
+
+### Add supported associations
 
 For supported additions, the payload can reuse existing terms and propose a
 missing concept inline:
@@ -69,6 +90,74 @@ prefer an existing term over minting a slight variant. A `capability` names
 *what the product can do* ("Web Navigation"); a `jobs_to_be_done` names *the
 user goal it serves* ("Automate a browser workflow") — phrase each accordingly,
 not as a marketing feature.
+
+## Match jobs by outcome
+
+1. Write the result a user could delegate. Name the thing the user wants to
+   change or learn and how the user would know the work is done.
+2. Read the closest job's definition. Compare the product with other products
+   linked to that job when available. Could a user consider them for the same
+   result? Check primary sources for each proposed link. A shared operation such
+   as scoring, filtering or choosing an option is insufficient.
+3. Reuse the slug when the result matches. A different interface, budget,
+   hardware configuration or supported input alone does not justify a new job.
+   Record relevant conditions in the documented task completion description.
+   Explain any partial contribution against the full job.
+4. If the result differs, check for another equivalent job. If none fits,
+   propose a reusable outcome when evidence and scope permit. Otherwise report
+   the gap and explain why the closest job fails. Check each distinct outcome
+   separately. Leave existing links in place pending an authorized correction.
+
+For example, a buyer may ask how much memory a local AI model needs. Two
+calculators can serve that job even if they support different memory sizes. A
+service that selects a support queue cannot answer the buyer's question. Both
+products select an option, but the user needs different results.
+
+“Estimate memory requirements for local AI inference” describes the result. The
+model size, quantization and runtime overhead are inputs. “Compare hardware for
+local AI inference” is a separate outcome. Evidence for a memory estimate alone
+cannot establish a hardware comparison.
+
+### General-purpose agents
+
+For a personal assistant, first check whether the user can assign work and
+receive a result. If so, look up **Delegate tasks to a personal AI assistant**.
+Apply the same outcome test to agents that work for teams. Choose the job that
+fits the documented user and scope. Category membership alone proves neither.
+
+Before adding a more specific job, answer these questions from the publisher's
+documentation.
+
+1. What dedicated workflow would make someone choose this agent for that result?
+   Identify a mode, operation or feature that the product supports.
+2. What inputs or controls does it provide for that job? What result can the
+   user inspect? Explain which part the agent owns and which part a connected
+   service or person performs. A list of actions such as tracking deals and
+   drafting follow-ups describes what the agent does. Identify a choice the user
+   or agent can make within that workflow beyond requesting the outcome.
+3. Would the workflow still be evident if you removed the example prompt? If
+   only a sample request, generic tool or partner integration remains, describe
+   the example under delegation and omit the extra job.
+
+| Evidence                                                                                        | Submission decision                                                                            |
+| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| A prompt asks an assistant to order dinner through a delivery app.                              | Use it as a delegation example. Omit meal delivery.                                            |
+| The assistant lets the user choose an address, approve the charge and track a partner delivery. | Consider meal delivery if the workflow orders meals. Name the service that fulfills the order. |
+| A calendar connector suggests a time.                                                           | Omit meeting scheduling unless the product supports a dedicated booking workflow.              |
+| A webhook recipe tells the agent to inspect a pull request.                                     | The recipe alone does not establish a code review product.                                     |
+| A research mode accepts a question, tracks progress and returns a cited report.                 | Consider **Research a topic in depth** even when the agent also accepts general requests.      |
+
+For **Operate AI agents across business tools**, look for a way to assign work
+across tools, inspect individual results and continue a task. A walkthrough can
+show these controls even when it uses sample requests. If the example asks an
+agent to create slides, evaluate slide creation separately using the same
+questions.
+
+Review each proposed link separately. State which part of the job the evidence
+supports and why it belongs in the comparison. A partial assessment can explain
+a contribution after the job qualifies. It cannot establish membership by
+itself. For a removal, identify the mismatch and the job that still fits. Flag
+any dependent assessment for review before unlinking. Preserve valid links.
 
 ## Documented task completion
 

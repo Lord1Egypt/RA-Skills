@@ -375,6 +375,67 @@ class McpStudioTests(unittest.TestCase):
         self.assertNotIn("<script src=", html)
         self.assertNotIn("<link href=", html)
 
+    def test_check_dialogue_voice_mcp_tool_and_studio_voice_track(self):
+        from humanwriting.mcp_server import load_studio_html
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            stiff_fr = (
+                "Une lueur de doute passa alors que l'air sembla se figer et qu'un instant plus tard elle ne put s'empêcher de soupirer.\n"
+                "« Néanmoins, je ne saurais accepter cela aujourd'hui », dit-elle doucement.\n"
+                "« Par conséquent, nous manquons de communication ici », répondit-il calmement.\n"
+                "« Il convient de garder une attitude parfaitement posée », murmura-t-elle froidement.\n"
+                "« Chaque dossier reste fermé jusqu'à lundi matin », dit-il lentement.\n"
+                "« Chacun respectera la décision prise ce soir », répondit-elle doucement."
+            )
+            res = handle_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 91,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "check_dialogue_voice",
+                        "arguments": {"text": stiff_fr, "style": "fiction"},
+                    },
+                },
+                root,
+                profile="agent",
+            )
+            payload = json.loads(res["result"]["content"][0]["text"])
+            self.assertEqual(payload["summary"]["total_turns"], 5)
+            self.assertTrue(payload["summary"]["rewrite_pass_needed"])
+            self.assertTrue(
+                {"VOICE001", "VOICE002", "VOICE003", "VOICE004"} <= set(payload["summary"]["recommended_fix_codes"])
+            )
+            self.assertEqual(payload["turns"][0]["voice_code"], "bookish_line")
+
+            lively_zh = (
+                "他把水杯搁在桌上：“行呗，你说啥就是啥。”\n"
+                "“凭啥呀！等会儿——你把话说清楚！”"
+            )
+            clean_res = handle_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 92,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "check_dialogue_voice",
+                        "arguments": {"text": lively_zh, "style": "fiction"},
+                    },
+                },
+                root,
+                profile="full",
+            )
+            clean_payload = json.loads(clean_res["result"]["content"][0]["text"])
+            self.assertFalse(clean_payload["summary"]["rewrite_pass_needed"])
+            self.assertEqual(clean_payload["turns"][0]["voice_code"], "lively_turn")
+
+            html = load_studio_html()
+            self.assertIn("check_dialogue_voice", html)
+            self.assertIn("viewVoice", html)
+            self.assertNotIn("<script src=", html)
+            self.assertNotIn("<link href=", html)
+
 
 if __name__ == "__main__":
     unittest.main()

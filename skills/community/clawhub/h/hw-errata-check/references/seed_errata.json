@@ -1,0 +1,77 @@
+{
+  "schema": "hw-errata-check/v1",
+  "provenance": "摘自《硬件技能改进_四轮挖掘总纲_20261228》，未逐条回原厂最新勘误 PDF 复核；投产或设计冻结前必须对照芯片原厂当前版本 Errata Sheet 确认编号、受影响 silicon revision 与最新 workaround。",
+  "entries": [
+    {
+      "id": "CPU-3.3",
+      "chips": ["ESP32"],
+      "severity": "high",
+      "title": "DPORT 寄存器连续写入可能丢写（总线并发写冲突）",
+      "affected_revs": "all",
+      "code_patterns": ["DPORT_.*="],
+      "workaround": "避免对 DPORT 地址空间连续背靠背写不同寄存器；必要时插入读回或内存屏障/软件延时，并核对原厂勘误表对具体外设的说明。",
+      "source_tag": "seed_from_outline_unverified_pdf"
+    },
+    {
+      "id": "RES-3.1",
+      "chips": ["ESP32"],
+      "severity": "high",
+      "title": "上电过程中可能出现随机看门狗复位",
+      "affected_revs": "all",
+      "code_patterns": ["esp_restart", "RTC_CNTL.*WDT", "wdt_reset"],
+      "workaround": "电源斜率与去耦按硬件设计指南核查；软件侧缩短启动早期高负载初始化并确认看门狗喂狗/复位原因记录，结合原厂勘误处理流程。",
+      "source_tag": "seed_from_outline_unverified_pdf"
+    },
+    {
+      "id": "RES-3.8",
+      "chips": ["ESP32"],
+      "severity": "high",
+      "title": "Deep-sleep 唤醒阶段可能出现随机看门狗复位",
+      "affected_revs": "all",
+      "code_patterns": ["esp_deep_sleep", "esp_sleep_enable_timer_wakeup", "DEEP_SLEEP"],
+      "workaround": "核对唤醒后启动时序、RTC 域保持与复位原因判定，按原厂该条目给出的 workaround 配置执行；量产前做低温/批次唤醒压力测试。",
+      "source_tag": "seed_from_outline_unverified_pdf"
+    },
+    {
+      "id": "CPU-206",
+      "chips": ["ESP32-C6"],
+      "severity": "critical",
+      "title": "写 LP SRAM 时因指令乱序可能导致死锁",
+      "affected_revs": "all",
+      "code_patterns": ["LP_SRAM", "lp_sram", "HEAP_IN_LP", "rtc_slow_memory"],
+      "workaround": "避免从非预期执行域/指令序直接写 LP SRAM，按原厂 CPU-206 条目插入同步/屏障或调整存放段与访问顺序。",
+      "source_tag": "seed_from_outline_unverified_pdf"
+    },
+    {
+      "id": "CLK-8588",
+      "chips": ["*"],
+      "scope_note": "总纲未列出该编号适用芯片型号清单，32kHz 内部 RC 低温不起振；必须查目标具体型号原厂勘误表确认是否适用。",
+      "severity": "high",
+      "title": "32.768 kHz 内部 RC 振荡器在低温环境下可能不起振",
+      "affected_revs": "all",
+      "code_patterns": ["32K_XTAL", "rtc_clk_32k", "OSC32K", "LSE.*RCC_OSCILLATORTYPE_LSE"],
+      "workaround": "低温应用优先选外部 32.768kHz 晶体或外部有源时钟；若使用内部 RC，核对启动超时与回退时钟策略。",
+      "source_tag": "seed_from_outline_unverified_pdf"
+    },
+    {
+      "id": "ECC-893",
+      "chips": ["ESP32-P4"],
+      "severity": "critical",
+      "title": "P-384 椭圆曲线点乘计算报错但仍返回成功状态",
+      "affected_revs": "all",
+      "code_patterns": ["P_384", "P384", "secp384r1", "MBEDTLS_ECP_DP_SECP384"],
+      "workaround": "总纲记录该项无 workaround。安全关键签名/密钥交换场景不得仅凭返回码判成功，须独立验签/结果校验或换用不受影响的方案，并升级/核对官方修复版本。",
+      "source_tag": "seed_from_outline_unverified_pdf"
+    },
+    {
+      "id": "ECDSA_DS-836",
+      "chips": ["ESP32-P4"],
+      "severity": "critical",
+      "title": "无效 ECDSA 签名被误报为 valid（验签通过假阳性）",
+      "affected_revs": "all",
+      "code_patterns": ["ecdsa_verify", "ecdsa_ds", "verify_signature", "ESP_ECDSA"],
+      "workaround": "禁止把该硬件验签单独作为固件/消息信任根判据；增加独立软件验签复核或按官方修复版本与通告执行。",
+      "source_tag": "seed_from_outline_unverified_pdf"
+    }
+  ]
+}

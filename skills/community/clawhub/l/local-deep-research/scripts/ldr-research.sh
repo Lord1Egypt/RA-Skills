@@ -9,7 +9,8 @@
 #   LDR_DEFAULT_MODE, LDR_DEFAULT_LANGUAGE, LDR_DEFAULT_SEARCH_TOOL (optional)
 #   LDR_ALLOW_INSECURE_HTTP - "1" only: opt in to plaintext http off loopback
 #
-# Actions: start_research, get_status, get_result, poll_until_complete
+# Actions: start_research, get_status, get_result, poll_until_complete,
+#          cancel_research, list_research
 #
 # Configuration comes from environment variables only. This script reads no
 # files, stores no secrets on disk, and persists nothing: the auth cookie jar
@@ -152,7 +153,11 @@ COOKIE_JAR=$(mktemp)
 # reads $CURL_HOME/.curlrc and $XDG_CONFIG_HOME/curl/curlrc, so both are
 # pointed at a fresh empty temp dir containing no config files.
 CURL_GUARD_DIR=$(mktemp -d)
-trap 'rm -f "$COOKIE_JAR"; rm -rf "$CURL_GUARD_DIR"' EXIT
+cleanup_run_files() {
+    rm -f "$COOKIE_JAR"
+    rm -rf "$CURL_GUARD_DIR"
+}
+trap cleanup_run_files EXIT
 export CURL_HOME="$CURL_GUARD_DIR"
 export XDG_CONFIG_HOME="$CURL_GUARD_DIR"
 CSRF_TOKEN=""
@@ -285,6 +290,121 @@ validate_research_id() {
     fi
 }
 
+# ---------------------------------------------------------------------------
+# API generation mapping.
+#
+# LDR <= v1.10.x (Flask) mounts its JSON API under /research/api/*;
+# LDR >= v2.0 (FastAPI) moved it to /api/* with renamed sub-paths.
+# LDR_API_STYLE selects the layout: auto (default) | classic | v2.
+# "auto" probes once per run: GET /api/queue/status exists only on v2.
+# ---------------------------------------------------------------------------
+API_STYLE="${LDR_API_STYLE:-auto}"
+if [[ ! "$API_STYLE" =~ ^(auto|classic|v2)$ ]]; then
+    log_error "Invalid LDR_API_STYLE '$API_STYLE' (expected auto, classic, or v2)"
+    exit 1
+fi
+
+detect_api_style() {
+    if [ "$API_STYLE" != "auto" ]; then
+        return 0
+    fi
+    local code
+    code=$(curl -s -o /dev/null -w "%{http_code}" -b "$COOKIE_JAR" --max-redirs 0 --max-time "$HTTP_TIMEOUT" "$LDR_BASE_URL/api/queue/status" 2>/dev/null) || code="000"
+    if [ "$code" = "000" ]; then
+        log_error "Cannot reach $BASE_ORIGIN for API style detection"
+        return 1
+    fi
+    if [ "$code" = "404" ]; then
+        API_STYLE="classic"
+    else
+        API_STYLE="v2"
+    fi
+    log_info "Detected LDR API style: $API_STYLE"
+}
+
+# Echo the API path for a logical endpoint. Args: name [research_id].
+api_path() {
+    local name="$1" rid="${2:-}"
+    if [ "$API_STYLE" = "v2" ]; then
+        case "$name" in
+            start) printf '/api/start_research' ;;
+            status) printf '/api/research/%s/status' "$rid" ;;
+            report) printf '/api/report/%s' "$rid" ;;
+            terminate) printf '/api/terminate/%s' "$rid" ;;
+            history) printf '/api/history' ;;
+            *) log_error "Unknown api_path name: $name"; return 1 ;;
+        esac
+    else
+        case "$name" in
+            start) printf '/research/api/start' ;;
+            status) printf '/research/api/status/%s' "$rid" ;;
+            report) printf '/research/api/report/%s' "$rid" ;;
+            terminate) printf '/research/api/terminate/%s' "$rid" ;;
+            history) printf '/research/api/history' ;;
+            *) log_error "Unknown api_path name: $name"; return 1 ;;
+        esac
+    fi
+}
+
+list_research() {
+    local limit=""
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --limit) limit="${2:-}"; shift 2 ;;
+            *) log_error "Unknown argument: $1"; exit 1 ;;
+        esac
+    done
+    if [ -n "$limit" ] && [[ ! "$limit" =~ ^[0-9]{1,4}$ ]]; then
+        log_error "Invalid --limit value (expected a positive integer)"
+        exit 1
+    fi
+
+    log_info "Listing recent research jobs"
+    login || true
+    detect_api_style || exit 1
+    local endpoint
+    endpoint=$(api_path history)
+    if [ -n "$limit" ]; then
+        endpoint="${endpoint}?limit=${limit}"
+    fi
+    local response
+    if response=$(http_request "GET" "$endpoint" ""); then
+        pretty_or_raw "$response"
+    else
+        log_error "Failed to list research jobs"
+        printf '%s\n' "$response"
+        exit 1
+    fi
+}
+
+cancel_research() {
+    local research_id=""
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --research_id) research_id="${2:-}"; shift 2 ;;
+            *) log_error "Unknown argument: $1"; exit 1 ;;
+        esac
+    done
+    if [ -z "$research_id" ]; then
+        log_error "Missing required argument: --research_id"
+        exit 1
+    fi
+    validate_research_id "$research_id" || exit 1
+
+    log_info "Cancelling research: $research_id"
+    login || true
+    detect_api_style || exit 1
+    local response
+    if response=$(http_request "POST" "$(api_path terminate "$research_id")" "{}"); then
+        log_info "Cancel requested"
+        pretty_or_raw "$response"
+    else
+        log_error "Failed to cancel research"
+        printf '%s\n' "$response"
+        exit 1
+    fi
+}
+
 start_research() {
     local query="" mode="$LDR_DEFAULT_MODE" search_tool="$LDR_DEFAULT_SEARCH_TOOL"
     local language="$LDR_DEFAULT_LANGUAGE" iterations="" questions_per_iteration=""
@@ -342,8 +462,9 @@ start_research() {
          + (if $questions_per_iteration == "" then {} else {questions_per_iteration: ($questions_per_iteration | tonumber)} end)')
 
     log_info "Starting research: $query (mode: $mode, search_tool: $search_tool${language:+, language: $language})"
+    detect_api_style || { log_error "API style detection failed"; exit 1; }
     local response
-    if response=$(http_request "POST" "/research/api/start" "$payload"); then
+    if response=$(http_request "POST" "$(api_path start)" "$payload"); then
         log_info "Research started successfully"
         pretty_or_raw "$response"
     else
@@ -369,8 +490,9 @@ get_status() {
 
     log_info "Checking status for research: $research_id"
     login || true
+    detect_api_style || exit 1
     local response
-    if response=$(http_request "GET" "/research/api/status/${research_id}" ""); then
+    if response=$(http_request "GET" "$(api_path status "$research_id")" ""); then
         pretty_or_raw "$response"
     else
         log_error "Failed to get status"
@@ -395,8 +517,9 @@ get_result() {
 
     log_info "Fetching result for research: $research_id"
     login || true
+    detect_api_style || exit 1
     local response
-    if response=$(http_request "GET" "/research/api/report/${research_id}" ""); then
+    if response=$(http_request "GET" "$(api_path report "$research_id")" ""); then
         pretty_or_raw "$response"
     else
         log_error "Failed to get result"
@@ -427,10 +550,11 @@ poll_until_complete() {
 
     log_info "Polling research $research_id (interval: ${interval}s, max_wait: ${max_wait}s)"
     login || true
+    detect_api_style || exit 1
     local elapsed=0
     while [ "$elapsed" -lt "$max_wait" ]; do
         local status_response
-        if ! status_response=$(http_request "GET" "/research/api/status/${research_id}" "" 2>/dev/null); then
+        if ! status_response=$(http_request "GET" "$(api_path status "$research_id")" "" 2>/dev/null); then
             log_error "Failed to get status"
             exit 1
         fi
@@ -467,6 +591,8 @@ Actions:
   get_status          Check status of a research job
   get_result          Fetch completed research report
   poll_until_complete Poll until research completes (blocking)
+  cancel_research     Request cancellation/termination of a running job
+  list_research       List recent research jobs from LDR history
 
 Options for start_research:
   --query <text>              Research query (required)
@@ -476,8 +602,11 @@ Options for start_research:
   --iterations <n>            Number of research cycles
   --questions_per_iteration <n> Questions per cycle
 
-Options for get_status/get_result:
+Options for get_status/get_result/cancel_research:
   --research_id <uuid>        Research job ID (required)
+
+Options for list_research:
+  --limit <n>                 Max jobs to return (server default applies)
 
 Options for poll_until_complete:
   --research_id <uuid>        Research job ID (required)
@@ -495,6 +624,8 @@ Environment (set via your shell or runtime; no config files are read):
                             (development override; prints a warning; not recommended)
   LDR_DEFAULT_MODE          Default mode: quick | detailed
   LDR_DEFAULT_LANGUAGE      Default output language code (e.g. en, es, fr)
+  LDR_API_STYLE             API layout: auto (default) | classic (LDR <= 1.10)
+                            | v2 (LDR >= 2.0). "auto" probes once per run.
 
 Examples:
   $0 start_research --query "quantum computing" --mode quick
@@ -516,6 +647,8 @@ main() {
         get_status) get_status "$@" ;;
         get_result) get_result "$@" ;;
         poll_until_complete) poll_until_complete "$@" ;;
+        cancel_research) cancel_research "$@" ;;
+        list_research) list_research "$@" ;;
         help|--help|-h) show_usage ;;
         *) log_error "Unknown action: $action"; show_usage; exit 1 ;;
     esac

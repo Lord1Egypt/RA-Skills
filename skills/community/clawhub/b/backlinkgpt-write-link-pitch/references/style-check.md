@@ -14,7 +14,7 @@ Recipients who use AI tools daily (founders, SEOs, marketers) spot AI text about
 - Body outside 25 to 120 words for a cold email
 - A subject starting with "Quick", a question-mark hook, emoji, or clickbait
 - An absence claim about their page in any language: missing, lacks, skips, leaves out, doesn't include, doesn't mention, overlooks, there's no, gap (German fehlt, nicht erwähnt; French manque; Spanish falta; Dutch ontbreekt; Italian manca; Danish mangler; Polish brakuje)
-- A number, claim, client or credential not in the workspace profile's proof points
+- A number, claim, client or credential not in the workspace profile's proof points or on the target page
 - Their traffic, DR, or any SEO tool number
 
 ## Openers that read as templates

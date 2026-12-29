@@ -1,10 +1,10 @@
-# md-out-of-chat v1.9.2
+# md-out-of-chat v1.9.3
 
 [![CI](https://github.com/bonniegeng-max/md-out-of-chat/actions/workflows/ci.yml/badge.svg)](https://github.com/bonniegeng-max/md-out-of-chat/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
 
-> 当前版本：**1.9.2**。本轮仅修复 ClawHub 展示名，功能代码无变更。
+> 当前版本：**1.9.3**（待发布）。移除浏览器启动失败后的 `--no-sandbox` 自动回退；失败时保留沙箱并降级为 HTML。
 
 > 在 IM 里 AI 写的 Markdown 手机上看不了？md-out-of-chat 是一个纯本地、零依赖的转换器，把 .md 变成手机浏览器能直接打开的网页——表格对齐、代码一键复制、可选长截图，内容不上传。用法：对 agent 说「用 md-out-of-chat 转换这份 md」。
 
@@ -223,14 +223,14 @@ md2share.py
 - **零依赖是决策不是遗漏** —— 只用标准库，任何环境 `python3` 即可跑，不装包、不联网
 - **图片内嵌沙箱化** —— 绝对路径永不内嵌，`../` 遍历被 `is_relative_to()` 阻断
 - **长图两遍渲染** —— 无头 Chrome 的 `--screenshot` 只截视口，先测高再整页截；CDP 需要 websocket，标准库做不到
-- **Chrome 失败先重试再降级** —— 不一上来就 `--no-sandbox`（那会关掉进程沙箱），只在受限环境报错时才降级
+- **Chrome 失败只降级、不关沙箱** —— 任何情况下都不自动追加 `--no-sandbox`；启动或截图失败时保留长图版 HTML，用户可手动整页截图
 - **隐私自检只报类别不报原文** —— 否则日志本身又成了泄露源
 
 ### 质量保障
 
 | 环节 | 工具 | 状态 |
 |---|---|---|
-| 单元测试 | `unittest`（56 个用例，覆盖解析/安全/渲染三条线） | `tests/test_md2share.py` |
+| 单元测试 | `unittest`（59 个用例，覆盖解析/安全/渲染三条线） | `tests/test_md2share.py` |
 | Lint | `ruff` | 配置见 `pyproject.toml` |
 | 类型检查 | `mypy` | 核心函数全量标注 |
 | CI | GitHub Actions | Python 3.10–3.13 四版本矩阵 + 端到端 smoke |
@@ -250,7 +250,7 @@ mypy md2share.py --ignore-missing-imports
 - `SKILL.md` — English spec (the one the agent reads)
 - `SKILL.zh.md` — 中文 spec (你读这个)
 - `md2share.py` — the core script: md → local mobile-friendly HTML
-- `tests/test_md2share.py` — 56 个单元测试（零依赖，`unittest` 直跑）
+- `tests/test_md2share.py` — 59 个单元测试（零依赖，`unittest` 直跑）
 - `.github/workflows/ci.yml` — CI：测试矩阵 + lint + 类型检查 + smoke
 - `pyproject.toml` — 项目元数据与 ruff / mypy 配置
 - `requirements-dev.txt` — 开发期依赖（运行时依赖为空）

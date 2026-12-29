@@ -91,18 +91,18 @@ let warned = 0;
 
 const cases = only ? baseline.cases.filter((c) => c.id === only) : baseline.cases;
 if (!cases.length) {
-  console.error(`❌ --only ${only} 不匹配任何基线项目。可选：${baseline.cases.map((c) => c.id).join(', ')}`);
+  console.error(("" + "❌ --only " + (only) + " 不匹配任何基线项目。可选：" + (baseline.cases.map((c) => c.id).join(', '))));
   process.exit(2);
 }
 
-log(`真实项目回归 · ${cases.length} 个项目 · 缓存 ${cacheDir}`);
+log(("" + "真实项目回归 · " + (cases.length) + " 个项目 · 缓存 " + (cacheDir)));
 log('');
 
 for (const c of cases) {
   const dir = path.join(cacheDir, c.id);
   const got = ensureRepo(dir, c.repo);
   if (!got.ok) {
-    log(`⏭  ${c.id}  无法获取仓库：${got.why}`);
+    log(("" + "⏭  " + (c.id) + "  无法获取仓库：" + (got.why)));
     results.push({ id: c.id, status: 'skip', why: got.why });
     failed++;
     continue;
@@ -110,7 +110,7 @@ for (const c of cases) {
   const commit = commitOf(dir);
   const d = runDoctor(dir);
   if (!d) {
-    log(`⏭  ${c.id}  体检未返回 JSON（环境问题，不判漂移）`);
+    log(("" + "⏭  " + (c.id) + "  体检未返回 JSON（环境问题，不判漂移）"));
     results.push({ id: c.id, status: 'skip', why: 'doctor 无 JSON 输出' });
     failed++;
     continue;
@@ -141,25 +141,25 @@ for (const c of cases) {
 
   const hardDiffs = [];
   if (actual.projectType !== expect.projectType)
-    hardDiffs.push(`项目类型 ${expect.projectType} → ${actual.projectType}`);
+    hardDiffs.push(("" + "项目类型 " + (expect.projectType) + " → " + (actual.projectType)));
   if (JSON.stringify(actual.blocking) !== JSON.stringify(expect.blocking))
-    hardDiffs.push(`阻塞项 [${expect.blocking.join(',')}] → [${actual.blocking.join(',')}]`);
+    hardDiffs.push(("" + "阻塞项 [" + (expect.blocking.join(',')) + "] → [" + (actual.blocking.join(',')) + "]"));
   if (actual.requiredUnverified !== expect.requiredUnverified)
-    hardDiffs.push(`必改未验证 ${expect.requiredUnverified} → ${actual.requiredUnverified}`);
+    hardDiffs.push(("" + "必改未验证 " + (expect.requiredUnverified) + " → " + (actual.requiredUnverified)));
 
   const softDiffs = [];
   if (JSON.stringify(actual.optionalFails) !== JSON.stringify(expect.optionalFails))
-    softDiffs.push(`建议项失败 [${expect.optionalFails.join(',')}] → [${actual.optionalFails.join(',')}]`);
-  if (commit !== c.commitAtRecord) softDiffs.push(`上游 ${c.commitAtRecord} → ${commit}（内容变了，结论未必该变）`);
+    softDiffs.push(("" + "建议项失败 [" + (expect.optionalFails.join(',')) + "] → [" + (actual.optionalFails.join(',')) + "]"));
+  if (commit !== c.commitAtRecord) softDiffs.push(("" + "上游 " + (c.commitAtRecord) + " → " + (commit) + "（内容变了，结论未必该变）"));
 
   const status = hardDiffs.length ? 'drift' : softDiffs.length ? 'warn' : 'ok';
   if (status === 'drift') failed++;
   if (status === 'warn') warned++;
 
   const icon = status === 'ok' ? '✅' : status === 'warn' ? '⚠️ ' : '❌';
-  log(`${icon} ${c.id}  阻塞 ${blocking.length} · 未验证 ${actual.requiredUnverified} · exit ${actual.exitCode}`);
-  for (const x of hardDiffs) log(`     漂移: ${x}`);
-  for (const x of softDiffs) log(`     提示: ${x}`);
+  log(("" + (icon) + " " + (c.id) + "  阻塞 " + (blocking.length) + " · 未验证 " + (actual.requiredUnverified) + " · exit " + (actual.exitCode)));
+  for (const x of hardDiffs) log(("" + "     漂移: " + (x)));
+  for (const x of softDiffs) log(("" + "     提示: " + (x)));
 
   results.push({ id: c.id, status, commit, actual, expect, hardDiffs, softDiffs });
 }
@@ -188,14 +188,14 @@ if (UPDATE && driftCount === 0) {
   }
   fs.writeFileSync(BASELINE, JSON.stringify(next, null, 2) + '\n', 'utf8');
   log('');
-  log(`基线已更新：${path.relative(root, BASELINE)}`);
+  log(("" + "基线已更新：" + (path.relative(root, BASELINE))));
 }
 
 if (AS_JSON) {
   console.log(JSON.stringify({ ok: failed === 0, okCount, driftCount, skipCount, warned, results }, null, 2));
 } else {
   log('');
-  log(`合计：一致 ${okCount} / 漂移 ${driftCount} / 跳过 ${skipCount}${warned ? ` / 提示 ${warned}` : ''}`);
+  log(("" + "合计：一致 " + (okCount) + " / 漂移 " + (driftCount) + " / 跳过 " + (skipCount) + (warned ? ("" + " / 提示 " + (warned)) : '')));
   if (failed) log('有漂移或无法跑：先判断是脚本回归，还是上游项目本身变了（看提交记录）。');
 }
 

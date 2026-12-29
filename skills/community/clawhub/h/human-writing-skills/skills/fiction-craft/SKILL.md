@@ -18,11 +18,12 @@ Write observed, scene-driven fiction and webnovels where character goals, concre
    - Checking scene/chapter endings for reflective tails or AI dissolves -> [Earned Ending](./references/earned-ending.md)
 3. **Draft with pressure, not summary**:
    - Anchor relationship, subject ownership (`我公司的办公室`), and event timing (`去年年会老婆头一回陪我`) upfront—never dump a 4+ attribute spec-sheet opening or jump into a bare `年会那天` montage.
-   - Let action and dialogue carry emotion before naming it. Avoid stock melodrama ("倒吸一口凉气", "瞳孔骤缩", "嘴角勾起玩味", "周身散发威压").
+   - Let action, subtext, and natural spoken cadence carry emotion before naming it. Avoid stock melodrama ("倒吸一口凉气", "瞳孔骤缩", "嘴角勾起玩味"), repetitive `adverb+said` tags, or abstract AI shells ("某种/一丝/眼底闪过", *a flicker of*).
+   - Write dialogue with emotional turns and register-fit particles/contractions — use a quick two-pass read-aloud check on spoken lines when drafting with compact models.
    - Never divide narrative prose with unrequested time/place mini-headings (`### 次日清晨`). Bridge scenes via prior residue and the first consequential action.
    - Do not force fragment runs, bodily tics, or open endings as fake "human" markers.
 4. **Stop at the last earned consequence**: Cut terminal philosophical reflections, scenic fade-outs, or unearned future promises.
 
 ## Optional Tooling
 
-If `human-writing` MCP or CLI is available, run `lint_text` (`--style fiction` or `webnovel`) and `check_narrative_anchors` on chapter openings to catch unanchored setting/event jumps, stock melodrama, and reflective tails. Otherwise verify directly against the loaded reference card.
+If `human-writing` MCP or CLI is available, run `lint_text` (`--style fiction` or `webnovel`), `check_narrative_anchors`, and `check_dialogue_voice` to catch unanchored opens, bookish/flat dialogue, repetitive speech tags, and AI narrative shells. Otherwise verify directly against the loaded reference card.

@@ -42,7 +42,7 @@ Every script prints what it did and exits non-zero when it did not. Every one ta
 | `org.js` | my orgs, an org, a proposal in plain words; vote, propose, run, delegate, leave, create | reads 2026-11-11; writes not re-run on the production chain |
 | `citizenship.js` | status and vouches; vouch; claim | reads 2026-11-11; writes not re-run on the production chain |
 | `apps.js` | the app directory; register an app and set its pointers | reads 2026-11-11; writes not re-run on the production chain |
-| `inbox.js` | the XMTP inbox directory; list your own inbox | reads 2026-11-11; writes not re-run on the production chain |
+| `inbox.js` | the old XMTP inbox directory, no longer used by the apps; take your own listing off | reads 2026-11-11; writes not re-run on the production chain |
 
 **Write (needs a key)**
 

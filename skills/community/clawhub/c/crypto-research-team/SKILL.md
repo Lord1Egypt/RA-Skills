@@ -2,7 +2,7 @@
 
 Tracks on-chain activity, market structure and project fundamentals, producing dated research briefs.
 
-Version 1.0.0 · 5 roles · fingerprint `8933b5b6bbf63cf0`
+Version 1.0.0 · 5 roles · fingerprint `d9f4c2d0616d9e83`
 
 ## Roles
 

@@ -1,7 +1,7 @@
 ---
 displayName: 嵌入式C/C++代码审查器
 name: embedded-code-reviewer
-version: 1.2.6
+version: 1.2.7
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep
 description: Static code review engine for embedded C/C++ with 28 rules covering ISR safety, volatile, bounds and overflow. MISRA-mapped findings with fix advice and HTML report.
 license: MIT-0
@@ -60,7 +60,8 @@ void TIM1_IRQHandler(void) {
 **命令行**：
 
 ```bash
-python reviewer.py main.c                    # 单文件全规则
+python reviewer.py examples/sample_clean.c     # 随包干净示例首跑：0 问题退出码 0，验证环境正常
+python reviewer.py main.c                    # 审用户自己的单文件（全规则）
 python reviewer.py main.cpp                  # C++ 文件（轻量支持，含裸 new 检测）
 python reviewer.py main.c high               # 只看高危
 python reviewer.py --dir ./src               # 整个目录（.c/.h/.cpp/.hpp 全识别）
@@ -68,6 +69,19 @@ python reviewer.py --dir ./src all --html report.html   # 目录 + HTML 报告
 ```
 
 exit code：0=无问题；1=发现问题；2=用法/内部错误；3=有文件被跳过或项目级扫描失败（分析不完整，不得当通过）。
+
+想看问题检出效果可跑随包问题样例：`python reviewer.py examples/sample_issues.c`（**故意含越界 `strcpy` 与忙等代码，退出码 1 属预期**，代表成功检出风险而非脚本崩溃）。`examples/` 目录随包分发，无需自备 C 文件即可完成首次验证。
+
+### AI 生成驱动专项审查（`--ai-driver`，opt-in）
+
+审 AI 写的 MCU 外设驱动、初始化代码时加 `--ai-driver`（或 Python API `review_code(..., ai_driver=True)`）：
+
+```bash
+python reviewer.py examples/sample_clean.c --ai-driver     # 干净基准样例在该档下仍返回 0
+```
+
+追加 R101–R108 八维专项（不改变默认 27 条规则）：① 系列混淆与注释/代码不符（注释写 GPIOB 代码开 AFIO、CRL/CRH 跨系列混写）② BRR 普通除法 ③ 状态寄存器 `|=`（W1C 风险）④ 无超时 `while` 轮询 ⑤ I2C/SPI HAL 返回值丢弃与恒 `return 0` ⑥ `__disable_irq` 段内调延时/打印 ⑦ 低功耗前后 de-init/重初始化配对线索 ⑧ `assert` 内含函数调用副作用（NDEBUG 抹掉执行）与 `printf` 未确认重定向。
+每条带 `dimension` 与 `evidence_level`（证据强度分级），完整判据与误报豁免口径见 `references/ai-driver-review-checklist.md`。该模式仍属静态线索，精确位域/W1C/别名语义须再用 SVD 对拍确认。
 
 ## 项目级检查（NVIC / DMA）
 
@@ -77,6 +91,13 @@ exit code：0=无问题；1=发现问题；2=用法/内部错误；3=有文件�
 python reviewer.py --dir ./Core --nvic --freertos      # 中断优先级表 + FreeRTOS 约束
 python reviewer.py --dir ./Core --dma --chip STM32F407 # DMA 流/通道冲突、宽度、循环回调、Cache
 python reviewer.py --dir ./Core --nvic --dma --report-json report.json --sarif report.sarif
+```
+
+不自带 `./Core` 工程也能立刻复跑（用包内自带示例目录 `examples/`，在技能根目录直接执行）：
+
+```bash
+python reviewer.py examples/sample_clean.c          # 干净样例：退出码 0
+python reviewer.py --dir examples --nvic --dma     # 包内示例目录：检出示例 medium 问题，退出码 1（属预期检出非报错）
 ```
 
 | 规则 | 级别 | 判据 |
@@ -182,3 +203,34 @@ JSON：`summary{high,medium,low,total}` + `issues[]{rule_id,severity,line,title,
 - **120 项测试断言**（tests/test_reviewer.py）全部通过，含每条规则正反例与 MISRA 映射断言
 - 已知残留（有意取舍，非缺陷）：规则 3 全小写枚举常量下标仍报；规则 21 不扫 #define 续行、CMSIS 无前缀寄存器宏残留个位数命中；规则 20 按缩量口径 stdint 位域不报
 - 不替代编译器警告与专业静态分析工具（PC-lint/Coverity）；MISRA 映射供合规参考，正式合规请用正式工具复核
+
+## 报告与基线回读纪律（A1 / A15）
+
+- **风险标签（A15）**：源码审查本身对 `.c`/`.h` 源文件为 `Read-Only`（绝不改用户源码）；`--json-out`/`--md-out` 写报告与 `--update-baseline` 写基线文件属 `Local-File-Write`（会覆盖同名旧文件，覆盖前先确认路径）。
+- **A1 报告回读**：带 `--json-out`/`--md-out` 导出报告后，重新读取确认 JSON 可解析且 `issues` 列表完整、Markdown 非空，不能只看终端 stdout。
+- **A1 基线回读闭环**：执行 `--update-baseline` 写入基线文件后，必须**不带** `--update-baseline` 立即重跑一次 `--baseline <路径>` 校验，确认返回退出码 0 且输出「新增 0」，证明基线文件可读、可匹配且未把刚写的新问题再次漏报/误报。
+## Gotchas（踩坑实录）
+
+> 以下条目来自本技能真实测试断言、报错分支与已记录踩坑（标注对应测试文件可追溯）；标「待积累」的条目为当前尚无现场失败样本记录的部分，不虚编。
+
+- **失效**：以为默认运行 `reviewer.py` 就会做 AI 驱动八维审查，漏掉 R101–R108 结果（测试锁定未加 `--ai-driver` 时 `rule_id>=100` 的规则不出现）  
+  **绕法**：AI 驱动专项审查默认关闭，必须显式加 `--ai-driver`；干净样例在开启该 flag 后仍返回退出码 0（`tests/test_ai_driver_review.py`）。
+- **失效**：CI 门禁指定了不存在的 `--baseline` 文件，以为会按「全部视为新增问题」正常跑完，结果退出码 2 报「基线文件不存在」  
+  **绕法**：基线不存在属用法错误（rc=2，非发现问题 rc=1）；首次建基线用 `--baseline <路径> --update-baseline` 生成并纳入版本管理（`tests/test_ci_scan.py`）。
+- **失效**：基线按行号匹配时，只在源文件前面插入几行注释/空行就导致存量问题被误判为新增问题  
+  **绕法**：需要抗行号位移时用 `--match file`（按文件+规则匹配，忽略行号变化，`test_ci_match_file_ignores_line_shift` 已验证）；同时核对 `--strict-root` 防止基线根路径串工程。
+- **失效**：看到 DMA/中断静态告警（如 `DMA-NDTR-001`、`NVIC` 优先级）就直接改代码，没注意测试已排除合法模式（如 `NDTR=0` 不命中、HAL 回调闭环不报循环）  
+  **绕法**：先读告警触发的具体模式与例外条件，确认不是合法配置再改；对 `--fail-on medium` 触发的 rc=1 与用法错误 rc=2 分开处理（`tests/test_project_scan.py`）。
+
+## 能力边界
+
+- **明确不做**：不替代编译器静态分析/形式化验证与真机运行调试，不保证零漏报零误报；未加 --ai-driver 时不执行 AI 驱动八维专项审查。
+- **已知限制**：AI 驱动审查规则默认关闭，需显式开启；部分跨文件数据流与宏拼接上下文静态分析存在漏报或误报；CI 基线只屏蔽已录入的存量告警，基线缺失文件或路径根不一致时报用法错误 rc=2。
+- **证据强度**：规则正误报、--ai-driver 开关、CI 基线与退出码语义经本地 45 项测试验证 [实测]；规则集覆盖范围未经第三方独立审核，不宣称已审核。
+
+## 常见问题（误报与边界）
+
+1. **跑完退出码是 1 是不是工具坏了？** 不是。退出码 1 表示扫描正常完成且检出了问题（CI 用来拦截问题代码）；退出码 0 才是零问题，2 是用法/内部错误，3 是分析不完整。先看 JSON 里 `success` 字段：`true` 即扫描正常完成。
+2. **某条规则报得有道理但本场景可豁免怎么办？** 见 [误报与豁免指南](references/false-positive-guide.md)；合规映射查 [MISRA 对照](references/misra-mapping.md)，编译器差异查 [编译器差异坑清单](references/编译器差异坑清单.md)。
+3. **历史遗留项目问题太多，CI 一上就被存量淹没？** 用 `scripts/ci_scan.py` 先 `--update-baseline` 收进基线，之后只拦新增问题（见上文 CI 集成小节）。
+4. **C++ 文件支持到什么程度？** `.cpp/.cc/.cxx/.hpp/.hh` 做轻量检查（复用 C 规则 + 裸 `new` 检测），不做模板/重载语义分析，文档已如实标注边界。

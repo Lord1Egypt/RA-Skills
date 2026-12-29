@@ -42,7 +42,7 @@ const all = walkFiles(cwd, {
 const sel = applyChangedFilter(all, cwd, hasFlag('changed'));
 if (sel.notRepo) r.info('--changed：当前目录不是 Git 仓库，改为全量扫描');
 const files = sel.files;
-r.info(`扫描 ${files.length} 个 Markdown 文件`);
+r.info(("" + "扫描 " + (files.length) + " 个 Markdown 文件"));
 
 /* 硬禁：这些词在中文技术文档里没有信息量，只有营销味。
  * 判据来源：AI 生成中文的高频空洞修饰语。出现即阻塞——不是因为"不雅"，而是因为它
@@ -74,7 +74,7 @@ const hit = { slogan: [], filler: [], closing: [], dash: [], emoji: [], placehol
 let totalChars = 0;
 let totalDash = 0;
 
-const stripCode = (md) => md.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');
+const stripCode = (md) => md.replace(/\x60\x60\x60[\s\S]*?\x60\x60\x60/g, '').replace(/\x60[^\x60\n]*\x60/g, '');
 
 for (const file of files) {
   const rel = path.relative(cwd, file).replace(/\\/g, '/');
@@ -150,37 +150,37 @@ for (const file of files) {
 
 const show = (list, limit, fmt) => {
   const max = verbose ? list.length : limit;
-  list.slice(0, max).forEach((item) => r.note(`  ${fmt(item)}`));
-  if (list.length > max) r.note(`  ... 另有 ${list.length - max} 处（--verbose 看全部）`);
+  list.slice(0, max).forEach((item) => r.note(("" + "  " + (fmt(item)))));
+  if (list.length > max) r.note(("" + "  ... 另有 " + (list.length - max) + " 处（--verbose 看全部）"));
 };
 
 r.section('营销腔');
-r.check(hit.slogan.length === 0, `空洞修饰词 ${hit.slogan.length} 处`);
-show(hit.slogan, 6, (x) => `${x.file}  ${x.word} ×${x.n}`);
+r.check(hit.slogan.length === 0, ("" + "空洞修饰词 " + (hit.slogan.length) + " 处"));
+show(hit.slogan, 6, (x) => ("" + (x.file) + "  " + (x.word) + " ×" + (x.n)));
 
 r.section('模板句式');
-r.check(hit.closing.length === 0, `模板化收尾（综上/总之）${hit.closing.length} 处`);
-show(hit.closing, 6, (x) => `${x.file}  ${x.word} ×${x.n}`);
-r.check(hit.filler.length === 0, `空话连接词 ${hit.filler.length} 处`, 'warn');
-show(hit.filler, 8, (x) => `${x.file}  ${x.word} ×${x.n}`);
+r.check(hit.closing.length === 0, ("" + "模板化收尾（综上/总之）" + (hit.closing.length) + " 处"));
+show(hit.closing, 6, (x) => ("" + (x.file) + "  " + (x.word) + " ×" + (x.n)));
+r.check(hit.filler.length === 0, ("" + "空话连接词 " + (hit.filler.length) + " 处"), 'warn');
+show(hit.filler, 8, (x) => ("" + (x.file) + "  " + (x.word) + " ×" + (x.n)));
 const dashDensity = totalChars ? (totalDash / totalChars) * 1000 : 0;
-r.check(dashDensity <= 1, `破折号密度 ${dashDensity.toFixed(2)}‰（上限 1.00‰）`, 'warn');
+r.check(dashDensity <= 1, ("" + "破折号密度 " + (dashDensity.toFixed(2)) + "‰（上限 1.00‰）"), 'warn');
 if (dashDensity > 1) {
   hit.dash.sort((a, b) => b.density - a.density);
-  show(hit.dash, 5, (x) => `${x.file}  ${x.dash} 处 / ${(x.density).toFixed(2)}‰`);
+  show(hit.dash, 5, (x) => ("" + (x.file) + "  " + (x.dash) + " 处 / " + ((x.density).toFixed(2)) + "‰"));
 }
 
 r.section('装饰与占位');
-r.check(hit.emoji.length === 0, `装饰性 emoji ${hit.emoji.length} 个文件（✅❌⚠ 等状态标记不计）`, 'warn');
-show(hit.emoji, 6, (x) => `${x.file}  ${x.chars.join(' ')} ×${x.n}`);
-r.check(hit.placeholder.length === 0, `未替换占位符 ${hit.placeholder.length} 处`);
-show(hit.placeholder, 8, (x) => `${x.file}  ${x.name} ×${x.n}`);
+r.check(hit.emoji.length === 0, ("" + "装饰性 emoji " + (hit.emoji.length) + " 个文件（✅❌⚠ 等状态标记不计）"), 'warn');
+show(hit.emoji, 6, (x) => ("" + (x.file) + "  " + (x.chars.join(' ')) + " ×" + (x.n)));
+r.check(hit.placeholder.length === 0, ("" + "未替换占位符 " + (hit.placeholder.length) + " 处"));
+show(hit.placeholder, 8, (x) => ("" + (x.file) + "  " + (x.name) + " ×" + (x.n)));
 
 r.section('AI 生成痕迹');
-r.check(hit.meta.length === 0, `元信息污染 ${hit.meta.length} 处`);
-show(hit.meta, 5, (x) => `${x.file}  ${x.text}`);
-r.check(hit.even.length === 0, `段落长度过于均匀 ${hit.even.length} 个文件`, 'warn');
-show(hit.even, 5, (x) => `${x.file}  ${x.paras} 段 均 ${x.mean} 字 变异系数 ${x.cv}`);
+r.check(hit.meta.length === 0, ("" + "元信息污染 " + (hit.meta.length) + " 处"));
+show(hit.meta, 5, (x) => ("" + (x.file) + "  " + (x.text)));
+r.check(hit.even.length === 0, ("" + "段落长度过于均匀 " + (hit.even.length) + " 个文件"), 'warn');
+show(hit.even, 5, (x) => ("" + (x.file) + "  " + (x.paras) + " 段 均 " + (x.mean) + " 字 变异系数 " + (x.cv)));
 
 const summary = {
   title: '文风检查',
@@ -193,7 +193,7 @@ const summary = {
 jsonOut(summary);
 if (cliRawFlag('report')) {
   const file = writeReport(cliRawFlag('report'), summary);
-  r.info(`报告已写入 ${file}`);
+  r.info(("" + "报告已写入 " + (file)));
 }
 
 r.done({

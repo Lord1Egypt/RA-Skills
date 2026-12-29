@@ -105,4 +105,4 @@ Most "bad video" reports trace back to one of these, not the pipeline.
 A bug, an idea, praise or a question for the team: on MCP, `send_feedback(message, kind, project_id)` files it
 with their account and the video it is about, and answers a `reference` (`FB-…`) they can quote to support.
 `kind` is `bug`, `idea`, `praise`, `question` or `other`. Send the user's own words; show them the text first if
-you wrote it. CLI and REST have no feedback call yet: email support@zebracat.ai with the `task_id`.
+you wrote it. When the user rates a finished video, save it with `rate_video(project_id, rating)`, 1 to 10. CLI and REST have no feedback call yet: email support@zebracat.ai with the `task_id`.

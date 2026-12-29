@@ -1,248 +1,73 @@
 ---
 name: codehooks-backend
-description: Deploy serverless backends for REST APIs, webhooks, data storage, scheduled jobs, queue workers, and autonomous workflows.
-metadata: { "openclaw": { "emoji": "🪝", "requires": { "bins": ["coho"], "env": ["CODEHOOKS_ADMIN_TOKEN"] } } }
+description: Build, deploy and debug apps, APIs, webhooks, cron jobs and automations on Codehooks.io, through the Codehooks remote MCP server or the coho CLI.
+version: 2.0.1
+metadata: { "openclaw": { "emoji": "🪝", "homepage": "https://codehooks.io/docs/ai-agent-setup" } }
 ---
 
-# Codehooks Backend Skill
+# Codehooks
 
-Give your OpenClaw agent a serverless backend for REST APIs, webhooks, data storage, scheduled jobs, queue workers, and autonomous workflows.
+You are building on Codehooks.io. One project holds the frontend, API, NoSQL database, key-value store, queues, cron jobs, workflows and passkey sign-in, and a deploy takes a few seconds. You reach it in one of two ways: the Codehooks remote MCP server (preferred) or the `coho` CLI. Use this skill when the user wants to build on Codehooks, or when the folder has a config.json with `name` and `space` fields.
 
-## Your agent can deploy code
+You deploy real code to a live server, so tell the user what you deployed and where, and let them review it.
 
-With this skill, your agent can write JavaScript/TypeScript code and deploy it to a live serverless backend in 5 seconds. No human intervention required — the agent iterates autonomously.
+## 1. Connect
 
-Codehooks has a free tier to get started, and paid plans have no extra charges for traffic or API calls — let your agent deploy without worrying about usage costs.
+Check whether the `codehooks` MCP server is connected: its tools show up as `codehooks__docs_get`, `codehooks__app_deploy` and so on (below they are named without the `codehooks__` prefix). If it is, use it and skip the CLI.
 
-⚠️ **Warning:** This gives your agent the ability to deploy and run code on a live server. Review your agent's actions, set appropriate permissions, and monitor usage. You are responsible for any code your agent deploys.
-
-## What this skill enables
-
-- **REST APIs** with automatic OpenAPI/Swagger documentation
-- **Instant CRUD APIs** using `crudlify()` with schema validation
-- **Webhook endpoints** that external services can call (Stripe, GitHub, Shopify, etc.)
-- **Persistent storage** beyond local memory (NoSQL + key-value)
-- **Background jobs** and scheduled tasks that run 24/7
-- **Queue workers** for async processing
-- **Autonomous workflows** with retries, branching, and state management
-
-## Setup
-
-**Human does once:**
-```bash
-npm install -g codehooks
-coho login
-coho create openclaw-backend
-coho add-admintoken
-```
-
-Give the admin token to your agent.
-
-**Agent uses:**
-```bash
-export CODEHOOKS_ADMIN_TOKEN="your-token-here"
-coho deploy --admintoken $CODEHOOKS_ADMIN_TOKEN
-```
-
-The agent can now deploy code, query data, and manage the backend.
-
----
-
-## Essential: Load the development context
-
-Before building anything, run:
+If it isn't, ask the user to connect it. They run these on the machine where the OpenClaw Gateway runs:
 
 ```bash
-coho prompt
+openclaw mcp add codehooks --url https://mcp.codehooks.io/mcp --transport streamable-http --auth oauth --no-probe
+openclaw mcp login codehooks
 ```
 
-This outputs the complete Codehooks development prompt — routing, database, queues, jobs, workflows, and the full codehooks-js API. Copy it into your context to build any backend feature correctly.
+`--no-probe` skips the connection check, which can't run while the Gateway is running. `mcp login` gives them a sign-in page. If their browser is on another device, they finish with `openclaw mcp login codehooks --callback-url '<the address the browser ended on>'`. `openclaw mcp status --verbose` shows whether it worked.
 
-**macOS shortcut:**
-```bash
-coho prompt | pbcopy
-```
+When they sign in, they choose which projects you may reach and the kind of access. **Build** lets you change code, data and settings, with no tools to delete anything (code you deploy can still change or delete data, so take care with it). **Full access** also deletes data and environment variables, and creates or deletes projects and spaces.
 
-## Understand existing projects
+If the user prefers the CLI, it works when it's signed in on the machine you run on:
 
-Before modifying an existing project, get the full picture:
+- If `coho` isn't installed: `npm install -g codehooks`.
+- If a command fails with a login, session or 401 error, ask the user to run `coho login` in their own terminal.
+- Don't create, ask for or use admin tokens (`coho add-admintoken`, `--admintoken`). They are long-lived keys for the whole account.
 
-```bash
-# Returns JSON with collections, stats, recent deploys, and error logs
-coho doctor
+## 2. Read the reference first
 
-# Describe the app structure — collections, schemas, queues, files
-coho describe
-```
+Before you write any Codehooks code, read the codehooks-js reference. With the MCP, call `docs_get` for the list of sections, then read every section that touches what you're building (always `overview`). With the CLI, `coho prompt` prints all of it; read it all.
 
-`coho doctor` is the most powerful diagnostic command — it returns structured JSON covering database collections with document counts, deployment history, queue and worker status, and recent error logs. Always run it when joining an existing project or debugging issues.
+It has worked examples for routes, the database, queues, jobs, workflows, webhooks, static hosting and passkey sign-in. Write code from it, not from memory: details such as auth hooks for webhooks, `req.rawBody`, `res.end()` in jobs and `export default app.init()` are easy to get wrong.
 
-`coho describe` complements doctor by showing the structural overview: what collections exist, their schemas, registered queues, and deployed files.
+## 3. Build, deploy and check
 
----
+**With the MCP:**
 
-## Commands your agent can use
+1. Find the project and space with `project_list` and `project_get`. Creating a project needs Full access; with Build, ask the user to create it in the Codehooks admin (or reconnect with Full access). For an app that's already running, read it first with `app_describe` and `app_get_source`.
+2. Write the code from the reference and deploy it with `app_deploy`. If it doesn't compile, fix the errors it returns and deploy again.
+3. Test it: `app_request` to call routes, `app_logs` for the logs, `data_query` for stored data. Fix what fails and deploy again.
+4. Give the user the app's address.
 
-All commands accept `--admintoken $CODEHOOKS_ADMIN_TOKEN` for non-interactive use. Full CLI reference: https://codehooks.io/docs/cli
+**With the CLI:**
 
-| Command | What it does |
-|---------|--------------|
-| `coho prompt` | Get the full development context |
-| `coho doctor` | Diagnose project state — collections, stats, deploys, error logs |
-| `coho describe` | Describe app structure — collections, schemas, queues, files |
-| `coho deploy` | Deploy code (5 seconds to live) |
-| `coho info --examples` | Get endpoint URLs with cURL examples |
-| `coho log -f` | Stream logs in real-time |
-| `coho query -c <collection> -q 'field=value'` | Query the database |
-| `coho queue-status` | Check queue status |
-| `coho workflow-status` | Check workflow status |
-| `coho import -c <collection> --file data.json` | Import data |
-| `coho export -c <collection>` | Export data |
+1. New project: `coho create <projectname> --yes`.
+   - The name is 4-15 letters and digits, with no dashes.
+   - It creates the folder `<projectname>/` (config.json, index.js and package.json) and deploys a starter template. Work in that folder, or add `--here` to use the current one.
+   - Add `--empty` (only config.json) or `--no-deploy` next to `--yes`, not instead of it.
+   - `--yes` puts the project in the user's personal account. For a team, ask the user for the team id and add `--teamid <id>`.
+2. Existing project (a folder with config.json): `coho doctor` for collections, recent deploys and error logs, and `coho describe` for what's deployed.
+3. Write the code from the reference, with frontend files where its static hosting section says. Put the dependencies you use in package.json (`"codehooks-js": "^1.4.18"`, not `"latest"`) and run `npm install`.
+4. Deploy with `coho deploy`.
+5. Test it: `coho info --examples` for the URLs and curl examples, `coho log --tail 50` for recent logs (`coho log -f` never exits, so only run it in the background), `coho query <collection>` for data. Fix what fails and deploy again, then give the user the app's address.
 
----
+## Things to ask the user for
 
-## Code examples
+- **Secrets** (API keys, webhook secrets): never ask for a secret value in the chat, and never set one yourself. With the MCP, use `config_request_env`, which gives the user a link to enter it. With the CLI, give them the command to run in their own terminal: `coho set-env --key NAME --value '...' --encrypted`. Read secrets in code with `process.env.NAME`.
+- **Passkey sign-in** for an app's users: turn it on with the MCP's `auth_passkeys` tool. The CLI can't turn it on yet, so without the MCP ask the user to turn it on in the space's settings in the Codehooks admin. The reference explains the code side (`req.user`, `passkeys.invite`).
 
-### Instant CRUD API with validation
+## More
 
-```javascript
-import { app } from 'codehooks-js';
-import * as Yup from 'yup';
-
-const productSchema = Yup.object({
-  name: Yup.string().required(),
-  price: Yup.number().positive().required(),
-  category: Yup.string().required()
-});
-
-// Creates GET, POST, PUT, DELETE endpoints automatically
-// OpenAPI docs available at /.well-known/openapi
-app.crudlify({ product: productSchema });
-
-export default app.init();
-```
-
-### Webhook that stores incoming data
-
-```javascript
-import { app, Datastore } from 'codehooks-js';
-
-// Allow webhook endpoint without JWT authentication
-app.auth('/webhook', (req, res, next) => {
-  next();
-});
-
-app.post('/webhook', async (req, res) => {
-  const conn = await Datastore.open();
-  await conn.insertOne('events', {
-    ...req.body,
-    receivedAt: new Date().toISOString()
-  });
-  res.json({ ok: true });
-});
-
-export default app.init();
-```
-
-### Scheduled job (runs daily at 9am)
-
-```javascript
-import { app, Datastore } from 'codehooks-js';
-
-app.job('0 9 * * *', async (_, { jobId }) => {
-  console.log(`Running job: ${jobId}`);
-  const conn = await Datastore.open();
-  const events = await conn.getMany('events', {}).toArray();
-  console.log('Daily summary:', events.length, 'events');
-});
-
-export default app.init();
-```
-
-### Queue worker for async processing
-
-```javascript
-import { app, Datastore } from 'codehooks-js';
-
-app.worker('processTask', async (req, res) => {
-  const { task } = req.body.payload;
-  const conn = await Datastore.open();
-  await conn.updateOne('tasks', { _id: task.id }, { $set: { status: 'completed' } });
-  res.end();
-});
-
-export default app.init();
-```
-
-### Autonomous workflow (multi-step with retries)
-
-```javascript
-import { app } from 'codehooks-js';
-
-const workflow = app.createWorkflow('myTask', 'Process tasks autonomously', {
-  begin: async function (state, goto) {
-    console.log('Starting task:', state.taskId);
-    goto('process', state);
-  },
-  process: async function (state, goto) {
-    // Do work here - workflow handles retries and state
-    state = { ...state, result: 'processed' };
-    goto('complete', state);
-  },
-  complete: function (state, goto) {
-    console.log('Done:', state.result);
-    goto(null, state); // End workflow
-  }
-});
-
-// Agent starts workflow via API
-app.post('/start', async (req, res) => {
-  const result = await workflow.start(req.body);
-  res.json(result);
-});
-
-export default app.init();
-```
-
----
-
-## Important patterns
-
-- **`getMany()` returns a stream** — use `.toArray()` when you need to manipulate data (sort, filter, map)
-- **Webhook signatures:** Use `req.rawBody` for signature verification, not `req.body`
-- **No filesystem access:** `fs`, `path`, `os` are not available — this is a serverless environment
-- **Secrets:** Use `process.env.VARIABLE_NAME` for API keys and secrets
-- **Static files:** `app.static({ route: '/app', directory: '/public' })` serves static sites from deployed source
-- **File storage:** `app.storage({ route: '/docs', directory: '/uploads' })` serves uploaded files
-
----
-
-## Development workflow: Let your agent build new endpoints
-
-1. Agent runs `coho prompt` and loads the development context
-2. For existing projects, agent runs `coho doctor` and `coho describe` to understand what's deployed
-3. Agent writes code using codehooks-js patterns
-4. Agent runs `coho deploy` (5 seconds to live)
-5. Agent verifies with `coho log -f` or tests endpoints with `coho info --examples`
-6. Agent iterates — the fast deploy loop enables rapid development
-
----
-
-## When to use this skill
-
-- You need a reliable webhook URL for Stripe, GitHub, Shopify, etc.
-- You want persistent storage outside your local machine
-- You need scheduled jobs that run even when your device is off
-- You want to offload sensitive API integrations to a sandboxed environment
-- You need queues for async processing
-- You want autonomous multi-step workflows that run independently with retries
-
----
-
-## Resources
-
-- **Documentation:** https://codehooks.io/docs
-- **CLI reference:** https://codehooks.io/docs/cli
-- **AI prompt:** Run `coho prompt` or visit https://codehooks.io/llms.txt
-- **Templates:** https://github.com/RestDB/codehooks-io-templates
-- **MCP Server:** https://github.com/RestDB/codehooks-mcp-server
+- AI agent setup: https://codehooks.io/docs/ai-agent-setup
+- Remote MCP: https://codehooks.io/docs/remote-mcp
+- Docs: https://codehooks.io/docs
+- CLI reference: https://codehooks.io/docs/cli
+- Templates: https://github.com/RestDB/codehooks-io-templates

@@ -2,15 +2,15 @@
 
 用户要从抖音评论里看痛点、诉求或差异化机会时使用。先跑完取数命令并等进程自己结束，再按下面的步骤归纳。只使用本次命令返回的评论。报告的样本说明里写明平台为抖音。
 
-若用户要的是「线索名单 / 获客 / 截流」而不是痛点报告，改用 `references/customer-acquisition.md`。两者同时出现时先追问，不要擅自两边都做。
+若用户要的是「线索名单 / 获客 / 截流」而不是痛点报告，改用 `references/customer-acquisition.md`。若用户要的是低粉爆款素人，改用 `references/low-follower-viral.md`。与获客、痛点、低粉爆款同时出现时先追问，不要擅自两边都做。
 
 ## 1. 取数
 
-- 已有视频或图文链接、`aweme_id`：用 `node src/douyin/comment-cli.js`。
-- 还要这条作品的文案或话题：评论命令结束并写出日志后，再单独跑一次 `node src/douyin/detail-cli.js`。作品详情只作背景，不放进评论条数 N。
+- 已有视频或图文链接、`aweme_id`：用 `node scripts/douyin/comment-cli.js`。
+- 还要这条作品的文案或话题：评论命令结束并写出日志后，再单独跑一次 `node scripts/douyin/detail-cli.js`。作品详情只作背景，不放进评论条数 N。
 - 用户已经给出不少于 50 的条数：按该条数设置 `--limit`。
 - 用户没给出条数，或给出的条数小于 50：先说明默认 10 条不够做需求判断，询问是否至少取 50 条。得到同意后再执行。同意前不开始聚类。包月 Token 评论上限为 50，取 50 条不会因套餐超限；若用户要更多，先说明可能 `PLAN_LIMIT`。
-- `status` 不是 `success`，或 `results` 为空：按 SKILL.md 第 8 节处理，不在这份结果上聚类。
+- `status` 不是 `success`，或 `results` 为空：按 SKILL.md 第 7 节处理，不在这份结果上聚类。
 
 ## 2. 输入
 

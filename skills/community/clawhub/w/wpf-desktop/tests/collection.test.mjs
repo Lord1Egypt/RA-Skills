@@ -64,12 +64,17 @@ test('reads actual current user startup entries, no writes',windows,t => {
 
 test('release metadata checked against deps and actual ZIP bytes',windows,t => {
   const {run,write} = project(t);
-  const asset = 'App-v1.2.0-win-arm64.zip';
-  const args = ['archive','App.deps.json','-Release','release.json','-Asset',asset];
+  const asset = 'Client-preview.zip';
+  write('plan.json',{executable:'App.exe',tag:'preview/rc2',version:'1.2-rc.2',versionOrder:['1.1.0','1.2-rc.2'],packages:[{name:asset,arch:'arm64'}]});
+  const args = ['archive','App.deps.json','-Plan','plan.json','-Release','release.json','-Asset',asset];
   write('App.deps.json',{runtimeTarget:{name:'.NETCoreApp,Version=v10.0/win-arm64'},libraries:{'App/1.1.0':{type:'project'}}});
-  write('release.json',{tag_name:'v1.2.0',assets:[{name:asset,digest:'sha256:'+createHash('sha256').update('fixture').digest('hex')}]});
+  write('release.json',{tag_name:'preview/rc2',assets:[{name:asset,digest:'sha256:'+createHash('sha256').update('fixture').digest('hex')}]});
   write(asset,'fixture');
   run(args);
+  const standard = 'App-v1.2.0-win-arm64.zip';
+  write(standard,'fixture');
+  write('standard.json',{tag_name:'v1.2.0',assets:[{name:standard,digest:'sha256:'+createHash('sha256').update('fixture').digest('hex')}]});
+  run(['archive','App.deps.json','-Release','standard.json','-Asset',standard]);
   write(asset,'changed');
   run(args,/SHA256 mismatch/);
 });

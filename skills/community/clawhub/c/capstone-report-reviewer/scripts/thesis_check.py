@@ -30,6 +30,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 import zipfile
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
@@ -42,7 +43,9 @@ W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 MSG = {
     "zh": {
         "title": "毕业论文离线核查报告",
-        "file": "文件",
+        "out_source": "已拒绝写入：输出路径与输入原文件或其他输出文件重叠（只读保护，--force 不豁免）：{p}",
+        "out_exists": "已拒绝覆盖已存在的文件：{p}（请换一个新输出路径，或确认可安全覆盖后加 --force）",
+                "file": "文件",
         "summary": "汇总：FAIL {fail} / WARN {warn} / INFO {info}",
         "sec": {
             "spec": "[1] 指标多处一致性",
@@ -116,7 +119,9 @@ MSG = {
     },
     "en": {
         "title": "Capstone Report Offline Check Report",
-        "file": "File",
+        "out_source": "Write refused: output path overlaps an input source or another output file (read-only guard; --force never overrides): {p}",
+        "out_exists": "Overwrite refused for existing file: {p} (choose a new output path or pass --force to explicitly authorize overwrite)",
+                "file": "File",
         "summary": "Summary: FAIL {fail} / WARN {warn} / INFO {info}",
         "sec": {
             "spec": "[1] Cross-section specification consistency",
@@ -210,12 +215,12 @@ SPEC_KEYS = [
 UNIT_MAP = {
     "°c": "℃", "℃": "℃", "%": "%", "ms": "ms", "s": "s", "sec": "s", "sec.": "s",
     "min": "min", "h": "h", "hr": "h", "mv": "mV", "v": "V", "ma": "mA", "a": "A",
-    "ua": "uA", "μa": "uA", "hz": "Hz", "khz": "kHz", "mhz": "MHz",
+    "ua": "uA", "\u03bca": "uA", "hz": "Hz", "khz": "kHz", "mhz": "MHz",
     "cm": "cm", "mm": "mm", "m": "m", "mw": "mW", "w": "W",
     "秒": "s", "分钟": "min", "小时": "h",
 }
 UNIT_RX = (
-    r"(?:分钟|小时|℃|°C|°c|mW|mA|mV|ms|mm|cm|uA|μA|min|kHz|MHz|khz|mhz|hz|Hz|sec)(?![A-Za-z])"
+    r"(?:分钟|小时|℃|°C|°c|mW|mA|mV|ms|mm|cm|uA|\u03bcA|min|kHz|MHz|khz|mhz|hz|Hz|sec)(?![A-Za-z])"
     r"|(?:[sShHVvAWwMm%])(?![A-Za-z])|(?:秒)(?![A-Za-z])"
 )
 NUM_RX = r"(?:±\s*)?\d+(?:\.\d+)?(?:\s*(?:[-–~—至]|to)\s*\d+(?:\.\d+)?)?"
@@ -1077,7 +1082,7 @@ def check_refs(lines, lang, style):
 
 def _norm_h(s):
     s = re.sub(r"^(第[一二三四五六七八九十百0-9]+章\s*|\d+(?:\.\d+)*\s*)", "", s.strip())
-    s = re.sub(r"[\s　:：,，、·\-—（）()\[\]]+", "", s.lower())
+    s = re.sub(r"[\s\u3000:：,，、·\-—（）()\[\]]+", "", s.lower())
     return s
 
 
@@ -1706,13 +1711,51 @@ def format_text(rep, lang):
     return "\n".join(lines) + "\n"
 
 
+def _canon_path(p):
+    return os.path.normcase(os.path.normpath(os.path.realpath(os.path.abspath(p))))
+
+
+def _same_path(a, b):
+    if not a or not b:
+        return False
+    if _canon_path(a) == _canon_path(b):
+        return True
+    try:
+        return os.path.exists(a) and os.path.exists(b) and os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
+def _guard_out(out_path, inputs=(), force=False, protected_dirs=(), err_cls=ValueError):
+    if not out_path:
+        return
+    for src in inputs:
+        if src and _same_path(out_path, src):
+            raise err_cls("out_source", out_path)
+    for d in protected_dirs:
+        if d:
+            cp, cd = _canon_path(out_path), _canon_path(d)
+            if cp == cd or cp.startswith(cd + os.sep):
+                raise err_cls("out_source", out_path)
+    if os.path.exists(out_path) and not force:
+        raise err_cls("out_exists", out_path)
+
+
 def atomic_write(path, content):
     ap = os.path.abspath(path)
-    os.makedirs(os.path.dirname(ap), exist_ok=True)
-    tmp = ap + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-        f.write(content)
-    os.replace(tmp, ap)
+    d = os.path.dirname(ap)
+    os.makedirs(d, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=d, prefix=".out-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            f.write(content)
+        os.replace(tmp, ap)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def main(argv=None):
@@ -1728,6 +1771,7 @@ def main(argv=None):
     ap.add_argument("--format", default="text", choices=["text", "json"], help="输出格式")
     ap.add_argument("--out", default="", help="将报告原子写入指定路径（UTF-8）")
     ap.add_argument("--strict", action="store_true", help="开启后 WARN 也计入退出码 1")
+    ap.add_argument("--force", action="store_true", help="显式允许覆盖已存在的非输入输出文件（对输入原文件永远无效） / Allow overwriting existing non-input output files (never overrides input read-only protection)")
     ap.add_argument("--debug", action="store_true", help="输入异常时打印完整异常堆栈（调试用）")
     args = ap.parse_args(argv)
     lang = args.lang
@@ -1753,6 +1797,13 @@ def main(argv=None):
         if not paths:
             # 无参调用等同于 --demo，保证装完即可零自备文件首跑
             paths = [os.path.normpath(DEMO_FILE)]
+        bib_inputs = []
+        if not args.bib:
+            for _p in paths:
+                _d = os.path.dirname(os.path.abspath(_p))
+                if os.path.isdir(_d):
+                    bib_inputs.extend(os.path.join(_d, _f) for _f in os.listdir(_d) if _f.lower().endswith('.bib'))
+        _guard_out(args.out, list(paths) + [args.template, args.baseline, args.bib] + bib_inputs, args.force, err_cls=DocError)
         rep, summ = build_report(paths, checks, template=args.template or None, lang=lang, style=args.style, bib_path=args.bib, baseline_path=args.baseline)
         rc = 1 if (summ["fail"] > 0 or (args.strict and summ["warn"] > 0)) else 0
         text = json.dumps(rep, ensure_ascii=False, indent=2) + "\n" if args.format == "json" else format_text(rep, lang)
@@ -1763,6 +1814,9 @@ def main(argv=None):
         sys.stdout.write(text)
         return rc
     except DocError as e:
+        if getattr(e, 'kind', '') in ('out_source', 'out_exists') and not getattr(args, 'debug', False):
+            sys.stderr.write('[ERROR][' + e.kind + '] ' + L[e.kind].format(p=e.detail) + '\n')
+            return 2
         code = e.kind
         if code == "missing":
             msg = L["err_missing"].format(p=e.detail)

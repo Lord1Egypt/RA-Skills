@@ -1,0 +1,5 @@
+G1 | key numbers and captions intact on applicable cases | PASS
+G2 | transcript consistency and applicability separated | PASS
+G3 | provable frame quality and no artifact | PASS
+G4 | shot continuity and zero structural errors | PASS
+G5 | forbidden-scene passthrough and four-layer metric honesty | PASS

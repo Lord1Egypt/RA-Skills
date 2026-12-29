@@ -2,7 +2,7 @@
 name: making-tax-digital-quarterly-update-prep
 description: Prepare Making Tax Digital for Income Tax quarterly updates by turning UK bank exports and receipts into HMRC-categorised records and cumulative totals for sole traders and landlords.
 summary: "Making Tax Digital quarterly update prep: turn UK bank exports and receipts into HMRC-categorised digital records and cumulative quarter totals for sole traders and landlords."
-version: "1.0.2"
+version: "1.0.3"
 license: MIT
 tags: ["tax", "uk", "bookkeeping", "sole-trader", "landlord", "small-business"]
 keywords: ["making tax digital", "mtd for income tax", "quarterly update", "sole trader", "landlord", "hmrc", "self assessment", "digital records", "bookkeeping", "bridging spreadsheet", "mtd itsa", "bank statement categorisation", "rental income", "uk tax"]

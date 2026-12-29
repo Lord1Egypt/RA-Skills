@@ -13,11 +13,18 @@ import { TitleCard } from "./TitleCard";
 const SCENES = resolveScenes(sceneList, config);
 export const FILM = filmTimeline(film as never, SCENES);
 type Shot = (typeof FILM.shots)[number];
-/** Shown on the closing card when "credits" is "end"; every card's Earth imagery is credited there too. */
+/** Closing-card sources when "credits" is "end"; add Blue Marble only if a card uses visual "globe". */
 const CREDIT_LINES = filmCredits(FILM, SCENES, config);
+const usesGlobeCard = FILM.shots.some((s) => "card" in s.shot && s.shot.card && (s.shot.card.visual ?? "clean") === "globe");
 const CREDITS =
   FILM.credits === "end"
-    ? { lines: CREDIT_LINES.some((l) => l.includes("Blue Marble")) ? CREDIT_LINES : [...CREDIT_LINES, T.earthImagery], files: filmCreditFiles(FILM, SCENES) }
+    ? {
+        lines:
+          usesGlobeCard && !CREDIT_LINES.some((l) => /Blue Marble|地球影像|Earth imagery/i.test(l))
+            ? [...CREDIT_LINES, T.earthImagery]
+            : CREDIT_LINES,
+        files: filmCreditFiles(FILM, SCENES),
+      }
     : null;
 
 const ease = Easing.inOut(Easing.cubic);

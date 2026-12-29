@@ -109,6 +109,8 @@ internal static class HotkeyCapture
 
     public static bool CanHold(Key key) => key is Key.CapsLock or >= Key.F1 and <= Key.F24;
 
+    internal static bool IsPrefixCandidate(Key key) => IsMain(key) && key is not (Key.Tab or Key.Escape);
+
     private static bool IsMain(Key key) =>
         Enum.IsDefined(key) && key is not (Key.None or Key.System or Key.ImeProcessed or Key.DeadCharProcessed
             or Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift
@@ -121,12 +123,20 @@ internal static class HotkeyCapture
         Enumerable.Range('0', 10).Concat(Enumerable.Range('A', 26)).Concat(Enumerable.Range(1, 254))
             .Select(KeyInterop.KeyFromVirtualKey).Distinct().Where(IsMain).Where(supported);
 
+    // Compatibility preset for callers that used allowPrefix before explicit key lists.
+    internal static Key[] DefaultPrefixes() =>
+        [Key.CapsLock, .. Enumerable.Range((int)Key.F1, 24).Select(code => (Key)code)];
+
+    public static bool ValidGlobal(HotkeyBinding b, bool allowBare, bool allowPrefix) =>
+        ValidGlobal(b, allowBare, allowPrefix ? DefaultPrefixes() : null);
+
     // Apply to the assembled picker value and imported bindings too. Prefix requires a separate backend.
-    public static bool ValidGlobal(HotkeyBinding b, bool allowBare = false, bool allowPrefix = false)
+    public static bool ValidGlobal(HotkeyBinding b, bool allowBare = false, Key[]? prefixKeys = null, bool allowPrefix = false)
     {
+        if (allowPrefix) prefixKeys ??= DefaultPrefixes();
         if (!IsMain(b.Main) || !Enum.IsDefined(b.Prefix) || (uint)b.Mods > 15) return false;
         if (Groups.Any(g => (b.Side & (g.L | g.R)) != 0 && !b.Mods.HasFlag(g.Mod))) return false;
-        if (b.Prefix != Key.None && (!allowPrefix || !CanHold(b.Prefix) || b.Main == b.Prefix)) return false;
+        if (b.Prefix != Key.None && (prefixKeys?.Contains(b.Prefix) != true || !IsPrefixCandidate(b.Prefix) || b.Main == b.Prefix)) return false;
         if (b.Prefix == Key.None && b.Mods == ModifierKeys.None && !allowBare) return false;
         return (b.Mods, b.Main) switch
         {
@@ -160,7 +170,8 @@ internal static class HotkeyCapture
 internal sealed class HotkeySession : IDisposable
 {
     private readonly HashSet<Key> held, swallowed = [];
-    private readonly bool full, prefixes, sides, bare;
+    private readonly bool full, sides, bare;
+    private readonly Key[] prefixes;
     private IDisposable? pause;
     private bool disposed, finishing;
     private volatile bool detached;
@@ -174,10 +185,14 @@ internal sealed class HotkeySession : IDisposable
 
     internal HotkeySession(IEnumerable<Key> initial, bool full, bool prefixes, bool sides, bool bare,
         Func<IDisposable>? suspend)
+        : this(initial, full, prefixes ? HotkeyCapture.DefaultPrefixes() : Array.Empty<Key>(), sides, bare, suspend) { }
+
+    internal HotkeySession(IEnumerable<Key> initial, bool full, Key[] prefixes, bool sides, bool bare,
+        Func<IDisposable>? suspend)
     {
         held = new(initial);
         this.full = full;
-        this.prefixes = prefixes;
+        this.prefixes = prefixes.ToArray();
         this.sides = sides;
         this.bare = bare;
         pause = suspend?.Invoke();
@@ -219,7 +234,7 @@ internal sealed class HotkeySession : IDisposable
         }
         swallowed.Add(key);
         if (key == Key.Escape) finishing = true;
-        else if (full && prefixes && Prefix == Key.None && mods == 0 && HotkeyCapture.CanHold(key))
+        else if (full && Prefix == Key.None && mods == 0 && prefixes.Contains(key) && HotkeyCapture.IsPrefixCandidate(key))
             Prefix = key;
         else if (HotkeyCapture.Decide(key, mods, CaptureMode.MainKey, out var main) == Decision.Select
                  || key == Key.Tab && full)

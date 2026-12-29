@@ -24,8 +24,8 @@ let pyprojectVersion = (pyproject.match(/^\s*version\s*=\s*["']([^"']+)["']/m) |
   if (attr) {
     const modulePath = attr.split('.').join('/');
     const candidates = [
-      path.join(cwd, `${modulePath}.py`),
-      path.join(cwd, 'src', `${modulePath}.py`),
+      path.join(cwd, ("" + (modulePath) + ".py")),
+      path.join(cwd, 'src', ("" + (modulePath) + ".py")),
       path.join(cwd, modulePath, '__init__.py'),
       path.join(cwd, 'src', modulePath, '__init__.py'),
     ];
@@ -42,9 +42,9 @@ if (!version) {
   r.warn('未找到版本号（package.json / pyproject.toml 都没有）');
 } else {
   const semver = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
-  if (!semver.test(version)) r.fail(`版本号不合法: "${version}"（应为 x.y.z）`);
+  if (!semver.test(version)) r.fail(("" + "版本号不合法: \"" + (version) + "\"（应为 x.y.z）"));
   else if (/^0\.0\.0$/.test(version)) r.fail('版本号仍是 0.0.0，发布前必须更新');
-  else r.ok(`版本号: ${version}`);
+  else r.ok(("" + "版本号: " + (version)));
 }
 
 /* CHANGELOG ---------------------------------------------------------- */
@@ -57,8 +57,8 @@ if (!changelog) {
 } else {
   const text = readText(changelog) || '';
   const head = text.split('\n').slice(0, 30).join('\n');
-  if (head.includes(version)) r.ok(`CHANGELOG 最新版本包含 ${version}`);
-  else r.warn(`CHANGELOG 顶部没有 ${version}`);
+  if (head.includes(version)) r.ok(("" + "CHANGELOG 最新版本包含 " + (version)));
+  else r.warn(("" + "CHANGELOG 顶部没有 " + (version)));
   if (/(新增|Added|修复|Fixed|变更|Changed|移除|Removed)/.test(head)) r.ok('按类别记录了变更');
   else r.warn('变更记录没有分类（新增/修复/变更）');
 }
@@ -71,21 +71,21 @@ if (!status.ok) {
 } else {
   const changes = status.stdout.split('\n').filter(Boolean).length;
   if (changes === 0) r.ok('工作区干净');
-  else r.warn(`工作区有 ${changes} 个未提交变更`);
+  else r.warn(("" + "工作区有 " + (changes) + " 个未提交变更"));
 
   if (version) {
-    const tag = run('git', ['tag', '--list', `v${version}`], { cwd });
+    const tag = run('git', ['tag', '--list', ("" + "v" + (version))], { cwd });
     const plainTag = run('git', ['tag', '--list', version], { cwd });
-    const tags = `${tag.stdout}\n${plainTag.stdout}`.split('\n').filter(Boolean);
-    if (tags.length > 0) r.ok(`已有版本标签: ${tags.join(', ')}`);
-    else r.warn(`没有 v${version} 标签（建议发布时打 tag）`);
+    const tags = ("" + (tag.stdout) + "\n" + (plainTag.stdout)).split('\n').filter(Boolean);
+    if (tags.length > 0) r.ok(("" + "已有版本标签: " + (tags.join(', '))));
+    else r.warn(("" + "没有 v" + (version) + " 标签（建议发布时打 tag）"));
   }
 
   const branch = run('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd });
   if (branch.ok) {
     const name = branch.stdout.trim();
-    if (name === 'main' || name === 'master') r.ok(`当前分支: ${name}`);
-    else r.warn(`当前分支: ${name}（发布通常从 main 打 tag）`);
+    if (name === 'main' || name === 'master') r.ok(("" + "当前分支: " + (name)));
+    else r.warn(("" + "当前分支: " + (name) + "（发布通常从 main 打 tag）"));
   }
 }
 
@@ -93,7 +93,7 @@ if (!status.ok) {
 r.section('发布配套');
 const scripts = pkg.ok ? (pkg.data.scripts || {}) : {};
 const releaseScript = Object.keys(scripts).find((name) => /release|publish|version/i.test(name));
-if (releaseScript) r.ok(`发布脚本: ${releaseScript}`);
+if (releaseScript) r.ok(("" + "发布脚本: " + (releaseScript)));
 else r.warn('没有 release/version 脚本');
 
 const releaseDoc = ['RELEASE.md', 'docs/RELEASE.md', 'docs/deployment-playbook.md', 'DEPLOYMENT.md']

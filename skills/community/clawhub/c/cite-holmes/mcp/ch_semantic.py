@@ -657,3 +657,208 @@ def claim_similarity(claim_a: str, claim_b: str) -> dict:
         "polarity_match": polarity_match,
         "verdict_hint": hint,
     }
+
+# ---------------- v10.2.0 F112 文本诚信筛查（--text-triage / --triage-lexicon） ----------------
+# Tortured-phrase 样本词表扫描：把文档文本做 NFKC+casefold+空白归一后做词边界
+# 短语匹配，输出命中/上下文/疑似原意；advisory 仅线索，绝不改判定。词表可内置
+# 样本（references/data/tortured_phrases.json；wheel 无数据文件时回退内置最小表）
+# 或用 --triage-lexicon 自定义。
+
+_F112_DEFAULT_REL = os.path.join("..", "references", "data", "tortured_phrases.json")
+_F112_MAX_LEX = 5000
+_F112_MAX_PHRASE = 200
+_F112_MAX_TEXT = 5 * 1024 * 1024
+_F112_FALLBACK_PHRASES = [
+    ("bosom peril", "breast cancer"),
+    ("counterfeit consciousness", "artificial intelligence"),
+    ("profound neural organization", "deep neural network"),
+    ("convolutional neural organization", "convolutional neural network"),
+    ("recurring neural organization", "recurrent neural network"),
+    ("irregular timberland", "random forest"),
+    ("choice tree", "decision tree"),
+    ("gullible Bayes", "naive Bayes"),
+    ("cellular breakdown in the lungs", "lung cancer"),
+    ("insusceptible framework", "immune system"),
+    ("fluffy rationale", "fuzzy logic"),
+    ("fortification learning", "reinforcement learning"),
+]
+
+
+def _f112_norm_phrase(s) -> str:
+    import unicodedata
+    s = unicodedata.normalize("NFKC", str(s or "")).casefold()
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _f112_fallback_lexicon() -> dict:
+    """内置最小回退词表（wheel/独立安装无 references/data 时使用）。"""
+    return {"phrases": [{"phrase": p, "phrase_norm": _f112_norm_phrase(p),
+                         "intended": i, "note": "builtin fallback"}
+                        for p, i in _F112_FALLBACK_PHRASES],
+            "source": "builtin-fallback", "path_source": "fallback",
+            "n": len(_F112_FALLBACK_PHRASES)}
+
+
+def load_triage_lexicon(path: str = "") -> dict:
+    """加载 tortured-phrase 词表（内置样本或 --triage-lexicon 自定义）。
+    接受 {"phrases":[{"phrase","intended","note"}]} / 字符串列表 / {phrase: intended}
+    （"phrases" 为保留 envelope 键）；UTF-8/BOM 兼容；短语须为字符串且 ≤200 字符。
+    坏文件/空表抛 ValueError；自定义路径缺失抛 OSError。"""
+    if path:
+        src = os.path.expanduser(str(path))
+        label = os.path.basename(src)
+        ptype = "custom"
+    else:
+        src = os.path.join(os.path.dirname(os.path.abspath(__file__)), _F112_DEFAULT_REL)
+        label = "builtin"
+        ptype = "builtin"
+    try:
+        with open(src, encoding="utf-8-sig") as f:
+            doc = json.load(f)
+    except FileNotFoundError:
+        if ptype == "builtin":
+            return _ROOT._f112_fallback_lexicon()
+        raise
+    if isinstance(doc, dict) and "phrases" in doc:
+        raw = doc["phrases"]
+        if not isinstance(raw, list):
+            raise ValueError("phrases 字段须为列表")
+    elif isinstance(doc, list):
+        raw = doc
+    elif isinstance(doc, dict):
+        raw = [{"phrase": k, "intended": v} for k, v in doc.items()]
+    else:
+        raise ValueError("词表形态不支持（应为 phrases 列表/字符串列表/映射）")
+    if not isinstance(raw, list) or not raw or len(raw) > _F112_MAX_LEX:
+        raise ValueError("词表为空或过大（上限 %d 条）" % _F112_MAX_LEX)
+    phrases, seen = [], set()
+    for it in raw:
+        if isinstance(it, str):
+            p, intended, note = it, "", ""
+        elif isinstance(it, dict):
+            if not isinstance(it.get("phrase"), str):
+                continue
+            p = it.get("phrase")
+            intended = str(it.get("intended") or "")
+            note = str(it.get("note") or "")
+        else:
+            continue
+        if len(p) > _F112_MAX_PHRASE:
+            continue
+        pn = _f112_norm_phrase(p)
+        if len(pn) < 3 or pn in seen:
+            continue
+        seen.add(pn)
+        phrases.append({"phrase": p.strip(), "phrase_norm": pn,
+                        "intended": intended, "note": note})
+    if not phrases:
+        raise ValueError("词表无有效短语（每条至少 3 字符）")
+    return {"phrases": phrases, "source": label, "path_source": ptype,
+            "n": len(phrases)}
+
+
+def _f112_boundary_char(ch: str) -> bool:
+    """词边界阻断字符：Unicode 字母/数字/下划线（Han 汉字除外——中文文本中
+    英文短语常无空格紧邻汉字，不应漏报；西里尔/希腊/假名/韩文等仍阻断以避误报）。"""
+    if not ch:
+        return False
+    o = ord(ch)
+    if 0x3400 <= o <= 0x4DBF or 0x4E00 <= o <= 0x9FFF:
+        return False
+    return ch.isalnum() or ch == "_"
+
+
+def _f112_hit_ok(norm: str, start: int, end: int, pn: str) -> bool:
+    """边界只应用于短语首/尾为词字符的一侧（标点/连字符开头结尾短语不做边界）。"""
+    if pn and (pn[0].isalnum() or pn[0] == "_") and start > 0:
+        if _f112_boundary_char(norm[start - 1]):
+            return False
+    if pn and (pn[-1].isalnum() or pn[-1] == "_") and end < len(norm):
+        if _f112_boundary_char(norm[end]):
+            return False
+    return True
+
+
+def scan_text_triage(text: str, lexicon: dict) -> dict:
+    """文本扫描（纯函数）：NFKC+casefold+空白归一，按词字符边界过滤的短语匹配；
+    上下文为归一化文本 ±60 字符切片（每类最多 4 条）。返回 {"n_hits","n_distinct",
+    "lexicon_size","contexts_normalized":True,"hits":[...]}（count 降序/短语序）。"""
+    import unicodedata
+    raw = str(text or "")
+    if len(raw) > _F112_MAX_TEXT:
+        raw = raw[:_F112_MAX_TEXT]  # 上限保护（调用方 CLI 已先行拒绝）
+    norm = unicodedata.normalize("NFKC", raw).casefold()
+    norm = re.sub(r"\s+", " ", norm)
+    hits, total = [], 0
+    ents = (lexicon or {}).get("phrases") if isinstance(lexicon, dict) else None
+    if not isinstance(ents, list):
+        ents = []
+    for ent in ents:
+        if isinstance(ent, str):
+            ent = {"phrase": ent}
+        if not isinstance(ent, dict):
+            continue
+        pn = _f112_norm_phrase(ent.get("phrase") or ent.get("phrase_norm"))
+        if len(pn) < 3:
+            continue
+        pat = re.escape(pn)
+        cnt, ctx = 0, []
+        for m in re.finditer(pat, norm):
+            if not _f112_hit_ok(norm, m.start(), m.end(), pn):
+                continue
+            cnt += 1
+            if len(ctx) < 4:
+                lo = max(0, m.start() - 60)
+                hi = min(len(norm), m.end() + 60)
+                ctx.append(norm[lo:hi].strip())
+        if cnt:
+            total += cnt
+            hits.append({"phrase": str(ent.get("phrase") or pn),
+                         "intended": str(ent.get("intended") or ""),
+                         "note": str(ent.get("note") or ""), "count": cnt,
+                         "contexts": ctx})
+    hits.sort(key=lambda h: (-h["count"], str(h["phrase"])))
+    return {"n_hits": total, "n_distinct": len(hits),
+            "lexicon_size": len(ents), "contexts_normalized": True, "hits": hits}
+
+
+def render_triage_md(triage: dict, meta: dict = None) -> str:
+    """文本诚信筛查报告（markdown sidecar；畸形输入稳健、HTML 转义防注入）。"""
+    triage = triage if isinstance(triage, dict) else {}
+    meta = meta if isinstance(meta, dict) else {}
+
+    def _esc(s, n=0):
+        s = str(s if s is not None else "")
+        s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        s = s.replace("\n", " ").replace("|", "\\|")
+        return (s[: n - 3] + "...") if n and len(s) > n else s
+
+    hits = [h for h in (triage.get("hits") if isinstance(triage.get("hits"), list)
+                        else []) if isinstance(h, dict)]
+    lines = [
+        "# 文本诚信筛查报告（F112 tortured-phrase 样本词表）",
+        "",
+        f"- 源文件：{_esc(meta.get('file', '-'))}；词表：{_esc(meta.get('lexicon_source', '-'))}"
+        f"（{triage.get('lexicon_size', 0)} 条）",
+        f"- 命中 {triage.get('n_hits', 0)} 处 / {triage.get('n_distinct', 0)} 类短语",
+        "- 边界：仅可疑措辞线索（advisory），样本词表非穷尽、可能误报——须人工在"
+        "上下文中复核；绝不改判定。",
+        "- 上下文为归一化文本（NFKC+小写+空白折叠）±60 字符切片；每短语最多保留 4 条、"
+        "报告展示第 1 条。",
+        "",
+    ]
+    if not hits:
+        lines.append("（无命中）")
+        return "\n".join(lines) + "\n"
+    lines += ["| 短语 | 疑似原意 | 命中 | 上下文（±60 字符） |", "|---|---|---|---|"]
+    for h in hits:
+        cnt = h.get("count", 0)
+        try:
+            cnt = int(cnt)
+        except (TypeError, ValueError):
+            cnt = 0
+        ctxs = h.get("contexts") if isinstance(h.get("contexts"), list) else [""]
+        lines.append("| %s | %s | %s | %s |" % (
+            _esc(h.get("phrase", "")), _esc(h.get("intended", "") or "-"),
+            cnt, _esc(ctxs[0] if ctxs else "", 120)))
+    return "\n".join(lines) + "\n"

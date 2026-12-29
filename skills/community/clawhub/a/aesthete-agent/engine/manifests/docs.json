@@ -1,0 +1,83 @@
+{
+  "schema": "aesthete.manifest/1",
+  "world": "docs",
+  "name": "文档 / 知识库",
+  "status": "built",
+  "source": "docs/demo/w-docs.html",
+  "sha256": "8fb53ff0939e0fd9752d571a53177c04af72cbbce5486ea7b8201e6ce1b15836",
+  "palette": {
+    "bg": "#F6F5F1",
+    "ink": "#1A1C1E",
+    "accent": "#2F6F4E",
+    "roles": [
+      "#F6F5F1",
+      "#1A1C1E",
+      "#2F6F4E"
+    ]
+  },
+  "arch": "paper-ink",
+  "type_voice": "sans-ui",
+  "type": {
+    "serif": false,
+    "sans": true,
+    "mono": true,
+    "swiss": false,
+    "dark": false
+  },
+  "layout": [
+    "sidebar-nav",
+    "topbar-search",
+    "toc",
+    "article",
+    "code",
+    "callout",
+    "pager"
+  ],
+  "components": [
+    "toc",
+    "code",
+    "callout",
+    "table",
+    "search",
+    "breadcrumb"
+  ],
+  "motion": "toc+search",
+  "density": "very-high",
+  "hero": "type",
+  "content": {
+    "title": "DOCS — 世界引擎 API",
+    "h1": "世界引擎",
+    "sections": [
+      {
+        "id": "overview",
+        "h2": "概览",
+        "kind": "section"
+      },
+      {
+        "id": "api",
+        "h2": "接口",
+        "kind": "section"
+      },
+      {
+        "id": "example",
+        "h2": "最小示例",
+        "kind": "section"
+      },
+      {
+        "id": "note",
+        "h2": "注意",
+        "kind": "section"
+      }
+    ],
+    "chars": 1130,
+    "figures": 0,
+    "tables": 1,
+    "images": 0,
+    "svgs": 0,
+    "forms": 0,
+    "inputs": 0,
+    "lightbox": false
+  },
+  "assets": [],
+  "credit": "DOCS / 世界引擎 · 2026 · 演示文档"
+}

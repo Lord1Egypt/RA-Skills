@@ -8,6 +8,7 @@ import subprocess
 import time
 
 import cdp
+import doubao_work
 
 _cache = None
 _scan = r"""
@@ -16,7 +17,7 @@ $ErrorActionPreference='SilentlyContinue'
 $ws=New-Object -ComObject WScript.Shell
 $roots='StartMenu','CommonStartMenu','DesktopDirectory','CommonDesktopDirectory'|ForEach-Object {[Environment]::GetFolderPath($_)}|Where-Object {$_}
 $items=@{}
-$pattern='^(Antigravity|Doubao|豆包|DeepSeek Harness|Muse|WorkBuddy|CodeBuddy|Claude|Gemini|Codex|Kimi|OpenCode)(\.lnk)?$'
+$pattern='^(Antigravity|Doubao|豆包|DeepSeek Harness|Muse|WorkBuddy|CodeBuddy|Claude|Gemini|Codex|Kimi|OpenCode|酷表ChatExcel|ChatExcel|酷表)(\.lnk)?$'
 foreach($r in $roots){
  $opts=@{LiteralPath=$r;Filter='*.lnk';File=$true;Recurse=($r -like '*Start Menu')}
  Get-ChildItem @opts|Where-Object Name -match $pattern|ForEach-Object {
@@ -34,7 +35,7 @@ ConvertTo-Json -InputObject $items -Compress
 
 def desktop():
     global _cache
-    if os.name != "nt":
+    if os.name != "nt" or not os.getenv("SystemRoot"):
         return {}
     if _cache and time.monotonic() - _cache[0] < 120:
         return _cache[1]
@@ -64,14 +65,16 @@ def enrich(result):
         browser = cdp.find_browser()
     except ValueError:
         browser = None
-    for name in ("doubao", "muse", "workbuddy", "kimi"):
+    for name in ("doubao", "muse", "chatexcel", "workbuddy", "kimi"):
         result.setdefault(
             name, dict(path=None, adapter=False, login="unknown", verified=False)
         )
     for name, t in result.items():
-        aliases = {"dsh": ["deepseek harness"], "doubao": ["豆包", "doubao"]}.get(
-            name, [name]
-        )
+        aliases = {
+            "dsh": ["deepseek harness"],
+            "doubao": ["豆包", "doubao"],
+            "chatexcel": ["酷表chatexcel", "chatexcel", "酷表"],
+        }.get(name, [name])
         app = next((hits[k] for k in aliases if k in hits), None)
         t["desktop"] = app
         t["source"] = "PATH" if t["path"] else ""
@@ -92,6 +95,17 @@ def enrich(result):
                 if path:
                     t.update(path=path, source="PATH")
                     break
+        if name == "codex" and os.name == "nt":
+            cur_p = t.get("path") or ""
+            if not cur_p or cur_p.lower().endswith(".cmd"):
+                local_app = Path(os.getenv("LOCALAPPDATA", str(Path.home())))
+                bins = sorted(
+                    (local_app / "OpenAI/Codex/bin").glob("*/codex.exe"),
+                    key=lambda p: p.stat().st_mtime,
+                    reverse=True,
+                ) if (local_app / "OpenAI/Codex/bin").is_dir() else []
+                if bins:
+                    t.update(path=str(bins[0]), adapter=True, source="Codex Desktop Bin")
         if name == "antigravity":
             local_app = Path(os.getenv("LOCALAPPDATA", str(Path.home())))
             agy_candidates = [
@@ -124,14 +138,26 @@ def enrich(result):
                     t.update(path=str(api_bat), source="用户目录")
 
     cb = result.get("codebuddy", {})
-    if cb.get("path") and not result["workbuddy"].get("path"):
+    if os.name == "nt" and not cb.get("path") and os.environ.get("LOCALAPPDATA"):
+        native = Path(os.environ["LOCALAPPDATA"]) / "codebuddy/bin/codebuddy.exe"
+        if native.is_absolute() and native.is_file():
+            cb.update(path=str(native), adapter=True, source="CodeBuddy 用户安装目录")
+    if cb.get("path") and (not result["workbuddy"].get("path") or
+                           os.getenv("AGENTCREW_CODEBUDDY") or
+                           Path(result["workbuddy"]["path"]).suffix.lower() == ".exe" and
+                           result["workbuddy"].get("desktop") == result["workbuddy"]["path"]):
         result["workbuddy"].update(
             path=cb["path"],
             adapter=True,
             source="共用 CodeBuddy CLI",
         )
 
-    for name in ("doubao", "muse"):
+    # Preserve the legacy browser adapter for non-selected ledgers. An installed
+    # doubao.cmd must not accidentally be passed to the browser CDP adapter.
+    d = result["doubao"]
+    d["work_cli_path"] = doubao_work.detect()
+    d.update(path=None, adapter=False, source="")
+    for name in ("doubao", "muse", "chatexcel"):
         t = result[name]
         if browser and not t["path"]:
             t.update(
@@ -142,7 +168,9 @@ def enrich(result):
 
     for name, t in result.items():
         app = t.get("desktop")
-        if name in ("doubao", "muse") and t["adapter"]:
+        if not t.get("path"):
+            t["adapter"] = False
+        if name in ("doubao", "muse", "chatexcel") and t["adapter"]:
             t["level"] = "实验适配 · CDP 后台"
         elif name == "workbuddy" and t["adapter"]:
             t["level"] = "已适配 · 经 CodeBuddy"

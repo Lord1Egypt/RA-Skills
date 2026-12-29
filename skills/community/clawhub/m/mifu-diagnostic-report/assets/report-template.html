@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>{{学生姓名}} · {{学科}}诊断课报告（家长版）· 米赋启学</title>
+<style>
+  /* ===== 紧凑8节版式（2026-11 定稿，源自马誉铭/章子轩两份实测报告） =====
+     注意转换坑：不要用 margin-left:auto / margin:0 auto（html-to-docx 会丢正文），
+     右对齐用 position:absolute; right:xx；居中用固定 margin。 */
+  @page { size: A4; margin: 15mm 15mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: #2b2f36; font-size: 10.5pt; line-height: 1.75; margin: 0; background: #fff;
+  }
+  /* ===== 米赋品牌区 ===== */
+  .brand-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2px 9px; margin-bottom: 12px; border-bottom: 2px solid #60238a;
+  }
+  .brand-bar img.logo { height: 52px; display: block; }
+  .brand-right { text-align: right; }
+  .brand-right .slogan { font-size: 10.5pt; font-weight: 600; color: #60238a; letter-spacing: 2px; }
+  .brand-right .slogan-en { font-size: 8.5pt; color: #9a8fa8; letter-spacing: 1px; margin-top: 2px; }
+  .banner {
+    background: linear-gradient(120deg, #60238a 0%, #7c3aed 62%, #4f46e5 100%);
+    color: #fff; border-radius: 12px; padding: 22px 30px 19px; margin-bottom: 14px;
+    position: relative; overflow: hidden;
+  }
+  .banner .wm {
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    height: 108px; opacity: .16;
+  }
+  .banner .report-tag {
+    display: inline-block; font-size: 8.5pt; letter-spacing: 2px; color: #f3e8ff;
+    border: 1px solid rgba(243,232,255,.6); border-radius: 3px; padding: 1px 10px; margin-bottom: 8px;
+  }
+  .banner h1 { margin: 0 0 6px; font-size: 19pt; letter-spacing: 1.5px; position: relative; }
+  .banner .sub { font-size: 10pt; opacity: .88; position: relative; }
+  /* ===== 章节 ===== */
+  h2 {
+    font-size: 12.5pt; color: #60238a; margin: 24px 0 10px;
+    display: flex; align-items: center; gap: 9px;
+  }
+  h2 .num {
+    flex: none; width: 23px; height: 23px; line-height: 23px; text-align: center;
+    background: linear-gradient(135deg, #7c3aed, #4f46e5); color: #fff;
+    border-radius: 6px; font-size: 10.5pt;
+  }
+  h2::after { content: ""; flex: 1; height: 2px; background: linear-gradient(90deg, #e2d5ee, transparent); }
+  p.body { text-indent: 2em; margin: 6px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 14px; font-size: 10pt; }
+  th {
+    background: #f5f1fa; color: #60238a; font-weight: 600; text-align: left;
+    padding: 7px 10px; border: 1px solid #e2d5ee;
+  }
+  td { padding: 7px 10px; border: 1px solid #e4dcec; vertical-align: top; }
+  tr:nth-child(even) td { background: #faf7fd; }
+  ul, ol { margin: 6px 0 12px; padding-left: 2em; }
+  li { margin: 4px 0; }
+  .tag { display: inline-block; padding: 1px 9px; border-radius: 10px; font-size: 9pt; white-space: nowrap; }
+  .tag-red   { background: #fdedec; color: #b3402e; border: 1px solid #f2c4c0; }
+  .tag-orange{ background: #fdf6ec; color: #a4652a; border: 1px solid #ecd0a8; }
+  .tag-green { background: #eafaf1; color: #2e7d4f; border: 1px solid #b4dcc3; }
+  .tag-purple{ background: #f3e8ff; color: #60238a; border: 1px solid #d8c4ea; }
+  /* ===== 摘要卡 ===== */
+  .summary-grid { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 4px; }
+  .summary-card {
+    flex: 1 1 46%; border: 1px solid #e4dcec; border-top: 3px solid #7c3aed;
+    border-radius: 8px; padding: 10px 14px; background: #fdfbff;
+  }
+  .summary-card.warn { border-top-color: #d8963c; }
+  .summary-card.good { border-top-color: #2e7d4f; }
+  .summary-card .k { font-weight: 600; color: #60238a; margin-bottom: 3px; }
+  .summary-card .v { font-size: 10pt; }
+  /* ===== 对比框 ===== */
+  .contrast { border-left: 4px solid #7c3aed; background: #f9f5fd; border-radius: 0 8px 8px 0; padding: 12px 18px; margin: 12px 0; }
+  .contrast table, .contrast tr td { border: none; background: transparent !important; }
+  .contrast td { padding: 3px 8px; }
+  .note { background: #f7f8fa; border: 1px solid #e2e6ec; border-radius: 8px; padding: 10px 16px; margin: 10px 0; font-size: 9.5pt; color: #555b64; }
+  /* ===== 品牌页脚 ===== */
+  .brand-footer {
+    margin-top: 24px; background: linear-gradient(120deg, #4a1d6e, #60238a 70%, #6d28a8);
+    color: #fff; border-radius: 10px; padding: 14px 22px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand-footer .lf { display: flex; align-items: center; gap: 12px; }
+  .brand-footer img.logo-w { height: 44px; display: block; }
+  .brand-footer .bn { font-size: 10.5pt; font-weight: 700; letter-spacing: 1.5px; }
+  .brand-footer .sl { font-size: 9pt; opacity: .85; letter-spacing: 1px; margin-top: 2px; }
+  .brand-footer .rt { font-size: 8.5pt; opacity: .82; text-align: right; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<div class="brand-bar">
+  <img class="logo" src="{{LOGO1}}">
+  <div class="brand-right">
+    <div class="slogan">为不教而教，为自学而学</div>
+    <div class="slogan-en">家长版 · {{学科}}诊断课报告</div>
+  </div>
+</div>
+
+<div class="banner">
+  <img class="wm" src="{{LOGO2}}">
+  <div class="report-tag">{{学科}}诊断课报告</div>
+  <h1>{{学生姓名}} · {{学科}}诊断课报告</h1>
+  <div class="sub">{{专题副标题，如：圆锥曲线专题：知识体系重构}}</div>
+</div>
+
+<table>
+  <!-- 基本信息表（2026-11二次定稿）：四行两列等宽网格，沿用全局表格风格（浅紫标签底+紫字+细框线+斑马纹）；
+       字段顺序：第1行 学生姓名｜科目；第2行 年级｜学校（全称）；第3行 诊断模块（本次课实际BA模块，如"圆锥曲线 · 知识体系"）｜上课形式（如实填：线上一对一/线上一对六/线下等）；第4行 授课老师｜报告日期 -->
+  <tr>
+    <th style="width:14%">学生姓名</th><td style="width:36%">{{学生姓名}}</td>
+    <th style="width:14%">科目</th><td style="width:36%">{{学科}}</td>
+  </tr>
+  <tr>
+    <th>年级</th><td>{{年级}}</td>
+    <th>学校</th><td>{{学校}}</td>
+  </tr>
+  <tr>
+    <th>诊断模块</th><td>{{诊断模块}}</td>
+    <th>上课形式</th><td>{{上课形式}}</td>
+  </tr>
+  <tr>
+    <th>授课老师</th><td>{{授课老师}}</td>
+    <th>报告日期</th><td>{{报告日期}}</td>
+  </tr>
+</table>
+
+<!-- 第1节：本次课学了什么。3-4条，每条=一个知识/方法块，写"块名＋具体内容"，不写时间 -->
+<h2><span class="num">1</span>本次课学了什么</h2>
+<ul>
+  <li><b>{{知识/方法块一}}</b>：{{具体内容}}</li>
+  <li><b>{{知识/方法块二}}</b>：{{具体内容}}</li>
+  <li><b>{{知识/方法块三}}</b>：{{具体内容}}</li>
+</ul>
+
+<!-- 第2节：课堂表现摘要。四卡：整体印象（中性偏正面）/问题一/问题二（warn橙顶）/当堂亮点（good绿顶）。每卡1-2句，必须挂当堂证据或学生原话 -->
+<h2><span class="num">2</span>课堂表现摘要</h2>
+<div class="summary-grid">
+  <div class="summary-card"><div class="k">整体印象</div><div class="v">{{一句话画像＋一个当堂佐证}}</div></div>
+  <div class="summary-card warn"><div class="k">问题一</div><div class="v">{{主病名的当堂表现，可引学生原话}}</div></div>
+  <div class="summary-card warn"><div class="k">问题二</div><div class="v">{{次问题的当堂表现}}</div></div>
+  <div class="summary-card good"><div class="k">当堂亮点</div><div class="v">{{转变证据，如"经讲解后当场独立做对"}}</div></div>
+</div>
+
+<!-- 第3节：课堂观察记录。4-7行，三列：观察模块｜课堂表现（现象+原话/行为，无时间戳）｜记录（彩色标签，判定放最后一列）。
+     标签色：tag-red=重点短板/未建立；tag-orange=有缺口/待改进；tag-green=完成/掌握较好/投入 -->
+<h2><span class="num">3</span>课堂观察记录</h2>
+<table>
+  <tr><th style="width:20%">观察模块</th><th style="width:56%">课堂表现</th><th style="width:24%">记录</th></tr>
+  <tr>
+    <td>{{模块一}}</td>
+    <td>{{现象＋学生原话/行为}}</td>
+    <td><span class="tag tag-green">{{判定}}</span></td>
+  </tr>
+  <tr>
+    <td>{{模块二}}</td>
+    <td>{{现象＋学生原话/行为}}</td>
+    <td><span class="tag tag-orange">{{判定}}</span></td>
+  </tr>
+  <tr>
+    <td>{{模块三}}</td>
+    <td>{{现象＋学生原话/行为}}</td>
+    <td><span class="tag tag-red">{{判定}}</span></td>
+  </tr>
+</table>
+
+<!-- 第4节：能力评价。4-6行，三列：评价维度｜当堂证据｜评价。维度按学科适配（理解反应/知识体系/方法储备/学习习惯/考试策略/工具使用等）；
+     考试策略等未观察到的维度用 tag-purple"暂未观察"，不硬凑 -->
+<h2><span class="num">4</span>能力评价</h2>
+<table>
+  <tr><th style="width:22%">评价维度</th><th style="width:54%">当堂证据</th><th style="width:24%">评价</th></tr>
+  <tr><td>{{维度一}}</td><td>{{证据（可含试卷数据）}}</td><td><span class="tag tag-green">{{评价}}</span></td></tr>
+  <tr><td>{{维度二}}</td><td>{{证据}}</td><td><span class="tag tag-orange">{{评价}}</span></td></tr>
+  <tr><td>{{维度三}}</td><td>{{证据}}</td><td><span class="tag tag-red">{{评价}}</span></td></tr>
+  <tr><td>{{维度四（未涉及）}}</td><td>本次课未涉及，待后续补充</td><td><span class="tag tag-purple">暂未观察</span></td></tr>
+</table>
+
+<!-- 第5节：诊断结论。ol 两项=两个主病，每项"病名——机制描述＋证据"；破折号全文≤2处，此处最多用2个。
+     一句话概括段：句式"不是学不会，是……在丢分"。可选 note 灰框：成绩波动口径说明（有需要才保留） -->
+<h2><span class="num">5</span>诊断结论</h2>
+<ol>
+  <li><b>{{主病名一}}</b>——{{机制描述}}：{{课堂/试卷证据}}。</li>
+  <li><b>{{主病名二}}</b>——{{机制描述}}：{{课堂/试卷证据}}。</li>
+</ol>
+<p class="body">概括成一句话：不是学不会，是"{{习惯缺口一}}"和"{{习惯缺口二}}"在丢分。{{接受能力没有问题的证据性宽慰，缺的是机制不是智力}}。</p>
+<div class="note">{{可选：成绩波动口径说明。写清波动的外部原因（难度抬升/同届普遍情况）＋本次课证据指向可改进项而非能力问题。无需要可整段删除}}</div>
+
+<!-- 第6节：当堂进步对比。左=课初，右=课后，均为可观察行为对比；随后一句依托性收束 -->
+<h2><span class="num">6</span>当堂进步对比</h2>
+<div class="contrast">
+  <table>
+    <tr>
+      <td style="width:50%"><b>课初</b><br>{{课初的可观察表现}}</td>
+      <td style="width:50%"><b>课后</b><br>{{课后的可观察表现}}</td>
+    </tr>
+  </table>
+</div>
+<p class="body">{{依托性收束：理解力/配合度是后续提分最可靠的依托之类，用当堂事实说话}}</p>
+
+<!-- 第7节：后续学习安排。五行固定类别：已布置任务（①②③）/课程节奏/需要改进的重点/设备建议/家里配合一件事。
+     不写课时数、不写分数承诺 -->
+<h2><span class="num">7</span>后续学习安排</h2>
+<table>
+  <tr><th style="width:22%">类别</th><th>内容</th></tr>
+  <tr><td>已布置任务</td><td>① {{任务一}}；② {{任务二}}；③ {{任务三}}</td></tr>
+  <tr><td>课程节奏</td><td>{{推进方式，贴合学段时间安排}}</td></tr>
+  <tr><td>需要改进的重点</td><td>{{习惯层面的1-2个重点}}</td></tr>
+  <tr><td>设备建议</td><td>{{如手写板等，说明对教学的具体作用}}</td></tr>
+  <tr><td>家里配合一件事</td><td>{{一件低门槛、可坚持的家庭动作，如让孩子把导图讲给家长听}}</td></tr>
+</table>
+
+<!-- 第8节：结语。一段：本课做了什么→当堂表现证明什么→丢分集中在哪两点（机制问题）→产出留存与定期同步承诺。
+     不写承诺提分、不写签名栏 -->
+<h2><span class="num">8</span>结语</h2>
+<p class="body">{{一段收束：150-220字}}</p>
+
+<div class="brand-footer">
+  <div class="lf">
+    <img class="logo-w" src="{{LOGO3}}">
+    <div>
+      <div class="bn">米赋AI教育集团 · 米赋启学</div>
+      <div class="sl">为不教而教，为自学而学</div>
+    </div>
+  </div>
+  <div class="rt">赋能未来的自主学习型青少年<br>让每一节课都充满成就感</div>
+</div>
+
+</body>
+</html>

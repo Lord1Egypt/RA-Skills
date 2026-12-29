@@ -93,3 +93,13 @@ network-aiops mcp                    # start the MCP server over stdio
 | `--name` | NetBox name filter (`netbox list`) |
 | `--limit` | NetBox page size (`netbox list` / `netbox interfaces`) |
 | `--skip-auth` | Skip the connectivity check in `doctor` |
+
+
+## Sensitive credential input
+
+Use `network-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `network-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

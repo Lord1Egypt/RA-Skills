@@ -6,9 +6,9 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**67 endpoints across 3 platform group(s).**
+**89 endpoints across 3 platform group(s).**
 
-## Steam (53)
+## Steam (75)
 
 ### `steam_achievements`
 
@@ -22,11 +22,35 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** Get Steam store details for an app. Returns store metadata for a single Steam app (title, type, price, developers/publishers, platforms, genres, categories, release date, metacritic, recommendation and achievement counts). cc selects the store region (and price currency) and l the text language. filters is a comma-separated subset of allowed fields to shrink the payload.
 - **Params:** `appid` (string, **required**) — Numeric Steam app id; `cc` (string, optional) — Store country code (ISO, selects currency); `filters` (string, optional) — Comma-separated fields: basic, price_overview, developers, publishers, categories, genres, release_date, platforms, metacritic, achievements, screenshots, movies, recommendations, controller_support, dlc, short_description, supported_languages, packages, package_groups, ratings, content_descriptors, background; `l` (string, optional) — Language code
 
+### `steam_app_depots`
+
+- **HTTP:** `GET /steam/app/depots`
+- **What:** List a Steam app's depots, branches and builds. Returns the depots and branches of one Steam app. Each branch has its current build id, update time and whether it needs a password. Each depot has its platforms, language, architecture, the DLC it belongs to, and for every branch the manifest id with its installed and download size. Keep one branch with branch.
+- **Params:** `appid` (string, **required**) — Numeric Steam app id, e.g. 1158310; `branch` (string, optional) — Branch name, e.g. public. Keeps that branch only and the depots with a build on it. Default every branch
+
 ### `steam_app_dlc`
 
 - **HTTP:** `GET /steam/app/dlc`
 - **What:** List the DLC of a Steam app with store details. Returns the DLC Steam's store lists for one app, in Steam's order, each with its store item: name, release date, review summary and price in the chosen country's currency. Apps without DLC return an empty list. dlc_appids repeats the ids Steam listed; unavailable names any the store returned no item for.
 - **Params:** `appid` (string, **required**) — Numeric Steam app id of the base game; `cc` (string, optional) — Store country code (ISO) that selects the price currency; `count` (integer, optional) — Most DLC to return, 1-100; `l` (string, optional) — Steam store language name
+
+### `steam_app_events`
+
+- **HTTP:** `GET /steam/app/events`
+- **What:** List every post on a Steam app's news hub. Returns every kind of post on one Steam app's news hub, newest first: news, in-game events, broadcasts, updates, releases and sales. Each has its category, publish and edit times, full text, language, votes and comment count. Filter by category or earliest day, and page back with cursor. For updates only, with their size, use /steam/app/updates.
+- **Params:** `appid` (string, **required**) — Numeric Steam app id; `category` (string, optional) — Kind of post, as Steam's own news hub groups them; `count` (integer, optional) — Posts per page; `cursor` (string, optional) — next_cursor of the previous page, to read older posts; `l` (string, optional) — Steam language name; an untranslated post keeps the developer's language; `maxlength` (integer, optional) — Maximum body length in characters; omit for the full text; `since` (string, optional) — Earliest day (UTC), YYYY-MM-DD; older posts are left out
+
+### `steam_app_followers`
+
+- **HTTP:** `GET /steam/app/followers`
+- **What:** Get how many people follow a Steam game. Returns the follower count of one Steam game, read from the game's official group on Steam Community, with the followers online, in a game and in the group's chat now, and the group's name, description and pictures. A DLC or an app without a group returns not found.
+- **Params:** `appid` (string, **required**) — Numeric Steam app id of a game
+
+### `steam_app_info`
+
+- **HTTP:** `GET /steam/app/info`
+- **What:** Get the Steam client record of an app. Returns what the Steam client itself knows about one app: type, release state, developers, publishers, franchises, platforms, install folder, launch options, tags, categories, languages, DLC ids, review score, ratings, achievements and Deck compatibility. It covers games, DLC, demos, tools, servers and hardware, including apps without a store page. Everything else in the record is in record. For store text, prices and pictures, use /steam/app.
+- **Params:** `appid` (string, **required**) — Numeric Steam app id, e.g. 1245620
 
 ### `steam_app_media`
 
@@ -40,11 +64,41 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** Discover public Steam app-hub media filters. Reads one app-hub media page and returns the public screenshots, artwork and video tabs, Steam's source browsefilter values, and the page size shown by the page.
 - **Params:** `appid` (string, **required**) — Numeric Steam app id
 
+### `steam_app_updates`
+
+- **HTTP:** `GET /steam/app/updates`
+- **What:** Get a Steam app's updates and patch notes. Returns the update posts of one Steam app, newest first: small updates and patch notes, regular updates and major updates, the same posts as the Updates view of Steam's news hub. Each has its type, publish and edit times, full text, language, votes, comment count and, where the developer linked one, the build id. Filter by type, patch-note tag or earliest day, and page back with cursor. For every kind of post, including news and events, use /steam/app/events.
+- **Params:** `appid` (string, **required**) — Numeric Steam app id; `count` (integer, optional) — Updates per page; `cursor` (string, optional) — next_cursor of the previous page; `l` (string, optional) — Steam language name; an untranslated update keeps the developer's language; `maxlength` (integer, optional) — Maximum body length in characters; omit for the full text; `patch_notes_only` (boolean, optional) — Keep only posts the developer tagged as patch notes; `since` (string, optional) — Earliest day as YYYY-MM-DD (UTC); `type` (string, optional) — Update size
+
+### `steam_bundle`
+
+- **HTTP:** `GET /steam/bundle`
+- **What:** Get a Steam bundle with its price and apps. Returns one Steam store bundle: its price in the chosen country with the bundle and combined discounts, whether it is sold only as a whole, and every app in it with that app's own price. The bundle id is the number in a store.steampowered.com/bundle/ URL. A bundle that is not sold in the country returns not found.
+- **Params:** `bundleid` (string, **required**) — Numeric Steam bundle id; `cc` (string, optional) — Store country code (ISO) that selects the prices; `l` (string, optional) — Steam store language name
+
+### `steam_catalog`
+
+- **HTTP:** `GET /steam/catalog`
+- **What:** Query the Steam store catalog by any filters. Queries the whole Steam catalog with any mix of filters: item type, release state and dates, community tags, store categories, price, discount and when it ends, review rating, Steam Deck rating, platforms, content descriptors, parent game and modded game. Order by top sellers, most wishlisted, most played, rating, release date, name or app id. Each title has its price, reviews, release, tags, platforms and pictures. Upcoming games and ending discounts are the two common uses beyond /steam/category.
+- **Params:** `any_tags` (string, optional) — Comma-separated community tag ids; a title must have at least one; `categories` (string, optional) — Comma-separated store category ids, such as features and player modes; a title must have every one. Find ids with /steam/categories; `cc` (string, optional) — Store country code (ISO) that sets prices and regional rankings. Default us; `content_descriptors` (string, optional) — Comma-separated content descriptor ids to require: 1 some nudity or sexual content, 2 frequent violence or gore, 3 adult only sexual content, 4 frequent nudity or sexual content, 5 general mature content; `count` (integer, optional) — Titles per page, 1-100. Default 25; `deck` (string, optional) — Comma-separated Steam Deck ratings to include: verified, playable, unsupported; `discount_ends_within` (integer, optional) — Only titles whose discount ends within this many hours, 1-168; `exclude_content_descriptors` (string, optional) — Comma-separated content descriptor ids to leave out (see content_descriptors); `exclude_tags` (string, optional) — Comma-separated community tag ids; a title must have none; `l` (string, optional) — Steam store language name for names. Default english; `min_discount` (integer, optional) — Smallest current discount, 1-100 percent; `min_rating` (string, optional) — Lowest review rating: overwhelmingly_negative, very_negative, negative, mostly_negative, mixed, mostly_positive, positive, very_positive or overwhelmingly_positive. Leaves out titles without enough reviews; `mod_for_appid` (string, optional) — Only mods made for this game. Set types=mod; `parent_appid` (string, optional) — Only items that belong to this app, such as its DLC, demos and soundtracks. Set types=all or name the kinds; `platforms` (string, optional) — Comma-separated platforms: windows, mac, linux. A title must run on at least one; `price` (string, optional) — Price filter: any, free or paid. Default any; `released_from` (string, optional) — Earliest release day (UTC), YYYY-MM-DD. A future day works for upcoming titles; `released_to` (string, optional) — Latest release day (UTC), YYYY-MM-DD; `sort` (string, optional) — Order: top_sellers (by revenue in the country), global_top_sellers, most_wishlisted, most_played, highest_rated, lowest_rated, newest, name or appid. Default top_sellers; `start` (integer, optional) — Zero-based offset. Default 0; `state` (string, optional) — Release state: released, coming_soon or all. Default released, or all when a release date is given; `tags` (string, optional) — Comma-separated community tag ids; a title must have every one. Find ids with /steam/tags/list; `types` (string, optional) — Comma-separated kinds to include: game, dlc, demo, software, music, mod, video, series, hardware, or all. Default game
+
+### `steam_categories`
+
+- **HTTP:** `GET /steam/categories`
+- **What:** List the Steam store categories. Lists every category Steam puts on a store page, with its id, name and icon: item types, player modes, features, accessibility options, controller support and cloud gaming. The ids go in the categories filter of /steam/catalog and are the category ids of /steam/app.
+- **Params:** `l` (string, optional) — Steam language name for the names. Default english
+
 ### `steam_category`
 
 - **HTTP:** `GET /steam/category/{slug}`
 - **What:** Browse a store category (tag) with weighted community tags. Returns a catalog slice for a community tag / category, carrying each item's WEIGHTED community tags, review-score breakdown, developer/publisher credits, release date, platforms and price. The slug is a numeric tag id or a tag name (case- and separator-insensitive, e.g. rogue_like); resolve ids via /steam/tags/list. Ordering is Steam's default relevance — for sorted or os/price-faceted browse use /steam/tags.
 - **Params:** `cc` (string, optional) — Store country code (ISO, selects currency); `coming_soon_only` (boolean, optional) — Only unreleased / coming-soon titles; `count` (integer, optional) — Results per page (max 100); `free` (boolean, optional) — Only free titles; `l` (string, optional) — Steam store language name; `released_only` (boolean, optional) — Only already-released titles; `slug` (string, **required**) — Community tag id (numeric) or tag name slug; `start` (integer, optional) — Result offset for pagination
+
+### `steam_changes`
+
+- **HTTP:** `GET /steam/changes`
+- **What:** List the latest changes to Steam apps and packages. Returns the Steam apps and packages whose record changed after a change number, newest first. Without since it returns the last 500 change numbers. Pass the response's change_number as since in the next call to follow changes without gaps. apps_complete and packages_complete are false when since is too old for Steam to list everything.
+- **Params:** `since` (integer, optional) — Change number; only later changes are returned. Pass the last response's change_number to continue. Default 500 numbers before the newest. Steam lists apps for about the last 5000 numbers and packages for somewhat longer
 
 ### `steam_charts_best_of_year`
 
@@ -123,6 +177,30 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /steam/creators/{profile}/workshop/discovery`
 - **What:** Discover a creator's Steam Workshop filters. Reads the selected public profile Workshop tab and returns its available app choices, tag names, views, sort and page-size values.
 - **Params:** `appid` (string, optional) — Filter tag choices to one public app; `profile` (string, **required**) — Steam vanity profile name or numeric 17-digit SteamID; `section` (string, optional) — Creator Workshop section
+
+### `steam_curator`
+
+- **HTTP:** `GET /steam/curator`
+- **What:** Get a Steam curator profile. Returns one Steam curator's profile: name, description, followers, number of reviews, usual tags, the websites and social profiles it links to, its Steam group and the day that group was founded.
+- **Params:** `curator_id` (string, **required**) — Numeric curator id, the number in a store.steampowered.com/curator/ URL, e.g. 1850. Find ids with /steam/curators
+
+### `steam_curator_lists`
+
+- **HTTP:** `GET /steam/curator/lists`
+- **What:** List a Steam curator's themed lists. Returns the themed lists one Steam curator made, such as a list of its favorite strategy games. Each list has its title, text, dates and every app in it with the curator's review. A curator without lists returns an empty list.
+- **Params:** `count` (integer, optional) — Lists per page, 1-50. Default 10; `curator_id` (string, **required**) — Numeric curator id, e.g. 1850. Find ids with /steam/curators; `start` (integer, optional) — Zero-based offset. Default 0
+
+### `steam_curator_reviews`
+
+- **HTTP:** `GET /steam/curator/reviews`
+- **What:** List a Steam curator's reviews. Returns the reviews of one Steam curator with the game, verdict, text, day, link to the full review, whether the product was free, and the game's current price and tags. Order by newest review, best-selling game, newest game or discount, and filter by verdict or community tag. It also counts the curator's reviews by verdict and by tag.
+- **Params:** `cc` (string, optional) — Store country code (ISO) that sets the prices. Default us; `count` (integer, optional) — Reviews per page, 1-100. Default 25; `curator_id` (string, **required**) — Numeric curator id, e.g. 1850. Find ids with /steam/curators; `sort` (string, optional) — Order: recent (newest review first), topsellers (best-selling games first), newreleases (newest games first) or discounted (games on sale). Default recent; `start` (integer, optional) — Zero-based offset. Default 0; `tags` (string, optional) — Comma-separated community tag ids; the game must have every one. The response's tag_counts lists the most common; `verdict` (string, optional) — Keep one verdict: all, recommended, not_recommended or informational. Default all
+
+### `steam_curators`
+
+- **HTTP:** `GET /steam/curators`
+- **What:** List Steam's top curators. Returns Steam's curator ranking. Each curator has its name, description, followers, number of reviews by verdict, last review time, links and up to eight recent reviews. By default it lists curators who reviewed something in recent months, as Steam does; state=all adds the rest. Steam offers no search by curator name.
+- **Params:** `count` (integer, optional) — Curators per page, 10-50. Default 25; `start` (integer, optional) — Zero-based offset. Default 0; `state` (string, optional) — Active lists curators who posted a review in recent months, as Steam's own list does; all includes the rest. Default active
 
 ### `steam_discussion_board_topics`
 
@@ -244,11 +322,35 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** Get Steam store details for a package. Returns details for a Steam package (a purchasable bundle): name, the apps it contains, price, platforms, and release date. cc selects the store region and price currency.
 - **Params:** `cc` (string, optional) — Store country code (ISO, selects currency); `l` (string, optional) — Language code; `packageid` (string, **required**) — Numeric Steam package id
 
+### `steam_package_contents`
+
+- **HTTP:** `GET /steam/package/contents`
+- **What:** List the apps and depots a Steam package grants. Returns every app and depot one Steam package (sub) grants, with its billing type, license type, status and sale rules. It covers free, promotional and retired packages the store no longer describes. For the price of a package on sale, use /steam/package.
+- **Params:** `packageid` (string, **required**) — Numeric Steam package (sub) id, e.g. 54029
+
 ### `steam_players`
 
 - **HTTP:** `GET /steam/players`
 - **What:** Get the current concurrent-player count for a Steam app. Returns the current number of concurrent players for a Steam app, given its numeric `appid` such as `570`. The response has `appid`, `player_count` and a `source_url`. An app with no player-count data returns 404.
 - **Params:** `appid` (string, **required**) — Numeric Steam app id
+
+### `steam_points_shop_apps`
+
+- **HTTP:** `GET /steam/points-shop/apps`
+- **What:** List games with Steam Points Shop items. Lists every game and Steam event that has Points Shop items, with whether anyone can buy some of them or only owners of the game. Filter to events or to entries open to everyone.
+- **Params:** `count` (integer, optional) — Entries per page, 1-5000. Default 1000; `events_only` (boolean, optional) — Keep only Steam events, such as seasonal sales. Default false; `open_only` (boolean, optional) — Keep only entries with items anyone can buy, without owning the game. Default false; `start` (integer, optional) — Zero-based offset. Default 0
+
+### `steam_points_shop_items`
+
+- **HTTP:** `GET /steam/points-shop/items`
+- **What:** List Steam Points Shop items. Lists the rewards of the Steam Points Shop: backgrounds, emoticons, stickers, chat effects, avatar frames, animated avatars, profiles, keyboard skins, startup movies, badges and bundles. Each has its price in points, game, dates, pictures and videos. Filter by game, kind, animation, name or community tag, and page with cursor.
+- **Params:** `appids` (string, optional) — Comma-separated appids; keeps the items of those games. Default every game. Find games with /steam/points-shop/apps; `count` (integer, optional) — Items per page, 1-100. Default 25; `cursor` (string, optional) — Next_cursor of the previous page. Keep the other parameters the same; `filter` (string, optional) — Filter: any, animated, still, profile_bundle (profiles sold as a set) or tiled (backgrounds that repeat). Default any; `include_unavailable` (boolean, optional) — Also list items that cannot be bought on their own, such as those sold only in a set. Default false; `l` (string, optional) — Steam language name for item names. Default english; `search` (string, optional) — Words to find in item names; `sort` (string, optional) — Order: newest or popular. Default newest; `tags` (string, optional) — Comma-separated community tag ids; the item's game must have every one. Find ids with /steam/tags/list; `type` (string, optional) — Kind of item: background, emoticon, sticker, chat_effect, mini_profile_background, avatar_frame, animated_avatar, profile, keyboard_skin, startup_movie, badge or bundle. Default every kind
+
+### `steam_promotions`
+
+- **HTTP:** `GET /steam/promotions`
+- **What:** List the messages Steam promotes now. Returns the messages Steam shows everyone in the pop-up of its client right now: seasonal sales, weekend and midweek deals, free weekends, new releases and pre-purchases. Each has its kind, start and end, the app, package, publisher or bundle it is about, its link and its content. There are often only a few, and past messages are not available.
+- **Params:** `cc` (string, optional) — Store country code (ISO); some messages are shown in chosen countries only. Default us
 
 ### `steam_reviews`
 
@@ -268,11 +370,41 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** Search the Steam store by title. Resolves a search term to Steam apps via the store typeahead (title, appid, price, platforms, metascore). Best for title -> appid lookup; returns roughly ten results. For faceted, paginated search use /steam/search/results.
 - **Params:** `cc` (string, optional) — Store country code (ISO, selects currency); `l` (string, optional) — Language code; `term` (string, **required**) — Search term
 
+### `steam_search_filters`
+
+- **HTTP:** `GET /steam/search/filters`
+- **What:** List every Steam store search filter value. Lists every filter of Steam's store search with all of its values and labels: tags, item types, features, player modes, controller support, accessibility, platforms, languages, Deck compatibility, VR, price steps and sort orders. Filters are named like the parameters of /steam/tags, so a value can be sent there as it is. Read live from Steam's search page.
+- **Params:** `cc` (string, optional) — Store country code (ISO) for the price steps; `l` (string, optional) — Steam language name for the labels
+
 ### `steam_search_results`
 
 - **HTTP:** `GET /steam/search/results`
 - **What:** Faceted, paginated Steam store search. Runs the Steam store search with pagination and sorting and returns the result rows (appid, title, release date, review summary, price, platforms). Supports start/count paging and sort_by.
 - **Params:** `cc` (string, optional) — Store country code (ISO, selects currency); `count` (integer, optional) — Results per page (max 100); `l` (string, optional) — Language code; `sort_by` (string, optional) — Sort order; `start` (integer, optional) — Result offset for pagination; `term` (string, **required**) — Search term
+
+### `steam_stats_bandwidth`
+
+- **HTTP:** `GET /steam/stats/bandwidth`
+- **What:** Get the bandwidth of Steam downloads over 48 hours. Returns the bandwidth Steam's download servers used over the last 48 hours, in gigabits per second every ten minutes, for each of eight world regions, with the current value and the peak.
+- **Params:** _none_
+
+### `steam_stats_downloads`
+
+- **HTTP:** `GET /steam/stats/downloads`
+- **What:** Get Steam download traffic by country. Returns how many bytes Steam delivered to each country in the last 7 days and the average download speed there, plus the same for each US state. These are the numbers behind the map on Steam's download statistics page.
+- **Params:** _none_
+
+### `steam_stats_downloads_networks`
+
+- **HTTP:** `GET /steam/stats/downloads/networks`
+- **What:** Get Steam download speeds of a country's networks. Returns the largest internet providers of one country by Steam traffic, up to ten, with the average download speed of Steam clients on each.
+- **Params:** `country` (string, **required**) — Three-letter ISO country code, e.g. USA, DEU or JPN. /steam/stats/downloads lists the codes
+
+### `steam_stats_users`
+
+- **HTTP:** `GET /steam/stats/users`
+- **What:** Get how many users are logged in to Steam. Returns how many accounts are logged in to Steam now and at each sample of the last 48 hours, about one every five minutes. It is the series behind the chart on Steam's own stats page and covers all of Steam; for one game use /steam/players.
+- **Params:** _none_
 
 ### `steam_steamspy`
 
@@ -284,7 +416,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 
 - **HTTP:** `GET /steam/tags`
 - **What:** Browse the Steam store by community tag and store facets. Browses the store by the community-tag taxonomy (Roguelike, Metroidvania, Cozy...) and the store filter facets, with no free-text term. Filter by one or more tag ids, a store category id, platform (os), a maximum price, specials-only, and hide-free-to-play; sort and page the browse-rank rows. Each row includes its community tag ids (resolve names via /steam/tags/list). Pagination runs the full result set (total is the real, fully-pageable match count); paging past total returns an empty page.
-- **Params:** `category1` (string, optional) — Numeric Steam store category id (e.g. 998 games, 21 dlc); `category2` (string, optional) — Additional numeric store category id (feature); `category3` (string, optional) — Additional numeric store category id (feature); `cc` (string, optional) — Store country code (ISO, selects currency); `count` (integer, optional) — Results per page (max 100); `deck_compatibility` (string, optional) — Steam Deck compatibility filter: 1 unsupported, 2 playable, 3 verified; `filter` (string, optional) — Curated preset applied within the other facets; `hidef2p` (boolean, optional) — Hide free-to-play titles; `l` (string, optional) — Language code; `maxprice` (string, optional) — Maximum price as whole cents in the cc currency, or the literal 'free'; `os` (string, optional) — Comma-separated platform filter subset of: win, mac, linux; `sort_by` (string, optional) — Sort order; `specials` (boolean, optional) — Only discounted titles; `start` (integer, optional) — Result offset for pagination; `supportedlang` (string, optional) — Only titles supporting this Steam language name; `tags` (string, optional) — Comma-separated numeric community tag ids (all must match); resolve ids via /steam/tags/list; `untags` (string, optional) — Comma-separated numeric community tag ids to EXCLUDE; `vrsupport` (string, optional) — Comma-separated VR-support filter ids (e.g. 401 seated, 402 standing, 403 roomscale)
+- **Params:** `accessibility` (string, optional) — Comma-separated accessibility filter ids (e.g. 65 subtitle options); list them via /steam/search/filters; `category1` (string, optional) — Comma-separated item type ids, any may match (e.g. 998 games, 21 DLC); list them via /steam/search/filters; `category2` (string, optional) — Comma-separated feature ids (e.g. 22 Steam Achievements, 29 Steam Trading Cards); `category3` (string, optional) — Comma-separated player mode ids (e.g. 2 single-player, 9 co-op); `cc` (string, optional) — Store country code (ISO, selects currency); `controllersupport` (string, optional) — Comma-separated controller filter ids (e.g. 28 full support, 60 gamepad preferred); list them via /steam/search/filters; `count` (integer, optional) — Results per page (max 100); `deck_compatibility` (string, optional) — Comma-separated Steam Deck ratings: 2 playable, 3 verified; `developer` (string, optional) — Exact developer name as the store spells it, case included; `filter` (string, optional) — Curated preset applied within the other facets; `franchise` (string, optional) — Exact franchise name as the store spells it, case included; `hidef2p` (boolean, optional) — Hide free-to-play titles; `l` (string, optional) — Language code; `maxprice` (string, optional) — Maximum price as whole cents in the cc currency, or the literal 'free'; `os` (string, optional) — Comma-separated platform filter subset of: win, mac, linux; `publisher` (string, optional) — Exact publisher name as the store spells it, case included; `sort_by` (string, optional) — Sort order; `specials` (boolean, optional) — Only discounted titles; `start` (integer, optional) — Result offset for pagination; `supportedlang` (string, optional) — Only titles supporting this Steam language name; `tags` (string, optional) — Comma-separated numeric community tag ids (all must match); resolve ids via /steam/tags/list; `untags` (string, optional) — Comma-separated numeric community tag ids to EXCLUDE; `unvrsupport` (string, optional) — Comma-separated VR filter ids to EXCLUDE: 401 VR only, 402 VR supported; `vrsupport` (string, optional) — Comma-separated VR filter ids: 401 VR only, 402 VR supported
 
 ### `steam_tags_list`
 

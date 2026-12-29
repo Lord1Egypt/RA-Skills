@@ -1,0 +1,10 @@
+{
+  "name": "tt-challenge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TikTok 话题详情与作品流 Skill CLI（需插件 ≥1.43.0）",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

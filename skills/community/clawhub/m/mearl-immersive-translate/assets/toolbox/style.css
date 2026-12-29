@@ -7,6 +7,7 @@
   --muted: var(--mearl-text-secondary, #6e6e6e);
   --border: var(--mearl-border, #e1e4e8);
   --accent: var(--mearl-accent, #2a57c9);
+  --brand-blue: #3273e8;
   --primary: var(--mearl-action-primary, #2563eb);
   --primary-hover: var(--mearl-action-primary-hover, #1d4ed8);
   --primary-text: var(--mearl-action-primary-text, #ffffff);
@@ -41,7 +42,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; }
+html, body, #app { height: 100%; margin: 0; padding: 0; }
 body, p { margin: 0; }
 body {
   min-width: 0;
@@ -59,8 +60,7 @@ button {
 button:disabled { cursor: default; opacity: .45; }
 
 button:focus-visible,
-.toggle-switch:focus-visible,
-summary:focus-visible {
+.toggle-switch:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -75,6 +75,7 @@ select:focus-visible,
 .icon-sm { width: 12px; height: 12px; flex: none; display: block; }
 
 main {
+  min-height: 100%;
   max-width: 720px;
   margin: 0 auto;
   padding: 12px;
@@ -131,8 +132,8 @@ main {
   color: var(--muted);
 }
 .site-icon.is-active {
-  background: color-mix(in srgb, var(--success) 14%, transparent);
-  color: var(--success);
+  background: color-mix(in srgb, var(--brand-blue) 16%, transparent);
+  color: var(--brand-blue);
 }
 
 .site-name {
@@ -181,6 +182,20 @@ main {
   border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
   background: var(--danger-bg);
 }
+.button.site-pin {
+  color: var(--muted);
+}
+.button.site-pin:hover:not(:disabled) {
+  color: var(--text);
+}
+.button.site-pin.is-pinned {
+  color: var(--brand-blue);
+  border-color: color-mix(in srgb, var(--brand-blue) 40%, transparent);
+  background: color-mix(in srgb, var(--brand-blue) 14%, transparent);
+}
+.button.site-pin.is-pinned:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--brand-blue) 20%, transparent);
+}
 
 /* Status card */
 .status {
@@ -209,26 +224,6 @@ main {
   font-weight: 500;
   color: var(--text);
 }
-
-.status-dot {
-  width: 7px;
-  height: 7px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--accent);
-}
-.status-dot.is-busy {
-  width: 12px;
-  height: 12px;
-  background: transparent;
-  border: 2px solid color-mix(in srgb, var(--accent) 22%, transparent);
-  border-top-color: var(--accent);
-  border-right-color: var(--accent);
-  animation: spin .8s linear infinite;
-}
-.status-dot.is-ok { background: var(--success); }
-.status-dot.is-warn { background: var(--amber); }
-.status-dot.is-error { background: var(--danger); }
 
 /* Segmented pill controls */
 .display-toggle {
@@ -291,19 +286,19 @@ progress {
   border-radius: 99px;
   overflow: hidden;
   background: color-mix(in srgb, var(--border) 80%, transparent);
-  accent-color: var(--accent);
+  accent-color: var(--brand-blue);
 }
 progress::-webkit-progress-bar {
   background: color-mix(in srgb, var(--border) 80%, transparent);
   border-radius: 99px;
 }
 progress::-webkit-progress-value {
-  background: var(--accent);
+  background: var(--brand-blue);
   border-radius: 99px;
   transition: width .2s ease;
 }
 progress::-moz-progress-bar {
-  background: var(--accent);
+  background: var(--brand-blue);
   border-radius: 99px;
 }
 
@@ -339,19 +334,48 @@ progress::-moz-progress-bar {
   overflow-wrap: anywhere;
 }
 
-/* Preferences form */
+/* Preferences: clean key-value settings rows */
 .preferences {
   display: flex;
   flex-direction: column;
-  gap: 10px;
 }
-.fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 10px;
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 6px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+}
+.pref-row:last-of-type {
+  border-bottom: 0;
+}
+.pref-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text);
+}
+.pref-control {
+  flex: none;
+  width: 240px;
+  max-width: 60%;
+}
+.preferences .field-note {
+  margin-top: 6px;
 }
 @media (max-width: 420px) {
-  .fields { grid-template-columns: minmax(0, 1fr); }
+  .pref-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+  }
+  .pref-control {
+    width: 100%;
+    max-width: none;
+  }
 }
 
 label, .field {
@@ -417,79 +441,86 @@ select:focus-visible {
   color: var(--muted);
 }
 
-.error-banner {
-  padding: 8px 10px;
-  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
-  border-radius: 5px;
-  background: var(--danger-bg);
-  font-size: 0.6875rem;
-  color: var(--danger);
-  overflow-wrap: anywhere;
-}
 .error { color: var(--danger); overflow-wrap: anywhere; }
 
-/* Footer: More settings + Retranslate */
-.footer {
-  position: relative;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
-.footer > .button {
-  position: absolute;
-  right: 0;
-  top: 10px;
-}
-
-.more-settings summary {
-  list-style: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 28px;
-  max-width: calc(100% - 176px);
-  padding: 0 4px 0 0;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  user-select: none;
-  transition: color .12s;
-}
-.more-settings summary::-webkit-details-marker { display: none; }
-.more-settings summary:hover { color: var(--text); }
-.more-chevron {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform .15s ease;
-}
-.more-settings[open] .more-chevron {
-  transform: rotate(90deg);
-}
-
-.settings-body {
+/* Footer Bar: Paragraph limit + Floating switch + Retranslate */
+.footer-bar {
+  margin-top: auto;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
-}
-
-.limit-row {
-  flex-direction: row;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 12px;
-  font-size: 0.75rem;
-  color: var(--text);
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  color: var(--muted);
 }
-.limit-row .select-field { width: 136px; }
+
+.footer-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.footer-sep {
+  opacity: 0.45;
+}
+
+.footer-limit,
+.footer-toggle {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.6875rem;
+  color: var(--muted);
+}
+
+.footer-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.footer-select select {
+  appearance: none;
+  height: 22px;
+  padding: 0 18px 0 5px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.6875rem;
+  cursor: pointer;
+  transition: border-color .12s, background-color .12s;
+}
+
+.footer-select select:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.footer-select select:focus-visible {
+  border-color: var(--accent);
+}
+
+.footer-select select:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.footer-select .select-chevron {
+  right: 5px;
+}
+
+.footer-bar > .button {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 0.6875rem;
+}
 
 /* Pill toggle switch styled on a real native checkbox */
 .toggle-switch {
@@ -521,14 +552,12 @@ select:focus-visible {
 .toggle-switch:checked::after { transform: translateX(12px); }
 .toggle-switch:disabled { opacity: .45; cursor: default; }
 
-@keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .status-dot.is-busy { animation: none; }
-  .more-chevron, .toggle-switch, .toggle-switch::after, progress::-webkit-progress-value { transition: none; }
+  .toggle-switch, .toggle-switch::after, progress::-webkit-progress-value { transition: none; }
 }
 @media (forced-colors: active) {
   .select-chevron { display: none; }
-  .select-field select { appearance: auto; }
+  .select-field select, .footer-select select { appearance: auto; }
   .toggle-switch { appearance: auto; width: 16px; }
   .toggle-switch::after { display: none; }
 }

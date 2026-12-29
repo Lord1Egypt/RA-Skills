@@ -44,6 +44,9 @@ if __name__ == "__main__":  # keep Unicode output off the host console codepage
             pass
 
 ADB_IME = os.environ.get("ANDROID_PILOT_IME", "com.android.adbkeyboard/.AdbIME")
+# `adb shell` joins its args into one string that the device's sh parses, so the
+# IME id must be a plain component name (no spaces, quotes, ;, $ ...).
+_IME_RE = re.compile(r"[A-Za-z0-9_.]+/[A-Za-z0-9_.]+")
 CHUNK = 800        # chars per ADBKeyboard broadcast (stays under the argv limit)
 SETTLE = 0.6       # pause after a focus/type before re-reading the screen
 IDLE_WAIT = 0.7    # pause between dump retries while the UI settles
@@ -100,6 +103,12 @@ def _sanitize_xml(raw: bytes) -> bytes:
         return m.group(0) if _valid_xml_char(cp) else ""
 
     return _NUMREF_RE.sub(_ref, s).encode("utf-8")
+
+
+def _ime() -> str:
+    if not _IME_RE.fullmatch(ADB_IME):
+        raise AdbError(f"ANDROID_PILOT_IME is not a valid IME component id: {ADB_IME!r}")
+    return ADB_IME
 
 
 def _adb_path() -> str:
@@ -352,7 +361,7 @@ class Device:
         self.run_text("shell", "am", "broadcast", "-a", "ADB_CLEAR_TEXT")
 
     def ime_installed(self) -> bool:
-        pkg = ADB_IME.split("/", 1)[0]
+        pkg = _ime().split("/", 1)[0]
         want = f"package:{pkg}"
         return any(ln.strip() == want for ln in
                    self.run_text("shell", "pm", "list", "packages", pkg).splitlines())
@@ -360,14 +369,15 @@ class Device:
     def _ime_active(self) -> bool:
         # Compare the package only: some devices normalize the component name
         # (com.pkg/.AdbIME vs com.pkg/com.pkg.AdbIME).
-        pkg = ADB_IME.split("/", 1)[0].lower()
+        pkg = _ime().split("/", 1)[0].lower()
         cur = self.run_text("shell", "settings", "get", "secure",
                             "default_input_method").strip().lower()
         return pkg in cur
 
     def ime_set(self) -> None:
-        self.run_text("shell", "ime", "enable", ADB_IME)
-        self.run_text("shell", "ime", "set", ADB_IME)
+        ime = _ime()
+        self.run_text("shell", "ime", "enable", ime)
+        self.run_text("shell", "ime", "set", ime)
         time.sleep(0.5)
         if not self._ime_active():
             raise AdbError("failed to activate ADBKeyboard as the default IME")
@@ -601,7 +611,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Drive any Android app via adb (dynamic locators).")
     p.add_argument("--serial", dest="serial_pre", default=None,
                    help="target this device serial (adb devices)")
-    p.add_argument("--version", action="version", version="android-pilot 1.0")
+    p.add_argument("--version", action="version", version="android-pilot 1.0.3")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("devices", parents=[common]).set_defaults(fn=cmd_devices)

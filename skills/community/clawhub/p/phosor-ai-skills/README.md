@@ -36,7 +36,7 @@ python3 scripts/phosor_client.py h3-v2 wait video TASK_ID
 
 Use `query video TASK_ID` for a single check or `list video` to find recent tasks after an uncertain submission. All operations use the `h3-v2` prefix. The default wait is one hour. Exit 2 with `timed_out` means resume the same wait, never repeat submission. Exit 1 indicates failure or cancellation. Read the final JSON privately because it can contain temporary URLs. These commands do not save task IDs locally. Save your ID before waiting. Only after explicit approval, `h3-v2 delete video TASK_ID --confirm` cancels a queued task or removes a finished record. Removal does not refund a finished task.
 
-**Skill version 2.0.0** · API v1.7.0 · updated 2026-12-21
+**Skill version 2.1.0** · API v1.8.0 · updated 2026-12-29
 
 Two version numbers, on purpose: the skill version tracks this package
 (commands, docs, the bundled client), the API version tracks the gateway

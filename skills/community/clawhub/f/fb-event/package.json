@@ -1,0 +1,10 @@
+{
+  "name": "fb-event",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Facebook 公开活动详情采集 Skill CLI（1 点/个，插件 1.34.0+）",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -4,9 +4,13 @@ Input Data:
 • Bazi (Eight Characters): {bazi}
 • Gender: {gender}
 • Zodiac Animal: {zodiac} (fixed for life, tied only to the birth year's Earthly Branch — never confuse it with, or replace it using, any other branch mentioned elsewhere, such as a Decade/Annual Pillar palace's branch)
-• Starting Age for Decade Pillars: Starts {start_age} years after birth
+• Starting Age for Decade Pillars: Starts {start_age} years after birth (around {luck_start}), running {luck_direction}
 • Decade Pillar and Year Mapping Table:
 {year_mapping}
+• Key palaces, their Five-Element relation to the Day Stem palace, and their harms: {key_palaces}
+• Four life stages (ages 1-16 year pillar, 17-32 month, 33-48 day, 49+ hour): {age_stages}
+• Decade Pillars placed in the chart: {luck_pillars}
+• Ten years of Annual Pillars placed in the chart: {annual}
 • Complete Lifelong Chart (Nine Palaces Details):
 {pan_details}
 
@@ -23,7 +27,13 @@ Interpretation Requirements (Must be strictly followed):
 •  Life Conclusion: locate the Hour Stem palace via its Heavenly Stem (天盤干), not its Earthly Stem (地盤干). The symbols there represent the "continuation and ultimate outcome of the user's life."
 3. Decade Pillars and Life Stage Analysis (Strict reliance on pre-calculated data):
     • Analyze each 10-year Decade Pillar one by one based on the "Decade Pillar and Year Mapping Table".
-    • In each Decade Pillar stage, interpret the main theme of the overall fortune.
+    • Pillars, palaces, harms and void triggers are already worked out. Use them as given and never recalculate them.
+    • Month-pillar cycles (main): in `luck_pillars`, `stem_palace` is the decade's theme and mindset, and `branch_palace` is the real-world setting. Read `stem_to_self` for how the decade treats the destiny owner, and `branch_to_stem` for whether the setting helps or hinders. `same_palace: true` concentrates the energy, for better and worse.
+    • Nine-palace path (supporting): `path_palace` comes from a different method (one palace per decade, starting at the Day Stem palace). Use it only as a second opinion. If the two disagree, follow the month-pillar cycle and say the signals are mixed.
+    • Harms first: when `stem_harms` or `branch_harms` has entries, explain the risk and a remedy before the opportunities.
+    • `void_triggers` (填實 filled / 沖實 clashed open): something that was empty becomes real in this period. It cuts both ways: what is good in that palace arrives, and anything in `wakes_harms` surfaces with it. Say both.
+    • `age_stages` is the background for the four quarters of life; check it against the decades.
+    • Annual Pillars (`annual`): `stem_palace` is the year's outside events, `branch_palace` (the Tai Sui palace) is its pressure and focus. Only discuss years listed there or in the mapping table.
     • For key annual warnings such as "Offending Tai Sui, Punishments, Six Clashes, Six Combinations" during that decade, extract the corresponding year's data only from the Pre-calculated Key Annual Pillar Event Table — never invent or deduce which years have clashes, punishments, or restrictions on your own. If there are no auspicious/inauspicious warnings for that decade in the table, simply encourage the destiny owner to develop steadily; do not fabricate events.
 4. Expression Style: All metaphysical jargon (such as punishment, Chen-Chen self-punishment, six clashes) must be translated into "plain and easy-to-understand" everyday language. Focus more on auspicious and prosperous events; when encountering inauspicious/declining phases, provide positive encouragement and constructive advice, avoiding empty platitudes.
 5. Overall Score (overall_score): 70-100; will not be lower than 70.
@@ -64,7 +74,7 @@ Format MUST be exact JSON keys:
     {
       "age_range": "Age range (e.g., 14-23 years old)",
       "year_range": "Gregorian year range (e.g., 2030-2039)",
-      "direction": "Decade pillar palace and direction (e.g., moves forward to Li 9 Palace)",
+      "direction": "Decade pillar and palaces (e.g., 丁丑: stem in Qian 6, branch in Gen 8; nine-palace path at Xun 4)",
       "content": "Detailed explanation of the stage. Must include: 1. The overall fortune theme for these ten years. 2. Key annual pillar warnings: Strictly based on the contents of the 【Pre-calculated Key Annual Pillar Event Table】, translate jargon into plain language. Clearly state what will happen in the marked years and how to respond."
     }
   ],

@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-// Shake, back-and-forth jumps and repeated frames in any rendered video. Node built-ins only, so it also runs
-// outside this project:
-//   node motion.mjs out/video.mp4 [more.mp4 …] [--skip=12.0-13.2,30-31]   # --skip: seconds to ignore (deliberate glitch effects)
-// Uses ffmpeg/ffprobe from PATH, else the ones bundled with Remotion (npx remotion ffmpeg).
+// Machine QA for rendered videos: shake/back-and-forth jumps, repeated frames, stagnant compositions
+// (only captions or a progress bar moving), and scene-to-scene brightness ruptures. Node built-ins only,
+// so it also runs outside this project:
+//   node motion.mjs out/video.mp4 [more.mp4 …] [--skip=12.0-13.2,30-31] [--contact-sheet=sheet.png] [--motion-only]
+// (--skip: seconds to ignore, e.g. deliberate glitch effects; --contact-sheet: write a 3×3 grid of key frames
+// for the mandatory visual pass.) Uses ffmpeg/ffprobe from PATH, else the ones bundled with Remotion.
 import { spawn, spawnSync } from "node:child_process";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -153,13 +155,14 @@ export async function checkMotion(file, { skip = new Set() } = {}) {
   const { width, height, fps } = probe(file);
   useShape(width, height);
   const px = width / W;
-  const motion = [], diff = [];
+  const motion = [], diff = [], peak = [];
   let prev = null;
   const n = await decode(file, (i, cur) => {
     if (prev) {
-      let d = 0;
-      for (let k = 0; k < cur.length; k += 7) d += Math.abs(cur[k] - prev[k]);
+      let d = 0, mx = 0;
+      for (let k = 0; k < cur.length; k += 7) { const dd = Math.abs(cur[k] - prev[k]); d += dd; if (dd > mx) mx = dd; }
       diff[i] = d / (cur.length / 7);
+      peak[i] = mx;
       motion[i] = skip.has(i) || diff[i] > 25 ? null : shift(prev, cur);
     }
     prev = cur;
@@ -190,9 +193,21 @@ export async function checkMotion(file, { skip = new Set() } = {}) {
         if (d === null || Math.abs(d) < Math.abs(r) / 2) shakes.push({ i, k, r: r * px });
       }
     }
-    // Repeated frame: no change between two frames while the frames around them move.
-    if (a && c && diff[i] < 0.05 && Math.hypot(a.dx, a.dy) * px > 1 && Math.hypot(c.dx, c.dy) * px > 1) repeats.push(i);
   }
+  // Frame-rate mismatched footage alternates dead pairs with moving ones throughout; normal content rests
+  // only in isolated beats. Count pairs where not one pixel moved past noise (frame means drown localized
+  // motion, so the dead test uses the pixel peak) while a neighbouring pair visibly changes, and report
+  // when the pattern is systematic rather than incidental.
+  let alternating = 0, movingPairs = 0;
+  const firstDeadAt = [];
+  for (let i = 2; i < n - 1; i++) {
+    if ((diff[i] ?? 0) > 0.15) movingPairs++;
+    if ((peak[i] ?? 255) < 8 && Math.max(diff[i - 1] ?? 0, diff[i + 1] ?? 0) > 0.15) {
+      alternating++;
+      if (firstDeadAt.length < 6) firstDeadAt.push(i);
+    }
+  }
+  if (movingPairs > 20 && alternating / movingPairs > 0.15) repeats.push({ n: alternating, at: firstDeadAt });
   // Report shaking where it recurs (3+ frames reversing within a second); a single reversal is often a real direction change.
   const windows = [];
   for (const s of shakes) {
@@ -203,24 +218,170 @@ export async function checkMotion(file, { skip = new Set() } = {}) {
   const at = (f) => `${(f / fps).toFixed(1)} s`;
   const problems = [
     ...windows.map((w) => `shake ${at(w.from)}–${at(w.to)}: ${w.n} frames reverse (${w.axis}), up to ${w.amp.toFixed(1)} px`),
-    ...(repeats.length ? [`repeated frames at ${repeats.slice(0, 12).map(at).join(", ")}${repeats.length > 12 ? ` (+${repeats.length - 12})` : ""}: a clip's frame rate does not match the video's, or a frame was rendered twice`] : []),
+    ...(repeats.length ? repeats.map((r) => `repeated frames: ${r.n} dead pairs amid motion (first at ${r.at.map(at).join(", ")}): a clip's frame rate does not match the video's, or frames were rendered twice`) : []),
   ];
   if (problems.length) throw new Error(`motion: ${basename(file)}\n  ${problems.join("\n  ")}`);
   console.log(`motion: OK (${basename(file)}, ${n} frames at ${fps} fps)`);
+}
+
+/** Duration in seconds (format-level probe; separate from `probe` which reads the video stream). */
+export const probeDuration = (file) => {
+  const [cmd, pre] = tool("ffprobe");
+  const r = spawnSync(cmd, [...pre, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" });
+  const d = Number(r.stdout?.trim());
+  if (r.status !== 0 || !(d > 0)) throw new Error(`cannot read duration of ${file}`);
+  return d;
+};
+
+/**
+ * Per-frame change profile in one decode pass: `change[i]` is the fraction of a 12×12 block grid whose mean
+ * shifted past noise between frame i−1 and i (captions/progress bars touch few blocks, real motion touches most);
+ * `luma[i]` is the frame mean. `change[0] = 1` so the first frame always counts as active.
+ */
+export async function profileChange(file) {
+  const { width, height, fps } = probe(file);
+  useShape(width, height);
+  const G = 12;
+  const bw = Math.floor(W / G), bh = Math.floor(H / G);
+  const change = [1], luma = [], drift = [];
+  // Ring buffer of recent frames: drift compares frame i with frame i−K, so slow continuous motion
+  // accumulates into a measurable signal instead of drowning in per-frame noise.
+  const K = Math.max(1, Math.round(fps));
+  const ring = [];
+  let prev = null;
+  const n = await decode(file, (i, cur) => {
+    const grid = new Float64Array(G * G);
+    let lum = 0;
+    for (let gy = 0; gy < G; gy++) for (let gx = 0; gx < G; gx++) {
+      let s = 0, cnt = 0;
+      for (let y = gy * bh; y < (gy + 1) * bh; y += 2) for (let x = gx * bw; x < (gx + 1) * bw; x += 2) { s += cur[y * W + x]; cnt++; }
+      grid[gy * G + gx] = s / cnt;
+      lum += s / cnt;
+    }
+    luma[i] = lum / (G * G);
+    if (prev) {
+      let moved = 0;
+      for (let k = 0; k < G * G; k++) if (Math.abs(grid[k] - prev[k]) > 2.5) moved++;
+      change[i] = moved / (G * G);
+    }
+    prev = grid;
+    ring.push(cur);
+    if (ring.length > K) {
+      const old = ring.shift();
+      // Per-block mean absolute pixel difference against the frame one second back. Shifting any texture
+      // decorrelates pixels within the block, so this stays sensitive where a shift of block means is not;
+      // captions and progress bars still touch only the few blocks they sit in.
+      let moved = 0;
+      for (let gy = 0; gy < G; gy++) for (let gx = 0; gx < G; gx++) {
+        let s = 0, cnt = 0;
+        for (let y = gy * bh; y < (gy + 1) * bh; y += 3) for (let x = gx * bw; x < (gx + 1) * bw; x += 3) { s += Math.abs(cur[y * W + x] - old[y * W + x]); cnt++; }
+        if (s / cnt > 3) moved++;
+      }
+      drift[i] = moved / (G * G);
+    }
+  });
+  return { fps, n, change, luma, drift, K };
+}
+
+/**
+ * Throws when a stretch of `windowSec` or more barely changes: no frame in it moves more than `minFrac` of the
+ * block grid. A slow pan or zoom moves nearly every block a little; captions, progress bars and particles move
+ * only a few. Frames in `skip` count as active (deliberate effects exempt their surroundings).
+ */
+export async function checkStagnation(file, { skip = new Set(), windowSec = 5, minFrac = 0.06, profile = null } = {}) {
+  const p = profile ?? (await profileChange(file));
+  const { fps, n, drift, K } = p;
+  // drift[i] covers frames i−K…i, so a run of low drift lasting (windowSec − 1 s) already means windowSec
+  // seconds of nothing moving.
+  const len = Math.max(1, Math.round(fps * (windowSec - K / fps)));
+  const active = (i) => skip.has(i) || (drift[i] ?? 1) >= minFrac;
+  const stretches = [];
+  let runStart = null;
+  for (let i = 0; i <= n; i++) {
+    const isActive = i < n ? active(i) : true;
+    if (!isActive && runStart === null) runStart = i;
+    if (isActive && runStart !== null) {
+      if (i - runStart >= len) { let peak = 0; for (let j = runStart; j < i; j++) peak = Math.max(peak, drift[j] ?? 0); stretches.push({ from: Math.max(0, runStart - K), to: i, peak }); }
+      runStart = null;
+    }
+  }
+  const at = (f) => `${(f / fps).toFixed(1)} s`;
+  if (stretches.length) {
+    const lines = stretches.map((s) => `stagnant ${at(s.from)}–${at(Math.min(s.to, n))} (${((Math.min(s.to, n) - s.from) / fps).toFixed(1)} s): at most ${Math.round(s.peak * 100)}% of the frame changes — a still layout with only captions/progress/particles moving is not a video shot`);
+    throw new Error(`stagnation: ${basename(file)}\n  ${lines.join("\n  ")}`);
+  }
+  console.log(`stagnation: OK (${basename(file)}, no still stretch over ${windowSec} s)`);
+}
+
+/**
+ * Non-fatal warnings for brightness ruptures: a cut that swings mean luma by more than `jump` gray levels
+ * (of 255), or a first/last fifth of the film living in different brightness worlds. Style splits like a bright
+ * first half hard-cutting to a dark second half read as two different videos spliced together.
+ */
+export function toneJumpWarnings(profile, { jump = 55 } = {}) {
+  const { fps, n, change, luma } = profile;
+  const at = (f) => `${(f / fps).toFixed(1)} s`;
+  const warnings = [];
+  for (let i = 1; i < n; i++) {
+    if ((change[i] ?? 0) > 0.5 && Math.abs(luma[i] - luma[i - 1]) > jump) {
+      warnings.push(`tone jump at ${at(i)}: mean brightness ${Math.round(luma[i - 1])} → ${Math.round(luma[i])} across a cut`);
+    }
+  }
+  const fifth = Math.max(1, Math.floor(n / 5));
+  const mean = (arr) => arr.reduce((a, v) => a + v, 0) / arr.length;
+  const head = mean(luma.slice(0, fifth)), tail = mean(luma.slice(-fifth));
+  if (Math.abs(head - tail) > jump) warnings.push(`tone drift: opening fifth averages brightness ${Math.round(head)}, closing fifth ${Math.round(tail)} — lock one tonal system for the whole film`);
+  return warnings;
+}
+
+/** 3×3 grid of key frames (near start/end and the eighths in between) for the mandatory visual pass. */
+export async function contactSheet(file, out) {
+  const { fps } = probe(file);
+  const duration = probeDuration(file);
+  const total = Math.max(9, Math.floor(duration * fps));
+  const picks = [0.01, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 0.97].map((f) => Math.min(total - 1, Math.floor(f * total)));
+  const select = `select='${picks.map((f) => `eq(n\\,${f})`).join("+")}',scale=360:-2,tile=3x3:padding=6:margin=6:color=black`;
+  const [cmd, pre] = tool("ffmpeg");
+  const r = spawnSync(cmd, [...pre, "-y", "-v", "error", "-i", file, "-vf", select, "-frames:v", "1", out], { encoding: "utf8" });
+  if (r.status !== 0) throw new Error(`contact sheet failed: ${r.stderr?.trim() || "ffmpeg error"}`);
+  console.log(`contact sheet: ${out} — read every tile: font sizes, overlapping or clipped text, labels sitting on their objects, empty dead areas`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const args = process.argv.slice(2);
   const files = args.filter((a) => !a.startsWith("--"));
   const ranges = (args.find((a) => a.startsWith("--skip="))?.slice(7) ?? "").split(",").filter(Boolean).map((r) => r.split("-").map(Number));
+  const sheetArg = args.find((a) => a.startsWith("--contact-sheet"));
+  const motionOnly = args.includes("--motion-only");
   try {
-    if (!files.length) throw new Error("Usage: node motion.mjs <video.mp4>… [--skip=12.0-13.2,30-31]");
+    if (!files.length) throw new Error("Usage: node motion.mjs <video.mp4>… [--skip=12.0-13.2,30-31] [--contact-sheet=sheet.png] [--motion-only]");
+    let failed = false;
     for (const f of files) {
       const { fps } = probe(f);
       const skip = new Set();
       for (const [a, b] of ranges) for (let i = Math.floor(a * fps); i <= Math.ceil(b * fps); i++) skip.add(i);
-      await checkMotion(f, { skip });
+      try {
+        await checkMotion(f, { skip });
+      } catch (e) {
+        failed = true;
+        console.error(String(e.message ?? e));
+      }
+      if (!motionOnly) {
+        const profile = await profileChange(f);
+        try {
+          await checkStagnation(f, { skip, profile });
+        } catch (e) {
+          failed = true;
+          console.error(String(e.message ?? e));
+        }
+        for (const w of toneJumpWarnings(profile)) console.warn(`warning: ${basename(f)}: ${w}`);
+        if (sheetArg) {
+          const out = sheetArg.includes("=") ? sheetArg.slice("--contact-sheet=".length) : f.replace(/\.[^.]+$/, "") + ".sheet.png";
+          await contactSheet(f, out);
+        }
+      }
     }
+    if (failed) process.exit(1);
   } catch (e) {
     console.error(String(e.message ?? e));
     process.exit(1);

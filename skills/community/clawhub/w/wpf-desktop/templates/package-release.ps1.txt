@@ -1,33 +1,48 @@
 #Requires -Version 7.4
-# Copy beside test-release-smoke.ps1 in tools/. Use the same entry point locally and in CI.
+# Copy beside read-release-plan.ps1. Add test-release-smoke.ps1 for executable probes.
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9._-]+$')][string]$AppName,
-    [Parameter(Mandatory)][ValidatePattern('\Av(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}\z', Options='None')][string]$Tag,
+    [string]$Plan,
+    [string]$AppName,
+    [string[]]$ZipTargets,
+    [switch]$PortableOnly,
+    [string]$ExpectedProductVersion,
+    [Parameter(Mandatory)][string]$Tag,
     [Parameter(Mandatory)][string]$PublishRoot,
-    [Parameter(Mandatory)][string]$Installer,
+    [switch]$Smoke,
+    [string]$Installer,
     [string]$OutputDirectory = '.',
     [string[]]$RequiredFiles = @(), # e.g. resources/defaults.json
     [hashtable]$SmokeEnvironment = @{}, # app-specific data / shell-integration overrides
     [string]$SmokeMarker,
     [switch]$RequireSigning,
-    [string[]]$NativeLibraries = @(), # in-process DLLs, e.g. e_sqlite3.dll
-    [ValidateNotNullOrEmpty()][string]$ExpectedProductVersion = $Tag.Substring(1)
+    [string[]]$NativeLibraries = @()
 )
 $ErrorActionPreference = 'Stop'
-$smokeScript = (Resolve-Path -LiteralPath "$PSScriptRoot/test-release-smoke.ps1").ProviderPath
-$smokeOptions = @{ SmokeEnvironment = $SmokeEnvironment }
-if ($PSBoundParameters.ContainsKey('SmokeMarker')) { $smokeOptions.SmokeMarker = $SmokeMarker }
+$naming = @{}
+foreach ($key in 'Plan','AppName','ZipTargets','PortableOnly','ExpectedProductVersion','Tag') {
+    if ($PSBoundParameters.ContainsKey($key)) { $naming[$key] = $PSBoundParameters[$key] }
+}
+$spec = & "$PSScriptRoot/read-release-plan.ps1" @naming
+if ([bool]$Installer -ne [bool]$spec.installer) { throw 'Installer must match the release plan' }
+$ExpectedProductVersion = $spec.version
+$smokeScript = $null
+if (!$PSBoundParameters.ContainsKey('Smoke')) { $Smoke = $true }
+if ($spec.packages.Count -and ($Smoke -or $SmokeMarker -or $SmokeEnvironment.Count)) {
+    $smokeScript = (Resolve-Path -LiteralPath "$PSScriptRoot/test-release-smoke.ps1").ProviderPath
+    $smokeOptions = @{ SmokeEnvironment = $SmokeEnvironment }
+    if ($SmokeMarker) { $smokeOptions.SmokeMarker = $SmokeMarker }
+}
 function Test-PackageFiles([string]$Directory, [string]$Arch) {
-    $native = @("$AppName.exe") + $NativeLibraries
+    $native = @($spec.executable) + $NativeLibraries
     $prefix = [IO.Path]::GetFullPath($Directory) + [IO.Path]::DirectorySeparatorChar
     foreach ($relative in ($native + $RequiredFiles | Select-Object -Unique)) {
         $file = [IO.Path]::GetFullPath((Join-Path $Directory $relative))
         if (-not $file.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { throw "Required file outside profile: $relative" }
         if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing published file: $file" }
-        if ($relative -eq "$AppName.exe") {
+        if ($relative -eq $spec.executable) {
             $productVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($file).ProductVersion
-            if (($productVersion -split '\+', 2)[0] -cne $ExpectedProductVersion) {
+            if ($productVersion -cne $ExpectedProductVersion -and ($productVersion -split '\+', 2)[0] -cne $ExpectedProductVersion) {
                 throw "Expected product version $ExpectedProductVersion in $file, got '$productVersion'"
             }
         }
@@ -39,65 +54,70 @@ function Test-PackageFiles([string]$Directory, [string]$Arch) {
             $stream.Position = 0x3c
             $stream.Position = $reader.ReadInt32()
             if ($reader.ReadUInt32() -ne 0x4550) { throw "Invalid PE signature: $file" }
-            $expected = if ($Arch -eq 'x64') { 0x8664 } else { 0xaa64 }
+            $expected = @{ x86=0x14c; x64=0x8664; arm64=0xaa64 }[$Arch]
             if ($reader.ReadUInt16() -ne $expected) { throw "Wrong PE architecture ($Arch): $file" }
         } finally { $stream.Dispose() }
     }
 }
 
 $PublishRoot = (Resolve-Path -LiteralPath $PublishRoot).Path
-$Installer = (Resolve-Path -LiteralPath $Installer).Path
+if ($Installer) { $Installer = (Resolve-Path -LiteralPath $Installer).Path }
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 $outputRoot = (Resolve-Path -LiteralPath $OutputDirectory).Path
-$installerAsset = Join-Path $outputRoot "$AppName-$Tag-setup.exe"
-$assets = @($installerAsset)
-$executables = @($installerAsset)
-$forms = '', '-needs-dotnet10'
-foreach ($arch in 'x64', 'arm64') {
-    foreach ($form in $forms) {
-        $directory = Join-Path $PublishRoot "publish-$arch$form"
-        Test-PackageFiles $directory $arch
-        $executables += Join-Path $directory "$AppName.exe"
+if ($Installer) { $installerAsset = Join-Path $outputRoot $spec.installer }
+$assets = @()
+$executables = @()
+foreach ($package in $spec.packages) {
+    $directory = Join-Path $PublishRoot $package.directory
+    $source = [IO.Path]::GetFullPath($directory) + [IO.Path]::DirectorySeparatorChar
+    if (($outputRoot + [IO.Path]::DirectorySeparatorChar).StartsWith($source, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Keep release output outside the application directory'
     }
+    Test-PackageFiles $directory $package.arch
+    $executables += Join-Path $directory $spec.executable
 }
-$sameBytes = (Test-Path -LiteralPath $installerAsset -PathType Leaf) -and ((Get-FileHash -LiteralPath $Installer).Hash -eq (Get-FileHash -LiteralPath $installerAsset).Hash)
-if (-not $sameBytes) { Copy-Item -LiteralPath $Installer -Destination $installerAsset -Force }
-# Check the exact four applications and staged installer before packing or hashing.
+if ($Installer) {
+    $sameBytes = (Test-Path -LiteralPath $installerAsset -PathType Leaf) -and ((Get-FileHash -LiteralPath $Installer).Hash -eq (Get-FileHash -LiteralPath $installerAsset).Hash)
+    if (!$sameBytes) { Copy-Item -LiteralPath $Installer -Destination $installerAsset -Force }
+    $assets += $installerAsset
+    $executables += $installerAsset
+}
 $signatures = @($executables | Get-AuthenticodeSignature)
 $signedCount = @($signatures | Where-Object Status -eq Valid).Count
 if ($RequireSigning -and $signedCount -ne $executables.Count) { throw 'Configured signing did not produce valid signatures for every executable' }
 
-foreach ($arch in 'x64', 'arm64') {
-    foreach ($form in $forms) {
-        $directory = Join-Path $PublishRoot "publish-$arch$form"
-        $zip = Join-Path $outputRoot "$AppName-$Tag-win-$arch$form.zip"
-        $sandbox = Join-Path ([IO.Path]::GetTempPath()) ("wpf-package-$([guid]::NewGuid())")
-        $stage = Join-Path $sandbox 'stage'
-        New-Item -ItemType Directory -Path $stage -Force | Out-Null
-        try {
-            Get-ChildItem -LiteralPath $directory -Force |
-                Copy-Item -Destination $stage -Recurse -Force -Exclude '*.pdb'
-            tar -a -c -f $zip -C $stage .
-            if ($LASTEXITCODE) { throw "Archive failed: $zip" }
-            $unpacked = Join-Path $sandbox "verify-$arch$form"
-            New-Item -ItemType Directory -Path $unpacked -Force | Out-Null
-            tar -x -f $zip -C $unpacked
-            if ($LASTEXITCODE) { throw "Unpack failed: $zip" }
-            Test-PackageFiles $unpacked $arch
-            if ($arch -eq 'x64') {
-                try {
-                    & $smokeScript -Executable (Join-Path $unpacked "$AppName.exe") @smokeOptions
-                } catch { throw "Packaged smoke failed: $zip. $_" }
-            }
-            $assets += $zip
-        } finally {
-            $resolved = [IO.Path]::GetFullPath($sandbox)
-            if ([IO.Path]::GetDirectoryName($resolved) -ne [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')) { throw 'Unexpected package cleanup directory' }
-            Remove-Item -LiteralPath $resolved -Recurse -Force
+foreach ($package in $spec.packages) {
+    $arch = $package.arch
+    $directory = Join-Path $PublishRoot $package.directory
+    $zip = Join-Path $outputRoot $package.name
+    $sandbox = Join-Path ([IO.Path]::GetTempPath()) ("wpf-package-$([guid]::NewGuid())")
+    $stage = Join-Path $sandbox 'stage'
+    New-Item -ItemType Directory -Path $stage -Force | Out-Null
+    try {
+        Get-ChildItem -LiteralPath $directory -Force |
+            Copy-Item -Destination $stage -Recurse -Force -Exclude '*.pdb'
+        tar -a -c -f $zip -C $stage .
+        if ($LASTEXITCODE) { throw "Archive failed: $zip" }
+        $unpacked = Join-Path $sandbox "verify-$arch"
+        New-Item -ItemType Directory -Path $unpacked -Force | Out-Null
+        tar -x -f $zip -C $unpacked
+        if ($LASTEXITCODE) { throw "Unpack failed: $zip" }
+        Test-PackageFiles $unpacked $arch
+        if ($smokeScript -and $arch -ne [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString()) {
+            Write-Warning "Run smoke on a matching host for $zip"
+        } elseif ($smokeScript) {
+            try {
+                & $smokeScript -Executable (Join-Path $unpacked $spec.executable) @smokeOptions
+            } catch { throw "Packaged smoke failed: $zip. $_" }
         }
+        $assets += $zip
+    } finally {
+        $resolved = [IO.Path]::GetFullPath($sandbox)
+        if ([IO.Path]::GetDirectoryName($resolved) -ne [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')) { throw 'Unexpected package cleanup directory' }
+        Remove-Item -LiteralPath $resolved -Recurse -Force
     }
 }
-$checksums = Join-Path $outputRoot 'SHA256SUMS.txt'
+$checksums = Join-Path $outputRoot $spec.checksums
 # Explicit inventory excludes old packages, unrelated ZIPs and the checksum itself.
 $lines = $assets | Get-FileHash -Algorithm SHA256 | ForEach-Object { "{0}  {1}" -f $_.Hash.ToLowerInvariant(), (Split-Path $_.Path -Leaf) }
 [IO.File]::WriteAllText($checksums, ($lines -join "`n") + "`n")

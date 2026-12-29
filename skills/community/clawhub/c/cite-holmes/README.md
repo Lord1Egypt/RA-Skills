@@ -237,6 +237,14 @@ or gate your CI on it (`--strict`).
 
 ## What's new
 
+**v10.2.0** — text integrity screening (F112): `--text-triage FILE` scans documents for tortured-phrase sample lexicon hits → `.TRIAGE.md` + `text_triage` JSON; extensible lexicon; advisory only.
+
+**v10.1.0** — RIS import (F111): `.ris` reference lists load via `--refs` / `--refs-dir` / `--corpus` (full round-trip with RIS export).
+
+**v10.0.0** — verifiable audit bundle (F110): `--bundle` writes `.bundle.zip` with a sha256 manifest (+ optional HMAC signature via `--bundle-key`); `--verify-bundle` checks it offline.
+
+**v9.9.0** — finale (v9 line close-out): holdout 117 → 160 refs (5th dynamic round, live gate capture=100% / zero false kills), benchmark v9 snapshot, ADR-0013 summary; 1194 tests green.
+
 **v9.8.0** — streaming JSONL (F108): `--stream in.jsonl` emits per-line results + trailing summary (stdout or `--stream-out`), resumable via `.cursor`; malformed lines isolated; `--strict` exit codes.
 
 **v9.7.0** — preprint cross-source hints (F107): medRxiv/bioRxiv/SSRN recognition + Crossref is-preprint-of/has-preprint pairing + Europe PMC fallback → preprint→published upgrade notes; verdicts untouched.

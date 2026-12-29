@@ -3,7 +3,8 @@
 //
 // Calls the tools of the hosted VidNavigator MCP server over plain HTTP, so a skill works in any
 // agent that can run a command, with or without the MCP server configured. Same tool names and
-// the same arguments as the MCP tools. No dependencies: Node.js 18 or later.
+// the same arguments as the MCP tools. The commands that watch a live (start_tiktok_live_watch...)
+// call the REST API of the same host instead. No dependencies: Node.js 18 or later.
 //
 //   node vn.mjs <tool> key=value ... [--out FILE] [--transcript FILE] [--no-wait] [--timeout S]
 //   node vn.mjs tools            list the tools
@@ -18,7 +19,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
-const VERSION = '1.10.0';
+const VERSION = '1.11.0';
 const KEY_FILE = join(homedir(), '.config', 'vidnavigator', 'api_key');
 const KEY_PAGE = 'https://vidnavigator.com/studio/api';
 const DOCS = 'https://docs.vidnavigator.com';
@@ -57,6 +58,8 @@ function trustedServerUrl(value) {
   process.exit(EXIT_USAGE);
 }
 const SERVER_URL = trustedServerUrl(process.env.VIDNAVIGATOR_MCP_URL);
+// The REST API answers at the same address: the key goes to no other host.
+const API_URL = `${new URL(SERVER_URL).origin}/v1`;
 
 // ---------------------------------------------------------------------------
 // API key
@@ -82,39 +85,41 @@ const NO_KEY_HELP = `No VidNavigator API key found.
 Do not paste the key into a command line: write the file with an editor.`;
 
 // ---------------------------------------------------------------------------
-// MCP over HTTP (JSON-RPC, one POST per call, no session)
+// HTTP: one request, one JSON answer
 // ---------------------------------------------------------------------------
 
-let rpcId = 0;
-
-async function rpc(method, params, apiKey) {
-  const headers = {
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-    'User-Agent': `vidnavigator-skills/${VERSION}`,
-  };
+async function send(method, url, payload, apiKey) {
+  const headers = { Accept: 'application/json', 'User-Agent': `vidnavigator-skills/${VERSION}` };
+  if (payload) headers['Content-Type'] = 'application/json';
   if (apiKey) headers['X-API-Key'] = apiKey;
 
   let response;
+  let text;
   try {
-    response = await fetch(SERVER_URL, {
-      method: 'POST',
+    response = await fetch(url, {
+      method,
       headers,
-      body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method, params: params || {} }),
+      body: payload ? JSON.stringify(payload) : undefined,
       signal: AbortSignal.timeout(180_000),
       // A redirect would carry the X-API-Key header to its target: refuse it, the server never redirects.
       redirect: 'error',
     });
+    text = await response.text();
   } catch (error) {
     const reason = error?.name === 'TimeoutError' ? 'no answer after 180 seconds' : error?.cause?.message || error?.message;
-    throw new CliError(`Cannot reach VidNavigator at ${SERVER_URL}: ${reason}`);
+    throw new CliError(`Cannot reach VidNavigator at ${url}: ${reason}`);
   }
 
-  const text = await response.text();
+  let body = null;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    // reported below
+  }
   if (response.status === 401) {
-    // The server refuses a tool call whose key it does not know.
+    // The server refuses a call whose key it does not know. The REST API also says why.
     throw new CliError(
-      `The API key was refused: it is not valid, or it has been deleted.
+      `The API key was refused: ${body?.message || 'it is not valid, or it has been deleted.'}
 ` +
         `Check it, or create one, at ${KEY_PAGE}
 ` +
@@ -122,12 +127,20 @@ async function rpc(method, params, apiKey) {
       EXIT_NO_KEY,
     );
   }
-  let body;
-  try {
-    body = JSON.parse(text);
-  } catch {
+  if (!body || typeof body !== 'object') {
     throw new CliError(`VidNavigator answered HTTP ${response.status} with a body that is not JSON: ${text.slice(0, 300)}`);
   }
+  return { status: response.status, body };
+}
+
+// ---------------------------------------------------------------------------
+// MCP over HTTP (JSON-RPC, one POST per call, no session)
+// ---------------------------------------------------------------------------
+
+let rpcId = 0;
+
+async function rpc(method, params, apiKey) {
+  const { body } = await send('POST', SERVER_URL, { jsonrpc: '2.0', id: ++rpcId, method, params: params || {} }, apiKey);
   if (body.error) {
     const message = body.error.message || JSON.stringify(body.error);
     throw new CliError(/api key/i.test(message) ? `${message}\n\n${NO_KEY_HELP}` : message, /api key/i.test(message) ? EXIT_NO_KEY : EXIT_ERROR);
@@ -135,9 +148,12 @@ async function rpc(method, params, apiKey) {
   return body.result;
 }
 
+// The server's tools, then the live watch commands of this file, also when the server lists tools
+// of the same names.
 async function listTools() {
   const result = await rpc('tools/list');
-  return result.tools || [];
+  const others = (result.tools || []).filter((tool) => !findLiveWatchCommand(tool.name));
+  return [...others, ...LIVE_WATCH_COMMANDS];
 }
 
 // A tool answers one text block holding JSON.
@@ -152,6 +168,161 @@ async function callTool(name, args, apiKey) {
 }
 
 // ---------------------------------------------------------------------------
+// Watching a live: commands that call the REST API
+// ---------------------------------------------------------------------------
+
+const LIVE_PLATFORMS = {
+  tiktok: {
+    live: 'TikTok LIVE',
+    delay: '5 to 15 seconds',
+    targets: {
+      room_id: "A LIVE room id (e.g. the 'id' of a search_tiktok_live result).",
+      username: "The streamer's TikTok username, with or without '@': their current LIVE.",
+      url: "A LIVE URL (https://www.tiktok.com/@username/live), a profile URL or a room's share_url. Short vm.tiktok.com links are not accepted.",
+    },
+  },
+  youtube: {
+    live: 'YouTube live',
+    delay: '10 to 20 seconds',
+    targets: {
+      video_id: "The YouTube video id of the live (11 characters, e.g. the 'id' of a search_youtube_live result).",
+      url: "The live's URL (youtube.com/watch?v=<id>, youtu.be/<id> or youtube.com/live/<id>), or a channel's URL: the live it is broadcasting now.",
+      channel: 'A YouTube channel, as its @handle, its URL or its id (UC...): the live it is broadcasting now.',
+    },
+  },
+};
+const LIVE_WAIT_SECONDS = { default: 20, maximum: 50 };
+const LIVE_ASK_AGAIN_MS = 2000;
+
+// An API error is returned in the shape of a tool error.
+async function callApi(tool, method, path, payload, apiKey) {
+  const { status, body } = await send(method, `${API_URL}${path}`, payload, apiKey);
+  if (status < 400) return body;
+  const { error, message, retry_after_seconds } = body;
+  return { status: 'error', error, message, status_code: status, retry_after_seconds, tool };
+}
+
+function liveWatchCommands(platform) {
+  const { live, delay, targets } = LIVE_PLATFORMS[platform];
+  const path = `/${platform}/live/watch`;
+  const [start, read, stop] = ['start', 'get', 'stop'].map((action) => `${action}_${platform}_live_watch`);
+  const session_id = { type: 'string', description: `The session's id, as returned by ${start}.` };
+
+  function sessionPath(id) {
+    if (!/^[\w-]+$/.test(id)) throw new CliError(`'session_id' must be the id returned by ${start}.`, EXIT_USAGE);
+    return `${path}/${id}`;
+  }
+
+  return [
+    {
+      name: start,
+      description:
+        `Start watching a ${live} that is on air: what the picture shows, scene by scene, with the text on screen. ` +
+        `Send exactly one of ${Object.keys(targets).join(', ')}. It answers with a session: read its scenes with ${read}, ` +
+        `and stop it with ${stop} when you have what you need. A session also ends by itself when the live ends, ` +
+        'after max_duration_minutes, or when nobody has read it for 2 minutes. A live you already watch returns its ' +
+        'running session. The scenes hold no speech. Billed for the time described, plus one lookup of the live; ' +
+        'nothing when the session does not start.',
+      inputSchema: {
+        properties: {
+          ...Object.fromEntries(Object.entries(targets).map(([name, description]) => [name, { type: 'string', description }])),
+          max_duration_minutes: {
+            type: 'integer',
+            description: 'The session stops by itself after this many minutes, 1 to 1440. Set what you need: the time is billed.',
+            default: 10,
+          },
+        },
+      },
+      async run(args, apiKey) {
+        const result = await callApi(start, 'POST', path, { max_duration_minutes: 10, ...args }, apiKey);
+        if (isError(result)) return result;
+        const { session } = result.data;
+        return {
+          status: 'success',
+          session,
+          next_step:
+            `Call ${read} with session_id=${session.id} and after_seq=0, then again with after_seq set to ` +
+            `pagination.next_after_seq to follow the live. Call ${stop} when you have what you need.`,
+        };
+      },
+    },
+    {
+      name: read,
+      description:
+        `Read what a ${live} watched with ${start} has shown: its scenes in order, each with seq, start and end ` +
+        '(seconds of live watched), timestamp, description and on_screen_text. A scene typically arrives ' +
+        `${delay} after it was on air. While the session runs and has no new scene, the command waits for one, for up ` +
+        'to wait_seconds. When session.status is ended or failed and pagination.has_more is false, nothing more will ' +
+        'come. The scenes stay readable for 24 hours after the session ends. Reading is not billed.',
+      inputSchema: {
+        properties: {
+          session_id,
+          after_seq: { type: 'integer', description: 'Return the scenes whose seq is greater than this (0: from the first one).', default: 0 },
+          wait_seconds: {
+            type: 'integer',
+            description: `How long to wait for a new scene, 0 to ${LIVE_WAIT_SECONDS.maximum}. 0 answers at once.`,
+            default: LIVE_WAIT_SECONDS.default,
+          },
+          limit: { type: 'integer', description: 'Maximum number of scenes returned, 1 to 500.', default: 200 },
+        },
+        required: ['session_id'],
+      },
+      async run({ session_id: id, wait_seconds: wait = LIVE_WAIT_SECONDS.default, after_seq = 0, limit = 200 }, apiKey) {
+        if (!(wait >= 0 && wait <= LIVE_WAIT_SECONDS.maximum)) {
+          throw new CliError(`'wait_seconds' must be from 0 to ${LIVE_WAIT_SECONDS.maximum}.`, EXIT_USAGE);
+        }
+        const url = `${sessionPath(id)}?${new URLSearchParams({ after_seq, limit })}`;
+        const deadline = Date.now() + wait * 1000;
+        // The API answers at once with the scenes it has: the waiting is done here.
+        for (;;) {
+          const result = await callApi(read, 'GET', url, undefined, apiKey);
+          if (isError(result)) return result;
+          const { session, scenes, pagination } = result.data;
+          const over = ['ended', 'failed'].includes(session.status);
+          const left = deadline - Date.now();
+          if (scenes.length || over || left <= 0) {
+            result.data.next_step =
+              over && !pagination.has_more
+                ? 'The session is over: nothing more will come.'
+                : `Call again with after_seq=${pagination.next_after_seq} for what is shown next.`;
+            return result;
+          }
+          await sleep(Math.min(LIVE_ASK_AGAIN_MS, left));
+        }
+      },
+    },
+    {
+      name: stop,
+      description:
+        `Stop watching a ${live}. The scenes under way are written first: the session ends within a few seconds, ` +
+        `sometimes half a minute. What was described stays readable with ${read} for 24 hours. Stopping a session that ` +
+        'is over changes nothing.',
+      inputSchema: { properties: { session_id }, required: ['session_id'] },
+      run: ({ session_id: id }, apiKey) => callApi(stop, 'DELETE', sessionPath(id), undefined, apiKey),
+    },
+    {
+      name: `list_${platform}_live_watches`,
+      description: `List your organization's ${live} watch sessions, newest first. Use it to find a session_id again.`,
+      inputSchema: {
+        properties: {
+          status: {
+            type: 'string',
+            enum: ['active', 'all'],
+            description: "'active': the sessions in progress. 'all': the ended and failed ones too, kept for 24 hours.",
+            default: 'active',
+          },
+        },
+      },
+      run: ({ status = 'active' }, apiKey) =>
+        callApi(`list_${platform}_live_watches`, 'GET', `${path}?${new URLSearchParams({ status })}`, undefined, apiKey),
+    },
+  ];
+}
+
+const LIVE_WATCH_COMMANDS = [...liveWatchCommands('tiktok'), ...liveWatchCommands('youtube')];
+const findLiveWatchCommand = (name) => LIVE_WATCH_COMMANDS.find((command) => command.name === name);
+
+// ---------------------------------------------------------------------------
 // Arguments: key=value, typed from the tool's own schema
 // ---------------------------------------------------------------------------
 
@@ -161,9 +332,12 @@ function readValueFile(path) {
   return readFileSync(full, 'utf8');
 }
 
+// Written @name on every platform: never the name of a file.
+const HANDLES = ['username', 'channel'];
+
 function coerce(name, raw, property) {
   const type = property?.type;
-  const fromFile = raw.startsWith('@') && raw.length > 1;
+  const fromFile = raw.startsWith('@') && raw.length > 1 && !HANDLES.includes(name);
   const value = fromFile ? readValueFile(raw.slice(1)) : raw;
 
   if (type === 'integer' || type === 'number') {
@@ -437,7 +611,8 @@ function print(result, options) {
       const path = writeFile(options.transcript, `${text}\n`);
       const words = text.split(/\s+/).length;
       const scenes = transcripts.reduce((count, item) => count + (item.scenes ? item.scenes.length : 0), 0);
-      const what = scenes ? `Transcript and ${scenes} scene${scenes === 1 ? '' : 's'}` : 'Transcript';
+      const speech = transcripts.some((item) => item.transcript) ? 'Transcript' : '';
+      const what = [speech, scenes ? `${scenes} scene${scenes === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ');
       console.log(`${what} written to ${path} (${transcripts.length > 1 ? `${transcripts.length} videos, ` : ''}about ${words} words).`);
       for (const item of transcripts) {
         if (item.noTranscript) console.log(`No transcript for this video (${item.noTranscript}): the file holds its scenes.`);
@@ -480,7 +655,7 @@ const firstSentence = (text) => (text || '').split(/(?<=[.!?])\s/)[0].trim();
 
 function usage(tools) {
   const lines = [
-    `VidNavigator CLI ${VERSION}: the tools of the VidNavigator MCP server, from a command line.`,
+    `VidNavigator CLI ${VERSION}: the tools of VidNavigator, from a command line.`,
     '',
     'Usage:',
     '  node vn.mjs <tool> key=value ...   call a tool; a background task is waited for',
@@ -498,7 +673,7 @@ function usage(tools) {
     '  --timeout SECONDS   how long to wait for a background task (default 900)',
     '',
     'Values: key=value. Quote a value that holds spaces, & or ?: video_url="https://youtu.be/x?t=10".',
-    'Objects and lists are read from a file: schema=@schema.json.',
+    'Objects and lists are read from a file: schema=@schema.json. A username or a channel may start with @.',
     '',
     `API key: ${KEY_PAGE}, then VIDNAVIGATOR_API_KEY or the file ${KEY_FILE}`,
   ];
@@ -568,13 +743,15 @@ async function main() {
   if (command === '--version' || command === 'version') return console.log(VERSION);
   if (command === 'setup') return setup();
 
-  const tools = await listTools();
-  if (command === 'tools') return console.log(usage(tools));
-
   const toolName = command === 'help' ? rest[0] : command;
-  const tool = tools.find((candidate) => candidate.name === toolName);
+  let tool = findLiveWatchCommand(toolName);
   if (!tool) {
-    throw new CliError(`Unknown tool '${toolName ?? ''}'. Tools: ${tools.map((candidate) => candidate.name).join(', ')}`, EXIT_USAGE);
+    const tools = await listTools();
+    if (command === 'tools') return console.log(usage(tools));
+    tool = tools.find((candidate) => candidate.name === toolName);
+    if (!tool) {
+      throw new CliError(`Unknown tool '${toolName ?? ''}'. Tools: ${tools.map((candidate) => candidate.name).join(', ')}`, EXIT_USAGE);
+    }
   }
   if (command === 'help') return console.log(toolHelp(tool));
 
@@ -583,7 +760,7 @@ async function main() {
   const found = findApiKey();
   if (!found) throw new CliError(NO_KEY_HELP, EXIT_NO_KEY);
 
-  let result = await callTool(tool.name, args, found.key);
+  let result = tool.run ? await tool.run(args, found.key) : await callTool(tool.name, args, found.key);
   if (options.wait && !isError(result) && result.status === 'accepted' && result.task_id && result.task_type) {
     result = await waitForTask(result, found.key, options.timeout);
   }

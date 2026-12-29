@@ -2,7 +2,7 @@
   const context = await window.mearl.ready();
   const messagesFor = locale => String(locale || '').toLowerCase().startsWith('zh') ? {
     title: '标签管理', refresh: '刷新', tabs: '标签页', mearl: 'Mearl 标签',
-    group: '智能分组', groupHint: '临时调用一次 Agent，根据标题和网址整理标签页', close: '关闭 Mearl 标签', closeHint: '关闭带 Mearl 图标或当前受控的网页',
+    group: '智能分组', groupHint: '临时调用一次 Agent，根据标题和网址整理标签页', close: '关闭 Mearl 标签', closeHint: '关闭当前由 Mearl 控制的网页',
     loading: '正在读取标签页…',
     closed: count => `已关闭 ${count} 个 Mearl 标签`, failed: count => `${count} 个标签关闭失败`,
     grouped: count => `已整理 ${count} 个标签页`, noGroups: '没有需要新建的分组',
@@ -14,7 +14,7 @@
     ungrouped: count => `已取消分组，保留 ${count} 个标签页`, groupClosed: count => `已关闭 ${count} 个标签页`,
   } : {
     title: 'Tab Manager', refresh: 'Refresh', tabs: 'Tabs', mearl: 'Mearl tabs',
-    group: 'Smart group', groupHint: 'Use one temporary Agent task to organize tabs by title and URL', close: 'Close Mearl tabs', closeHint: 'Close web tabs with a Mearl icon or current control marker',
+    group: 'Smart group', groupHint: 'Use one temporary Agent task to organize tabs by title and URL', close: 'Close Mearl tabs', closeHint: 'Close web tabs currently controlled by Mearl',
     loading: 'Loading tabs…',
     closed: count => `Closed ${count} Mearl tabs`, failed: count => `${count} tabs could not be closed`,
     grouped: count => `Organized ${count} tabs`, noGroups: 'No new groups were needed',

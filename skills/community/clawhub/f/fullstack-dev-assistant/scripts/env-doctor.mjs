@@ -33,9 +33,9 @@ const nodeVersion = process.version;
 {
   const major = Number(nodeVersion.replace(/^v/, '').split('.')[0]);
   data.runtimes.node = nodeVersion;
-  if (major >= 20) r.ok(`Node.js ${nodeVersion}`);
-  else if (major >= 18) r.warn(`Node.js ${nodeVersion}（建议 20 LTS 及以上）`);
-  else r.fail(`Node.js ${nodeVersion} 过低，本套脚本要求 >= 18`);
+  if (major >= 20) r.ok(("" + "Node.js " + (nodeVersion)));
+  else if (major >= 18) r.warn(("" + "Node.js " + (nodeVersion) + "（建议 20 LTS 及以上）"));
+  else r.fail(("" + "Node.js " + (nodeVersion) + " 过低，本套脚本要求 >= 18"));
 }
 
 const project = detectProject(cwd);
@@ -62,14 +62,14 @@ for (const [label, exe, args] of probes) {
   const text = (result.stdout || result.stderr || '').trim().split('\n')[0];
   if (result.ok && text) {
     data.runtimes[exe] = text;
-    r.ok(`${label}: ${text}`);
+    r.ok(("" + (label) + ": " + (text)));
   }
 }
 if (project.type === 'python' && !data.runtimes.python) {
   const py3 = run('python3', ['--version']);
   if (py3.ok) {
     data.runtimes.python = py3.stdout.trim();
-    r.ok(`Python: ${data.runtimes.python}`);
+    r.ok(("" + "Python: " + (data.runtimes.python)));
   }
 }
 
@@ -83,19 +83,19 @@ data.project = {
 if (project.errors.length > 0) project.errors.forEach((e) => r.fail(e));
 
 if (project.type === 'node') {
-  r.ok(`Node 项目: ${project.name}（包管理器 ${project.pm}）`);
+  r.ok(("" + "Node 项目: " + (project.name) + "（包管理器 " + (project.pm) + "）"));
   const locks = ['pnpm-lock.yaml', 'package-lock.json', 'yarn.lock', 'bun.lockb'].filter(
     (f) => fs.existsSync(path.join(cwd, f)),
   );
-  if (locks.length > 1) r.warn(`存在多个锁文件: ${locks.join(', ')}，依赖版本会不一致`);
-  else if (locks.length === 1) r.ok(`锁文件: ${locks[0]}`);
+  if (locks.length > 1) r.warn(("" + "存在多个锁文件: " + (locks.join(', ')) + "，依赖版本会不一致"));
+  else if (locks.length === 1) r.ok(("" + "锁文件: " + (locks[0])));
   else r.warn('未找到锁文件，建议提交锁文件保证依赖可复现');
 
   if (project.pkg && project.pkg.engines && project.pkg.engines.node) {
-    r.info(`package.json engines.node: ${project.pkg.engines.node}`);
+    r.info(("" + "package.json engines.node: " + (project.pkg.engines.node)));
   }
   const scripts = Object.keys(project.scripts);
-  r.info(`可用脚本: ${scripts.length > 0 ? scripts.join(', ') : '（无）'}`);
+  r.info(("" + "可用脚本: " + (scripts.length > 0 ? scripts.join(', ') : '（无）')));
 } else if (project.type === 'python') {
   r.ok('Python 项目（pyproject.toml / requirements.txt）');
 } else if (project.type === 'go') {
@@ -117,9 +117,9 @@ if (project.type === 'node') {
   const example = ['.env.example', '.env.sample', '.env.template'].find((f) =>
     fs.existsSync(path.join(cwd, f)),
   );
-  if (envFiles.length > 0) r.ok(`环境变量文件: ${envFiles.join(', ')}`);
+  if (envFiles.length > 0) r.ok(("" + "环境变量文件: " + (envFiles.join(', '))));
   else r.info('未找到 .env（如项目不需要可忽略）');
-  if (example) r.ok(`模板文件: ${example}`);
+  if (example) r.ok(("" + "模板文件: " + (example)));
   else if (envFiles.length > 0) r.warn('有 .env 但没有 .env.example，交付前建议生成模板');
 }
 
@@ -131,9 +131,9 @@ try {
   const free = stat.bavail * stat.bsize;
   const usedPercent = total > 0 ? ((total - free) / total) * 100 : 0;
   data.disk = { total, free, usedPercent: Number(usedPercent.toFixed(1)) };
-  if (usedPercent >= 90) r.fail(`磁盘使用率 ${usedPercent.toFixed(0)}%，空间不足`);
-  else if (usedPercent >= 75) r.warn(`磁盘使用率 ${usedPercent.toFixed(0)}%，剩余 ${humanSize(free)}`);
-  else r.ok(`磁盘使用率 ${usedPercent.toFixed(0)}%，剩余 ${humanSize(free)}`);
+  if (usedPercent >= 90) r.fail(("" + "磁盘使用率 " + (usedPercent.toFixed(0)) + "%，空间不足"));
+  else if (usedPercent >= 75) r.warn(("" + "磁盘使用率 " + (usedPercent.toFixed(0)) + "%，剩余 " + (humanSize(free))));
+  else r.ok(("" + "磁盘使用率 " + (usedPercent.toFixed(0)) + "%，剩余 " + (humanSize(free))));
 } catch {
   r.info('当前平台不支持读取磁盘信息，跳过');
 }
@@ -146,14 +146,14 @@ if (repoRoot) {
   const lines = status.stdout.split('\n').filter(Boolean);
   const header = lines.find((line) => line.startsWith('##')) || '';
   const changes = lines.filter((line) => !line.startsWith('##')).length;
-  if (changes > 0) r.warn(`工作区有 ${changes} 个未提交变更`);
+  if (changes > 0) r.warn(("" + "工作区有 " + (changes) + " 个未提交变更"));
   else r.ok('工作区干净');
 
   const branchName = header.replace(/^##\s+/, '').split(/\.\.\.|\s/)[0];
   if (branchName) {
     data.project.branch = branchName;
-    if (['main', 'master'].includes(branchName)) r.info(`当前分支: ${branchName}`);
-    else r.info(`当前分支: ${branchName}（非 main，提交前确认目标分支）`);
+    if (['main', 'master'].includes(branchName)) r.info(("" + "当前分支: " + (branchName)));
+    else r.info(("" + "当前分支: " + (branchName) + "（非 main，提交前确认目标分支）"));
   }
 } else {
   r.info('当前目录不是 Git 仓库');
@@ -173,11 +173,11 @@ const withNames = hasFlag('names');
 for (const port of [...APP_PORTS, ...DATA_PORTS]) {
   if (!listening.has(port)) continue;
   const pid = listening.get(port);
-  const name = withNames && pid ? `: ${processName(pid)}` : '';
+  const name = withNames && pid ? ("" + ": " + (processName(pid))) : '';
   const isData = DATA_PORTS.includes(port);
   occupied.push({ port, pid: pid ?? null, name: name ? name.slice(2) : '', kind: isData ? 'service' : 'app' });
-  if (isData) r.note(`端口 ${port} 已有服务在跑（本地数据库/缓存，通常正常）`);
-  else r.warn(`端口 ${port} 被占用${name}${pid ? ` (PID ${pid})` : ''}`);
+  if (isData) r.note(("" + "端口 " + (port) + " 已有服务在跑（本地数据库/缓存，通常正常）"));
+  else r.warn(("" + "端口 " + (port) + " 被占用" + (name) + (pid ? ("" + " (PID " + (pid) + ")") : '')));
 }
 data.ports = occupied;
 if (!occupied.some((item) => item.kind === 'app')) r.ok('常用应用端口均空闲');

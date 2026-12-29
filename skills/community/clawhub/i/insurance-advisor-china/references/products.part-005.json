@@ -7,6 +7,37 @@
  },
  "products": [
   {
+   "id": "NEW_YW_0272",
+   "name": "安联保险守护保意外伤害保险",
+   "company": "中德安联",
+   "type": "意外险",
+   "subtype": "综合意外",
+   "premium_per_10k": 253,
+   "min_coverage": 5,
+   "max_coverage": 200,
+   "coverage_period": "综合意外为1年",
+   "waiting_period": "即时生效",
+   "key_benefits": [
+    "火车/地铁/轻轨意外额外100万",
+    "猝死保障30万",
+    "烧烫伤医疗3万"
+   ],
+   "notes": "专为儿童设计，保障全面",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "payment_term": "1年",
+   "payment_choices": [
+    "1年"
+   ],
+   "highlights": "火车/地铁/轻轨意外额外100万、猝死保障30万、烧烫伤医疗3万",
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 1,
+   "coverage_period_duration_unit": "year",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
+  {
    "id": "NEW_YW_0273",
    "name": "天安人寿畅行保意外伤害保险",
    "company": "天安人寿",
@@ -5266,42 +5297,6 @@
    "coverage_unit": "万元",
    "coverage_period_duration_value": 20,
    "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "NEW_CX_0446",
-   "name": "太平人寿臻享人生增额终身寿险",
-   "company": "太平人寿保险",
-   "type": "储蓄险",
-   "subtype": "增额终身寿险",
-   "premium_per_10k": 2549,
-   "min_coverage": 10,
-   "max_coverage": 100,
-   "coverage_period": "至70周岁",
-   "waiting_period": "无等待期",
-   "key_benefits": [
-    "生存金按复利累积生息",
-    "身故保险金保障",
-    "锁定长期利率",
-    "灵活减保取现",
-    "万能账户二次增值"
-   ],
-   "notes": "教育金专款专用，为孩子储备未来",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "10年",
-   "payment_choices": [
-    "趸交",
-    "3年",
-    "5年",
-    "10年"
-   ],
-   "highlights": "生存金按复利累积生息、身故保险金保障、锁定长期利率",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 70,
-   "coverage_period_duration_unit": "to_age",
    "coverage_period_is_lifetime": false,
    "coverage_period_guaranteed_renewable": false,
    "validity_status": "已停售"

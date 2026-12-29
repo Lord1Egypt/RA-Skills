@@ -10,7 +10,7 @@ const skill = path.resolve(import.meta.dirname, '..');
 
 test('the disappearing-panel troubleshooting section covers animation and focus-triggered hiding', () => {
   const guide = fs.readFileSync(path.join(skill, 'references/window-lifecycle.md'), 'utf8');
-  const section = guide.split(/^## 面板刚唤出就消失\r?$/m)[1]?.split(/^## /m)[0] ?? '';
+  const section = guide.split(/^## 失焦时自动隐藏的浮窗刚显示就消失\r?$/m)[1]?.split(/^## /m)[0] ?? '';
   for (const signal of ['Opacity', 'IsVisibleChanged', 'Deactivated', 'Hide()', 'GetForegroundWindow()'])
     assert.ok(section.includes(signal), 'Missing diagnostic in the linked section: ' + signal);
 });
@@ -124,7 +124,11 @@ test('WPF startup examples isolate smoke and forward duplicate launches before n
       class Probe : Application {
         bool InSmoke;
         static void Record(string value) => File.AppendAllText("events.txt", value + Environment.NewLine);
-        void InitializeSmokeServices(string data, string backups) { if (!InSmoke) throw new InvalidOperationException(); }
+        void InitializeSmokeServices(string data, string backups) {
+          if (!InSmoke || !Directory.Exists(data) || backups != Path.Combine(data, "backups") ||
+              !Directory.Exists(backups)) throw new InvalidOperationException();
+          File.WriteAllText(Path.Combine(backups, "probe.txt"), "isolated");
+        }
         void RunSmoke() { Record("smoke"); Shutdown(0); }
         bool ForwardToRunningInstance(string[] args) { Record("forward " + args[0]); return args[0] == "--show"; }
         ${startup}

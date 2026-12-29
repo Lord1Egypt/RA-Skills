@@ -17,7 +17,12 @@
 - 特殊格局细分（专旺：曲直/炎上/稼穑/从革/润下；从格：从财/从杀/从儿/从势）
 """
 
-import json, os
+import json, os, sys
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 jieqi = json.load(open(os.path.join(ROOT, "ui", "jieqi.json"), encoding="utf-8"))
@@ -32,7 +37,7 @@ TPL = r"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<!-- 许可：本文件代码部分为 MIT（见 LICENSE）；其中内联的断语数据（RULES，1001 条）为 CC BY-NC-SA 4.0（见 LICENSE-DATA），商业使用需另行取得授权 -->
+<!-- 许可：本文件代码部分为 MIT（见 LICENSE）；其中内联的断语数据（RULES，1005 条）为 CC BY-NC-SA 4.0（见 LICENSE-DATA），商业使用需另行取得授权 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#07070d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2307070d' stroke='%23c9a35f' stroke-width='2'/%3E%3Cpath d='M16 2a14 14 0 0 1 0 28z' fill='%23c9a35f'/%3E%3Ccircle cx='16' cy='8' r='3.5' fill='%2307070d'/%3E%3Ccircle cx='16' cy='24' r='3.5' fill='%23c9a35f'/%3E%3C/svg%3E">
@@ -961,7 +966,7 @@ const SHENSHA = [
   {name:'天罗地网',type:'凶',meaning:'困顿不顺（男忌天罗戌亥／女忌地网辰巳）',needGender:true,get:(p,gd)=>{return gd==='男'?[z('戌'),z('亥')]:[z('辰'),z('巳')];}}
 ];
 
-// 神煞出现位置：扫描四柱，返回宫位名（年/月/日/时柱）
+// 神煞出现位置：扫描四柱，返回首个命中宫位名（年/月/日/时柱，兼容既有导出 API）
 function posOfToken(pillars,token){
   const names=['年柱','月柱','日柱','时柱'];
   for(let i=0;i<4;i++){
@@ -970,13 +975,23 @@ function posOfToken(pillars,token){
   }
   return null;
 }
+// 神煞全部出现位置：扫描四柱，返回所有命中宫位（防止日柱等后序宫位被首柱遮蔽）
+function posAllOfToken(pillars,token){
+  const names=['年柱','月柱','日柱','时柱'];
+  const hits=[];
+  for(let i=0;i<4;i++){
+    if((token.kind==='z'||token.kind==='e') && pillars[i][1]===token.v) hits.push(names[i]);
+    else if((token.kind==='g'||token.kind==='e') && pillars[i][0]===token.v) hits.push(names[i]);
+  }
+  return hits;
+}
 // 计算命局实际出现的神煞
 function calcShenSha(pillars, gender){
   const out=[];
   SHENSHA.forEach(s=>{
     const toks = s.needGender ? s.get(pillars, gender) : s.get(pillars);
     const pos=new Set();
-    toks.forEach(t=>{ const p=posOfToken(pillars,t); if(p) pos.add(p); });
+    toks.forEach(t=>{ posAllOfToken(pillars,t).forEach(p=>pos.add(p)); });
     if(pos.size) out.push({name:s.name, type:s.type, meaning:s.meaning, pos:[...pos].join('、')});
   });
   return out;
@@ -1071,7 +1086,17 @@ function tenGod(otherGan, dmWx, dmYin){
   const m={'同我':same?'比肩':'劫财','我生':same?'食神':'伤官','我克':same?'偏财':'正财','克我':same?'七杀':'正官','生我':same?'偏印':'正印'};
   return m[rel];
 }
-function solarCorrection(place, bjTime){
+// 均时差（Equation of Time，单位：分钟，Spencer/NOAA 简化天文公式，全年误差 <0.5 分钟）
+// 使用 UTC 日期计算年内序日（1-366），保证跨主机时区结果确定一致
+function equationOfTime(date){
+  if(!(date instanceof Date) || !Number.isFinite(date.getTime())) return 0;
+  const y=date.getUTCFullYear();
+  const doy=Math.floor((Date.UTC(y,date.getUTCMonth(),date.getUTCDate())-Date.UTC(y,0,1))/86400000)+1;
+  const B=(2*Math.PI*(doy-81))/365;
+  const eot=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B);
+  return Math.round(eot*10)/10;
+}
+function solarCorrection(place, bjTime, opts){
   if(!place) return null;
   let lon=null, best='', bestLen=0;
   // 最长名称优先：比较**实际命中的子串长度**，而不是键长
@@ -1085,9 +1110,12 @@ function solarCorrection(place, bjTime){
     if(m && m.length>bestLen){ bestLen=m.length; best=c; lon=CITY_LON[c]; }
   }
   if(lon===null) return {found:false};
-  const diffMin=(lon-120)*4;
+  const lonDiffMin=Math.round((lon-120)*4*10)/10;
+  const useEot=!(opts && opts.useEot===false);
+  const eotMin=useEot ? equationOfTime(bjTime) : 0;
+  const diffMin=Math.round((lonDiffMin+eotMin)*10)/10;
   const total=bjTime.getTime()+diffMin*60000;
-  return {found:true, lon:lon, diffMin:diffMin, time:new Date(total)};
+  return {found:true, lon:lon, lonDiffMin:lonDiffMin, eotMin:eotMin, diffMin:diffMin, time:new Date(total)};
 }
 // 五行分布（藏干加权，月令×1.5）
 function computeFive(pillars){
@@ -1123,8 +1151,8 @@ function getDaYun(y,m,d,hh,mm,yg,mg,gender){
   const tY=Math.floor(target/10000), tM=Math.floor(target/100)%100-1;
   const tD=Math.floor(target%100), tFrac=target-Math.floor(target);
   const tH=Math.floor(tFrac*100), tMin=Math.round((tFrac*100-tH)*100);
-  const d1=new Date(y,m-1,d,hh,mm);
-  const d2=new Date(tY,tM,tD,tH||0,tMin||0);
+  const d1=Date.UTC(y,m-1,d,hh,mm);
+  const d2=Date.UTC(tY,tM,tD,tH||0,tMin||0);
   const days=Math.abs((d2-d1)/86400000);
   const startAge=days/3;
   const mi=GAN.indexOf(mg[0]), zi=ZHI.indexOf(mg[1]);
@@ -1135,9 +1163,9 @@ function getDaYun(y,m,d,hh,mm,yg,mg,gender){
   }
   return {startAge:startAge, shun:shun, steps:steps, valid:startAgeValid};
 }
-// 月令取格（《子平真诠》：透干取格优先；不透干则以月令本气定格）
+// 月令取格（《子平真诠》：透干取格优先，日干不参与透干判定；不透干则以月令本气定格）
 function getPattern(monthZhi, pillars, dmWx, dmYin){
-  const tianGan=[pillars[0][0],pillars[1][0],pillars[2][0],pillars[3][0]];
+  const tianGan=[pillars[0][0],pillars[1][0],pillars[3][0]];
   for(const [tg,w] of CANG[monthZhi]){
     if(tianGan.includes(tg)){
       const ten=tenGod(tg, dmWx, dmYin);
@@ -1181,15 +1209,18 @@ function paipan(name,gender,y,m,d,hh,mm,place,truesun){
   if(m<1||m>12||Math.floor(m)!==m){ return reportError('INVALID_MONTH','月份需为 1-12',{m:m}); }
   if(hh<0||hh>23||Math.floor(hh)!==hh){ return reportError('INVALID_HOUR','小时需为 0-23',{hh:hh}); }
   if(mm<0||mm>59||Math.floor(mm)!==mm){ return reportError('INVALID_MINUTE','分钟需为 0-59',{mm:mm}); }
-  const dv=new Date(y,m-1,d);
-  if(dv.getFullYear()!==y||dv.getMonth()!==m-1||dv.getDate()!==d){ return reportError('INVALID_DATE','日期无效（如 2 月没有 30/31 日）',{y:y,m:m,d:d}); }
+  const dv=new Date(Date.UTC(y,m-1,d));
+  if(dv.getUTCFullYear()!==y||dv.getUTCMonth()!==m-1||dv.getUTCDate()!==d){ return reportError('INVALID_DATE','日期无效（如 2 月没有 30/31 日）',{y:y,m:m,d:d}); }
   if(gender!=='男'&&gender!=='女'){ return reportError('INVALID_GENDER','性别需为男或女',{gender:(gender===undefined?null:String(gender))}); }
   let solarInfo=null, useY=y,useM=m,useD=d,useH=hh,useMin=mm;
   if(truesun==='yes'){
-    const bj=new Date(y,m-1,d,hh,mm);
-    const corr=solarCorrection(place,bj);
-    if(corr && corr.found){ solarInfo=corr; const t=corr.time; useY=t.getFullYear();useM=t.getMonth()+1;useD=t.getDate();useH=t.getHours();useMin=t.getMinutes(); }
-    else {
+    const bjUtc=new Date(Date.UTC(y,m-1,d,hh,mm));
+    const corr=solarCorrection(place,bjUtc);
+    if(corr && corr.found){
+      const t=corr.time;
+      useY=t.getUTCFullYear();useM=t.getUTCMonth()+1;useD=t.getUTCDate();useH=t.getUTCHours();useMin=t.getUTCMinutes();
+      solarInfo={found:true, lon:corr.lon, lonDiffMin:corr.lonDiffMin, eotMin:corr.eotMin, diffMin:corr.diffMin, time:new Date(useY,useM-1,useD,useH,useMin), y:useY, m:useM, d:useD, hh:useH, mm:useMin};
+    } else {
       // v1.3.12：原实现静默跳过真太阳时（place 为空时连 solarInfo 都不置位）→ 结果悄悄按北京时间出盘。
       // 现补记可读警告，**返回结构保持不变**（未知地名 → {found:false}，未填地名 → null），避免既有调用方行为漂移。
       if(corr && !corr.found) solarInfo={found:false};
@@ -1270,8 +1301,8 @@ function paipan(name,gender,y,m,d,hh,mm,place,truesun){
     const domWx=WX_NAMES.reduce((a,b)=>five[a]>five[b]?a:b);
     specialDetail='专旺·'+ZHW_MAP[domWx];
   } else if(special.cong){
-    // 统计全柱十神频次，找出主导从格类型
-    const tenCount={};for(const t of tens){tenCount[t]=(tenCount[t]||0)+1;}
+    // 统计年/月/时三干十神频次（排除日干自身比肩），找出主导从格类型
+    const tenCount={};for(const t of [tens[0],tens[1],tens[3]]){tenCount[t]=(tenCount[t]||0)+1;}
     let domTen=null,maxC=0;
     for(const t in tenCount){if(tenCount[t]>maxC){maxC=tenCount[t];domTen=t;}}
     if(CONG_DETAIL_MAP[domTen]) specialDetail='从格·'+CONG_DETAIL_MAP[domTen];
@@ -1464,7 +1495,8 @@ function evalState(st, c, ctx){
       for(const k in PATTERN_NAME){ if(PATTERN_NAME[k]===p){ ten=k; break; } }
       if(!ten) return false;
       const w=wxOf(ten);
-      return ctx.five[w]>=avg*0.8&&(ctx.tens.includes(ten)||cnt(allTens,ten)>=2);
+      const stems3=[ctx.tens[0],ctx.tens[1],ctx.tens[3]];
+      return ctx.five[w]>=avg*0.8&&(stems3.includes(ten)||cnt(allTens,ten)>=2);
     }
     case '伤官佩印': {
       const yin=WX_NAMES[(SHENG[ctx.dmWx]+4)%5];
@@ -1585,8 +1617,17 @@ function matchRules(ctx){
       // 2026-10（v1.3.18）组合匹配排除日干：ctx.tens 含日干，而日干对自身恒为"比肩"（tenGod 同我+同阴阳），
       // 导致任何"比肩+X"的组合实际退化为"X 透干"——实测 combo_偏印_比肩 在"偏印透干"的盘上 100% 命中，
       // 其中 63.5% 除日主外无任何真实比劫。含"比肩"的组合改为只查年/月/时三干。
-      else if(k==='组合'){ const arr=Array.isArray(v)?v:[v]; const _p=arr.includes('比肩')?[ctx.tens[0],ctx.tens[1],ctx.tens[3]]:ctx.tens; if(hit&&!arr.every(t=>_p.includes(t))) hit=false; }
-      else if(k==='十神组合'){ const arr=Array.isArray(v)?v:[v]; const _p=arr.includes('比肩')?[ctx.tens[0],ctx.tens[1],ctx.tens[3]]:ctx.tens; if(hit&&!arr.every(t=>_p.includes(t))) hit=false; }
+      else if(k==='组合'||k==='十神组合'){
+        const arr=Array.isArray(v)?v:[v];
+        const _p=arr.includes('比肩')?[ctx.tens[0],ctx.tens[1],ctx.tens[3]]:ctx.tens;
+        const need={}; for(const t of arr) need[t]=(need[t]||0)+1;
+        if(hit){
+          for(const t in need){
+            let c2=0; for(let i=0;i<_p.length;i++) if(_p[i]===t) c2++;
+            if(c2<need[t]){ hit=false; break; }
+          }
+        }
+      }
       else if(k==='否决'){ /* flag，后续在组合/十神匹配中反转逻辑 */ }
       else if(k==='干支'){ /* 位置标记键，仅指定柱位（年干/月干/时干），实际十神检查由十神+位置组合完成 */ }
       else if(k==='生克检测'){ /* 五行生克运行时检测，在循环后处理 */ }
@@ -1616,7 +1657,8 @@ function matchRules(ctx){
     // 否决支持数组（明确列出禁用的十神）或 true（复用组合列表作为禁用集合，如"全无财星"）
     if(hit && c.否决){
       const veto=Array.isArray(c.否决)?c.否决:(Array.isArray(c.组合)?c.组合:[]);
-      if(veto.length && ctx.tens.some(t=>veto.includes(t))) hit=false;
+      const stems3=[ctx.tens[0],ctx.tens[1],ctx.tens[3]];
+      if(veto.length && stems3.some(t=>veto.includes(t))) hit=false;
     }
     // 生克检测：五行通关/制化/反克
     if(hit && wx!==null && c['生克检测']){
@@ -1677,6 +1719,50 @@ function matchRules(ctx){
     if(hit) cats[r.category].push(r);
   });
   return cats;
+}
+
+// 断语分层摘要（面向 AI Agent / 精简报告消费）：
+// 不修改 matchRules 全量行为，按「置信度优先 → 条件特异性（条件键数）优先 → 同文案去重」每类精选 Top N 条
+function summarizeRules(matched, opts){
+  const cfg=opts||{};
+  const perCat=(typeof cfg.perCat==='number' && cfg.perCat>=0)?Math.floor(cfg.perCat):3;
+  const maxTotal=(typeof cfg.maxTotal==='number' && cfg.maxTotal>=0)?Math.floor(cfg.maxTotal):24;
+  const allowCats=Array.isArray(cfg.categories)?cfg.categories:null;
+  const confScore={'高':3,'中':2,'低':1};
+  const scoreRule=(r)=>{
+    const cs=confScore[r && r.confidence]||1;
+    const condKeys=r && r.condition && typeof r.condition==='object' ? Object.keys(r.condition).length : 0;
+    return cs*100 + Math.min(condKeys, 20)*5;
+  };
+  const categories={};
+  const pool=[];
+  let totalMatched=0, totalSelected=0;
+  const keys=matched && typeof matched==='object' ? Object.keys(matched) : [];
+  keys.forEach(cat=>{
+    if(allowCats && allowCats.indexOf(cat)<0) return;
+    const list=Array.isArray(matched[cat])?matched[cat]:[];
+    totalMatched+=list.length;
+    if(!list.length) return;
+    const ranked=list.map((r,idx)=>({r, idx, score:scoreRule(r)}));
+    ranked.sort((a,b)=>(b.score-a.score)||(a.idx-b.idx));
+    const seen=new Set();
+    const deduped=[];
+    for(const item of ranked){
+      const key=(item.r && item.r.conclusion)||item.r.id;
+      if(seen.has(key)) continue;
+      seen.add(key);
+      deduped.push(item);
+    }
+    const picked=deduped.slice(0, perCat).map(x=>x.r);
+    categories[cat]={total:list.length, selected:picked};
+    totalSelected+=picked.length;
+    deduped.slice(0, perCat).forEach((item,rankIdx)=>{
+      pool.push({r:item.r, score:item.score, rankIdx, cat});
+    });
+  });
+  pool.sort((a,b)=>(a.rankIdx-b.rankIdx)||(b.score-a.score));
+  const highlights=pool.slice(0, maxTotal).map(x=>x.r);
+  return {totalMatched, totalSelected, perCat, categories, highlights};
 }
 
 // ===== ctx 体检（2026-11 新增，v1.3.14）=====
@@ -1874,8 +1960,8 @@ function applyDst(y,m,d,hh,mm){
   hh-=1;
   if(hh<0){
     hh+=24;
-    const dt=new Date(y,m-1,d-1);
-    y=dt.getFullYear(); m=dt.getMonth()+1; d=dt.getDate();
+    const dt=new Date(Date.UTC(y,m-1,d-1));
+    y=dt.getUTCFullYear(); m=dt.getUTCMonth()+1; d=dt.getUTCDate();
   }
   return {y,m,d,hh,mm:mi,dst:1};
 }
@@ -2196,6 +2282,7 @@ function generate(){
     const lm=+mVal.replace('l','');
     lunarInput={y, m:lm, d, isLeap, mName:document.getElementById('month').selectedOptions[0].text, dName:lunarDayName(d)};
     const solar=lunarToSolar(y,lm,d,isLeap);
+    if(!solar){alert('农历日期无效，请重新选择');return;}
     y=solar.y; m=solar.m; d=solar.d;
   } else {
     m=+mVal;
@@ -2222,6 +2309,7 @@ function generate(){
   if(shichenMode){
     // 时辰本身即为真太阳时时段，跳过 DST 和经度校正
     const ctx=paipan(name,gender,y,m,d,hh,mm,place,'no');
+    if(!ctx) return;
     ctx.dst=0;
     ctx.shichenMode=true;
     ctx.lunarInput=lunarInput;
@@ -2232,6 +2320,7 @@ function generate(){
     y=dst.y; m=dst.m; d=dst.d; hh=dst.hh;
     dstFlag=dst.dst;
     const ctx=paipan(name,gender,y,m,d,hh,mm,place,truesun);
+    if(!ctx) return;
     ctx.dst=dstFlag;
     ctx.shichenMode=false;
     ctx.lunarInput=lunarInput;
@@ -2267,8 +2356,16 @@ function renderResult(ctx){
   if(ctx.solarInfo){
     if(ctx.solarInfo.found){
       const t=ctx.solarInfo.time;
-      const ts=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
-      solarHtml+=`已按真太阳时校正：出生地经度约 ${ctx.solarInfo.lon}°E，较北京时间${ctx.solarInfo.diffMin>=0?'早':'晚'} ${Math.abs(ctx.solarInfo.diffMin).toFixed(1)} 分钟。排盘采用校正后时间 ${ts}（北京时间 ${String(ctx.hh).padStart(2,'0')}:${String(ctx.mm).padStart(2,'0')}）。`;
+      const sy=ctx.solarInfo.y!==undefined?ctx.solarInfo.y:t.getFullYear();
+      const sm=ctx.solarInfo.m!==undefined?ctx.solarInfo.m:(t.getMonth()+1);
+      const sd=ctx.solarInfo.d!==undefined?ctx.solarInfo.d:t.getDate();
+      const sh=ctx.solarInfo.hh!==undefined?ctx.solarInfo.hh:t.getHours();
+      const smi=ctx.solarInfo.mm!==undefined?ctx.solarInfo.mm:t.getMinutes();
+      const ts=`${sy}-${String(sm).padStart(2,'0')}-${String(sd).padStart(2,'0')} ${String(sh).padStart(2,'0')}:${String(smi).padStart(2,'0')}`;
+      const eotPart=(ctx.solarInfo.lonDiffMin!==undefined && ctx.solarInfo.eotMin!==undefined)
+        ? `（经度差 ${ctx.solarInfo.lonDiffMin>=0?'+':''}${ctx.solarInfo.lonDiffMin.toFixed(1)} 分，均时差 ${ctx.solarInfo.eotMin>=0?'+':''}${ctx.solarInfo.eotMin.toFixed(1)} 分）`
+        : '';
+      solarHtml+=`已按真太阳时校正：出生地经度约 ${ctx.solarInfo.lon}°E，较北京时间${ctx.solarInfo.diffMin>=0?'早':'晚'} ${Math.abs(ctx.solarInfo.diffMin).toFixed(1)} 分钟${eotPart}。排盘采用校正后时间 ${ts}（北京时间 ${String(ctx.hh).padStart(2,'0')}:${String(ctx.mm).padStart(2,'0')}）。`;
       if(ctx.useH>=23) solarHtml+=' <b>注意：校正后已入晚子时，时柱按次日推算。</b>';
     } else {
       solarHtml+='未匹配到出生城市经度，已用北京时间排盘。县级市/海外地区请填写上一级主要城市（如：湖北省武汉市），或关闭真太阳时校正。';
@@ -2460,7 +2557,7 @@ function renderTiaohou(ctx){
   if(sp.tiaohou && sp.tiaohouEls.length){
     const seasonNames={春:'春季',夏:'夏季',秋:'秋季',冬:'冬季'};
     const dmNames={甲:'甲木',乙:'乙木',丙:'丙火',丁:'丁火',戊:'戊土',己:'己土',庚:'庚金',辛:'辛金',壬:'壬水',癸:'癸水'};
-    const dmFull=dmNames[ctx.dmWx]||ctx.dmWx;
+    const dmFull=dmNames[ctx.dayMaster]||ctx.dayMasterFull||ctx.dmWx;
     const seas=seasonNames[sp._season]||'';
     html+=`<div style="margin-bottom:12px"><b>调候用神（《穷通宝鉴》）</b><br><span style="font-size:13px;color:var(--muted)">${dmFull}生于${seas}${ctx.pillars[1][1]}月，需以 <b style="color:var(--gold)">${sp.tiaohouEls.map(w=>`「${w}」`).join('、')}</b> 调候，则命局寒暖燥湿平衡、生机不滞。</span></div>`;
   }
@@ -2635,9 +2732,9 @@ function runLiu(){
     const kwRule=findRule('liunian_流年空亡');
     if(kwRule) out.push(`<div class="li">${fmtRule(kwRule)}</div>`);
   }
-  // 流年天喜照
-  const ss=ctx.shenSha||[];
-  if(ss.some(s=>s.name==='天喜')){ const tr=findRule('liunian_流年天喜照'); if(tr) out.push(`<div class="li">${fmtRule(tr)}</div>`); }
+  // 流年天喜照：天喜为年支红鸾之六冲位，流年地支逢之即天喜照命
+  const tianxi=CHONG[HONGLUAN[ctx.pillars[0][1]]];
+  if(tianxi && lz===tianxi){ const tr=findRule('liunian_流年天喜照'); if(tr) out.push(`<div class="li">${fmtRule(tr)}</div>`); }
   // 十二长生：日干在流年地支
   const liuCS=calcChangSheng(ctx.dayMaster, lz);
   out.push(`<div class="li"><b>十二长生：</b>日主 ${ctx.dayMaster}(${ctx.dmWx}) 在流年 ${lz} 为 <b>${liuCS}</b>。${csLiuDesc(liuCS)}</div>`);
@@ -2847,10 +2944,10 @@ function runLiuQin(){
   const kong=ctx.kongWang||[];
   const st=ctx.strength||'中和';
   const zhiTg=p.map(pp=>CANG[pp[1]][0][0]);
-  const tenG=ctx.tens, tenZ=zhiTg.map(g=>tenGod(g,ctx.dmWx,ctx.dmYin));
-  const cnt={}; [...tenG,...tenZ].forEach(t=>cnt[t]=(cnt[t]||0)+1);
-  const n=t=>cnt[t]||0, nG=t=>tenG.filter(x=>x===t).length;
-  const posG=t=>{const i=tenG.indexOf(t);return i>=0?pn[i]:null;};
+  const tenG=ctx.tens, tenG3=[tenG[0],tenG[1],tenG[3]], tenZ=zhiTg.map(g=>tenGod(g,ctx.dmWx,ctx.dmYin));
+  const cnt={}; [...tenG3,...tenZ].forEach(t=>cnt[t]=(cnt[t]||0)+1);
+  const n=t=>cnt[t]||0, nG=t=>tenG3.filter(x=>x===t).length;
+  const posG=t=>{for(const i of [0,1,3]) if(tenG[i]===t) return pn[i]; return null;};
   const posZ=t=>{const i=tenZ.indexOf(t);return i>=0?pn[i]:null;};
   const starTxt=t=>{const a=posG(t)||posZ(t);return a?`<b style="color:var(--ink2)">${t}</b>现于${a}`:`${t}不显`;};
   const gzTxt=i=>`${p[i][0]}${p[i][1]}`;
@@ -3109,8 +3206,10 @@ function runHe(){
   const a=readHe('A'), b=readHe('B');
   if(!a||!b) return;
   const ctxA=paipan(a.name,a.sex,a.y,a.m,a.d,a.hh,a.mm,a.place,a.truesun);
+  if(!ctxA) return;
   ctxA.shichenMode=a.shichenMode;
   const ctxB=paipan(b.name,b.sex,b.y,b.m,b.d,b.hh,b.mm,b.place,b.truesun);
+  if(!ctxB) return;
   ctxB.shichenMode=b.shichenMode;
   const rep=analyzeHe(ctxA,ctxB);
   let notes='';
@@ -3132,6 +3231,7 @@ function readHe(s){
     const isLeap=mVal.endsWith('l');
     const lm=+mVal.replace('l','');
     const solar=lunarToSolar(y,lm,d,isLeap);
+    if(!solar){alert((s==='A'?'甲':'乙')+'方农历日期无效，请重新选择');return null;}
     y=solar.y; m=solar.m; d=solar.d;
   } else {
     m=+mVal;
@@ -3239,10 +3339,15 @@ function analyzeHe(A,B){
   else if(SANHE.some(g=>g.includes(ZHI[za])&&g.includes(ZHI[zb]))){ ss=10; sd='生肖三合（'+sxN+'与'+sxM+'），佳配；'; }
   else { ss=7; sd='生肖无冲合，平顺；'; }
   dims.push({name:'生肖婚配',max:10,sc:ss,desc:sd});
-  // 6. 大运同步（10）：当前大运五行是否协调
+  // 6. 大运同步（10）：当前年份所行大运五行是否协调
   let us=5,ud='';
-  // 取第一步大运
-  const da=A.dy.steps[0], db=B.dy.steps[0];
+  const curYear=new Date().getFullYear();
+  const curStep=(ctx)=>{
+    const age=curYear-ctx.y;
+    const idx=Math.max(0,Math.min(ctx.dy.steps.length-1,Math.floor((age-ctx.dy.startAge)/10)));
+    return ctx.dy.steps[idx];
+  };
+  const da=curStep(A), db=curStep(B);
   // 大运天干十神
   const ta=tenGod(da[0],A.dmWx,A.dmYin), tb=tenGod(db[0],B.dmWx,B.dmYin);
   if((ta==='正财'||ta==='偏财')&&(tb==='正财'||tb==='偏财')){ us=10; ud='双方同走财运，共同目标、齐头并进；'; }
@@ -3250,12 +3355,17 @@ function analyzeHe(A,B){
   else if((ta==='劫财'&&['正财','偏财'].includes(tb))||(['正财','偏财'].includes(ta)&&tb==='劫财')){ us=4; ud='一方劫财一方财，财务观念易冲突；'; }
   else { us=7; ud='大运特性各异，阶段感受不同属正常；'; }
   dims.push({name:'大运同步',max:10,sc:us,desc:ud});
-  // 7. 用神互补（5）：A喜用为B旺
+  // 7. 用神互补（5）：双向对称评估（A喜用在B旺 + B喜用在A旺）
   let ys=0,yd='';
-  let hit=0;
-  A.xiYong.forEach(w=>{ if(B.five[w]>B.avgFive) hit++; });
-  if(A.xiYong.length){ ys=Math.round(hit/A.xiYong.length*5); }
-  yd='甲方喜用为['+A.xiYong.join('、')+']，其中'+hit+'项在乙方命局较旺'+(ys>=4?'，互补佳':ys>=2?'，部分互补':'，互补有限')+'。';
+  let hitA=0, hitB=0;
+  A.xiYong.forEach(w=>{ if(B.five[w]>B.avgFive) hitA++; });
+  B.xiYong.forEach(w=>{ if(A.five[w]>A.avgFive) hitB++; });
+  const rA=A.xiYong.length?hitA/A.xiYong.length:null;
+  const rB=B.xiYong.length?hitB/B.xiYong.length:null;
+  if(rA!==null && rB!==null) ys=Math.round((rA+rB)/2*5);
+  else if(rA!==null) ys=Math.round(rA*5);
+  else if(rB!==null) ys=Math.round(rB*5);
+  yd='甲方喜用['+A.xiYong.join('、')+']在乙方旺'+hitA+'项；乙方喜用['+B.xiYong.join('、')+']在甲方旺'+hitB+'项'+(ys>=4?'，双向互补佳':ys>=2?'，部分互补':'，互补有限')+'。';
   dims.push({name:'用神互补',max:5,sc:ys,desc:yd});
 
   // 2026-10 复核修正：七维满分之和 = 22+25+10+15+10+10+5 = 97（≠100），
@@ -3301,9 +3411,12 @@ function analyzeHe(A,B){
   if(ys>=3) heRules.push(findRule('hehun_良配_用神互助'));
   // 生肖
   if(CHONG[ZHI[za]]===ZHI[zb]) heRules.push(findRule('hehun_中等_生肖相冲'));
+  // 用神冲突与比劫过重（对称判据）
+  const conflictAB=A.xiYong.some(w=>B.jiYong.includes(w))&&B.xiYong.some(w=>A.jiYong.includes(w));
+  if(conflictAB && ys<=1) heRules.push(findRule('hehun_中等_用神冲突'));
+  if(A.five[A.dmWx]>=A.avgFive*1.15 && B.five[B.dmWx]>=B.avgFive*1.15) heRules.push(findRule('hehun_注意_比劫过重'));
   // 总分
-  if(total>=85) heRules.push(findRule('hehun_吉象_天地鸳鸯合'));
-  else if(total<55) heRules.push(findRule('hehun_注意_忌神重叠'));
+  if(total<55) heRules.push(findRule('hehun_注意_忌神重叠'));
   else if(total>=55&&total<70) heRules.push(findRule('hehun_调整_婚配非上'));
   // 合婚细目（he_13~20：日柱纳音/四柱六合/天干合冲/用神互喜）
   const dNA=NAYIN_WX[dgzA], dNB=NAYIN_WX[dgzB];
@@ -3377,7 +3490,7 @@ function drawWxBar(ctx){
   return svg;
 }
 function drawBalance(ctx){
-  const w=680,h=200;
+  const w=680,h=230;
   const r=ctx.ratio||0.5;
   const lstren=ctx.strength||'中和';
   let desc='';
@@ -3394,14 +3507,10 @@ function drawBalance(ctx){
   svg+=`<text x="${w/2}" y="24" text-anchor="middle" font-size="14" fill="${varVal('--ink')}" font-weight="700">身强身弱平衡</text>`;
   // Gauge
   svg+=`<circle cx="${cx}" cy="${cy}" r="${rOuter}" fill="none" stroke="${varVal('--line')}" stroke-width="12"/>`;
-  // Support arc (right side = 帮扶)
-  const angle=r*Math.PI*2;
-  const sx=cx+rOuter, sy=cy;
-  const ex=cx+rOuter*Math.cos(angle), ey=cy-rOuter*Math.sin(angle);
-  const large=angle>Math.PI?1:0;
-  svg+=`<circle cx="${cx}" cy="${cy}" r="${rOuter}" fill="none" stroke="${varVal('--green')}" stroke-width="12" stroke-dasharray="${(r*2*Math.PI*rOuter).toFixed(0)} ${((1-r)*2*Math.PI*rOuter).toFixed(0)}" stroke-dashoffset="${(0.25*2*Math.PI*rOuter).toFixed(0)}" stroke-linecap="round"/>`;
-  // Drain arc
-  svg+=`<circle cx="${cx}" cy="${cy}" r="${rOuter}" fill="none" stroke="${varVal('--red')}" stroke-width="12" stroke-dasharray="${((1-r)*2*Math.PI*rOuter).toFixed(0)} ${(r*2*Math.PI*rOuter).toFixed(0)}" stroke-dashoffset="${((1-r)*2*Math.PI*rOuter*0).toFixed(0)}" stroke-linecap="round" transform="rotate(${(r*360).toFixed(0)} ${cx} ${cy})"/>`;
+  // Support / Drain arcs (首尾相接，无重叠)
+  const circ=2*Math.PI*rOuter, gLen=r*circ, rLen=(1-r)*circ;
+  svg+=`<circle cx="${cx}" cy="${cy}" r="${rOuter}" fill="none" stroke="${varVal('--green')}" stroke-width="12" stroke-dasharray="${gLen.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="0" transform="rotate(-90 ${cx} ${cy})"/>`;
+  svg+=`<circle cx="${cx}" cy="${cy}" r="${rOuter}" fill="none" stroke="${varVal('--red')}" stroke-width="12" stroke-dasharray="${rLen.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-gLen).toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>`;
   // Inner text
   svg+=`<text x="${cx}" y="${cy-10}" text-anchor="middle" font-size="28" font-weight="800" fill="${clr}">${lstren}</text>`;
   svg+=`<text x="${cx}" y="${cy+14}" text-anchor="middle" font-size="11" fill="${varVal('--muted')}">帮扶比 ${(r*100).toFixed(0)}%</text>`;
@@ -3417,7 +3526,7 @@ function drawBalance(ctx){
   return svg;
 }
 function drawDayunTrend(ctx){
-  const w=680,h=260,padL=45,padR=20,padT=30,padB=40;
+  const w=680,h=280,padL=45,padR=20,padT=30,padB=54;
   const wx=['木','火','土','金','水'];
   const clr={木:varVal('--wood'),火:varVal('--fire'),土:varVal('--earth'),金:varVal('--metal'),水:varVal('--water')};
   const steps=ctx.dy.steps;
@@ -3513,7 +3622,7 @@ engine_js = "\n\n".join(r.rstrip() for r in regions)
 
 EXPORTS = """paipan, paipanStrict, getLastError, getLastWarning, validateCtx, dayGZ, yearGZ, monthGZ, hourGZ, tenGod, computeFive, getDaYun, getPattern,
 calcTaiYuan, calcMingGong, calcShenGong, calcKongWang, calcChangSheng, calcShenSha, getRemedy,
-solarCorrection, matchRules, evalState, yongShenChong, findRule, matchDayun, matchLiuDay, matchLiuYue,
+solarCorrection, equationOfTime, matchRules, summarizeRules, evalState, yongShenChong, findRule, matchDayun, matchLiuDay, matchLiuYue,
 analyzeLiuDeep, applyDst, dstOffset, getMonthBrief, wxOfSanhe, liuTenDesc, GAN_WX_OfTen, liuRelDesc,
 csLiuDesc, num, yang, parseItem, z, gv, ge, posOfToken,
 JIEQI, RULES, GAN, ZHI, GAN_WX, ZHI_WX, WUHU, WUSHU, JIE_ZHI, JIE_ORDER, WX_NAMES, SHENG, CANG,
@@ -3537,7 +3646,7 @@ DIST_TPL = """/* bazi-engine 独立引擎库 —— 由 tools/build_ui.py 自动
  * 无 DOM 依赖。浏览器与 Node 双端可用：
  *   浏览器：<script src="engine.dist.js"></script> → window.BaziEngine
  *   Node：  const BaziEngine = require('./engine.dist.js');
- * 许可：代码部分为 MIT（见 LICENSE）；本文件内联的 RULES 断语数据（1001 条）为 CC BY-NC-SA 4.0（见 LICENSE-DATA）。
+ * 许可：代码部分为 MIT（见 LICENSE）；本文件内联的 RULES 断语数据（1005 条）为 CC BY-NC-SA 4.0（见 LICENSE-DATA）。
  *       取得本文件不等于获得断语数据的商用许可，商业使用需另行取得授权。
  */
 (function(root, factory){

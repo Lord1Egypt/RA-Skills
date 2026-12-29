@@ -1,0 +1,19 @@
+name: Next.js Core Web Vitals & Bundle Gate
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cwv-bundle-self-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Run Offline Next.js Core Web Vitals Auditor Self-Tests
+        run: python3 app.py self-test

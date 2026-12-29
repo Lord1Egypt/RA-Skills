@@ -54,7 +54,7 @@ targets:
     # port omitted -> 17774 (Orion 2023.1+), falling back to 17778 once if
     # nothing answers. Set it here only to pin a non-standard SWIS port.
     username: admin
-    verify_ssl: false          # self-signed lab certs only
+    verify_ssl: true           # validate the server certificate
   - name: prtg1
     platform: prtg
     host: 10.0.0.40
@@ -125,3 +125,14 @@ its permissions, that a secret is present per target, and (unless `--skip-auth`)
 connectivity — a SWQL query for SolarWinds targets, `/api/status.json` for PRTG
 targets, and for Zabbix targets the unauthenticated `apiinfo.version`
 (reachability) followed by a cheap authed host count (token validity).
+
+
+### Credential input without command-line values
+
+Use `monitoring-aiops secret set <target>` for a hidden terminal prompt, or add `--stdin`
+for redirected credential input. Supply the store master password through the
+existing runtime environment mechanism for noninteractive use. The stdin value
+is limited to 65,536 characters; one final LF/CRLF is removed, while other
+whitespace and embedded newlines are preserved. Protect any source file and
+manage its cleanup separately; the encrypted store does not erase other copies.
+Python text-stream decoding can normalize source line endings.

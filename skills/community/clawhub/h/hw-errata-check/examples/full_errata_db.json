@@ -1,0 +1,40 @@
+{
+  "schema": "hw-errata-check/v1",
+  "provenance": "演示完整库",
+  "entries": [
+    {
+      "id": "I2C-42",
+      "chips": [
+        "ACME-M3"
+      ],
+      "title": "I2C 从机 NACK 后 BUSY 位不清零",
+      "affected_revs": [
+        "A0"
+      ],
+      "severity": "medium",
+      "code_patterns": [
+        "I2C_ISR_BUSY",
+        "i2c_clear_busy"
+      ],
+      "workaround": "超时后切换 SCL 软件恢复并重新初始化外设",
+      "source_tag": "demo"
+    },
+    {
+      "id": "SPI-17",
+      "chips": [
+        "ACME-M3"
+      ],
+      "title": "高速 SPI DMA 首字节错位",
+      "affected_revs": [
+        "A0",
+        "B0"
+      ],
+      "severity": "high",
+      "code_patterns": [
+        "SPI_CR1_SPE"
+      ],
+      "workaround": "DMA 启动后再使能 SPE，并核对 dummy byte",
+      "source_tag": "demo"
+    }
+  ]
+}

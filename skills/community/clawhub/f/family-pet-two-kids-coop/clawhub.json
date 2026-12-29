@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0",
+  "owner": "clip2md",
+  "slug": "family-pet-two-kids-coop",
+  "name": "family-pet-two-kids-coop",
+  "displayName": "二胎和平互助共养助手 · 积分宠物记",
+  "displayNameEn": "Two-Kids Harmony & Sibling Cooperation Coach · Family Pet",
+  "version": "1.3.0",
+  "description": "专为二胎与多孩家庭打造的零攀比手足和平共养技能，针对老大老二抢玩具吵架、互相告状、怀疑家长偏心与家务推诿痛点，匹配积分宠物记官方 two_kids_harmony 方案包（独立萌宠空间 + 轮流夸奖正向加分 + 家庭共享心愿池），支持按独立脱敏 childId 分别记分防串分、CLI / MCP 接入与离线交付。",
+  "descriptionEn": "Non-competitive two-kids harmony and sibling cooperation coach for ages 3–12. Eliminates sibling point-ranking jealousy using the official two_kids_harmony pack (rt_105, rt_40, rt_9, rt_12, rt_34, plus rt_38, rt_99, rt_104), separate child pet spaces, shared family wish pools, CLI/MCP check-ins, and offline fallback.",
+  "summary": "零攀比二胎和平互助共养方案：独立萌宠空间、手足夸奖轮流正向加分、共同心愿池与防串分双孩记星。",
+  "license": "MIT-0",
+  "category": "education-parenting",
+  "keywords": [
+    "family-pet-two-kids-coop",
+    "two-kids-harmony",
+    "sibling-cooperation",
+    "anti-rivalry-parenting",
+    "family-wish-pool",
+    "4-to-1-positive-parenting",
+    "printable-a4-board",
+    "mcp"
+  ],
+  "tags": [
+    "two-kids-coop",
+    "sibling-harmony",
+    "multi-child-family",
+    "family-pet-habits",
+    "parenting"
+  ],
+  "entrySkill": "SKILL.md",
+  "readme": "README.md",
+  "homepage": "https://pet.clip2md.cn",
+  "guideUrl": "https://pet.clip2md.cn/guides/ai-parenting-mcp-skill",
+  "mcpEndpoint": "https://pet.clip2md.cn/mcp",
+  "mcpDependency": {
+    "optional": true,
+    "server": "family-pet-habits",
+    "endpoint": "https://pet.clip2md.cn/mcp"
+  },
+  "publishCommand": "clawhub publish . --owner clip2md --slug family-pet-two-kids-coop --version 1.3.0"
+}

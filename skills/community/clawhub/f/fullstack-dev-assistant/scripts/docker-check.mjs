@@ -29,10 +29,10 @@ if (!dockerfile) {
   const fromLines = lines.filter((line) => /^FROM\s+/i.test(line));
   const fromImages = fromLines.map((line) => line.replace(/^FROM\s+/i, '').split(/\s+/)[0]);
 
-  r.ok(`发现 ${path.basename(dockerfile)}`);
+  r.ok(("" + "发现 " + (path.basename(dockerfile))));
   r.assert(
     fromLines.length >= 2,
-    `多阶段构建（${fromLines.length} 个 FROM）`,
+    ("" + "多阶段构建（" + (fromLines.length) + " 个 FROM）"),
     '单阶段构建，构建工具会被打进运行镜像',
     'warn',
   );
@@ -44,12 +44,12 @@ if (!dockerfile) {
   r.assert(
     latest.length === 0,
     '基础镜像均已固定版本',
-    `基础镜像未固定版本: ${latest.join(', ')}`,
+    ("" + "基础镜像未固定版本: " + (latest.join(', '))),
     'warn',
   );
 
   // 缓存分层：只有“先 COPY 依赖清单、再 COPY 源码”才算做到。
-  // 源码复制的判定必须限定源参数是 . / ./ / *，否则 `COPY package.json .` 会被误当成源码复制。
+  // 源码复制的判定必须限定源参数是 . / ./ / *，否则 COPY package.json . 会被误当成源码复制。
   const copyPkg = lines.findIndex((line) =>
     /^COPY\s+.*(package.*json|requirements\.txt|go\.(mod|sum)|pom\.xml|Cargo\.toml)/i.test(line),
   );
@@ -120,7 +120,7 @@ if (!compose) {
   r.warn('未找到 compose 文件（单镜像部署可忽略）');
 } else {
   const content = readText(compose) || '';
-  r.ok(`${path.basename(compose)} 存在`);
+  r.ok(("" + (path.basename(compose)) + " 存在"));
   r.assert(/restart\s*:/i.test(content), '服务配置了 restart 策略', '没有 restart 策略，进程退出后不会自动拉起', 'warn');
   r.assert(
     /healthcheck\s*:/i.test(content),

@@ -17,7 +17,8 @@ public sealed class KeyLabel : System.Windows.Data.IValueConverter
 
 internal partial class HotkeyPickerWindow : Window
 {
-    private readonly bool allowPrefix, allowBare;
+    private readonly bool allowBare;
+    private readonly Key[] prefixes;
     private readonly Func<IDisposable>? suspend;
     private HotkeySession? session;
     private long generation;
@@ -32,10 +33,10 @@ internal partial class HotkeyPickerWindow : Window
     internal HotkeyPickerWindow(HotkeyBinding? current = null, bool allowPrefix = false,
         bool allowBare = false, Func<Key, bool>? supported = null,
         Func<HotkeyBinding, string?>? validate = null, Func<IDisposable>? suspend = null,
-        bool allowSides = false)
+        bool allowSides = false, Key[]? prefixKeys = null)
     {
+        if (allowPrefix) prefixKeys ??= HotkeyCapture.DefaultPrefixes();
         InitializeComponent();
-        this.allowPrefix = allowPrefix;
         this.allowBare = allowBare;
         this.validate = validate;
         this.suspend = suspend;
@@ -51,13 +52,13 @@ internal partial class HotkeyPickerWindow : Window
         Activated += (_, _) => { if (Capture.IsKeyboardFocused) Start(); };
         var keys = HotkeyCapture.Choices(supported ?? (_ => true)).ToArray();
         Main.ItemsSource = keys;
-        PrefixRow.Visibility = allowPrefix ? Visibility.Visible : Visibility.Collapsed;
-        Prefix.ItemsSource = keys.Where(HotkeyCapture.CanHold).Prepend(Key.None).ToArray();
+        prefixes = keys.Where(k => prefixKeys?.Contains(k) == true && HotkeyCapture.IsPrefixCandidate(k)).ToArray();
+        PrefixRow.Visibility = prefixes.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Prefix.ItemsSource = prefixes.Prepend(Key.None).ToArray();
         Prefix.SelectedItem = current?.Prefix ?? Key.None;
         Main.SelectedItem = current?.Main;
         SetModifiers(current ?? default);
-        if (current != null && (Main.SelectedIndex < 0 || Prefix.SelectedIndex < 0 ||
-            (!allowPrefix && current.Value.Prefix != Key.None)))
+        if (current != null && (Main.SelectedIndex < 0 || Prefix.SelectedIndex < 0))
             throw new ArgumentException("Current binding cannot be represented by this picker.", nameof(current));
         loading = false;
         foreach (var box in new[] { Ctrl, Alt, Shift, Win })
@@ -105,7 +106,7 @@ internal partial class HotkeyPickerWindow : Window
                 .Concat(HotkeyCapture.Groups.SelectMany(g => new[] {g.Left, g.Right}))
                 .Where(Keyboard.IsKeyDown);
             // Pausing host registrations can pump messages and move focus before it returns.
-            var active = new HotkeySession(initial, Full.IsChecked == true, allowPrefix, Separate.IsChecked == true, allowBare, suspend);
+            var active = new HotkeySession(initial, Full.IsChecked == true, prefixes, Separate.IsChecked == true, allowBare, suspend);
             if (ticket != generation)
             {
                 Resume(active);
@@ -203,7 +204,7 @@ internal partial class HotkeyPickerWindow : Window
         if (resumeError != null) return null;
         if (Main.SelectedItem is not Key key) { Error.Text = "请选择主键。"; return null; }
         var draft = Draft(key);
-        Error.Text = HotkeyCapture.ValidGlobal(draft, allowBare, allowPrefix)
+        Error.Text = HotkeyCapture.ValidGlobal(draft, allowBare, prefixes)
             ? validate?.Invoke(draft) ?? ""
             : "请检查修饰键、前缀和系统保留组合。";
         return Error.Text.Length == 0 ? draft : null;

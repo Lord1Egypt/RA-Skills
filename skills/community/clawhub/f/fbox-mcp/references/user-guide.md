@@ -5,11 +5,11 @@
 FBox MCP Server 是 FBox 物联网设备管理平台的 AI 接口服务，遵循 [MCP（Model Context Protocol）](https://modelcontextprotocol.io/) 协议。接入后，你的 AI 助手可以：
 
 - 查看设备状态、统计信息、地理位置、SIM 卡流量
+- 获取设备诊断日志（VPN 透传、远程下载）
 - 实时读写 PLC 监控点数据
 - 管理设备报警（查看、确认、查询历史）
 - 查询历史采集数据（支持多粒度聚合）
-- 远程打开设备 VNC 监控画面
-- 查阅 FBox 官方文档
+- 打开设备 VNC 监控画面（仅手机 App，其他客户端不支持）
 
 **服务信息：**
 
@@ -187,11 +187,11 @@ curl https://<fboxmcp-host>/health
 curl -X POST https://<fboxmcp-host> \
   -H "Authorization: Bearer sk-your-api-key" \
   -H "Content-Type: application/json" \
-  -H "Accept: text/event-stream" \
+  -H "Accept: application/json, text/event-stream" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-应返回 20 个工具的列表。
+应返回 21 个工具的列表。如果只有 `utc_now` 一个，说明没有通过认证。
 
 ---
 
@@ -202,6 +202,7 @@ curl -X POST https://<fboxmcp-host> \
 | **设备管理** | get_user_box_stats | 设备统计（总数、在线、报警） |
 | | get_user_box_list | 设备列表（按分组） |
 | | get_user_box_info | 单设备详情 |
+| | get_user_box_diagnostic_log | 设备诊断日志（VPN 透传、远程下载） |
 | | get_user_box_settings | 设备系统配置 |
 | | get_user_box_location | 设备地理位置 |
 | | get_sim_card_info | SIM 卡流量信息 |
@@ -217,7 +218,7 @@ curl -X POST https://<fboxmcp-host> \
 | | get_alarm_history_list | 报警历史记录 |
 | **历史数据** | get_history_data_define_list | 数据条目定义 |
 | | get_history_data_list | 历史数据查询 |
-| **远程控制** | open_vnc | 打开 VNC 远程画面 |
+| **远程控制** | open_vnc | 打开 VNC 远程画面（仅手机 App） |
 | **系统** | utc_now | 服务器当前时间 |
 
 > ⚠️ 标记的工具为写操作，AI 助手会在执行前要求你确认。
@@ -244,26 +245,27 @@ curl -X POST https://<fboxmcp-host> \
 - 检查 `url` 是否以 `/` 结尾
 - 检查 `transport` 是否为 `streamable-http`
 - 确认服务健康检查 `GET /health` 返回 200
+- 如果只看到 `utc_now` 一个工具，说明没有通过认证。列出工具时不会报错，按下面 -32600 的办法检查
 
-### 返回 401 未认证
+### 返回 HTTP 401（"无效的 API Key" 或 "认证失败"）
 
-- 确认 API Key 以 `sk-` 开头
-- 确认环境变量 `FBOXMCP_API_KEY` 已正确设置
-- 确认 `Authorization` 头格式为 `Bearer sk-xxx`（注意 Bearer 后有空格）
-- 如果使用 JWT，检查 Token 是否过期
+- API Key 格式损坏或无效时返回 `"无效的API Key"`，请重新通过 `/api/apikey/generate` 生成
+- 服务端 `EncryptionKey` 配置变更会导致所有旧 Key 失效
+- 凭证无法换取底层 JWT Token 时返回 `"认证失败"`，请确认 `clientId` 和 `clientSecret` 是否有效
 
-### 返回 401 "无效的 API Key"
+### 返回 JSON-RPC 错误 `code: -32600`（未通过认证）
 
-- API Key 可能已损坏，重新通过 `/api/apikey/generate` 生成
-- 服务端 `EncryptionKey` 配置可能已变更，所有旧 Key 会失效
+- 确认环境变量 `FBOXMCP_API_KEY` 已正确设置且 API Key 以 `sk-` 开头
+- 确认 `Authorization` 头格式为 `Bearer sk-xxx`（注意 `Bearer` 后有空格）
+- 如果使用 JWT，检查 Token 是否过期，以及是否包含所需授权范围（`openid` / `email` / `fbox`）
 
-### 工具调用返回 Code=300
+### 工具调用返回 code 300
 
-这不是错误。表示你提供的设备名称/分组名称不够精确，服务返回了候选列表。AI 助手会将选项展示给你，选择后会自动重新调用。
+这不是错误。表示你提供的设备名称/分组名称不够精确，服务返回了候选列表。AI 助手会将选项展示给你，选择后会自动重新调用。分组、监控点、历史条目和通道的候选可能只有前 5 个，没有你要的就让 AI 助手列出全部。
 
 ### 时间显示不对
 
-所有时间字段均为 UTC 时间。安装 ClawHub Skill 后，AI 助手会自动转为北京时间（UTC+8）展示。未安装 Skill 时可能直接显示 UTC。
+所有业务接口时间字段均为 UTC 时间（详细诊断日志除外，保留设备原始时间和时区偏移）。安装 ClawHub Skill 后，AI 助手会自动转为北京时间（UTC+8）展示。未安装 Skill 时可能直接显示 UTC。
 
 ---
 

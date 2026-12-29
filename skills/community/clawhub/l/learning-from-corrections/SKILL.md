@@ -5,7 +5,7 @@ license: MIT
 metadata:
   summary: "Each correction you give gets fixed at its source and saved in the right place, so you never give it twice."
   author: TechTeamUp
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Learning from corrections
@@ -30,7 +30,7 @@ For a straight change of direction with no error in it, skip to step 7 and recor
 
 2. Check the blast radius.
    Anything else built from the same source carries the same error. Search everything else that used it. In the same pass, fix what's yours to change, and list the rest for the owner, such as things already sent, live prices and other people's files.
-   When they give examples, treat them as samples of the fault. Write down what the examples share, list everything that fault could touch and check each one, including the parts nobody mentioned. Fixing only what they named means they have to come back with the rest. See the working-holistically skill.
+   When they give examples, treat them as samples of the fault. Write down what the examples share, list everything that fault could touch and check each one, including the parts nobody mentioned. Fixing only what they named means they have to come back with the rest. See the reading-examples skill.
    Check: you searched and can say how many other places had it, beyond any they named.
 
 3. When a finding is challenged, run a new test.

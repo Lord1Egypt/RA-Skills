@@ -1,0 +1,10 @@
+{
+  "name": "li-collect",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LinkedIn帖子详情 Skill CLI",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -76,7 +76,9 @@
 
 ## Gate B record
 
-- status: pending | not_required | approved
+- status: pending | approved
+- approval_ref: actual user approval reference
+- manuscript_sha256: SHA-256 of approved 07-final.md
 - approved_at:
 - decisions:
 

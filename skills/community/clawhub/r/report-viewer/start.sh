@@ -17,6 +17,11 @@ DATA_DIR="${HOME}/.report_viewer"
 mkdir -p "$DATA_DIR"
 VENV_DIR="$DATA_DIR/venv"
 
+# --- persistente Einstellungen (REPORT_VIEWER_*) ---
+if [ -f "$DATA_DIR/env" ]; then
+  set -a; . "$DATA_DIR/env"; set +a
+fi
+
 # --- dedicated venv (self-contained runtime, project-independent) ---
 if [ -f "$VENV_DIR/Scripts/python.exe" ]; then
   PY="$VENV_DIR/Scripts/python.exe"

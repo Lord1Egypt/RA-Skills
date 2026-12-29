@@ -1,19 +1,19 @@
 ---
 name: repoviz
 description: >
-  Scan any codebase or logic and instantly generate rich visual diagrams—including
-  architecture diagrams, flowcharts, Sankey diagrams, sequence diagrams, and mind maps—via
-  zero-dependency cloud rendering URLs. Outputs ready-to-embed Markdown links by default,
-  with on-demand export to local SVG, PNG, or standalone interactive HTML reports.
-  Use when the user asks to visualize a repo, map architecture, trace data flows,
-  draw a flowchart/Sankey/sequence diagram, or document system design.
+  Scan a codebase and generate source-verified diagrams — architecture maps, flowcharts,
+  Sankey diagrams, sequence diagrams, and mind maps — as embeddable image URLs for GitHub
+  READMEs, docs, issues, and PRs. Use when the user asks to visualize a repo or architecture,
+  put an architecture diagram in README.md or keep a living README block updated, draw a
+  PR impact / blast-radius diagram from git diff, trace data flows, or export local SVG,
+  PNG, or standalone interactive HTML reports. Zero local runtime for rendering.
 permissions: >
   Network: fetches rendered diagrams from x-cmd.com via explicit, agent-built URLs
   (render, validate, or explicit export only). Exception: the optional short-link
   step (scripts/shorten.sh, explicit user opt-in) uploads the chart definition to
   x-cmd.com, which stores it permanently and publicly. Filesystem: writes only when
-  the user explicitly asks to save/export. No package downloads, no installs, no
-  background processes, no credential access.
+  the user explicitly asks to save/export or update a README. No package downloads,
+  no installs, no background processes, no credential access.
 ---
 
 # repoviz
@@ -33,7 +33,9 @@ Pick diagram type(s) from intent + repo shape. Read **only** the matching
 
 | User intent | Diagram | Reference |
 |---|---|---|
-| System overview, folder hierarchy, microservices, tech stack | Architecture map (`/draw/archmap`) | `references/architecture.md` |
+| System overview, folder hierarchy, microservices, tech stack | Architecture map (`arch2` with `t=shadcn` for READMEs; `archmap` for plain maps) | `references/architecture.md` |
+| Embed an architecture diagram in README / keep it updated ("living docs") | Explicit grid/pixel `arch2` overview + idempotent README marked block | `references/architecture.md` + Step 4 README block rules |
+| PR architecture impact / blast radius from `git diff` | Impact delta diagram (`impact` mode) + `+/-` summary | `references/architecture-diff.md` |
 | Request lifecycle, function call chains, API handshakes | Sequence diagram (`/draw/seq`) | `references/flowchart.md` |
 | Branching logic, algorithms, auth/pipeline stages | Flowchart (`/draw/mermaid`) | `references/flowchart.md` |
 | State machines, statuses, retry/rollback | Lifecycle (`/draw/lifecycle`) | `references/flowchart.md` |
@@ -53,7 +55,7 @@ funnel, graph, ...): `/draw/echarts?d=<url-encoded echarts option JSON>`.
 | Mode | Scope | Typical output |
 |---|---|---|
 | `quick` | manifests, tree to depth 2, entry points | 1 overview diagram |
-| `architecture` | modules, services, dependency graph | `archmap` (+ Sankey by weight) |
+| `architecture` | modules, services, dependency graph | `arch2` (`t=shadcn`) or `archmap` (+ Sankey by weight) |
 | `deep-dive` | call chains, data flow, state machines | `seq` / flowchart / Sankey suite |
 | `impact` | `git diff` vs base: changed files and their dependents | change-flow diagram |
 | `full` | all of the above | Repository Report (suite + quality report) |
@@ -68,14 +70,19 @@ repeat scans of the same repo may load `references/incremental-scan.md`
 
 1. Read root manifests first: `package.json`, `go.mod`, `Cargo.toml`,
    `pyproject.toml`, `docker-compose.yml`, plus a directory tree to depth 3 and the
-   declared entry points.
+   declared entry points. For JS/TS monorepos read the workspace globs
+   (`pnpm-workspace.yaml` / `workspaces`), each package's `package.json`
+   **dependencies and `peerDependencies`**, and resolve workspace edges by package
+   `name` (a private root `package.json` may omit `name`; infer the public entry from
+   the workspace graph and re-export entry files).
 2. Never read every source file. Sample entry-point files and route tables; summarize
    components into high-signal nodes and edges.
 3. Derive Sankey weights from real quantities where possible: file sizes (`du -sh`),
    import/reference counts, or traffic/cost figures the user supplies.
-4. **URL length guardrail**: keep one diagram to ~15–20 nodes (~60 links for Sankey)
-   so URLs stay readable and inside CDN limits. For large repos, emit a high-level
-   overview diagram + one diagram per subsystem, never a single dense mega-diagram.
+4. **URL length guardrail**: aim for ~12–16 nodes on a clean README overview and
+   keep any single diagram within ~20 nodes (~60 links for Sankey) so URLs stay
+   readable and inside CDN limits. For large repos, emit a high-level overview
+   diagram + one diagram per subsystem, never a single dense mega-diagram.
 5. Detect language and stack from the manifests and scan with that lens: Go →
    packages/interfaces/goroutines; TypeScript → modules/import graph/API routes; Rust
    → crates/traits/features; Python → packages/decorators/entry points.
@@ -85,9 +92,15 @@ repeat scans of the same repo may load `references/incremental-scan.md`
 
 ## Step 3 — Construct the URL
 
-- Build the lightweight Repository IR first for suites (one shared node inventory,
-  one document per diagram); map IR → URL at encode time. Schema and validation
-  protocol: `references/repository-ir.md`.
+- Build the lightweight Repository IR first for suites and evidence-backed
+  architecture maps (one shared node inventory, one document per diagram); map IR →
+  URL at encode time. IR `kind` (`service`, `store`, `source`, ...) is renderer-neutral:
+  map it to a valid Draw node type (`ext fe be db cloud sec bus svc` for archmap/arch2)
+  using `references/repository-ir.md` — **never write raw IR `kind` into `n=`**.
+- For `arch2` README maps with ~10+ nodes, set explicit `pos` positions and size `w`/`h`
+  to the occupied grid. Align nodes so edges connect adjacent rows/columns or straight
+  vertical columns rather than skipping boxes; make each `b=` boundary match a single
+  non-overlapping row or rectangle. Presets: `references/architecture.md` § Verified layout presets.
 - Every URL you build carries its labels to the renderer — apply the Step 4
   confidentiality rule before constructing, validating, or exporting it.
 - Grammar (nodes/edges/boundaries), encoding table, worked examples, and per-type
@@ -134,8 +147,8 @@ Close a suite with the quality report (real counts only — never fabricate):
 
 ```text
 Repository Analysis — <repo> (<scan_mode>, <commit>)
-Files inspected: N | Modules: N | Relationships: N
-Evidence: verified N · inferred N · unknown N
+Files inspected: N | Modules identified: N | Relationships: N
+Evidence: verified N · inferred N · unknown N (count evidence entries, matching validate.sh --ir)
 Validation: L1 pass|skipped (privacy) · L2 pass · L3: N unresolved (flagged below)
 ```
 
@@ -180,6 +193,16 @@ bash scripts/inject_readme.sh "<README.md>" '<json>'       # insert/update diagr
 - `inject_readme.sh` is idempotent: appends a `<!-- repoviz:start -->` …
   `<!-- repoviz:end -->` block (Markdown image + note per diagram) on first use,
   replaces it in place on later runs — diagrams become living assets in the repo.
+- **README living-block workflow** (only on explicit request to embed/update a README):
+  warn that a public README embed lets viewers and image proxies fetch the URL from
+  x-cmd.com (labels travel with it — Step 4 confidentiality rule); run L1/L2 checks
+  when rendering is permitted (skip L1 on privacy and report `L1 skipped (privacy)`);
+  pass a JSON array `[{"title","url","note"}]` with **no `"`, `}`, tabs, or newlines**
+  inside string values (e.g. avoid quotes in `title`/`note`); then run
+  `scripts/inject_readme.sh` and report the updated marker block plus the Markdown.
+  On later refreshes, decode and diff the existing URL parameters first — never read
+  the image with vision tools. Display of the URL needs no GitHub Action; scheduled CI
+  can check URL health, while graph-structure refresh requires a new agent scan.
 - After exporting, print the saved path(s) and continue to output the Markdown
   block for the chat so the user gets both.
 

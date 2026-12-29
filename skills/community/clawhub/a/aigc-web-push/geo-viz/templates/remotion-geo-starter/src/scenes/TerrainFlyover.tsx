@@ -4,7 +4,8 @@ import * as maplibregl from "maplibre-gl";
 import type { Map, StyleSpecification } from "maplibre-gl";
 import config from "../../scenes.config.json";
 import { publicUrl, useFonts, useJson } from "../lib/assets";
-import { MapLabel, OnImagery, ramp, SourceNote, Title } from "../lib/ui";
+import { TERRAIN_IMAGERY_PAINT } from "../lib/imagery";
+import { MapLabel, OnImagery, ramp, sourceLine, SourceNote, Title } from "../lib/ui";
 import { theme, useScale } from "../theme";
 
 const ink = theme.imagery;
@@ -39,12 +40,14 @@ export const TerrainFlyover: React.FC = () => {
   const fo = config.flyover;
   const path = useJson<FlyPath>("geo/flyover/path.json");
   const dem = useJson<DemInfo>("geo/dem/info-flyover.json");
+  const credit = useJson<{ text?: string }>("geo/flyover/credit.json");
+  const attribution = sourceLine(credit?.text, fo.attribution);
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<Map | null>(null);
   const [handle] = useState(() => delayRender("Loading flyover terrain"));
   const [labels, setLabels] = useState<{ frame: number; pts: ({ x: number; y: number } | null)[] } | null>(null);
   const frameHandle = useRef<number | null>(null);
-  useFonts([fo.title, fo.subtitle, fo.attribution, ...fo.labels.map((l) => l.name + (l.note ?? ""))]);
+  useFonts([fo.title, fo.subtitle, attribution, ...fo.labels.map((l) => l.name + (l.note ?? ""))]);
 
   const camera = useMemo(() => {
     if (!path) return null;
@@ -92,7 +95,7 @@ export const TerrainFlyover: React.FC = () => {
       },
       layers: [
         { id: "bg", type: "background", paint: { "background-color": "#1b2430" } },
-        { id: "imagery", type: "raster", source: "imagery", paint: { "raster-fade-duration": 0, "raster-resampling": "linear", "raster-saturation": -0.1, "raster-contrast": 0.08 } },
+        { id: "imagery", type: "raster", source: "imagery", paint: { ...TERRAIN_IMAGERY_PAINT } },
         { id: "relief", type: "hillshade", source: "dem", paint: { "hillshade-exaggeration": 0.25, "hillshade-shadow-color": "#0b1520", "hillshade-highlight-color": "#ffffff" } },
       ],
       terrain: { source: "dem", exaggeration: fo.exaggeration },
@@ -183,7 +186,7 @@ export const TerrainFlyover: React.FC = () => {
             })
           : null}
         <Title title={fo.title} subtitle={fo.subtitle} frame={frame} s={s} />
-        <SourceNote s={s} opacity={fadeIn} text={fo.attribution} />
+        <SourceNote s={s} opacity={fadeIn} text={attribution} />
       </AbsoluteFill>
     </OnImagery>
   );

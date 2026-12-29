@@ -14,7 +14,7 @@ truenas-aiops mcp                       # start the MCP server (stdio transport)
 ## Secrets (encrypted store ~/.truenas-aiops/secrets.enc)
 
 ```bash
-truenas-aiops secret set <target> [--value <key>]   # store API key (hidden prompt if no --value)
+truenas-aiops secret set <target> [--stdin] [--value <key>]   # store API key (hidden prompt if no --value)
 truenas-aiops secret list                            # names only — values never shown
 truenas-aiops secret rm <target>
 truenas-aiops secret migrate                         # import legacy plaintext .env (TRUENAS_<T>_APIKEY)
@@ -59,3 +59,13 @@ truenas-aiops service restart <service> [--dry-run]   # (medium) double confirm 
 - `--target, -t <name>` — target name from `config.yaml` (omit to use the default/first target)
 - `--dry-run` — print the API call that would be made, change nothing
 - Destructive commands (`snapshot delete`, `service restart`) require two confirmations
+
+
+## Sensitive credential input
+
+Use `truenas-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `truenas-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

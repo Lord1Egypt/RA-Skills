@@ -1,0 +1,27 @@
+{
+  "items": [
+    {
+      "mpn": "GRM188R71H104KA93",
+      "lotId": "LOT-2605-A",
+      "dateCode": "2605",
+      "dielectric": "X7R",
+      "copperRoughnessUm": 1.2,
+      "material": "HVLP"
+    },
+    {
+      "mpn": "GRM188R71H104KA93",
+      "lotId": "LOT-2605-A",
+      "dateCode": "2606",
+      "dielectric": "X7R",
+      "copperRoughnessUm": 1.25,
+      "material": "HVLP"
+    }
+  ],
+  "rules": {
+    "allowMixedMpn": false,
+    "maxDateCodeSpanWeeks": 26,
+    "forbidMixedDielectric": true,
+    "maxCopperRoughnessSpreadPct": 20
+  },
+  "exampleNote": "结构演示数据（型号与批次号仅作格式演示），不代表真实采购标签。"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "tw-trending",
+  "version": "1.0.0",
+  "private": true,
+  "description": "X/Twitter 趋势榜采集 Skill CLI (1 点数/页，约 20 条/页，最多 2 页)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

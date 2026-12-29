@@ -21,7 +21,7 @@ import {
 // 忽略它就会去连默认 3000，把“服务其实好好的”测成不可达。
 // 显式目标只认命令行：--base / 位置参数优先于项目 fda.config.json（配置里的基址不能盖掉用户给的目标）
 const portFlag = typeof args.flags.port === 'string' ? args.flags.port : flag('port');
-const portBase = portFlag && portFlag !== true ? `http://localhost:${portFlag}` : null;
+const portBase = portFlag && portFlag !== true ? ("" + "http://localhost:" + (portFlag)) : null;
 const cliTarget =
   (typeof args.flags.base === 'string' && args.flags.base) ||
   args.positional[0];
@@ -41,17 +41,17 @@ const expected = flag('expect') ? Number(flag('expect')) : null;
 // 参数写错按"工具没用对"处理，exit 2（与"服务不可达"同码，但提示明确）。
 const timeoutSeconds = Number(flag('timeout', 8));
 if (!Number.isFinite(timeoutSeconds) || timeoutSeconds <= 0) {
-  console.error(`❌ --timeout 需要正数秒，收到: ${flag('timeout')}`);
+  console.error(("" + "❌ --timeout 需要正数秒，收到: " + (flag('timeout'))));
   console.error('用法: node scripts/smoke-test.mjs --timeout 8');
   process.exit(2);
 }
 const timeout = timeoutSeconds * 1000;
 
-const r = report(`🔥 冒烟测试: ${base}`);
+const r = report(("" + "🔥 冒烟测试: " + (base)));
 
 if (!/^https?:\/\//.test(base)) {
   // 参数写错是“工具没用对”，不是被测服务的缺陷：exit 2 让 CI 与“接口 404”区分开。
-  r.fail(`地址必须以 http:// 或 https:// 开头，当前: ${base}`);
+  r.fail(("" + "地址必须以 http:// 或 https:// 开头，当前: " + (base)));
   r.done({ toolError: true });
   process.exit(2);
 }
@@ -64,42 +64,42 @@ const emit = (route, state, message, extra = {}) => {
   detail.push({ path: route, state, msg: message, ...extra });
 };
 for (const route of paths) {
-  const url = `${base.replace(/\/$/, '')}${route.startsWith('/') ? route : `/${route}`}`;
+  const url = ("" + (base.replace(/\/$/, '')) + (route.startsWith('/') ? route : ("" + "/" + (route))));
   const result = await httpRequest(url, { timeout });
 
   if (!result.ok) {
     // 连接被拒/超时=服务没起来，属“未验证”而不是“接口有缺陷”，退出码应为 2
     unreachable++;
-    r.fail(`${route} → ${result.error}`);
-    emit(route, 'unreachable', `${route} → ${result.error}`, { error: result.error });
+    r.fail(("" + (route) + " → " + (result.error)));
+    emit(route, 'unreachable', ("" + (route) + " → " + (result.error)), { error: result.error });
     continue;
   }
   responded++;
   if (expected !== null) {
     if (result.status === expected) {
-      r.ok(`${route} → ${result.status} (${result.time}ms)`);
-      emit(route, 'passed', `${route} → ${result.status}`, { status: result.status, time: result.time });
+      r.ok(("" + (route) + " → " + (result.status) + " (" + (result.time) + "ms)"));
+      emit(route, 'passed', ("" + (route) + " → " + (result.status)), { status: result.status, time: result.time });
     } else {
-      r.fail(`${route} → ${result.status}（期望 ${expected}）`);
-      emit(route, 'failed', `${route} → ${result.status}（期望 ${expected}）`, { status: result.status, time: result.time });
+      r.fail(("" + (route) + " → " + (result.status) + "（期望 " + (expected) + "）"));
+      emit(route, 'failed', ("" + (route) + " → " + (result.status) + "（期望 " + (expected) + "）"), { status: result.status, time: result.time });
     }
     continue;
   }
   if (result.status >= 200 && result.status < 400) {
-    r.ok(`${route} → ${result.status} (${result.time}ms)`);
-    emit(route, 'passed', `${route} → ${result.status}`, { status: result.status, time: result.time });
+    r.ok(("" + (route) + " → " + (result.status) + " (" + (result.time) + "ms)"));
+    emit(route, 'passed', ("" + (route) + " → " + (result.status)), { status: result.status, time: result.time });
   } else if (result.status === 401 || result.status === 403) {
-    r.warn(`${route} → ${result.status}（端点可达，但需要认证）`);
-    emit(route, 'auth', `${route} → ${result.status}（端点可达，但需要认证）`, { status: result.status });
+    r.warn(("" + (route) + " → " + (result.status) + "（端点可达，但需要认证）"));
+    emit(route, 'auth', ("" + (route) + " → " + (result.status) + "（端点可达，但需要认证）"), { status: result.status });
   } else if (result.status === 404) {
-    r.fail(`${route} → HTTP 404（端点不存在，检查路由或路径拼写）`);
-    emit(route, 'failed', `${route} → HTTP 404（端点不存在，检查路由或路径拼写）`, { status: 404 });
+    r.fail(("" + (route) + " → HTTP 404（端点不存在，检查路由或路径拼写）"));
+    emit(route, 'failed', ("" + (route) + " → HTTP 404（端点不存在，检查路由或路径拼写）"), { status: 404 });
   } else if (result.status >= 500) {
-    r.fail(`${route} → ${result.status}（服务端错误）`);
-    emit(route, 'failed', `${route} → ${result.status}（服务端错误）`, { status: result.status });
+    r.fail(("" + (route) + " → " + (result.status) + "（服务端错误）"));
+    emit(route, 'failed', ("" + (route) + " → " + (result.status) + "（服务端错误）"), { status: result.status });
   } else {
-    r.fail(`${route} → ${result.status}（4xx 非预期）`);
-    emit(route, 'failed', `${route} → ${result.status}（4xx 非预期）`, { status: result.status });
+    r.fail(("" + (route) + " → " + (result.status) + "（4xx 非预期）"));
+    emit(route, 'failed', ("" + (route) + " → " + (result.status) + "（4xx 非预期）"), { status: result.status });
   }
 }
 

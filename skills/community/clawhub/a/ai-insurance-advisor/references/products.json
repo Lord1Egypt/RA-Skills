@@ -224,11 +224,11 @@
    },
    "fallback_pool_count": 7
   },
-  "version": "2.4.134",
-  "updated_at": "2026-12-26T16:34:24+00:00",
+  "version": "2.4.144",
+  "updated_at": "2026-12-29T07:54:48+00:00",
   "description": "保险产品库整理版，保留在售及有效产品",
-  "total_products": 2624,
-  "active_products": 552,
+  "total_products": 2625,
+  "active_products": 553,
   "dedup_applied": true,
   "verified_count": 50,
   "enriched_count": 0,
@@ -260,8 +260,8 @@
   "new_2025_products_added": 12,
   "enriched_products": 239,
   "cleanup_round2": "removed 8 additional garbage entries",
-  "daily_updated_at": "2026-12-27",
-  "total_active": 552,
+  "daily_updated_at": "2026-12-29",
+  "total_active": 553,
   "total_inactive": 2072,
   "last_updated": "2026-12-06",
   "total_stats": {
@@ -281,8 +281,8 @@
    "健康险": 6,
    "科技保险": 5
   },
-  "active_count": 552,
-  "lastUpdated": "2026-12-26T16:02:59.962649+00:00",
+  "active_count": 553,
+  "lastUpdated": "2026-12-29T07:54:42.947211+00:00",
   "policy_validity_check_at": "2026-07-12T17:15:47.479462+00:00",
   "policy_validity_check_summary": {
    "targets_total": 105,
@@ -295,8 +295,8 @@
    "needs_review": 0,
    "errors": 0
   },
-  "last_refreshed_at": "2026-12-26T16:39:16.830476+00:00",
-  "refresh_count": 222,
+  "last_refreshed_at": "2026-12-29T02:07:22.144193+00:00",
+  "refresh_count": 226,
   "duplicate_count": 78,
   "action_a_applied": {
    "at": "2026-07-26T19:54",
@@ -311,152 +311,14 @@
   "extraction_merged_count": 116,
   "meta_history": {
    "pre_repair_2026_07_26": {
-    "active_products": 552,
-    "total_active": 552,
-    "active_count": 552,
-    "total_products": 2624,
+    "active_products": 553,
+    "total_active": 553,
+    "active_count": 553,
+    "total_products": 2625,
     "note": "old contradictory fields preserved for audit"
    }
   },
   "repair_history": [
-   {
-    "at": "2026-12-16T16:11:22+00:00",
-    "action": "meta_unify",
-    "before": {
-     "active_count": 555,
-     "active_products": 554,
-     "total_active": 554,
-     "total_products": 2620,
-     "total_inactive": 2065,
-     "enriched_count": 0,
-     "verified_count": 50
-    },
-    "after": {
-     "active_count": 553,
-     "active_products": 553,
-     "total_active": 553,
-     "total_products": 2620,
-     "total_inactive": 2067,
-     "enriched_count": 0,
-     "verified_count": 50
-    },
-    "note": "All _meta counts recomputed from actual library state (P2-11)"
-   },
-   {
-    "at": "2026-12-17T16:10:09+00:00",
-    "action": "meta_unify",
-    "before": {
-     "active_count": 553,
-     "active_products": 553,
-     "total_active": 553,
-     "total_products": 2620,
-     "total_inactive": 2067,
-     "enriched_count": 0,
-     "verified_count": 50
-    },
-    "after": {
-     "active_count": 552,
-     "active_products": 552,
-     "total_active": 552,
-     "total_products": 2620,
-     "total_inactive": 2068,
-     "enriched_count": 0,
-     "verified_count": 50
-    },
-    "note": "All _meta counts recomputed from actual library state (P2-11)"
-   },
-   {
-    "at": "2026-12-18T01:06:59+00:00",
-    "action": "meta_unify",
-    "before": {
-     "active_count": 552,
-     "active_products": 552,
-     "total_active": 552,
-     "total_products": 2620,
-     "total_inactive": 2068,
-     "enriched_count": 0,
-     "verified_count": 50
-    },
-    "after": {
-     "active_count": 552,
-     "active_products": 552,
-     "total_active": 552,
-     "total_products": 2620,
-     "total_inactive": 2068,
-     "enriched_count": 0,
-     "verified_count": 50
-    },
-    "note": "All _meta counts recomputed from actual library state (P2-11)"
-   },
-   {
-    "at": "2026-12-18T16:08:36+00:00",
-    "action": "meta_unify",
-    "before": {
-     "active_count": 553,
-     "active_products": 552,
-     "total_active": 552,
-     "total_products": 2621,
-     "total_inactive": 2068,
-     "enriched_count": 0,
-     "verified_count": 50
-    },
-    "after": {
-     "active_count": 552,
-     "active_products": 552,
-     "total_active": 552,
-     "total_products": 2621,
-     "total_inactive": 2069,
-     "enriched_count": 0,
-     "verified_count": 50
-    },
-    "note": "All _meta counts recomputed from actual library state (P2-11)"
-   },
-   {
-    "at": "2026-12-19T16:08:08+00:00",
-    "action": "meta_unify",
-    "before": {
-     "active_count": 552,
-     "active_products": 552,
-     "total_active": 552,
-     "total_products": 2621,
-     "total_inactive": 2069,
-     "enriched_count": 0,
-     "verified_count": 50
-    },
-    "after": {
-     "active_count": 552,
-     "active_products": 552,
-     "total_active": 552,
-     "total_products": 2621,
-     "total_inactive": 2069,
-     "enriched_count": 0,
-     "verified_count": 50
-    },
-    "note": "All _meta counts recomputed from actual library state (P2-11)"
-   },
-   {
-    "at": "2026-12-20T02:02:56+00:00",
-    "action": "meta_unify",
-    "before": {
-     "active_count": 552,
-     "active_products": 552,
-     "total_active": 552,
-     "total_products": 2621,
-     "total_inactive": 2069,
-     "enriched_count": 0,
-     "verified_count": 50
-    },
-    "after": {
-     "active_count": 552,
-     "active_products": 552,
-     "total_active": 552,
-     "total_products": 2621,
-     "total_inactive": 2069,
-     "enriched_count": 0,
-     "verified_count": 50
-    },
-    "note": "All _meta counts recomputed from actual library state (P2-11)"
-   },
    {
     "at": "2026-12-20T16:08:03+00:00",
     "action": "meta_unify",
@@ -778,10 +640,148 @@
      "verified_count": 50
     },
     "note": "All _meta counts recomputed from actual library state (P2-11)"
+   },
+   {
+    "at": "2026-12-27T02:03:04+00:00",
+    "action": "meta_unify",
+    "before": {
+     "active_count": 553,
+     "active_products": 552,
+     "total_active": 552,
+     "total_products": 2625,
+     "total_inactive": 2072,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "after": {
+     "active_count": 553,
+     "active_products": 553,
+     "total_active": 553,
+     "total_products": 2625,
+     "total_inactive": 2072,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "note": "All _meta counts recomputed from actual library state (P2-11)"
+   },
+   {
+    "at": "2026-12-27T16:03:00+00:00",
+    "action": "meta_unify",
+    "before": {
+     "active_count": 553,
+     "active_products": 553,
+     "total_active": 553,
+     "total_products": 2625,
+     "total_inactive": 2072,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "after": {
+     "active_count": 553,
+     "active_products": 553,
+     "total_active": 553,
+     "total_products": 2625,
+     "total_inactive": 2072,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "note": "All _meta counts recomputed from actual library state (P2-11)"
+   },
+   {
+    "at": "2026-12-28T02:03:23+00:00",
+    "action": "meta_unify",
+    "before": {
+     "active_count": 553,
+     "active_products": 553,
+     "total_active": 553,
+     "total_products": 2625,
+     "total_inactive": 2072,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "after": {
+     "active_count": 553,
+     "active_products": 553,
+     "total_active": 553,
+     "total_products": 2625,
+     "total_inactive": 2072,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "note": "All _meta counts recomputed from actual library state (P2-11)"
+   },
+   {
+    "at": "2026-12-28T16:02:53+00:00",
+    "action": "meta_unify",
+    "before": {
+     "active_count": 553,
+     "active_products": 553,
+     "total_active": 553,
+     "total_products": 2625,
+     "total_inactive": 2072,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "after": {
+     "active_count": 553,
+     "active_products": 553,
+     "total_active": 553,
+     "total_products": 2625,
+     "total_inactive": 2072,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "note": "All _meta counts recomputed from actual library state (P2-11)"
+   },
+   {
+    "at": "2026-12-29T02:03:01+00:00",
+    "action": "meta_unify",
+    "before": {
+     "active_count": 553,
+     "active_products": 553,
+     "total_active": 553,
+     "total_products": 2625,
+     "total_inactive": 2072,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "after": {
+     "active_count": 553,
+     "active_products": 553,
+     "total_active": 553,
+     "total_products": 2625,
+     "total_inactive": 2072,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "note": "All _meta counts recomputed from actual library state (P2-11)"
+   },
+   {
+    "at": "2026-12-29T07:54:48+00:00",
+    "action": "meta_unify",
+    "before": {
+     "active_count": 553,
+     "active_products": 553,
+     "total_active": 553,
+     "total_products": 2625,
+     "total_inactive": 2072,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "after": {
+     "active_count": 553,
+     "active_products": 553,
+     "total_active": 553,
+     "total_products": 2625,
+     "total_inactive": 2072,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "note": "All _meta counts recomputed from actual library state (P2-11)"
    }
   ]
  },
- "product_count": 2624,
+ "product_count": 2625,
  "product_shards": [
   "products.part-001.json",
   "products.part-002.json",
@@ -801,22 +801,22 @@
   "products.part-016.json"
  ],
  "product_shard_sha256": {
-  "products.part-001.json": "b93c4ee9ce4438fbb34c3b35bbd22caa77146e78cb317f367310ef5653112d15",
-  "products.part-002.json": "d2c3ac34cf663655c2731ce1b0eba84e6d52a259cbd15d5a26e5645d326c56c6",
-  "products.part-003.json": "8ce6f8f44b9c54407e0e4b867f6de23463d8f50c020d2accc78f012401a41a0b",
-  "products.part-004.json": "071d4748d120ef9c868af03f98e714bcdf70bb9bbef50a21951e1d39cadb606e",
-  "products.part-005.json": "f738f23cbff4ff7937aab4ffcd9f3ac7433922323e01bb46e4558ab57236b163",
-  "products.part-006.json": "a2fd427304c9b7274a2eee482635ee076604239eedbddee3345c491bf62460a1",
-  "products.part-007.json": "001cc6105ec690cc5346b146c2224893998cb9288bde02d1c97ec79476cb9d66",
-  "products.part-008.json": "f1d249e06c8ff247c49284a1e71c10fbabdfe1984092fd55002037afe9c3a606",
-  "products.part-009.json": "990dd424802eaca19c2e91450a6cda3002d66531a5cf9f87bc81ed9fbf8fa984",
+  "products.part-001.json": "e587ecee45b893e1d5e7222fbb27391a6afab843bd20513a743d4d4e333bc8da",
+  "products.part-002.json": "c523cca7893a72ebc9dc0710527c5f4da966b43cc44115551a3579f195ce6b28",
+  "products.part-003.json": "77aba8e2e8564ade5a7779ae16a0ac5ed83334632cda901ce10fbd060a1a4eb3",
+  "products.part-004.json": "694f81f90fe511eabbc57dd6a618062f0b9fb016b545e6c01d21d17be6c6d181",
+  "products.part-005.json": "f374e6581fd92fdb5444ba79ec1a5701c12b00ab8977561993905f2fef6ab03f",
+  "products.part-006.json": "0cbccb728a11fa9df2358cdf09ef5a0672c0d538d51c4f3b9329aecf4d22b7c8",
+  "products.part-007.json": "33ce2f21e379b22e9e464408f70e12bc0540a34f99ab8c30571a482d60fa1946",
+  "products.part-008.json": "1075b4767250608b4041b60a9ed634ace7ab0edfeb28b690757c535c6ff38a08",
+  "products.part-009.json": "decdf9280ae727dcce6424f20b97f0f30bc47d2c57ab481254eb56eddba90820",
   "products.part-010.json": "b6ed2b078b88ff79bc0d62d79c1fd2975f8a09a7b7e7fbafd3aff3508def5f0d",
-  "products.part-011.json": "c399bef655432863cc779c3ae5697a9df1d499babda05653810f09b123a3c3e5",
-  "products.part-012.json": "f434ea32777a96e2e0770eb2ee1ad6e9f5af2f65122d55bd4e3576fc165d25de",
+  "products.part-011.json": "a32671f5af4574a981216db54c7d21f1dafe84fea6e613d1a13339529a503155",
+  "products.part-012.json": "9652ffe0383174c7736a7f4058143d8bb8a1adf6f0e3dbcbcfa8fec0c8a4b829",
   "products.part-013.json": "ef6fcb91b262bfcf21a42b6e594b7e20e91c9260cec03aed5e6f6c9e2922f63f",
   "products.part-014.json": "6344e5c2c0f6b215d4d61d39586de28d782c8ab03ca1c1e815dacdd90d6d5747",
   "products.part-015.json": "09e8a3c78df0deee685ed8ae933653adcec0660192a77b61c8c63f93adbd01c5",
-  "products.part-016.json": "bb59bfc24695920d604023ceff25f32920cfcb7f1f12be35da7333e63b51b967"
+  "products.part-016.json": "c80807028b60e9d347da6739ed87ab920590f19f5a6308c9f0aea428fe1313e7"
  },
  "products": []
 }

@@ -41,13 +41,13 @@ if [ -n "$WORKTREE" ] && [ -z "$SESSION_ID" ]; then
   exit 1
 fi
 
-# --- 确定 worktree 路径 ---
+# 在进入 worktree 前解析脚本目录，兼容从 skill 根目录传入的相对路径。
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 if [ -z "$WORKTREE" ] && [ -n "$SESSION_ID" ]; then
-  SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
   CONFIG=~/.perstate/config.yml
   if [ -f "$CONFIG" ]; then
     # search 是只读操作，--read 模式跳过网络同步（缓存窗口内）
-    WORKTREE=$("$SCRIPT_DIR/perstate-prepare.sh" --session-id "$SESSION_ID" --read 2>/dev/null || true)
+    WORKTREE=$(bash "$SCRIPT_DIR/perstate-prepare.sh" --session-id "$SESSION_ID" --read 2>/dev/null || true)
   fi
 fi
 
@@ -104,7 +104,6 @@ MATCH_COUNT=0
 
 # 尝试使用内容索引
 # read 端 ensure-fresh：索引缺失/过期（HEAD 不匹配）时自动重建，用户无需手动 perstate-index.sh
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 USE_INDEX=false
 INDEX_FILE=""
 REPO_NAME=$(basename "$(git remote get-url origin 2>/dev/null || echo "local.git")" .git)
@@ -118,7 +117,7 @@ _index_is_fresh() {
 }
 # 索引缺失/过期时自动重建（一次 awk 单遍，亚秒级；fresh 则 index.sh 内部跳过）
 if ! _index_is_fresh; then
-  "$SCRIPT_DIR/perstate-index.sh" --worktree "$WORKTREE" >/dev/null 2>&1 || true
+  bash "$SCRIPT_DIR/perstate-index.sh" --worktree "$WORKTREE" >/dev/null 2>&1 || true
 fi
 if _index_is_fresh; then
   USE_INDEX=true

@@ -16,7 +16,8 @@
 //   clear     the scene's subject (view().subject) is not hidden behind text cards (SKIP when a scene gives none)
 //   frame     every slide shows a world: the scene's things stand at least ~a third of the frame's height, not a thin strip
 //   contrast  words with no card under them (cover, end, bare titles, words on the ground or in the sky) stand clear of the
-//             scene behind them (3:1 for large type, 4.5:1 for smaller lines on the ground or sky)
+//             scene behind them (3:1 for large type, 4.5:1 for smaller lines on the ground or sky), and no sign of the scene
+//             shows its own lettering right behind them
 //   bleed     on a 21:9 and a 4:3 window the scene runs on past the stage with no line drawn at the stage's edge (a shade or
 //             a plate cut off there), and no words stand outside the stage
 //   path      camera moves between zones stay continuous: no flat/dark frame, no jump in average colour
@@ -282,7 +283,7 @@ const check = (name, ok, detail, ms) => {
 
 // ---------- visual checks: calm, clear, path ----------
 // All three look at the 3D picture only. Thresholds were calibrated on the demo decks; see references/qa.md.
-const ENGINE = 7;   // the stage.js hook level this verify.mjs needs (window.__3deck.v)
+const ENGINE = 8;   // the stage.js hook level this verify.mjs needs (window.__3deck.v)
 const T = {
   calmMs: 2400,        // calm: observation window (the first frame is dropped: scene easing may still be arriving)
   calmFrames: 7,       // calm: screenshots in the window
@@ -315,6 +316,7 @@ const T = {
   carrierSpan: 0.5,    // carrier: ...and reaches down at least this share of its height (else: a strip of words on a bare board)
   carrierSeen: 0.5,    // carrier: in a space, one of the station's things stands this well in the picture beside the words (shot.with)
   contrast: 3,         // contrast: the cover's and the end's words against the scene behind them (WCAG ratio, large text)
+  signBehind: 0.05,    // contrast: share of a line's box with a scene sign's own lettering behind it (two texts on top of each other)
   contrastBody: 4.5,   // contrast: a smaller line (under 29 px high: 24 px type) on the ground or in the sky (WCAG ratio, body text)
   bleedStep: 10,       // bleed: a step this big (0..255) across the stage's edge, flat on both sides, is a drawn line...
   bleedRows: 0.4,      // bleed: ...when it runs along at least this share of that edge
@@ -493,6 +495,11 @@ async function contrastCheck(meta) {
       }
       return out;
     })()`);
+    // a sign in the scene right behind the words: two texts on top of each other, however good the contrast
+    const behind = await js(`__3deck.signsBehind(${JSON.stringify(lines)})`);
+    const sg = behind.map((b, n) => b && { ...b, t: lines[n].t }).filter(b => b && b.share >= T.signBehind).sort((a, b) => b.share - a.share)[0];
+    if (process.env.VERIFY_DEBUG) console.log(`  signs behind, slide ${k + 1}:`, JSON.stringify(behind.filter(Boolean)));
+    if (sg) bad.push(`slide ${k + 1}: the scene's sign "${sg.text}" stands right behind "${sg.t}": two texts on top of each other. Move the sign, or turn the view so that it stands beside the words`);
     await js(`document.getElementById('v-style').textContent = '#stage .slide * { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; }'`);
     await sleep(120);
     const rgb = await gridOf(W, H);
@@ -779,7 +786,10 @@ async function focusCheck(meta) {
     await js(`deck.go(${k})`); await settle(400);
     await js(`(async () => { const sl = deck.slides[${k}]; while (sl._s < sl._max) { deck.next(); await new Promise(r => setTimeout(r, 120)); } })()`);
     await sleep(1600);
-    const L = (await js('__3deck.links()')).slice(0, 6), where = l => `slide ${k + 1} "${l.text.slice(0, 24)}"`;
+    // the words can still be arriving on a busy machine: wait (up to 5 s) until the pointer can reach every element
+    let L = (await js('__3deck.links()')).slice(0, 6);
+    for (let n = 0; n < 20 && L.some(l => !l.hit); n++) { await sleep(250); L = (await js('__3deck.links()')).slice(0, 6); }
+    const where = l => `slide ${k + 1} "${l.text.slice(0, 24)}"`;
     if (!L.length) { bad.push(`slide ${k + 1}: data-cue names nothing the scene knows, so nothing on it can be pointed at`); continue; }
     for (const l of L) {
       if (!l.hit) { bad.push(`${where(l)}: the pointer cannot reach it (something of the page lies over it)`); continue; }
@@ -969,7 +979,10 @@ try {
     check('engine', false, `this build is older than verify.mjs (engine level ${meta.v || 0}, needs ${ENGINE}); rebuild it with build.mjs`);
     throw new Error('__only');
   }
-  if (only) { await visual(meta, null); throw new Error('__only'); }
+  if (only) {
+    if (fs.readdirSync(out).some(f => /^(slide-|move-|sheet).*\.png$/.test(f))) console.log(`note      --only takes no screenshots: the ones in ${out} are from an earlier run. Run --shots-only for new ones`);
+    await visual(meta, null); throw new Error('__only');
+  }
 
   if (!shotsOnly) {
     // text

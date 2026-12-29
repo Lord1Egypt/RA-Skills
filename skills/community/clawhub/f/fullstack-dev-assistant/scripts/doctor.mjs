@@ -60,14 +60,14 @@ const verbose = hasFlag('verbose');
 const timeoutRaw = flag('timeout', 180);
 const timeoutSeconds = Number(timeoutRaw);
 if (!Number.isFinite(timeoutSeconds) || timeoutSeconds <= 0) {
-  console.error(`❌ --timeout 需要正数秒，收到: ${timeoutRaw}`);
+  console.error(("" + "❌ --timeout 需要正数秒，收到: " + (timeoutRaw)));
   console.error('用法: node scripts/doctor.mjs --timeout 180');
   process.exit(2);
 }
 const timeout = timeoutSeconds * 1000;
 const jobsRaw = flag('jobs', 0);
 if (hasFlag('jobs') && String(jobsRaw) !== '0' && !Number.isFinite(Number(jobsRaw))) {
-  console.error(`❌ --jobs 需要正整数，收到: ${jobsRaw}`);
+  console.error(("" + "❌ --jobs 需要正整数，收到: " + (jobsRaw)));
   process.exit(2);
 }
 const jobs = hasFlag('serial')
@@ -122,22 +122,22 @@ const serverBase = (() => {
   if (!rawServerBase) return null;
   const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(rawServerBase);
   if (hasScheme && !/^https?:\/\//i.test(rawServerBase)) {
-    console.error(`❌ --base 只接受 http(s) 地址，收到: ${rawServerBase}`);
+    console.error(("" + "❌ --base 只接受 http(s) 地址，收到: " + (rawServerBase)));
     process.exit(2);
   }
-  const withScheme = hasScheme ? rawServerBase : `http://${rawServerBase}`;
+  const withScheme = hasScheme ? rawServerBase : ("" + "http://" + (rawServerBase));
   try {
     const parsed = new URL(withScheme);
     if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname) throw new Error('protocol');
     return withScheme.replace(/\/$/, '');
   } catch {
-    console.error(`❌ --base 需要合法的 http(s) 地址，收到: ${rawServerBase}`);
+    console.error(("" + "❌ --base 需要合法的 http(s) 地址，收到: " + (rawServerBase)));
     process.exit(2);
   }
 })();
 const serverPort = portFlag && portFlag !== true ? String(portFlag) : null;
 // 显式 --base / 位置 URL 优先；只给了 --port 时沿用本机 127.0.0.1:<port>。
-const serverTarget = serverBase || (serverPort ? `http://127.0.0.1:${serverPort}` : null);
+const serverTarget = serverBase || (serverPort ? ("" + "http://127.0.0.1:" + (serverPort)) : null);
 
 // 各检查的触发条件清单集中在这里：写在 onlyIf 里会把 CHECKS 撑成一屏宽的行，
 // 提取后每个条件都能单独读、单独改。
@@ -237,7 +237,7 @@ const filtered = [...applicableNow, ...notApplicable]
 
 if (filtered.length === 0) {
   console.error(c.red('❌ 没有匹配的检查项，--only / --skip 可能写错了'));
-  console.error(`   可用检查: ${CHECKS.map((item) => item.name).join(', ')}`);
+  console.error(("" + "   可用检查: " + (CHECKS.map((item) => item.name).join(', '))));
   process.exit(2);
 }
 const selected = filtered.filter((check) => !notApplicable.includes(check));
@@ -245,12 +245,12 @@ const skippedChecks = filtered.filter((check) => notApplicable.includes(check));
 
 log(c.bold('🩺 全栈项目体检'));
 log('='.repeat(64));
-log(`目录: ${cwd}`);
-log(`项目: ${project.type || 'unknown'}${project.name ? ` / ${project.name}` : ''}`);
+log(("" + "目录: " + (cwd)));
+log(("" + "项目: " + (project.type || 'unknown') + (project.name ? ("" + " / " + (project.name)) : '')));
 log(
-  `模式: ${withServer ? '含服务检查' : '常规'}${full ? ' + 构建/测试' : ''}${changed ? ' + 仅变更文件' : ''}${fix ? ' + 自动修复' : ''}`,
+  ("" + "模式: " + (withServer ? '含服务检查' : '常规') + (full ? ' + 构建/测试' : '') + (changed ? ' + 仅变更文件' : '') + (fix ? ' + 自动修复' : '')),
 );
-log(`检查项: ${selected.length}　并行度: ${jobs}\n`);
+log(("" + "检查项: " + (selected.length) + "　并行度: " + (jobs) + "\n"));
 if (withServer && !serverTarget) {
   log(c.yellow('提示：--with-server 未指定 --base/--port，服务类检查会去连默认 http://localhost:3000；地址不同请加 --base <地址> 或 --port <端口>'));
 }
@@ -258,7 +258,7 @@ if (withServer && !serverTarget) {
 function runCheck(check) {
   const scriptPath = path.join(scriptDir, check.script);
   if (!fs.existsSync(scriptPath)) {
-    return Promise.resolve({ ok: false, exitCode: 2, status: 'unverified', output: `脚本缺失: ${check.script}`, seconds: 0, warnings: 0 });
+    return Promise.resolve({ ok: false, exitCode: 2, status: 'unverified', output: ("" + "脚本缺失: " + (check.script)), seconds: 0, warnings: 0 });
   }
   const childArgs = [scriptPath];
   if (changed && CHANGED_AWARE.has(check.script)) childArgs.push('--changed');
@@ -269,7 +269,7 @@ function runCheck(check) {
   // 服务类检查必须拿到同一个显式目标：--base / 位置 URL / --port 推出的地址，
   // 只要用户给了其中一个就转发，绝不因为“没写 --port”而让子检查各自去连 localhost:3000。
   const baseFlag = SERVER_AWARE[check.script];
-  if (baseFlag && serverTarget) childArgs.push(`--${baseFlag}=${serverTarget}`);
+  if (baseFlag && serverTarget) childArgs.push(("" + "--" + (baseFlag) + "=" + (serverTarget)));
 
   return new Promise((resolve) => {
     const started = Date.now();
@@ -299,11 +299,11 @@ function runCheck(check) {
       resolve({ ok, exitCode, status, output: text, warnings, seconds: (Date.now() - started) / 1000 });
     };
     // TTY 下慢检查（如依赖审计 15s+）到完成才出结果像卡死：超过 1.5s 先打一行「运行中」
-    if (isTTY && !JSON_OUT) slowTimer = setTimeout(() => log(`  … 运行中  ${check.name}`), 1500);
+    if (isTTY && !JSON_OUT) slowTimer = setTimeout(() => log(("" + "  … 运行中  " + (check.name))), 1500);
     const timer = setTimeout(() => {
       killPid(child.pid);
       // 超时=没跑完，属未验证；required 项仍按阻塞处理（fail-closed）
-      finish(false, `\n[超时 ${timeout / 1000}s，已终止]`, 2, 'unverified');
+      finish(false, ("" + "\n" + "[超时 " + (timeout / 1000) + "s，已终止]"), 2, 'unverified');
     }, timeout);
     child.stdout.on('data', (chunk) => {
       output += chunk.toString();
@@ -313,7 +313,7 @@ function runCheck(check) {
       output += chunk.toString();
       if (output.length > 2_000_000) output = output.slice(-1_000_000);
     });
-    child.on('error', (error) => finish(false, `\n[启动失败: ${error.message}]`, 2));
+    child.on('error', (error) => finish(false, ("" + "\n" + "[启动失败: " + (error.message) + "]"), 2));
     child.on('close', (code) => finish(code === 0, '', typeof code === 'number' ? code : 2));
   });
 }
@@ -330,7 +330,7 @@ const report = (check, result) => {
    * 非 TTY（AI 调用 / 管道 / CI 采集）下通过项纯属噪音——上层只关心
    * 有问题的项，逐行 8 条「通过 xxx 0.2s」直接变成 token 消耗。 */
   if (!isTTY && result.ok && result.status !== 'unverified') return;
-  log(`  ${mark.padEnd(10)} ${check.name.padEnd(12)} ${result.seconds.toFixed(1)}s`);
+  log(("" + "  " + (mark.padEnd(10)) + " " + (check.name.padEnd(12)) + " " + (result.seconds.toFixed(1)) + "s"));
 };
 
 /* 不适用项（不跑脚本，直接记 na）
@@ -383,7 +383,7 @@ const ordered = [...selected, ...skippedChecks]
 const optPath = (name, raw) => {
   if (raw === undefined) return null;
   if (raw === true || String(raw).trim() === '') {
-    console.error(`❌ --${name} 必须跟文件路径，例如 --${name} .fda/doctor-baseline.json`);
+    console.error(("" + "❌ --" + (name) + " 必须跟文件路径，例如 --" + (name) + " .fda/doctor-baseline.json"));
     process.exit(2);
   }
   return String(raw);
@@ -408,7 +408,7 @@ const sigsOfItem = (item) => {
     .filter((line) => line.includes('❌') || (item.status === 'unverified' && /未验证|超时|启动失败/.test(line)))
     .map(normSig)
     .filter(Boolean);
-  return lines.length > 0 ? [...new Set(lines)].sort() : [`<script-${item.status}>`];
+  return lines.length > 0 ? [...new Set(lines)].sort() : [("" + "<script-" + (item.status) + ">")];
 };
 const canBaseline = (item) => item.required && item.status === 'fail';
 let baselinedCount = 0;
@@ -416,7 +416,7 @@ if (baselineTarget) {
   const file = path.resolve(cwd, baselineTarget);
   const rel = path.relative(cwd, file);
   if (rel.startsWith('..') || path.isAbsolute(rel)) {
-    console.error(`❌ --baseline 只能读取目标项目目录内的文件，拒绝: ${baselineTarget}`);
+    console.error(("" + "❌ --baseline 只能读取目标项目目录内的文件，拒绝: " + (baselineTarget)));
     process.exit(2);
   }
   let baselineData = null;
@@ -428,7 +428,7 @@ if (baselineTarget) {
       throw new Error('格式不是 fda-doctor-baseline');
     }
   } catch (error) {
-    console.error(`❌ --baseline 读取失败（${file}）：${error.message}`);
+    console.error(("" + "❌ --baseline 读取失败（" + (file) + "）：" + (error.message)));
     process.exit(2);
   }
   for (const item of ordered) {
@@ -456,9 +456,9 @@ if (failures.length === 0) {
     const tailNote = item.baselined
       ? c.gray('  （基线内已知，不计本次阻塞）')
       : item.freshFindings
-        ? c.yellow(`  （含 ${item.freshFindings} 条基线外新增问题）`)
+        ? c.yellow(("" + "  （含 " + (item.freshFindings) + " 条基线外新增问题）"))
         : '';
-    log(`\n${c.red(`▼ ${item.name}`)}  ${c.gray(`node scripts/${item.script}`)}${tailNote}`);
+    log(("" + "\n" + (c.red(("" + "▼ " + (item.name)))) + "  " + (c.gray(("" + "node scripts/" + (item.script)))) + (tailNote)));
     const lines = item.output.split('\n').filter((line) => line.trim());
     /* 默认只留「能定位根因」的行：❌/⚠️ 问题行、修复/建议指令、必须处理清单。
      * 子脚本里的 ✅ 通过行（如「未发现废弃依赖」「锁文件: pnpm-lock.yaml」）
@@ -471,12 +471,12 @@ if (failures.length === 0) {
       && !/^✅ 通过 \d+/.test(line.trim()),
     );
     const body = verbose ? lines : important.length > 0 ? important : lines.slice(0, 8);
-    body.forEach((line) => log(`  ${line}`));
+    body.forEach((line) => log(("" + "  " + (line))));
     if (verbose && lines.length > important.length) {
-      log(c.gray(`  （全量 ${lines.length} 行；--verbose 与默认一致时说明无冗余行）`));
+      log(c.gray(("" + "  （全量 " + (lines.length) + " 行；--verbose 与默认一致时说明无冗余行）")));
     }
     if (!verbose && important.length > 0 && lines.length > important.length) {
-      log(c.gray(`  … 略去 ${lines.length - important.length} 行（通过项/装饰行），完整输出: node scripts/${item.script}`));
+      log(c.gray(("" + "  … 略去 " + (lines.length - important.length) + " 行（通过项/装饰行），完整输出: node scripts/" + (item.script))));
     }
   }
 }
@@ -524,9 +524,9 @@ if (verbose) {
   for (const key of groupOrder) {
     const inGroup = ranItems.filter((item) => groupOf(item.script) === key);
     if (inGroup.length === 0) continue;
-    log(c.gray(`  [${GROUPS[key].label}]`));
+    log(c.gray(("" + "  [" + (GROUPS[key].label) + "]")));
     for (const item of inGroup) {
-      log(`    ${markOf(item)}  ${item.name.padEnd(12)} ${item.seconds.toFixed(1)}s${item.warnings ? `  (${item.warnings} 条建议)` : ''}`);
+      log(("" + "    " + (markOf(item)) + "  " + (item.name.padEnd(12)) + " " + (item.seconds.toFixed(1)) + "s" + (item.warnings ? ("" + "  (" + (item.warnings) + " 条建议)") : '')));
     }
   }
 } else {
@@ -535,30 +535,30 @@ if (verbose) {
    * 真正的信息增量只有两点——哪些必须修、建议散在哪几类。 */
   const blockingItems = ranItems.filter((item) => (!item.ok || item.status === 'unverified') && !item.baselined);
   for (const item of blockingItems) {
-    log(`  ${markOf(item).padEnd(8)} ${item.name}${item.seconds ? ` ${item.seconds.toFixed(1)}s` : ''}`);
+    log(("" + "  " + (markOf(item).padEnd(8)) + " " + (item.name) + (item.seconds ? ("" + " " + (item.seconds.toFixed(1)) + "s") : '')));
   }
   if (baselinedCount > 0) {
-    log(c.gray(`  基线内已知 ${baselinedCount} 项（不计本次阻塞）`));
+    log(c.gray(("" + "  基线内已知 " + (baselinedCount) + " 项（不计本次阻塞）")));
   }
   const advItems = ranItems.filter((item) => isClean(item) === false && item.ok && item.status === 'pass');
   if (advItems.length > 0) {
     const byGroup = groupOrder
       .map((key) => [GROUPS[key].label, advItems.filter((item) => groupOf(item.script) === key).length])
       .filter(([, n]) => n > 0);
-    log(c.gray(`  建议 ${advItems.length} 项（${byGroup.map(([label, n]) => `${label} ${n}`).join(' / ')}）`));
+    log(c.gray(("" + "  建议 " + (advItems.length) + " 项（" + (byGroup.map(([label, n]) => ("" + (label) + " " + (n))).join(' / ')) + "）")));
   }
   const cleanCount = ranItems.filter(isClean).length;
   if (cleanCount > 0) {
     /* 通过项不再逐行打印，但覆盖范围必须可查：否则「通过 8 项」是个黑盒，
      * 没人知道到底查了哪 8 项。压成一行，信息不丢，篇幅只占一行的量。 */
-    log(c.gray(`  通过 ${cleanCount} 项: ${ranItems.filter(isClean).map((item) => item.name).join('、')}`));
+    log(c.gray(("" + "  通过 " + (cleanCount) + " 项: " + (ranItems.filter(isClean).map((item) => item.name).join('、')))));
   }
 }
 const ungrouped = ranItems.filter((item) => !groupOf(item.script));
 if (ungrouped.length > 0) {
-  log(c.yellow(`  [未登记] ${ungrouped.map((item) => item.script).join(', ')} —— 在 _registry.mjs 里补登记，否则分组会漏`));
+  log(c.yellow(("" + "  [未登记] " + (ungrouped.map((item) => item.script).join(', ')) + " —— 在 _registry.mjs 里补登记，否则分组会漏")));
   for (const item of ungrouped) {
-    log(`    ${markOf(item)}  ${item.name.padEnd(12)} ${item.seconds.toFixed(1)}s`);
+    log(("" + "    " + (markOf(item)) + "  " + (item.name.padEnd(12)) + " " + (item.seconds.toFixed(1)) + "s"));
   }
 }
 if (naItems.length > 0) {
@@ -567,8 +567,8 @@ if (naItems.length > 0) {
   log(
     c.gray(
       verbose
-        ? `  不适用 ${naItems.length} 项: ${naItems.map((item) => item.name).join('、')}（前置条件不满足，未检查）`
-        : `  不适用 ${naItems.length} 项（前置条件不满足，未检查；--verbose 看名单）`,
+        ? ("" + "  不适用 " + (naItems.length) + " 项: " + (naItems.map((item) => item.name).join('、')) + "（前置条件不满足，未检查）")
+        : ("" + "  不适用 " + (naItems.length) + " 项（前置条件不满足，未检查；--verbose 看名单）"),
     ),
   );
 }
@@ -582,16 +582,16 @@ const unverifiedRequired = ordered.filter((item) => item.status === 'unverified'
 const blocking = [...failedRequired, ...unverifiedRequired];
 const advisory = ordered.filter((item) => (item.status === 'fail' && !item.required) || item.warnings > 0);
 const totalSeconds = ordered.reduce((sum, item) => sum + item.seconds, 0).toFixed(1);
-const unverifiedNote = unverifiedRequired.length ? `（其中未验证 ${unverifiedRequired.length}）` : '';
+const unverifiedNote = unverifiedRequired.length ? ("" + "（其中未验证 " + (unverifiedRequired.length) + "）") : '';
 log(
-  `\n通过 ${passedCount}/${ran.length}　阻塞 ${blocking.length}${unverifiedNote}` +
-    `${baselinedCount ? `　基线内 ${baselinedCount}` : ''}` +
-    `　建议 ${advisory.length}　总耗时 ${totalSeconds}s`,
+  ("" + "\n" + "通过 " + (passedCount) + "/" + (ran.length) + "　阻塞 " + (blocking.length) + (unverifiedNote)) +
+    ("" + (baselinedCount ? ("" + "　基线内 " + (baselinedCount)) : '')) +
+    ("" + "　建议 " + (advisory.length) + "　总耗时 " + (totalSeconds) + "s"),
 );
 
 if (blocking.length > 0 && !JSON_OUT) {
   const names = blocking.slice(0, 5).map((item) => item.script).join(',');
-  log(c.gray(`下一步: node scripts/doctor.mjs --only "${names}" --verbose   # 按脚本文件名单独复跑失败项看完整输出`));
+  log(c.gray(("" + "下一步: node scripts/doctor.mjs --only \"" + (names) + "\" --verbose   # 按脚本文件名单独复跑失败项看完整输出")));
   if (blocking.length > 5) log(c.gray('        （其余失败项同样用 --only <脚本文件名> 单独复跑）'));
 }
 
@@ -611,7 +611,7 @@ if (blocking.length > 0 || (advisoryFail && advisory.length > 0)) {
   const onlyUnverified = failedRequired.length === 0 && unverifiedRequired.length > 0 && !(advisoryFail && advisory.length > 0);
   process.exitCode = onlyUnverified ? 2 : 1;
 } else if (baselinedCount > 0 || advisory.length > 0) {
-  log(c.yellow(baselinedCount > 0 ? `\n⚠️ 无新增阻塞项（${baselinedCount} 项基线内已知问题未计入）。` : '\n⚠️ 无阻塞项，建议项按需处理。'));
+  log(c.yellow(baselinedCount > 0 ? ("" + "\n" + "⚠️ 无新增阻塞项（" + (baselinedCount) + " 项基线内已知问题未计入）。") : '\n⚠️ 无阻塞项，建议项按需处理。'));
 } else {
   log(c.green('\n🎉 全部通过。'));
 }
@@ -661,11 +661,11 @@ if (saveBaselineTarget) {
     generatedAt: new Date().toISOString(),
     items,
   });
-  log(c.gray(`\n基线已保存: ${savedFile}（记录 ${Object.keys(items).length} 项必改检查）`));
+  log(c.gray(("" + "\n" + "基线已保存: " + (savedFile) + "（记录 " + (Object.keys(items).length) + " 项必改检查）")));
 }
 if (cliRawFlag('report')) {
   const file = writeReport(cliRawFlag('report'), payload);
-  log(c.gray(`\n报告已写入 ${file}`));
+  log(c.gray(("" + "\n" + "报告已写入 " + (file))));
 }
 
 if (isTTY && !hasFlag('json')) {

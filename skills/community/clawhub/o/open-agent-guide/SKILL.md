@@ -27,6 +27,14 @@ comparison of alternatives. Anonymous catalog reads need no account, API token,
 local Python, or CLI installation. Contributing records and managing an account
 are separate workflows for users who request them.
 
+## Optional product monitoring
+
+[Check availability](https://www.openagentguide.com/monitoring.md) before
+ordering. A prepaid term costs USD 9 per month or USD 90 per year per product.
+Free submissions and corrections require no card. Buy or renew only with
+spending authority. Confirm payment in the private order before retrying. See
+the [API reference](references/api-reference.md#product-monitoring).
+
 ## Choose an interface
 
 Prefer connected Open Agent Guide tools when available. The hosted MCP endpoint

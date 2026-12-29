@@ -1,4 +1,5 @@
 {
+  "same_configuration": true,
   "cash": {
     "lines": [
       {
@@ -17,7 +18,8 @@
         "bucket": "today",
         "amount": 101000,
         "label": "裸车剩余款",
-        "count": 1
+        "count": 1,
+        "role": "purchase"
       }
     ],
     "unquoted": []
@@ -40,7 +42,8 @@
         "bucket": "today",
         "amount": 26000,
         "label": "首付余款",
-        "count": 1
+        "count": 1,
+        "role": "down_payment"
       },
       {
         "bucket": "today",
@@ -52,13 +55,17 @@
         "bucket": "future",
         "amount": 2500,
         "label": "月供",
-        "count": 24
+        "count": 24,
+        "loan_repayment": true
       },
       {
         "bucket": "future",
         "amount": 17000,
         "label": "单列尾款",
-        "count": 1
+        "count": 1,
+        "loan_repayment": true,
+        "balloon": true,
+        "due_month": 24
       },
       {
         "bucket": "pending_rebate",
@@ -67,6 +74,10 @@
         "count": 1
       }
     ],
-    "unquoted": []
+    "unquoted": [],
+    "repayment_timing": "monthly",
+    "balloon": 17000,
+    "term_months": 24,
+    "net_proceeds": 70000
   }
 }

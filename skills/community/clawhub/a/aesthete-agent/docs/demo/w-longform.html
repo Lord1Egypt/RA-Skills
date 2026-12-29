@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="aesthete-palette" content="#F3EFE6,#1A1816,#A63A2B">
+<meta name="aesthete-world" content="longform">
+<title>LONGFORM — 慢下来，读一页</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html{color-scheme:light;scroll-padding-top:72px}
+body{--bg:#F3EFE6;--ink:#1A1816;--accent:#A63A2B;
+  --muted:color-mix(in oklab,var(--ink) 62%,var(--bg));
+  --line:color-mix(in oklab,var(--ink) 20%,var(--bg));
+  --line-soft:color-mix(in oklab,var(--ink) 13%,var(--bg));
+  background:var(--bg);color:var(--ink);font:400 15px/1.75 "PingFang SC","Noto Sans CJK SC","Microsoft YaHei","Segoe UI",sans-serif;
+  font-synthesis:none;text-autospace:normal;font-kerning:normal;font-optical-sizing:auto;
+  -webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:1px}
+button,input,select{font:inherit;color:inherit}
+img{display:block;max-width:100%}
+.skip{position:absolute;left:-999px;top:8px;z-index:60;background:var(--ink);color:var(--bg);padding:10px 14px}
+.skip:focus{left:12px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wrap{padding-inline:clamp(18px,4vw,56px);max-width:1280px;margin-inline:auto}
+.kicker{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
+.dek{font-size:13px;line-height:1.9;color:var(--muted);max-inline-size:34em}
+h1,h2,h3{font-family:"Songti SC","Noto Serif CJK SC","Noto Serif SC","STSong",Georgia,serif;font-weight:600;text-wrap:balance}
+h1{font-size:clamp(48px,7vw,96px);line-height:1.08;letter-spacing:.01em}
+h2{font-size:clamp(26px,3.4vw,42px);line-height:1.15}
+h3{font-size:clamp(18px,2vw,24px);line-height:1.25}
+.num{font-variant-numeric:tabular-nums lining-nums}
+.hair{border-top:1px solid var(--line)}
+section{padding-block:clamp(24px,3.5vw,44px);border-top:1px solid var(--line)}
+.shead{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(12px,2vw,24px);margin-bottom:clamp(20px,3vw,32px)}
+.shead h2{grid-column:1/span 4}
+.shead p{grid-column:6/span 6}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;
+  border:1px solid var(--accent);background:var(--accent);color:var(--bg);
+  font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.08em;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+table{width:100%;border-collapse:collapse}
+th{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+  text-align:left;padding:8px 6px;border-bottom:1px solid var(--ink)}
+td{font-size:13px;line-height:1.6;padding:12px 6px;border-bottom:1px solid var(--line-soft);color:var(--muted)}
+td b{color:var(--ink);font-weight:500}
+figure{margin:0}
+figcaption{padding-top:8px;font:400 12px/1.6 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)}
+figcaption b{display:block;font:600 16px/1.4 "Songti SC","Noto Serif CJK SC","Noto Serif SC","STSong",Georgia,serif;color:var(--ink)}
+.hero{display:grid;grid-template-columns:1.2fr 1fr;border-bottom:1px solid var(--line)}
+.hero-art{background:color-mix(in oklab,var(--ink) 8%,var(--bg))}
+.hero-art img{width:100%;height:100%;object-fit:cover;min-height:66svh}
+.hero-copy{padding:clamp(26px,4.5vw,56px);display:flex;flex-direction:column;justify-content:center;gap:14px}
+.hero.noart{grid-template-columns:1fr}
+.hero.noart .hero-copy{padding-block:clamp(44px,7vw,96px);max-inline-size:60em}
+.hero h1.vert{writing-mode:vertical-rl;text-orientation:upright;font-size:clamp(64px,7.2vw,110px);
+  line-height:1.45;margin-left:auto;white-space:nowrap;max-height:62svh}
+.hmeta{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin-top:8px;
+  font:400 12px/1.6 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)}
+.hmeta b{display:block;color:var(--ink);font-weight:500}
+.plates{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(12px,2vw,22px);align-items:start}
+.plate{position:relative}
+.plate a{display:block;position:relative}
+.plate img{width:100%;object-fit:cover;border:1px solid var(--line)}
+.p1{grid-column:1/span 7}.p1 img{height:440px}
+.p2{grid-column:8/span 5}.p2 img{height:320px}
+.p3{grid-column:span 12}.p3 img{height:560px}
+.plate .no{position:absolute;left:8px;top:8px;background:var(--bg);padding:3px 6px;
+  font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--accent)}
+.essay{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(16px,2.4vw,30px)}
+.essay .body{grid-column:1/span 7;font-size:14px;line-height:1.95;max-inline-size:34em}
+.essay .body p+p{margin-top:14px}
+.pull{margin:22px 0;padding:14px 0 0;border-top:2px solid var(--accent);
+  font:600 22px/1.45 "Songti SC","Noto Serif CJK SC","Noto Serif SC","STSong",Georgia,serif}
+.essay .side{grid-column:9/span 4;font:400 12px/1.7 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border-top:1px solid var(--ink)}
+.kpi{padding:16px 0;border-bottom:1px solid var(--line-soft)}
+.kpi span{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.kpi b{display:block;font:600 34px/1.1 "Songti SC","Noto Serif CJK SC","Noto Serif SC","STSong",Georgia,serif;margin-top:6px}
+.kpi em{font:400 12px/1.5 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted);font-style:normal}
+.swatches{display:flex;flex-direction:column;gap:2px;margin-top:12px}
+.sw{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid var(--line-soft);
+  font:400 12px/1.6 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)}
+.sw i{width:26px;height:26px;border:1px solid var(--line)}
+.cols{columns:2;column-gap:clamp(24px,4vw,48px)}
+.cols p{break-inside:avoid;margin-bottom:12px;font-size:14px;line-height:1.95;max-inline-size:34em}
+pre.code{margin:0;padding:16px;overflow:auto;border:1px solid var(--line);background:color-mix(in oklab,var(--ink) 4%,var(--bg));
+  font:400 12px/1.7 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;tab-size:2}
+.callout{border-left:2px solid var(--accent);padding:12px 16px;background:color-mix(in oklab,var(--accent) 6%,var(--bg))}
+.callout b{display:block;font:600 15px/1.4 "Songti SC","Noto Serif CJK SC","Noto Serif SC","STSong",Georgia,serif;margin-bottom:4px}
+.callout p{font-size:13px;line-height:1.8;color:var(--muted)}
+.countdown{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--ink)}
+.cd{padding:16px 0;border-bottom:1px solid var(--line-soft)}
+.cd b{display:block;font:600 40px/1.1 "Songti SC","Noto Serif CJK SC","Noto Serif SC","STSong",Georgia,serif;font-variant-numeric:tabular-nums}
+.cd span{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.logos{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--ink)}
+.logo{padding:24px 12px;border-bottom:1px solid var(--line-soft);text-align:center;font:600 20px/1.2 "Songti SC","Noto Serif CJK SC","Noto Serif SC","STSong",Georgia,serif}
+.logo small{display:block;margin-top:6px;font:400 12px/1.4 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)}
+.stickybar{position:sticky;bottom:0;z-index:20;display:flex;justify-content:space-between;align-items:center;
+  gap:12px;padding:10px clamp(16px,4vw,28px);background:var(--bg);border-top:1px solid var(--ink)}
+.stickybar b{font:600 20px/1.2 "Songti SC","Noto Serif CJK SC","Noto Serif SC","STSong",Georgia,serif;font-variant-numeric:tabular-nums}
+.stickybar span{font:400 12px/1.4 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)}
+dialog{border:1px solid var(--ink);padding:0;max-width:min(92vw,1000px);width:100%;background:var(--bg);color:var(--ink)}
+dialog img{width:100%;height:auto}
+.dcap{padding:10px 12px;display:flex;justify-content:space-between;gap:12px;font:400 12px/1.6 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace}
+.dcap button{min-height:44px;padding:6px 12px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+::backdrop{background:rgba(8,12,16,.8)}
+form{display:grid;grid-template-columns:repeat(12,1fr);gap:12px 16px}
+label{grid-column:span 6;font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+label input,label select{display:block;width:100%;min-height:44px;margin-top:6px;padding:8px 10px;
+  background:transparent;border:1px solid var(--line);border-radius:0;color:var(--ink)}
+@media (max-width:900px){
+  .hero{display:block}
+  .hero-art img{min-height:46svh}
+  .hero h1.vert{writing-mode:horizontal-tb;margin-left:0;max-height:none;font-size:clamp(44px,14vw,72px)}
+  .shead h2,.shead p{grid-column:1/-1}
+  .plates{display:flex;flex-direction:column}
+  .p1,.p2,.p3{grid-column:1/-1}
+  .p1 img,.p2 img,.p3 img{height:300px}
+  .hero.noart .hero-copy{padding-block:36px}
+  .cols{columns:1}
+  .countdown{grid-template-columns:repeat(2,1fr)}
+  .logos{grid-template-columns:repeat(2,1fr)}
+  .stickybar{padding:10px 16px}
+  .stickybar b{font-size:17px}
+  .essay .body,.essay .side{grid-column:1/-1}
+  label{grid-column:1/-1}
+  h1{font-size:clamp(40px,13vw,64px)}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+.essay .body{{grid-column:1/span 8}}
+h1{{letter-spacing:-.01em}}
+
+</style></head>
+<body>
+<a class="skip" href="#main">跳到主内容</a>
+<main id="main"><header class="hero noart"><div class="hero-copy"><p class="kicker">Longform / Essay</p><h1>慢下来，读一页</h1>
+<p class="dek">一篇关于“留白”的长文：从北斋的雪线，到现代页面的边距。读完大约十二分钟。</p><div class="hmeta"></div></div></header><section id="lead"><div class="wrap"><div class="shead"><h2>留白不是空的</h2></div><div class="essay"><div class="body"><p>留白不是没有画，是让画有地方呼吸。北斋画雪，不画雪，只画被雪压低的屋檐和一条断掉的线。</p><p>页面也一样。真正的边距不是剩下的空间，是被决定不放东西的地方。你删掉一个卡片，读者才看见标题。</p><p>所以慢读不是排版风格，是阅读契约：作者承诺不抢你的注意力，读者承诺多停三秒。</p><blockquote class="pull">「留白不是没有画，是让画有地方呼吸。」</blockquote></div><aside class="side">长文 / 2026
+约 1,800 字 · 12 分钟</aside></div></div></section><section id="body"><div class="wrap"><div class="shead"><h2>三条边距</h2></div><div class="cols"><p>第一条是物理边距：正文不超过 34em，长行会让眼睛找不到下一行的开头。</p><p>第二条是信息边距：一屏只给一个强调，第二个强调等于没有强调。</p><p>第三条是时间边距：段落之间留一次呼吸，读者才有机会不同意你。</p><p>三条都做到，页面才开始像一张纸，而不是一个容器。</p><p>第四条是声音：页面不该同时说话；一屏一个声部，读完再进入下一段。</p></div></div></section><section id="chronology"><div class="wrap"><div class="shead"><h2>年表</h2><p class="dek">留白观念的四次转向。</p></div><table><thead><tr><th>年份</th><th>事件</th><th>关键词</th></tr></thead><tbody><tr><td class="num">1831</td><td>北斋《富岳三十六景》</td><td>雪线与负形</td></tr><tr><td class="num">1958</td><td>瑞士网格进入杂志</td><td>非对称留白</td></tr><tr><td class="num">2010</td><td>响应式排版</td><td>行长与断点</td></tr><tr><td class="num">2026</td><td>动态视口单位</td><td>安全区与呼吸</td></tr></tbody></table></div></section></main>
+
+<footer class="wrap" style="padding-block:26px;border-top:1px solid var(--line);font:400 12px/1.7 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)">LONGFORM / 慢读 · 2026 · 演示文本</footer>
+<dialog id="lb"><img id="li" alt="" width="1200" height="900"><div class="dcap"><span id="lc"></span><button onclick="document.getElementById('lb').close()">关闭</button></div></dialog>
+<script>
+const lb=document.getElementById('lb'), li=document.getElementById('li'), lc=document.getElementById('lc');
+document.querySelectorAll('[data-img]').forEach(a=>a.addEventListener('click',e=>{
+  e.preventDefault(); li.src=a.dataset.img; li.alt=a.dataset.cap; lc.textContent=a.dataset.cap; lb.showModal();
+}));
+lb.addEventListener('click',e=>{ if(e.target===lb) lb.close(); });
+</script>
+</body></html>

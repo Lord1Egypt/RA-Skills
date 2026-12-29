@@ -40,7 +40,7 @@ targets:
     host: localhost
     port: 11434
     scheme: http
-    verify_ssl: false          # self-signed HTTPS lab certs only
+    verify_ssl: true           # validate the server certificate
 allowed_models:                # shell globs; empty = allow-all
   - "llama3.*"
   - "qwen*"
@@ -114,3 +114,14 @@ ai-guardian doctor
 `doctor` checks the config file, the model policy summary, the encrypted store and
 its permissions (if present), and (unless `--skip-auth`) Ollama reachability by
 hitting `/api/version`. It works with zero config, defaulting to the local Ollama.
+
+
+### Credential input without command-line values
+
+Use `ai-guardian secret set <target>` for a hidden terminal prompt, or add `--stdin`
+for redirected credential input. Supply the store master password through the
+existing runtime environment mechanism for noninteractive use. The stdin value
+is limited to 65,536 characters; one final LF/CRLF is removed, while other
+whitespace and embedded newlines are preserved. Protect any source file and
+manage its cleanup separately; the encrypted store does not erase other copies.
+Python text-stream decoding can normalize source line endings.

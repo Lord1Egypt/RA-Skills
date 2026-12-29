@@ -90,7 +90,7 @@ export function parseTasklistCsv(text, pid) {
     // 无匹配时中文/英文表头都会打印提示串，形如 "信息: 没有运行的任务匹配指定标准。"
     const cols = line.split(',');
     if (cols.length < 2) continue;
-    if (pid !== undefined && !line.includes(`"${pid}"`)) continue;
+    if (pid !== undefined && !line.includes(("" + "\"" + (pid) + "\""))) continue;
     return cols[0].replace(/"/g, '').trim();
   }
   return '';

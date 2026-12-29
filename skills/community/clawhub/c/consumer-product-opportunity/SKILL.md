@@ -1,6 +1,7 @@
 ---
 name: consumer-product-opportunity
 description: Assess a physical consumer-product idea using public search-interest signals, marketplace listings, and sampled customer feedback in a specified market. Use for product-launch hypotheses, not one-off shopping, market-size estimates, or profit forecasts.
+allowed-tools: Bash(scripts/crawlora.sh:*)
 ---
 
 # Consumer product opportunity
@@ -25,10 +26,29 @@ product-price-research. For matched catalogs from named retailers and a
 user-supplied assortment, use retail-assortment-gap-analysis. Apps and SaaS use
 app-market-opportunity-research or software-vendor-shortlisting.
 
+## Query privacy and tool scope
+
+The bundled `scripts/crawlora.sh` command is the shell helper for this workflow.
+It permits only the documented, allowlisted Crawlora routes and methods.
+Before running a search, tell the user that the product phrases, variants, and
+filters used in requests are sent to Crawlora and may be forwarded to the
+selected public sources, such as Google, Amazon, AliExpress, Jumia, or Reddit.
+Use generic product terms. When a phrase contains confidential product details,
+unannounced names, or personal data, ask the user to approve a public-safe
+substitute and send only that substitute. Skip the lookup if no suitable phrase
+is available.
+
+The helper reads `CRAWLORA_API_KEY` and sends it as an `x-api-key` header over
+HTTPS to `api.crawlora.net`. It briefly writes a mode-600 curl config under
+`TMPDIR` and removes it when the command exits. It does not inspect other
+environment variables, enumerate files, install software, or run with elevated
+privileges.
+
 ## Collect demand and supply signals
 
 1. Expand the user's seed phrase with Google Suggest and, when useful, Amazon
-   autocomplete. Preserve the exact prefix and returned phrasing; completions
+   autocomplete (`/amazon/suggest/{keyword}`). Preserve the exact prefix and
+   returned phrasing; completions
    are not search-volume estimates.
 2. Compare at most five selected phrases in one Google Trends request. Hold the
    country, range, and search type constant. Trends scores are normalized and
@@ -77,7 +97,6 @@ scripts/crawlora.sh -X POST /google/trends/explore/interest-over-time '{"keyword
 scripts/crawlora.sh /amazon/charts/categories chart=best_sellers
 scripts/crawlora.sh /amazon/charts chart=best_sellers department=DEPARTMENT_FROM_CATEGORIES
 scripts/crawlora.sh /amazon/search k='insulated lunch bag'
-scripts/crawlora.sh /amazon/suggest/mug | jq '.'
 scripts/crawlora.sh /aliexpress/search q='insulated lunch bag'
 scripts/crawlora.sh /jumia/countries
 scripts/crawlora.sh /jumia/search country=ng q='insulated lunch bag'

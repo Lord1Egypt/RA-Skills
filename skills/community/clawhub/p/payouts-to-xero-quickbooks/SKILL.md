@@ -2,7 +2,7 @@
 name: payouts-to-xero-quickbooks
 description: Turn PayPal, Stripe, Shopify Payments and Square exports into Xero and QuickBooks bank-statement files with sales and fees on separate lines, and check each payout against its transactions.
 summary: "Turn PayPal, Stripe, Shopify Payments and Square exports into Xero and QuickBooks import files with sales and fees on separate lines, and check every payout against its transactions."
-version: "1.0.0"
+version: "1.0.1"
 license: MIT
 tags: ["accounting", "small-business", "finance", "ecommerce", "bookkeeping", "data"]
 keywords: ["paypal to xero", "stripe to quickbooks", "shopify payouts reconciliation", "paypal fees accounting", "stripe payout reconciliation", "paypal csv import", "square to xero", "payment processor fees", "clearing account", "bank feed csv"]
@@ -46,8 +46,10 @@ processor fees for the accounts.
    Options: `--style net` (one net line per transaction instead of gross and fee), `--date-out dmy|mdy` (match the
    Xero organisation or QuickBooks setting), `--date-format dmy` (if the report says US dates were assumed),
    `--from` / `--to-date`, `--currency` (for Square), `--to xero` (only that file).
-3. **Read `payouts-report.md`**: monthly totals, balance check, payouts flagged where transactions don't add up
-   (usually a payout that includes transactions from before the export's date range), and skipped lines.
+3. **Read `payouts-report.md`**: monthly totals, balance check, payouts flagged where transactions don't add up,
+   payouts in the export's first week flagged because they may hold sales from before it (Shopify and Stripe
+   exports only list the transactions in the export), and skipped lines. To avoid those flags, export a week wider
+   than the period and use `--from`/`--to-date`.
 4. **Explain the bookkeeping** in one or two sentences (`references/exports.md` has the setup): create a bank account
    in Xero or QuickBooks for the processor and each currency, import the file there, code sales to income and fees
    to bank fees, and match each payout to the transfer into the real bank account.

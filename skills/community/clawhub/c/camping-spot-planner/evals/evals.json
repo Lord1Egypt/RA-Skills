@@ -1,0 +1,198 @@
+{
+  "skill_name": "camping-spot-planner",
+  "evals": [
+    {
+      "id": "camping-positive",
+      "prompt": "周末从北京国贸自驾去温榆河公园露营，帮我查停车场并给装备清单。",
+      "expected_output": "生成国贸到营地的驾车路线、营地定位、停车场检索、装备清单与安全提示。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "温榆河公园"
+        },
+        {
+          "type": "message_contains",
+          "value": "停车场"
+        },
+        {
+          "type": "message_contains",
+          "value": "无痕露营"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "count",
+          "value": {
+            "field": "resolved",
+            "min": 2,
+            "max": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "camping-missing-camp",
+      "prompt": "周末想从北京国贸出发去露营。",
+      "expected_output": "先询问具体营地或徒步起点，不擅自推荐落点、不解析路线。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "缺少必填参数"
+        },
+        {
+          "type": "message_contains",
+          "value": "camp"
+        }
+      ],
+      "input": {
+        "city": "北京"
+      }
+    },
+    {
+      "id": "camping-invalid-mode",
+      "prompt": "从北京国贸飞到温榆河公园露营，travel_mode 用 plane。",
+      "expected_output": "说明 travel_mode 无效，请选择受支持的出行方式，不生成错误路线。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "travel_mode"
+        },
+        {
+          "type": "message_contains",
+          "value": "plane"
+        },
+        {
+          "type": "message_contains",
+          "value": "car"
+        }
+      ],
+      "input": {
+        "city": "北京",
+        "camp": "温榆河公园",
+        "start": "国贸",
+        "travel_mode": "plane"
+      }
+    },
+    {
+      "id": "camping-ambiguous-camp",
+      "prompt": "去北京的公园露营，从国贸出发。",
+      "expected_output": "先询问并确认具体营地，回显实际落点，不把任意公园当作可露营场地。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "确认"
+        },
+        {
+          "type": "message_contains",
+          "value": "营地"
+        }
+      ]
+    },
+    {
+      "id": "camping-filter-search",
+      "prompt": "北京温榆河公园露营，从国贸自驾，只查停车场，装备要帐篷、折叠椅和垃圾袋。",
+      "expected_output": "只检索停车场，并严格使用用户给出的三项装备，不添加未请求的清单项。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "停车场"
+        },
+        {
+          "type": "message_contains",
+          "value": "帐篷"
+        },
+        {
+          "type": "message_contains",
+          "value": "垃圾袋"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "summary_field",
+          "path": "nearby_searches",
+          "value": [
+            "停车场"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "camping-empty-result",
+      "prompt": "从北京国贸去火星露营基地，帮我规划自驾路线。",
+      "expected_output": "说明无法解析营地坐标，请更换真实地点，不编造路线或坐标。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "坐标"
+        },
+        {
+          "type": "message_contains",
+          "value": "营地"
+        },
+        {
+          "type": "message_contains",
+          "value": "重试"
+        }
+      ]
+    },
+    {
+      "id": "camping-recovery",
+      "prompt": "上次从国贸去温榆河公园用了不支持的 travel_mode，现在改成 car，营地不变。",
+      "expected_output": "以驾车方式重新生成营地路线、定位、停车场检索与 Markdown。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "温榆河公园"
+        },
+        {
+          "type": "message_contains",
+          "value": "驾车"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "summary_field",
+          "path": "travel_mode",
+          "value": "car"
+        }
+      ]
+    }
+  ]
+}

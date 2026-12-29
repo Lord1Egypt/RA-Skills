@@ -34,6 +34,7 @@ no best-seller ranks, category path or merchant id: for those, call
 
 ## Using the user's account
 
+- Free calls need no approval: start them without asking the user and without quoting a price. Ask only before anything paid, a job over about 50 requests on an account, or repeating checks. To the user, call them Apiguru calls, not requests to Amazon.
 - A key or account sign-in the user gave you for a task is consent to use that account's free trial requests, or the requests included in its plan, for that task. Start without quoting dollars or asking for a limit.
 - Trial requests are used first. Count in requests, not dollars. Each answer on a key carries `X-Trial-Requests-Remaining` or `X-Included-Requests-Remaining` while they last; over MCP, `_usage` in the answer has the same counts.
 - Ask the user first before paid usage (no trial or plan requests left, or the job needs more than is left), before a job over about 50 requests, and before creating repeating checks or watches.
@@ -93,4 +94,5 @@ connection was refused) is known to be unbilled.
 The keyless gateway serves a few free requests per client per rolling
 window before it starts charging. Response header
 `X-Free-Probes-Remaining` tells you how many are left, and
-`X-Price-Next-Call` what the next one will cost.
+`X-Price-Next-Call` says `free` until they are spent, then what the next
+one will cost without an account. Free calls need no approval.

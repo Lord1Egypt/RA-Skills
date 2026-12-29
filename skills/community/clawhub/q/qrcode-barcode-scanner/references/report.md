@@ -24,4 +24,4 @@ One picture is at most 8 MiB with `scan_file` or 10 MiB with the helper, 4096 pi
 - A `true` value in `trace.saturation` means that the picture holds more codes or copies than one report lists. Crop it and scan each part.
 - A barcode has no score.
 
-The [report](https://github.com/qrcode-ai-com/qrcode-barcode-scanner-rust/blob/v0.15.0/spec/01-report.md) and the [score](https://github.com/qrcode-ai-com/qrcode-barcode-scanner-rust/blob/v0.15.0/spec/04-score.md) describe every field.
+The [report](https://github.com/qrcode-ai-com/qrcode-barcode-scanner-rust/blob/v0.16.0/spec/01-report.md) and the [score](https://github.com/qrcode-ai-com/qrcode-barcode-scanner-rust/blob/v0.16.0/spec/04-score.md) describe every field.

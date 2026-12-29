@@ -2,7 +2,7 @@
 name: text-claim-guard
 displayName: 事实保全守卫
 description: "Checks whether a rewrite changed facts: sentence-by-sentence comparison flagging changes to numbers, identifiers, modality, negation, quantifiers plus added/deleted sentences. Standard-library only, read-only."
-version: 1.0.5
+version: 1.0.6
 allowed-tools: Read, Bash
 license: MIT-0
 examples_en:
@@ -93,3 +93,14 @@ python -m pytest tests/test_claim_guard.py -q    # 19 passed
 python scripts/claim_guard.py --original tests/samples/original.txt --revised tests/samples/clean_revised.txt   # exit 0
 python scripts/claim_guard.py --original tests/samples/original.txt --revised tests/samples/bad_revised.txt     # exit 1，6 条 finding
 ```
+
+## Gotchas（踩坑实录）
+
+> 以下条目全部来自 `tests/test_claim_guard.py` 真实断言（本地 pytest 22 项全过），引用文件随包保留在 `tests/` 内可追溯。
+
+- **失效**：看到「必须」改成「低于/小于」措辞就报语义漂移（`test` 断言：`必须小于 10 A` 与 `必须低于 10 A` 的 `kinds_for` 结果里 `modality` 为 0 命中），把同义改写给误判成红线  
+  **绕法**：只看脚本判出的类别标签：`必须→可以` 才报 `modality`，`小于→低于` 不报；若只改了结尾标点（`test` 断言 `== ["punctuation"]`），单独评估是否接受。
+- **失效**：以为正文里只要数字变了就必报 `number`（测试断言 `采集 126 组数据` 改为 `已采集 126 组数据` 时 `"number" not in kinds_for(...)`），漏看或误读增删状语的情况  
+  **绕法**：`claim_guard.py` 的数字比较带语境过滤；审计时以完整 `report["summary"]` 与各项 `kinds` 清单为准，不能只凭肉眼看 diff 里的数字字面。
+- **失效**：文本里没有改词，只是补了一个内联代码标识符（如加上反引号包住的 `motor-pid-tuner`）就被当成普通措辞微调放过（测试断言报 `identifier`）  
+  **绕法**：把 `identifier` 类告警当显式变更对待——凡涉及技能名/标识符增减，必须回原稿核对指向对象是否被换包或改名。

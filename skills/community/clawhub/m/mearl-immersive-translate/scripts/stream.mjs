@@ -57,7 +57,7 @@ export function translationPreview(missing, send, signal) {
   };
   const valid = item => {
     const group = groupsById.get(item?.id);
-    return group && Object.keys(item).length === 2 && typeof item.text === 'string' && item.text.length <= 12000 && item.text.trim() && !group.item.codeLiterals?.some(code => !item.text.includes(code)) && Boolean(linkMarkup.decode(item.text, group.item.links));
+    return group && Object.keys(item).length === 2 && typeof item.text === 'string' && item.text.length <= 12000 && item.text.trim() && !group.item.codeLiterals?.some(code => !item.text.includes(code)) && Boolean(linkMarkup.decode(item.text, group.item.links, group.item.styles));
   };
   const onProgress = progress => {
     if (closed || signal.aborted || writeError || progress?.message !== 'model.delta') return;

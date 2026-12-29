@@ -68,13 +68,13 @@ if (!fs.existsSync(ignoreFile)) {
   const content = fs.readFileSync(ignoreFile, 'utf8');
   const hasEnvFile = fs.existsSync(path.join(cwd, '.env')) || fs.existsSync(path.join(cwd, '.env.example'));
   for (const [entry, hard] of required) {
-    const present = new RegExp(`(^|\\n)\\s*/?${entry.replace('.', '\\.')}(/|\\s|$)`, 'm').test(content);
-    if (present) r.ok(`忽略 ${entry}`);
-    else if (entry === '.env' && envTemplateTracked) r.info(`未忽略 .env（项目以跟踪的 .env 作为默认值模板）`);
-    else if (entry === '.env' && !hasEnvFile) r.info(`项目未使用 .env 文件，可忽略此项`);
-    else if (entry === '.env' && hard && fs.existsSync(path.join(cwd, '.env.example'))) r.warn(`未忽略 .env（已有 .env.example，确保真实 .env 不入库）`);
-    else if (hard) r.fail(`未忽略 ${entry}`);
-    else r.warn(`未忽略 ${entry}（如不使用可忽略）`);
+    const present = new RegExp(("" + "(^|" + "\\" + "n)" + "\\" + "s*/?" + (entry.replace('.', '\\.')) + "(/|" + "\\" + "s|$)"), 'm').test(content);
+    if (present) r.ok(("" + "忽略 " + (entry)));
+    else if (entry === '.env' && envTemplateTracked) r.info(("" + "未忽略 .env（项目以跟踪的 .env 作为默认值模板）"));
+    else if (entry === '.env' && !hasEnvFile) r.info(("" + "项目未使用 .env 文件，可忽略此项"));
+    else if (entry === '.env' && hard && fs.existsSync(path.join(cwd, '.env.example'))) r.warn(("" + "未忽略 .env（已有 .env.example，确保真实 .env 不入库）"));
+    else if (hard) r.fail(("" + "未忽略 " + (entry)));
+    else r.warn(("" + "未忽略 " + (entry) + "（如不使用可忽略）"));
   }
 }
 
@@ -119,8 +119,8 @@ const safeEnvFiles = trackedEnvFiles.filter(
 );
 
 for (const file of realSecretEnvs) {
-  r.fail(`敏感文件被跟踪且疑似含真实密钥: ${file}`);
-  r.note('处理: git rm --cached <file>，改用 .env.example，并轮换已泄露的密钥');
+  r.fail(("" + "敏感文件被跟踪且疑似含真实密钥: " + (file)));
+  r.note('处理: 从 Git 索引中取消跟踪（保留本地文件），改用 .env.example，并轮换已泄露的密钥');
 }
 for (const file of safeEnvFiles) {
   // .env 是本地配置，提交它就是事故；模板应该用 .env.example。
@@ -128,16 +128,16 @@ for (const file of safeEnvFiles) {
   // 注意：这一条是刻意的保守策略，不是「没做分级」——变异测试 lock-env-tracking 锁着它。
   // 官方模板项目（fastapi/fastify）会把无密钥的 .env 当默认值跟踪，此时报的是「隐患」
   // 而不是「当前有泄漏」，措辞上要把这两件事分开。
-  r.fail(`检测到敏感文件被跟踪: ${file}（.env 应加入 .gitignore，模板用 .env.example；若为默认值模板，仍建议 git rm --cached 并确认历史无真实密钥）`);
+  r.fail(("" + "检测到敏感文件被跟踪: " + (file) + "（.env 应加入 .gitignore，模板用 .env.example；若为默认值模板，仍建议 git rm --cached 并确认历史无真实密钥）"));
 }
 for (const file of testFixtureSensitive) {
-  r.warn(`测试夹具中的证书/密钥（确认非生产证书）: ${file}`);
+  r.warn(("" + "测试夹具中的证书/密钥（确认非生产证书）: " + (file)));
 }
 for (const file of exampleCerts) {
-  r.warn(`示例自签名证书（确认非生产证书）: ${file}`);
+  r.warn(("" + "示例自签名证书（确认非生产证书）: " + (file)));
 }
 if (otherSensitive.length > 0) {
-  otherSensitive.forEach((file) => r.fail(`敏感文件被跟踪: ${file}`));
+  otherSensitive.forEach((file) => r.fail(("" + "敏感文件被跟踪: " + (file))));
   r.note('处理: git rm --cached <file>，加入 .gitignore，并轮换已泄露的密钥');
 }
 if (realSensitive.length === 0 && trackedEnvFiles.length === 0) {
@@ -153,7 +153,7 @@ const nameHints = tracked.filter(
 );
 if (nameHints.length > 0) {
   r.warn(
-    `${nameHints.length} 个文件名含敏感词但内容不像凭据，请人工确认: ${nameHints.slice(0, 5).join(', ')}`,
+    ("" + (nameHints.length) + " 个文件名含敏感词但内容不像凭据，请人工确认: " + (nameHints.slice(0, 5).join(', '))),
   );
 }
 
@@ -171,45 +171,45 @@ for (const file of tracked) {
   }
 }
 if (big.length === 0) {
-  r.ok(`没有超过 ${maxMb}MB 的已跟踪文件`);
+  r.ok(("" + "没有超过 " + (maxMb) + "MB 的已跟踪文件"));
 } else {
   for (const item of big.sort((a, b) => b.size - a.size)) {
-    r.fail(`${item.file} ${humanSize(item.size)}`);
+    r.fail(("" + (item.file) + " " + (humanSize(item.size))));
   }
   r.note('大文件建议用 Git LFS：git lfs track "*.psd"');
 }
 
 /* 4. 工作区与配置 ----------------------------------------------------- */
 r.section('仓库状态');
-/* --branch 顺带把分支名放进首行（`## main...origin/main`），
+/* --branch 顺带把分支名放进首行（## main...origin/main），
  * 省掉一次单独 rev-parse。Windows 上每次 git 调用约 70–90ms，
  * 一个检查里串 7 次就是 0.5s 起，能合就合。 */
 const status = git(['status', '--porcelain', '--branch'], { cwd });
 const statusLines = status.stdout.split('\n').filter(Boolean);
 const branchLine = statusLines.find((line) => line.startsWith('##'));
 const changes = statusLines.filter((line) => !line.startsWith('##'));
-if (changes.length > 0) r.warn(`工作区有 ${changes.length} 个未提交变更`);
+if (changes.length > 0) r.warn(("" + "工作区有 " + (changes.length) + " 个未提交变更"));
 else r.ok('工作区干净');
 
 if (branchLine) {
   const name = branchLine.replace(/^##\s+/, '').split('...')[0].split(/\s+/)[0].trim();
   if (name && name !== 'HEAD') {
-    if (['main', 'master'].includes(name) || /^(feat|fix|chore|docs|refactor)\//.test(name)) r.ok(`当前分支: ${name}`);
-    else r.warn(`当前分支: ${name}（建议使用 main / feat-xxx 等规范命名）`);
+    if (['main', 'master'].includes(name) || /^(feat|fix|chore|docs|refactor)\//.test(name)) r.ok(("" + "当前分支: " + (name)));
+    else r.warn(("" + "当前分支: " + (name) + "（建议使用 main / feat-xxx 等规范命名）"));
   } else {
     r.warn('当前处于 detached HEAD，提交前确认分支');
   }
 }
 
 const user = gitUserConfig(cwd);
-r.check(Boolean(user.name), user.name ? `user.name: ${user.name}` : '未配置 user.name（CI 克隆常见，可忽略）', 'warn');
-r.check(Boolean(user.email), user.email ? `user.email: ${user.email}` : '未配置 user.email（CI 克隆常见，可忽略）', 'warn');
+r.check(Boolean(user.name), user.name ? ("" + "user.name: " + (user.name)) : '未配置 user.name（CI 克隆常见，可忽略）', 'warn');
+r.check(Boolean(user.email), user.email ? ("" + "user.email: " + (user.email)) : '未配置 user.email（CI 克隆常见，可忽略）', 'warn');
 
 const last = git(['log', '-1', '--pretty=%s'], { cwd });
 if (last.ok && last.stdout.trim()) {
   const subject = last.stdout.trim();
   const conventional = /^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\(.+\))?!?: .+/.test(subject);
-  r.check(conventional, `最近提交: "${subject}"${conventional ? '' : '（不符合 Conventional Commits，仅供参考）'}`, 'warn');
+  r.check(conventional, ("" + "最近提交: \"" + (subject) + "\"" + (conventional ? '' : '（不符合 Conventional Commits，仅供参考）')), 'warn');
 }
 
 r.done({

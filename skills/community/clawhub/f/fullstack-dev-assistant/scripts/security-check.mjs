@@ -108,7 +108,7 @@ const RULES = [
   {
     name: '硬编码密码',
     level: 'high',
-    // YAML/INI 最常见的写法是 `password: hunter2secret`（无引号）；
+    // YAML/INI 最常见的写法是 password: hunter2secret（无引号）；
     // 旧规则要求带引号，导致这类全部漏报。同时必须排除 ${VAR} / os.environ / process.env 这类引用。
     re: /\b(password|passwd|pwd|db_?pass)\s*[:=]\s*(?!['"]?\$|os\.environ|process\.env|ENV\[|env\()(?:['"][^'"\s$]{4,}['"]|[A-Za-z0-9!@#$%^&*._+-]{6,})/i,
     msg: '疑似硬编码密码',
@@ -158,7 +158,7 @@ const RULES = [
   {
     name: 'shell 拼接',
     level: 'medium',
-    re: /(execSync|exec|spawn)\s*\(\s*`[^`]*\$\{/,
+    re: /(execSync|exec|spawn)\s*\(\s*\x60[^\x60]*\$\{/,
     msg: 'shell 命令拼接变量，存在命令注入风险',
   },
   {
@@ -176,7 +176,7 @@ const RULES = [
   {
     name: 'Rust Command',
     level: 'medium',
-    re: /Command::new\s*\(\s*["'`]/,
+    re: /Command::new\s*\(\s*["'\x60]/,
     msg: 'Command::new 执行外部命令，确认输入不可控',
   },
 ];
@@ -274,16 +274,16 @@ function classify(rule, line, snippetText, relFile) {
 }
 
 /* 只脱敏「值」，不脱敏代码结构。
- * 原来对整段 match 调 mask()，把 dangerouslySetInnerHTML 打成 `dang***ML`、
- * 把 `eval(`（≤8 字符）打成 `***` —— 用户看到报告也不知道报的是什么。
+ * 原来对整段 match 调 mask()，把 dangerouslySetInnerHTML 打成 dang***ML、
+ * 把 eval(（≤8 字符）打成 *** —— 用户看到报告也不知道报的是什么。
  * 实测在 vercel/commerce 与 pallets/flask 上都是这个显示。 */
 function maskSnippet(snippet, relFile) {
   const isConfig = /\.(ya?ml|ini|toml|properties|env|conf|cfg)$/i.test(relFile)
     || /(^|[\\/])\.env(\.[^\\/]*)?$/i.test(relFile);
   // 引号内的值整体替换成 ***（不保留任何前缀字符），引号与标识符原样保留
-  let out = snippet.replace(/(['"])([^'"]{4,})\1/g, (m, q) => `${q}***${q}`);
+  let out = snippet.replace(/(['"])([^'"]{4,})\1/g, (m, q) => ("" + (q) + "***" + (q)));
   // 配置文件里的裸值（password: hunter2secret）
-  if (isConfig) out = out.replace(/^([^:=\n]{1,40}[:=]\s*)([^\s'"]{4,})/, (m, pre) => `${pre}***`);
+  if (isConfig) out = out.replace(/^([^:=\n]{1,40}[:=]\s*)([^\s'"]{4,})/, (m, pre) => ("" + (pre) + "***"));
   // 不带引号的独立凭据 token（AKIA… / ghp_… / sk-… 等）整段打码，一个前缀都不留
   out = out.replace(/\b(?:AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{16,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,})\b/g, '***');
   out = out.replace(/\b[A-Za-z0-9_\-/+=]{24,}\b/g, (m) => (/[0-9]/.test(m) && /[A-Za-z]/.test(m) ? '***' : m));
@@ -297,9 +297,9 @@ const allFiles = (await walkFilesAsync(cwd, { exts: SOURCE_EXTS, maxFiles: 3000 
 );
 const selected = applyChangedFilter(allFiles, cwd, hasFlag('changed'));
 if (selected.notRepo) r.info('--changed：当前目录不是 Git 仓库，改为全量扫描');
-else if (hasFlag('changed')) r.info(`--changed：只扫描 ${selected.files.length} 个变更文件（全量 ${allFiles.length}）`);
+else if (hasFlag('changed')) r.info(("" + "--changed：只扫描 " + (selected.files.length) + " 个变更文件（全量 " + (allFiles.length) + "）"));
 const files = selected.files;
-r.info(`扫描 ${files.length} 个文件`);
+r.info(("" + "扫描 " + (files.length) + " 个文件"));
 // 0 个文件时打 "✅ 未发现硬编码密钥" 是假绿灯——一个文件都没看，不能说没有。
 // 与 code-quality / i18n-check 口径统一：记为"不适用"（不阻塞），但文案必须点明没检查。
 const noSource = files.length === 0;
@@ -329,7 +329,7 @@ const scanParts = await runPool(
         if (!match) continue;
         const relFile = path.relative(cwd, file);
         const snippetText = match[0];
-        /* 硬编码密码规则最易误报：flask 教程代码 `password = request.form["password"]`
+        /* 硬编码密码规则最易误报：flask 教程代码 password = request.form["password"]
          * 是「读取表单」不是「写死密码」，实测被判 2 条高危。
          * 判据：源码文件右值必须是引号字符串才算硬编码；配置文件允许裸值（YAML/INI 写法）。 */
         if (rule.name === '硬编码密码') {
@@ -343,7 +343,7 @@ const scanParts = await runPool(
           line: index + 1,
           level,
           name: rule.name,
-          msg: reasons.length > 0 ? `${rule.msg}（${reasons.join('、')}）` : rule.msg,
+          msg: reasons.length > 0 ? ("" + (rule.msg) + "（" + (reasons.join('、')) + "）") : rule.msg,
           snippet: maskSnippet(snippetText, relFile),
         });
         if (rule.level === 'high') lineHasHigh = true;
@@ -359,13 +359,13 @@ const high = findings.filter((f) => f.level === 'high');
 const medium = findings.filter((f) => f.level === 'medium');
 for (const item of findings.slice(0, 40)) {
   if (item.level === 'low') continue;
-  const text = `${item.file}:${item.line} ${item.msg}  ${c.gray(item.snippet)}`;
+  const text = ("" + (item.file) + ":" + (item.line) + " " + (item.msg) + "  " + (c.gray(item.snippet)));
   if (item.level === 'high') r.fail(text);
   else r.warn(text);
 }
-if (findings.length > 40) r.info(`... 另有 ${findings.length - 40} 条，建议先处理高危项`);
+if (findings.length > 40) r.info(("" + "... 另有 " + (findings.length - 40) + " 条，建议先处理高危项"));
 // 汇总行固定输出：CI 与人读都需要一个可核对的数量证据，不能只有“未发现”三个字
-r.info(`密钥/危险 API 汇总：高危: ${high.length}，建议: ${medium.length}`);
+r.info(("" + "密钥/危险 API 汇总：高危: " + (high.length) + "，建议: " + (medium.length)));
 // 措辞必须落在「本轮未命中已知模式」而不是「项目没有密钥泄露」：
 // 正则粗筛的阴性结果不构成安全结论（漏报场景见文件头）。
 if (findings.length === 0 && !noSource) {
@@ -382,17 +382,17 @@ if (!fs.existsSync(envFile)) {
   const filled = envText.split(/\r?\n/).filter((line) => envLineIsRealSecret(line));
   r.info('.env 存在（本身允许保存密钥，关键是不能提交到 Git）');
   if (filled.length > 0) {
-    r.info(`.env - 本地配置文件含 ${filled.length} 个已填写的值`);
-    r.info(`含 .env 系列 ${filled.length} 个已填写的值（本地文件，别提交）`);
+    r.info(("" + ".env - 本地配置文件含 " + (filled.length) + " 个已填写的值"));
+    r.info(("" + "含 .env 系列 " + (filled.length) + " 个已填写的值（本地文件，别提交）"));
   }
   if (isGitRepo(cwd)) {
     const tracked = gitTrackedFiles(cwd);
     const trackedEnv = tracked.filter((f) => /(^|\/)\.env(\.|$)/.test(f) && !/\.(example|sample|template)$/.test(f));
     const realSecretEnv = trackedEnv.filter((file) => envFileHasRealSecret(readText(path.join(cwd, file)) || ''));
     if (trackedEnv.length > 0 && realSecretEnv.length > 0) {
-      r.fail(`.env 已被 Git 跟踪且疑似含真实密钥: ${trackedEnv.join(', ')}（立即 git rm --cached 并轮换密钥）`);
+      r.fail(("" + ".env 已被 Git 跟踪且疑似含真实密钥: " + (trackedEnv.join(', ')) + "（立即从 Git 索引移除该文件并轮换密钥）"));
     } else if (trackedEnv.length > 0) {
-      r.warn(`.env 已被 Git 跟踪，但只发现占位/默认值（作为默认值模板可接受，发布前再确认）: ${trackedEnv.join(', ')}`);
+      r.warn(("" + ".env 已被 Git 跟踪，但只发现占位/默认值（作为默认值模板可接受，发布前再确认）: " + (trackedEnv.join(', '))));
     } else {
       r.ok('.env 未被 Git 跟踪');
     }
@@ -419,9 +419,9 @@ if (example) {
   }
   // 模板里出现“填好的真实值”是最常见的误提交：按 .env 同一套判定逐行检查
   const exampleReal = exampleLines.filter((line) => envLineIsRealSecret(line));
-  if (exampleReal.length > 0) leaks.push(`模板残留真实值 ${exampleReal.length} 处`);
-  if (leaks.length > 0) r.fail(`${path.basename(example)} 模板文件残留真实值: ${[...new Set(leaks)].join(', ')}（清空并轮换密钥）`);
-  else r.ok(`${path.basename(example)} 未发现真实密钥（或均为本地/插值示例）`);
+  if (exampleReal.length > 0) leaks.push(("" + "模板残留真实值 " + (exampleReal.length) + " 处"));
+  if (leaks.length > 0) r.fail(("" + (path.basename(example)) + " 模板文件残留真实值: " + ([...new Set(leaks)].join(', ')) + "（清空并轮换密钥）"));
+  else r.ok(("" + (path.basename(example)) + " 未发现真实密钥（或均为本地/插值示例）"));
 } else if (fs.existsSync(envFile)) {
   r.warn('缺少 .env.example，交付时协作者不知道需要哪些变量');
 }
@@ -441,7 +441,7 @@ const summary = {
 jsonOut(summary);
 if (cliRawFlag('report')) {
   const file = writeReport(cliRawFlag('report'), summary);
-  r.info(`报告已写入 ${file}`);
+  r.info(("" + "报告已写入 " + (file)));
 }
 
 r.done({

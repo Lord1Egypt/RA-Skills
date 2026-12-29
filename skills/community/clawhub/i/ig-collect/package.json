@@ -1,0 +1,10 @@
+{
+  "name": "ig-collect",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Instagram 帖子/Reel 详情采集 Skill CLI (1 条链接 = 1 点数)",
+  "main": "cli.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

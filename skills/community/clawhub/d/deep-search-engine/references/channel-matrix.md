@@ -49,3 +49,7 @@
 | 163.com / sohu.com | WebFetch 直抓可验证；sohu 的 `og:release_date` meta 可取发布时间 |
 | 搜狗微信 | 关键词检索页；中转链接为双层临时签名（搜狗签名 + 微信 src=11 签名），微信侧数小时过期——仅可用于核验期内的内容读取，**不得作为交付物链接**（永久链接只有微信客户端生成的短链 `/s/xxx` 或带 sn 长链；搜狗来源页 `var sn` 为空无法自动构造） |
 | csdn / yesky / cctime / pingwest / ikanchai | WebFetch 直抓可验证 |
+
+## Public lookup boundary
+
+Use only independently public query terms and public destinations. If there is any uncertainty, use local evidence or record unknown coverage. Never work around login walls, CAPTCHA, rate limits or blocked access. Search and index results are candidates only, not verification.

@@ -50,7 +50,7 @@ nutanix-aiops vm migrate <vm_ext_id> <target_host_ext_id> [--dry-run]   # (HIGH)
 ## Secrets (encrypted store `~/.nutanix-aiops/secrets.enc`)
 
 ```bash
-nutanix-aiops secret set <target> [--value <pw>]   # store PC password (hidden prompt if no --value)
+nutanix-aiops secret set <target> [--stdin] [--value <pw>]   # store PC password (hidden prompt if no --value)
 nutanix-aiops secret list                           # names only — values never shown
 nutanix-aiops secret rm <target>
 nutanix-aiops secret migrate                        # import legacy plaintext env (NUTANIX_<T>_PASSWORD)
@@ -73,3 +73,13 @@ are exposed by `nutanix-aiops mcp`. Set `NUTANIX_AIOPS_MASTER_PASSWORD` so the
 encrypted store unlocks non-interactively. See `capabilities.md` for the full
 tool → API-path → returns map.
 </content>
+
+
+## Sensitive credential input
+
+Use `nutanix-aiops secret set <target>` for the existing hidden terminal prompt.
+For automation use `nutanix-aiops secret set <target> --stdin` with redirected input
+and inject the master password through the existing runtime environment variable.
+`--stdin` and `--value` are mutually exclusive. The legacy `--value` option remains
+compatible and emits a warning on stderr; its value can appear in shell history
+or process listings. Never put real credentials into a shell command.

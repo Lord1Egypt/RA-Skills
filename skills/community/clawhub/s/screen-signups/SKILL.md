@@ -73,7 +73,7 @@ app.post('/signup', lookUp, screen, signup);
 
 ## Better Auth
 
-`npm install internetdata-better-auth`, and add its plugin, which checks each sign-up:
+`npm install internetdata-better-auth`, and add its plugin, which looks up the visitor behind each email sign-up before the account is created:
 
 ```ts
 import { betterAuth } from 'better-auth';
@@ -101,7 +101,7 @@ export const auth = betterAuth({
 });
 ```
 
-Name only a header the edge overwrites, never one a caller could send past it. With no `ipAddressHeaders`, Better Auth reads `X-Forwarded-For`, and the plugin checks its right-most entry. A lookup waits at most 2.5 seconds, isn't retried, and a failed one is logged through Better Auth's logger.
+Name only a header the edge overwrites, never one a caller could send past it. With no `ipAddressHeaders`, Better Auth reads `X-Forwarded-For`, and the plugin checks its right-most entry. A lookup waits at most 2.5 seconds, isn't retried, and a failed one is logged through Better Auth's logger. An account made through a social provider is checked only with `paths: ['/sign-up/email', '/sign-in/social']`, which refuses existing users on Tor or a hosting network as well.
 
 ## Django
 

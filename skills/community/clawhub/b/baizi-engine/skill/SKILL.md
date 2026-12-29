@@ -6,7 +6,7 @@ description: >
   适用场景：用户想算八字、看命盘、测运势、查合婚、补五行、看神煞、看流年，或提到"算命/四柱/命理/bazi/fortune"。
   即使只提"算命""八字"而未明确说用 skill，也应启用本 skill。
   本 Skill 采用双许可：代码 MIT / 数据 CC BY-NC-SA 4.0（详见仓库 LICENSE / LICENSE-DATA）。
-version: 1.3.20
+version: 1.3.23
 tags: [八字, 命理, 四柱, 排盘, 运势, bazi, fortune]
 category: 传统文化/命理占卜
 platforms: [WorkBuddy, QClaw, ima]
@@ -22,8 +22,9 @@ license-data: CC-BY-NC-SA-4.0
 ## 核心原则（不可违背）
 
 1. **排盘确定性**：四柱、大运、流年必须用代码/查表计算，绝不用 LLM 心算。
-   已提供确定性排盘实现 `ui/index.html`（单文件离线，节气精确时刻切分年/月柱、日柱基准递推、晚子时、真太阳时校正、大运推算），可直接用浏览器打开验证；
-   或在无 HTML 环境时，严格按 `kb/` 规则逐步推算并展示过程。
+   - **AI Agent / 命令行优先**：直接执行 `node engine/cli.js --solar YYYY-MM-DD --time HH:MM --gender 男|女 --place 城市 --json`（农历用 `--lunar YYYY-MM-DD [--leap]`，只知时辰用 `--shichen 地支`，附加流年用 `--year YYYY`），一步获取确定性四柱、真太阳时（含经度差与均时差）、神煞、大运、五行补救与按置信度/特异性精选的断语摘要（`summarizeRules`，默认每类 Top 3，不淹没上下文）。
+   - **浏览器可视化**：直接打开单文件离线的 `ui/index.html`（节气精确时刻切分年/月柱、日柱基准递推、晚子时、真太阳时经度差+均时差校正、大运推算）。
+   - 无代码执行环境时，再严格按 `kb/` 规则逐步推算并展示过程。
 2. **论命有典**：每条关键判断必须标注出处，如"正月甲木先丙后癸（古籍原文）"。
    不允许凭"语感"下断语。
 3. **克制建设性**：避免极端/恐吓性断语，保持中性、积极、引导性语气。
@@ -50,11 +51,12 @@ license-data: CC-BY-NC-SA-4.0
 - `kb/03-classics/ziping-zhenquan.md` — 用神格局取法（古籍精要）
 - `kb/03-classics/yuanhai-geshi.md` — 内外十八格歌诀速查
 - `kb/03-classics/ditian-sui-zhushu.md` — 干支体象与命理通则
-- `kb/04-rules-db/rules.json` — 生产断语库（**1001 条，suggestion 建议字段 100% 覆盖**，按 condition 匹配输出；含流日类别 liuri_01~05；手写种子 + `tools/gen_rules.py` 批量扩充）。**数据许可 CC BY-NC-SA 4.0**（文件顶层已内嵌 `license` 等字段），商业使用需另行取得作者授权
+- `kb/04-rules-db/rules.json` — 生产断语库（**1005 条，suggestion 建议字段 100% 覆盖**，按 condition 匹配输出；含流日类别 liuri_01~05；手写种子 + `tools/gen_rules.py` 批量扩充）。**数据许可 CC BY-NC-SA 4.0**（文件顶层已内嵌 `license` 等字段），商业使用需另行取得作者授权
 - `kb/04-rules-db/rules-template.json` — 断语库 schema 与示例（编写新规则时参考）
 - （仅本仓库可读，**不随发布包分发**）`kb/05-reference/viz-spec.md` — SVG 图表设计标准（排盘表/五行图/十神关系图等），含配色方案与渲染示例
 - （仅本仓库可读，**不随发布包分发**）`kb/05-reference/prompt-template.md` — 八字+紫微+面相+手相四法合一完整提示词（当前项目仅实现八字部分，余为未来扩展参考）
-- `tools/build_ui.py` — 构建单文件 `ui/index.html`（注入 jieqi.json + 断语库）
+- `engine/cli.js` — 零依赖命令行排盘入口（面向 AI Agent 与终端开发者，支持 `--solar`/`--lunar`/`--shichen`/`--place`/`--year`/`--top`/`--json`，调用 `engine/engine.dist.js` 输出结构化排盘与 `summarizeRules` 断语摘要）
+- `tools/build_ui.py` — 构建单文件 `ui/index.html`（注入 jieqi.json + 断语库）与 `engine/engine.dist.js`（107 项导出 API，含真太阳时均时差 `equationOfTime` 与断语摘要 `summarizeRules`）
 - `tools/gen_rules.py` — 批量扩充断语库（修改后重跑 build_ui.py）
 - `tools/test_ui.js` — node 校验脚本（四柱/晚子时/立春界/藏干五行/断语/流年/合婚/纳音/神煞/五行补救/十神真值表）
 - `tools/test_eval_state.js` — evalState 状态条件引擎回归测试（状态条件真判断/字段引用/文本逻辑）
@@ -74,6 +76,8 @@ license-data: CC-BY-NC-SA-4.0
 - `tools/check_content_lexicon.py` — **内容合规词表门禁**（绝对化表述 / 恐吓性表述 / 健康类就医兜底 / 传统性别表述对冲）
 - `tools/check_data_integrity.js` — **三张手工维护数据表的完整性门禁**（城市经度 724 城的"自解析 + 35 个权威坐标"、农历表 1900-2099 的结构与逐月递推、节气表 206 年 × 12 节的格式与递增；带 `--self-test` 注入故障自检，证明门禁不是空转的。v1.3.15 就是为固化"天津市被解析成津市市"这类经度错误而新增）
 - `tools/check_compliance_equivalence.js` — **合规软化版等价性门禁**（C 端 `engine.compliance.js` 只允许改"给人看的文案"，`id`/`category`/`condition`/`source` 与 `matchRules` 命中结果必须与 dist 逐盘一致；v1.3.13 就是为修软化越界把 `k==='流年'` 改成 `k==='年度'`、导致每张盘泄漏 20 条面板断语而新增）
+- `tools/check_polarity.js` — **同条件极性门禁**（同条件一正一负 + 假拆分检测 + `--self-test` 自检）
+- `tools/check_repo_hygiene.py` — **公开仓库卫生门禁**（阻断内部/商业文档、本机盘符路径或私钥进入公开仓库）
 - `tools/compliance_soften.py` — 生成 / 校验 C 端合规软化版（结构感知：数据区只软化 `conclusion`/`suggestion`，代码区保护比较位置的标识字面量；无参数运行时只写 `engine/engine.compliance.js`，**不修改 dist**）
 
 ## 第一阶段：信息收集（引导式，逐步问）
@@ -112,7 +116,7 @@ license-data: CC-BY-NC-SA-4.0
 ## 可视化输出（关键差异化能力）
 
 本 skill 支持生成可视化命盘报告。当用户需要"看盘/出报告/生成图片"时：
-- 直接打开 `ui/index.html`（单文件离线，已内置真实排盘引擎 + 1001 条断语库（每条均含 suggestion 建议，**全量接入渲染**：大运/流年/流月/流日/合婚/六亲面板均输出规则评语，渲染层含同文案去重兜底）+ 206 年节气），可交互排盘、看流年、做合婚
+- 直接打开 `ui/index.html`（单文件离线，已内置真实排盘引擎 + 1005 条断语库（每条均含 suggestion 建议，**全量接入渲染**：大运/流年/流月/流日/合婚/六亲面板均输出规则评语，渲染层含同文案去重兜底）+ 206 年节气），可交互排盘、看流年、做合婚
 - 报告含：四柱表格（含纳音与十二长生）、藏干加权五行分布与身强身弱判定、
   神煞（24 项核心神煞速查表，按宫位分组、仅展示命局命中项）、五行补救建议（基于喜用神的 颜色/方位/数字/行业/饰品/饮食）、
   分维度解读卡片（性格/事业/财运/婚姻/健康/格局/用神/十神/六亲/学业/五行/大运，每段标注古籍出处与建议）、
@@ -125,7 +129,7 @@ license-data: CC-BY-NC-SA-4.0
 
 断语库是 matchRules 条件引擎驱动的，最隐蔽的错误是**条件写得过宽导致无条件命中所有命盘**（如字段引用错误、存在性判断代替真实判断）。用大样本命中分布校验揪出：
 
-1. **跑审查脚本**：`node tools/audit_hit_distribution.js`（默认 80 个随机盘）
+1. **跑审查脚本**：`node tools/audit_hit_distribution.js`（默认 300 个随机盘，固定种子 42）
    - 输出主面板 6 类（性格/事业/财运/婚姻/健康/格局）中命中率 = 100% 的规则 → **必须修复**（几乎必然是条件错误）
    - 输出每盘平均命中数与范围（健康区间参考：主面板 6 类平均 23-30 条/盘，实测 150 盘 23.1）
    - 支持 `--rules=id1,id2` 深挖指定规则命中原因

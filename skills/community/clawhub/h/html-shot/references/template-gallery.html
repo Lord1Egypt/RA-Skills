@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTML Shot · Template gallery</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0 auto; padding: 24px; max-width: 1180px; background: #edf0ff; color: #1b2045; font: 16px/1.4 system-ui, sans-serif }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 24px }
+  a { color: inherit; font-weight: 650; text-underline-offset: .2em }
+  article { container-type: inline-size }
+  div { overflow: hidden; aspect-ratio: 2; margin-bottom: 10px; background: conic-gradient(white 25%, #e1e4f0 0 50%, white 0 75%, #e1e4f0 0) 0 0 / 24px 24px }
+  iframe { display: block; border: 0; pointer-events: none; transform-origin: top left; transform: scale(calc(100cqw / 1280px)) }
+  .badge { transform: translate(10cqw, 15.67cqw) scale(calc(80cqw / 480px)) }
+  .icon { transform: translate(30cqw, 5cqw) scale(calc(40cqw / 1024px)) }
+</style>
+<h1>Template gallery</h1>
+<main>
+  <article><div><iframe sandbox tabindex="-1" title="Headline" class="template" src="../template.example.html" width="1280" height="640"></iframe></div><a href="../template.example.html">Headline</a></article>
+  <article><div><iframe sandbox tabindex="-1" title="Split" class="split" src="../split.example.html" width="1280" height="640"></iframe></div><a href="../split.example.html">Split</a></article>
+  <article><div><iframe sandbox tabindex="-1" title="Comparison" class="comparison" src="../comparison.example.html" width="1280" height="640"></iframe></div><a href="../comparison.example.html">Comparison</a></article>
+  <article><div><iframe sandbox tabindex="-1" title="Badge" class="badge" src="../badge.example.html" width="480" height="112"></iframe></div><a href="../badge.example.html">Badge</a></article>
+  <article><div><iframe sandbox tabindex="-1" title="Icon" class="icon" src="../icon.example.html" width="1024" height="1024"></iframe></div><a href="../icon.example.html">Icon</a></article>
+</main>
+</html>

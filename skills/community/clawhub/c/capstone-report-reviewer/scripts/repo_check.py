@@ -23,7 +23,7 @@ DEFAULT_LANG = "en"
 SKIP_DIRS = {".git", ".hg", ".svn", "node_modules", "venv", ".venv", "__pycache__", "dist", "build",
              ".tox", ".mypy_cache", ".pytest_cache", "target", ".idea", ".vscode"}
 TEXT_EXT = {".py", ".js", ".ts", ".jsx", ".tsx", ".java", ".c", ".cpp", ".cc", ".h", ".hpp", ".cs", ".go",
-            ".rs", ".json", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".md", ".txt", ".sh", ".env", ".sql"}
+            ".rs", ".json", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".md", ".txt", ".sh", ".sql"}
 DEP_FILES = ("requirements.txt", "pyproject.toml", "Pipfile", "setup.py", "package.json",
              "environment.yml", "environment.yaml", "Cargo.toml", "go.mod", "pom.xml",
              "build.gradle", "build.gradle.kts", "CMakeLists.txt")
@@ -41,7 +41,9 @@ GENERIC_USERNAMES = {"user", "username", "yourname", "your_name", "name", "admin
 L = {
     "zh": {
         "title": "代码仓可复现性与交付卫生核查报告",
-        "repo": "代码仓",
+        "out_source": "已拒绝写入：输出路径与输入原文件或其他输出文件重叠（只读保护，--force 不豁免）：{p}",
+        "out_exists": "已拒绝覆盖已存在的文件：{p}（请换一个新输出路径，或确认可安全覆盖后加 --force）",
+                "repo": "代码仓",
         "summary": "汇总：FAIL {fail} / WARN {warn} / INFO {info}（扫描文件 {scanned} 个，跳过目录 {skipped_dirs} 个）",
         "no_dir": "目录不存在或不是目录：{p}",
         "REPO_SECRET_LEAK": "疑似硬编码密钥/密码（提交或开源前必须移除并改用环境变量，高校评分常为一票否决项）",
@@ -57,7 +59,9 @@ L = {
     },
     "en": {
         "title": "Repository Reproducibility & Delivery Hygiene Report",
-        "repo": "Repository",
+        "out_source": "Write refused: output path overlaps an input source or another output file (read-only guard; --force never overrides): {p}",
+        "out_exists": "Overwrite refused for existing file: {p} (choose a new output path or pass --force to explicitly authorize overwrite)",
+                "repo": "Repository",
         "summary": "Summary: FAIL {fail} / WARN {warn} / INFO {info} (scanned {scanned} files, skipped {skipped_dirs} dirs)",
         "no_dir": "Directory does not exist or is not a directory: {p}",
         "REPO_SECRET_LEAK": "Possible hardcoded secret/password (remove before submission and use environment variables; often an automatic rubric penalty)",
@@ -83,8 +87,6 @@ def disp_label(repo_dir):
 
 def _is_text_file(fname):
     low = fname.lower()
-    if low.startswith(".env"):
-        return True
     return os.path.splitext(low)[1] in TEXT_EXT
 
 
@@ -226,13 +228,58 @@ def make_demo_repo(root):
         f.write('import os\nPASSWORD = os.environ.get("APP_PASSWORD")\nprint("running")\n')
 
 
+class RepoError(Exception):
+    def __init__(self, kind, detail=""):
+        super().__init__(kind)
+        self.kind = kind
+        self.detail = detail
+
+
+def _canon_path(p):
+    return os.path.normcase(os.path.normpath(os.path.realpath(os.path.abspath(p))))
+
+
+def _same_path(a, b):
+    if not a or not b:
+        return False
+    if _canon_path(a) == _canon_path(b):
+        return True
+    try:
+        return os.path.exists(a) and os.path.exists(b) and os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
+def _guard_out(out_path, inputs=(), force=False, protected_dirs=(), err_cls=ValueError):
+    if not out_path:
+        return
+    for src in inputs:
+        if src and _same_path(out_path, src):
+            raise err_cls("out_source", out_path)
+    for d in protected_dirs:
+        if d:
+            cp, cd = _canon_path(out_path), _canon_path(d)
+            if cp == cd or cp.startswith(cd + os.sep):
+                raise err_cls("out_source", out_path)
+    if os.path.exists(out_path) and not force:
+        raise err_cls("out_exists", out_path)
+
+
 def atomic_write(path, content):
     ap = os.path.abspath(path)
-    os.makedirs(os.path.dirname(ap), exist_ok=True)
-    tmp = ap + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-        f.write(content)
-    os.replace(tmp, ap)
+    d = os.path.dirname(ap)
+    os.makedirs(d, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=d, prefix=".out-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            f.write(content)
+        os.replace(tmp, ap)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def main(argv=None):
@@ -243,6 +290,7 @@ def main(argv=None):
     ap.add_argument("--format", default="text", choices=["text", "json"], help="输出格式")
     ap.add_argument("--out", default="", help="将报告原子写入指定路径（UTF-8）")
     ap.add_argument("--strict", action="store_true", help="存在 WARN 时也返回退出码 1")
+    ap.add_argument("--force", action="store_true", help="显式允许覆盖已存在的非输入输出文件（对输入原文件永远无效） / Allow overwriting existing non-input output files (never overrides input read-only protection)")
     ap.add_argument("--debug", action="store_true", help="输入异常时打印完整堆栈")
     args = ap.parse_args(argv)
     T = L[args.lang]
@@ -257,6 +305,7 @@ def main(argv=None):
             if not target_dir or not os.path.isdir(target_dir):
                 sys.stderr.write("[ERROR] " + T["no_dir"].format(p=target_dir or "-") + "\n")
                 return 2
+        _guard_out(args.out, [], args.force, protected_dirs=[target_dir], err_cls=RepoError)
         summary, issues_detail = evaluate_repo(target_dir, args.lang)
         rc = 1 if (summary["fail"] > 0 or (args.strict and summary["warn"] > 0)) else 0
         if args.format == "json":
@@ -271,6 +320,11 @@ def main(argv=None):
                 text += f"\n[OUT] {os.path.abspath(args.out)}\n"
         sys.stdout.write(text)
         return rc
+    except RepoError as e:
+        if args.debug:
+            raise
+        sys.stderr.write('[ERROR][' + e.kind + '] ' + T.get(e.kind, T['no_dir']).format(p=e.detail) + '\n')
+        return 2
     except Exception as e:  # noqa: BLE001
         if args.debug:
             raise

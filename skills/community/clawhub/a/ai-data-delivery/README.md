@@ -1,30 +1,51 @@
-# AI Data Delivery · 0.14.0
+<img align="right" width="104" height="104" alt="AI Data Delivery" src="https://raw.githubusercontent.com/franklinxkk/ai-data-delivery/v0.21.2/docs/images/ai-data-delivery.png">
 
-**One handoff, reusable evidence.** Use [delivery](references/delivery.md) to accept reviewed inputs. Run brief once for multiple questions, dated answers, refusals and amendments. Each delivery carries replayable cases. Use regress to test them offline.
+# AI Data Delivery · 0.21.2
 
-For Chinese handoff questions, dated receipts and rejected proposals use [history](references/history.md). Check an independent rollup, a consumer grant or held-out answers with [assure](references/assure.md).
+[简体中文](README.zh-CN.md) · [Download](https://github.com/franklinxkk/ai-data-delivery/releases/tag/v0.21.2) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 
-[Resume a handoff](references/objects.md) from a published receipt without chat history. Amend individual joins and formulas, reuse verified compiled objects, and verify periods before release. Review the proposed differences first and expand the evidence on demand.
+**Give the next Agent the calculation, the evidence and the conditions that make an answer unsafe to reuse.**
 
-[Monthly delivery](references/objects.md) now binds DDL, field labels and reviewed rule rows. Preview selected definitions, pack a change sheet directly, and give the owner a local approval page with old and proposed values, exclusions and downstream effects.
+AI Data Delivery helps FDEs, project managers and data teams turn schemas, interviews and policies into an executable business ontology. When a rule changes, trace the affected periods and hand off a read-only query interface that works without the original chat.
 
-Compile [semantic objects](references/objects.md) into queries. Amend a property and recheck the affected outputs. Generate a [reviewable ticket](references/close.md) with historical replay and restore to a new copy after approval.
+## Try a handoff
 
-[Quick start](references/quick.md) · Bind a source line, fetch selected rules and edit a single SQL fragment. Compare a trusted prior snapshot and replay one field at a time in memory to locate affected objects, output paths and consumers.
+Extract the installer and place the entire `ai-data-delivery` folder in your host’s skills directory. If the host expects `SKILL.md` at the root of a ZIP, choose the file ending in `_community.zip`. Both layouts have the same contents. From the folder containing `SKILL.md`, run this with Python 3.10 or later.
 
-**Run routine monthly closes without model calls.** [Pack a local SQLite job](references/close.md) with independent controls, historical checks, incremental corrections and change-only dispatch for multiple consumers.
+```bash
+python -X utf8 examples/ontology/demo.py
+```
 
-**Continue a monthly close across handoffs.** Use `python run.py cycle` on a trusted [portable delivery](references/flow.md) to replay history on the new snapshot, reconcile independent totals, apply corrections and deliver a fresh directory.
+A team logs 11 hours in each of three months. The regular cap is 8 hours. An exception raises it to 9 for February only. The demo builds, delivers and reopens a model in a temporary directory, then calls its query functions locally with synthetic data. It needs no third-party dependencies, running server or model key.
 
-**Compute from the same rules you correct and hand off.** For authorized SQLite monthly reports, [bind rules to actual fields](references/flow.md), compare both versions, protect unaffected months, and send the model with a reusable runner. Try `python examples/relational/demo.py` with Python 3.10+ and the standard library. It uses temporary synthetic weighing data.
+| Output | Expected result |
+| --- | --- |
+| `rows` | 11 recorded hours each month, with 8, 9 and 8 credited |
+| `citations` | Only February cites both the regular terms and the exception |
+| `receipt_after_withdrawal` | Withdrawing the exception blocks reuse of the three-month receipt |
+| `still_available` | January and March can still be queried separately at 8 hours each |
 
-**Build a semantic model from schemas and business evidence. When a rule changes, the next Agent can trace which conclusions to revisit offline.**
+Try this request with your Agent.
 
-[简体中文](README.zh-CN.md) · [Releases](https://github.com/franklinxkk/ai-data-delivery/releases) · [Security](SECURITY.md)
+> Build an ontology from my approved schema, metric notes and two sample records. Identify relationships that still need business confirmation. Recalculate a case where the competing definitions disagree and show which results the next Agent can query.
+
+## Choose a starting point
+
+| What you have | Where to start |
+| --- | --- |
+| Missing data or conflicting accounts | [Survey the site](references/survey.md) for missing fields, ownership and dates. Check [independent sources](references/trust.md) and distinguish failed retrieval from contradictory evidence. |
+| Catalog, business knowledge and approved rows | Define [business relations](references/relations.md), keys and effective dates. Check [grain and coverage](references/grain.md) before exposing a read-only query service. |
+| Several teams reporting from one source | Locate the [original event](references/event-anchor.md). Check [finality and counterevidence](references/finality.md) and [commission the approved capabilities](references/commissioning.md). |
+| A multi-part workbench question | Check [each goal and grant](references/portal.md). Retain [positive and negative examples](references/language.md) of wording changes. |
+| An approved correction or a rejected proposal | Keep a [decision example](references/memory.md), [replay both definitions](references/delivery.md) and compare [historical results](references/history.md) with [independent controls](references/assure.md). |
+| A monthly close to hand off | Compile [semantic objects](references/objects.md), inspect [review tickets](references/close.md) and run the [monthly cycle](references/flow.md). See the [earlier node workflow](references/quick.md) or run `python examples/relational/demo.py` for a weighing example. |
+| Interviews and DDL | [Capture sources in bulk](references/capture.md), [replay offline](references/replay.md) or follow the import below. |
+
+**Upgrading an existing deployment**　Keep the old runtime and snapshot. Installing this skill does not update standalone deployments. For relations/1 to relations/2, review receipt keys, monthly ID reuse, cutoffs and effective sources. Rebuild, verify, deliver and renew the host grant. [Migration and query examples](references/relations.md)
 
 ## Import a schema and read the result
 
-Extract the ZIP and enter the directory containing `requirements.txt` and `scripts/`. Use Python 3.10 or later. On Windows you can substitute `py -3` or your virtual environment's Python. Install the pinned dependencies once.
+The following tools use the full dependencies. Install the pinned versions once, using the same Python environment from the skill directory. On Windows you can use `py -3` or your virtual environment's Python.
 
 ```bash
 python -m pip install -r requirements.txt

@@ -25,7 +25,7 @@ ALIASES = {  # canonical -> header names seen in Amazon files (lower case, space
     "discount": ["total discounts", "item promotion"],
     "total": ["total owed", "item total", "item net total"],
     "currency": ["currency", "basecurrencycode"],
-    "status": ["order status", "item status"],
+    "status": ["order status", "item status", "refund status", "reversal status", "status"],
     "ship_status": ["shipment status"],
     "ship_date": ["ship date", "shipment date"],
     "payment": ["payment instrument type", "payment - last 4 digits", "payment instrument"],
@@ -128,8 +128,8 @@ def kind(cols):
 
 
 def read(paths, tz=None):
-    """-> {'items': [...], 'refunds': [...], 'files': [(name, kind, rows)], 'skipped': [names]}"""
-    res = {"items": [], "refunds": [], "orders": [], "files": [], "skipped": []}
+    """-> {'items': [...], 'refunds': [...], 'files': [(name, kind, rows)], 'skipped': [names], 'digital': [names]}"""
+    res = {"items": [], "refunds": [], "orders": [], "files": [], "skipped": [], "digital": []}
     for p in paths:
         if not os.path.exists(p):
             raise FileNotFoundError(p)
@@ -139,6 +139,10 @@ def read(paths, tz=None):
                 continue
             cols = _map(rows[0])
             k = kind(cols)
+            h = [norm(x) for x in rows[0]]
+            if "digital" in name.lower() and not ("order id" in h and ("total owed" in h or "unit price" in h)):
+                res["digital"].append(os.path.basename(name))  # Kindle, apps, video: different columns, not read
+                continue
             if not k:
                 res["skipped"].append(os.path.basename(name))
                 continue
@@ -159,22 +163,35 @@ def read(paths, tz=None):
                 rec["date"] = when(g.get("date", ""), tz)
                 rec["ship_date"] = when(g.get("ship_date", ""), tz)
                 rec["refund_date"] = when(g.get("refund_date", ""), tz)
+                rec["per_shipment"] = "subtotal" in cols and norm(rows[0][cols["subtotal"]]).startswith("shipment")
                 res[k].append(rec)
                 got += 1
             res["files"].append((os.path.basename(name), k, got))
     return res
 
 
+def mark_shared(items):
+    """Shipment Item Subtotal / Tax cover the whole shipment: flag items sharing an order and ship date with others."""
+    n = {}
+    for r in items:
+        k = (r["src"], r["order_id"], r["ship_date"])
+        n[k] = n.get(k, 0) + 1
+    for r in items:
+        r["shared"] = r.get("per_shipment") and n[(r["src"], r["order_id"], r["ship_date"])] > 1
+    return sum(1 for r in items if r["shared"] and r["total"] is None)
+
+
 def item_total(r):
-    """What the item cost: Amazon's own total when given, else built from its parts."""
+    """What the item cost: Amazon's own total when given, else built from its parts (in a shared shipment: unit
+    price x quantity, as the subtotal is the shipment's)."""
     if r["total"] is not None:
         return r["total"]
-    base = r["subtotal"] if r["subtotal"] is not None else ((r["unit"] or 0) * r["qty"])
+    base = r["subtotal"] if r["subtotal"] is not None and not r.get("shared") else ((r["unit"] or 0) * r["qty"])
     return round(base + (item_tax(r) or 0) + (r["shipping"] or 0) - abs(r["discount"] or 0), 2)
 
 
 def item_tax(r):
-    if r["tax"] is not None:
+    if r["tax"] is not None and not r.get("shared"):
         return r["tax"]
     return round(r["unit_tax"] * r["qty"], 2) if r["unit_tax"] is not None else None
 

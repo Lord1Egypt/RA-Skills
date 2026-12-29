@@ -1,6 +1,6 @@
 ---
 name: nexus-memory
-version: 0.1.21
+version: 0.1.22
 description: >
   Persistent memory for Claude Code powered by Qdrant. Auto-Recall injects
   relevant memories before each prompt, Auto-Capture stores facts after each
@@ -180,11 +180,15 @@ to keep them out of recall while leaving them searchable on demand.
 Filter by year, correspondent, document type, tag and amount; `group_by`
 counts and `sum_by` sums the extracted totals over the whole filtered set, not
 only the returned page. A document whose total could not be extracted carries
-no amount and is reported as `without_amount`. The search folds umlauts, so
-`Heizoel` and `Heizöl` find the same papers. Resolving correspondent, document
+no amount and is reported as `without_amount`. The search folds umlauts and
+their digraph spellings (`ä`/`ae`, `ö`/`oe`, `ü`/`ue`, `ß`/`ss`), so either
+spelling finds the same papers, for example when searching for heating oil. Resolving correspondent, document
 type and tag names against the Paperless API needs `NEXUS_PAPERLESS_TOKEN`
 (with `NEXUS_PAPERLESS_URL`, default `http://127.0.0.1:8010`); without it the
-archive search still works on the stored text.
+archive search still works on the stored text. In standalone use the token comes
+from the start environment; on a shared HTTP service only the authenticated
+`x-nexus-paperless-token` request header counts, and a missing or empty header
+means no Paperless token (no fallback to the startup token).
 
 ## Backups
 

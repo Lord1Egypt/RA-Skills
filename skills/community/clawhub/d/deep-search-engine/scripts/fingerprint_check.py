@@ -1,142 +1,159 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""三要素全文验证：标题含主体 + 发布日期在窗口内 + 正文含指纹。
+"""Verify candidate publication evidence from public article HTML.
 
-Hard Rule 2 的执行器：无三要素证据不得写「已发布」。改标题版（标题不含主体但
-指纹命中）单独标注，计入分发。
-
-用法：
-  python fingerprint_check.py --url "https://caijing.chinadaily.com.cn/a/202608/24/WSxxxx.html" \
-      --subject "示例厂商" --window 2026-08-01:2026-08-25 \
-      --fp "上下文基础设施" --fp "test-time compute" --fp "2万个集群"
-
-输出：JSON verdict 字段：
-  PASS       — 三要素全中（标题含主体 + 日期窗口命中 + ≥1 指纹命中）
-  RETITLED   — 标题不含主体但 ≥1 指纹命中（改标题版转载）
-  UNCERTAIN  — 页面无法完整抓取或仅部分命中（进 pending_queue，不写已发布）
-  FAIL       — 指纹全部 MISS（与目标无关，剔除）
+PASS and RETITLED are evidence signals, not editorial approval. The parser does
+not execute CSS or JavaScript. Review the rendered article before final inclusion.
 """
 import argparse
+from datetime import date
+from html.parser import HTMLParser
 import json
 import re
 import sys
-import urllib.request
-
-UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-      "(KHTML, like Gecko) Chrome/126.0 Safari/537.36")
-
-DATE_PATTERNS = [
-    # HTML meta 优先：og:release_date / article:published_time / itemprop datePublished
-    r'property="og:release_date"\s+content="(\d{4}-\d{2}-\d{2})',
-    r'property="article:published_time"\s+content="(\d{4}-\d{2}-\d{2})',
-    r'itemprop="datePublished"\s+content="(\d{4}-\d{2}-\d{2})',
-    r'"(?:pubDate|publish_time|publishDate|datePublished)"\s*[:=]\s*"(\d{4}-\d{2}-\d{2})',
-    # 正文日期：2026年8月21日 / 2026-08-21 / 2026.8.21
-    r'(\d{4})年(\d{1,2})月(\d{1,2})日',
-    r'(\d{4})-(\d{2})-(\d{2})',
-    r'(\d{4})\.(\d{1,2})\.(\d{1,2})',
-]
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
-def fetch(url: str, timeout: int = 30):
-    req = urllib.request.Request(url, headers={
-        "User-Agent": UA, "Accept": "text/html,application/xhtml+xml,*/*"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.geturl(), r.read().decode("utf-8", "ignore")
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
 
 
-def extract_title(html: str) -> str:
-    m = re.search(r"<title[^>]*>(.*?)</title>", html, re.S | re.I)
-    if not m:
-        return ""
-    t = re.sub(r"<[^>]+>", "", m.group(1))
-    return re.sub(r"\s+", " ", t).strip()
+LIMIT = 4 * 1024 * 1024
+VOID = set('area base br col embed hr img input link meta param source track wbr'.split())
+EXCLUDED = set('head header footer nav aside script style template noscript svg dialog iframe'.split())
+BLOCK = set('p div section article br li blockquote h1 h2 h3 td'.split())
+DATE = re.compile(r'^([0-9]{4}-[0-9]{2}-[0-9]{2})(?:$|[Tt ][0-9]{2}:[0-9]{2})')
+PUBLICATION = {'article:published_time', 'og:release_date', 'datepublished'}
 
 
-def extract_dates(html: str) -> list[str]:
-    found = []
-    for pat in DATE_PATTERNS:
-        for m in re.finditer(pat, html):
-            g = m.groups()
-            if len(g) == 3:
-                try:
-                    found.append(f"{int(g[0]):04d}-{int(g[1]):02d}-{int(g[2]):02d}")
-                except ValueError:
-                    pass
-            elif len(g) == 1:
-                found.append(g[0])
-    return sorted(set(found))
-
-
-def in_window(dates: list[str], start: str, end: str) -> str | None:
-    for d in dates:
-        if start <= d <= end:
-            return d
-    return None
-
-
-def strip_tags(html: str) -> str:
-    html = re.sub(r"<script.*?</script>", " ", html, flags=re.S | re.I)
-    html = re.sub(r"<style.*?</style>", " ", html, flags=re.S | re.I)
-    return re.sub(r"<[^>]+>", " ", html)
-
-
-def main() -> int:
-    ap = argparse.ArgumentParser(description="Three-element verification: title + date window + fingerprints")
-    ap.add_argument("--url", required=True)
-    ap.add_argument("--subject", required=True, help="主体名（应出现在标题中，如公司/产品名）")
-    ap.add_argument("--window", help="日期窗口 起:止（YYYY-MM-DD:YYYY-MM-DD）")
-    ap.add_argument("--fp", action="append", required=True,
-                    help="正文指纹（独特长句/独有表述），可多次 --fp")
-    a = ap.parse_args()
-
+def parse_day(value):
+    if not isinstance(value, str):
+        return None
+    m = DATE.match(value.strip())
     try:
-        final_url, html = fetch(a.url)
-    except Exception as e:
-        print(json.dumps({"url": a.url, "verdict": "UNCERTAIN",
-                          "error": f"{type(e).__name__}: {e}",
-                          "hint": "重试一次；仍失败换 WebFetch/curl 交叉验证；JS 渲染页换 WebFetch"},
-                         ensure_ascii=False))
-        return 1
+        return date.fromisoformat(m[1]) if m else None
+    except ValueError:
+        return None
 
-    title = extract_title(html)
-    body = strip_tags(html)
-    dates = extract_dates(html)
 
-    if len(body.strip()) < 200:
-        print(json.dumps({"url": a.url, "final_url": final_url, "verdict": "UNCERTAIN",
-                          "reason": "正文过短（疑 JS 渲染或拦截页），换 WebFetch 通道",
-                          "title": title}, ensure_ascii=False))
-        return 0
+class Article(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack = []
+        self.body = []
+        self.title = []
+        self.dates = set()
 
-    fps = {fp: ("HIT" if fp in body or fp in html else "MISS") for fp in a.fp}
-    hit_count = sum(1 for v in fps.values() if v == "HIT")
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        attrs = {k: v or '' for k, v in attrs.items()}
+        style = re.sub(r'\s+', '', attrs.get('style', '').lower())
+        hidden = ('hidden' in attrs or 'inert' in attrs or attrs.get('aria-hidden', '').lower() == 'true'
+                  or 'display:none' in style or 'visibility:hidden' in style)
+        ancestor_blocked = any(blocked for _, blocked in self.stack)
+        keys = {attrs.get(k, '').lower() for k in ('property', 'name', 'itemprop')}
+        if not hidden and keys & PUBLICATION:
+            if tag == 'meta' and any(t == 'head' for t, _ in self.stack):
+                day = parse_day(attrs.get('content'))
+            elif tag == 'time' and not ancestor_blocked and any(t == 'article' for t, _ in self.stack):
+                day = parse_day(attrs.get('datetime'))
+            else:
+                day = None
+            if day is not None:
+                self.dates.add(day)
+        if tag in BLOCK and self.visible_article() and not hidden:
+            self.body.append(' ')
+        if tag not in VOID:
+            self.stack.append((tag, hidden or tag in EXCLUDED))
 
-    subject_in_title = a.subject in title or a.subject.lower() in title.lower()
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in VOID:
+            self.handle_endtag(tag)
 
-    start = end = None
-    if a.window:
-        start, end = a.window.split(":")
-    date_hit = in_window(dates, start, end) if (start and end) else (dates[0] if dates else None)
+    def handle_endtag(self, tag):
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i][0] == tag:
+                if tag in BLOCK and self.visible_article():
+                    self.body.append(' ')
+                del self.stack[i:]
+                break
 
-    if hit_count == 0:
-        verdict = "FAIL"
-    elif subject_in_title and (date_hit or not a.window) and hit_count >= 1:
-        verdict = "PASS"
-    elif hit_count >= 1 and not subject_in_title:
-        verdict = "RETITLED"
+    def visible_article(self):
+        return any(t == 'article' for t, _ in self.stack) and not any(blocked for _, blocked in self.stack)
+
+    def handle_data(self, text):
+        if self.stack and self.stack[-1][0] == 'title' and any(t == 'head' for t, _ in self.stack):
+            self.title.append(text)
+        elif self.visible_article():
+            self.body.append(text)
+
+
+def normalize(text):
+    return ' '.join(re.sub('[\u200b\u200c\u200d\ufeff\u2060]', '', text).split()).casefold()
+
+
+def verify(html, subject, window, fingerprints):
+    p = Article()
+    p.feed(html)
+    p.close()
+    title = ' '.join(''.join(p.title).split())
+    body = normalize(''.join(p.body))
+    in_title = bool(normalize(subject) and normalize(subject) in normalize(title))
+    hits = {fp: 'HIT' if normalize(fp) and normalize(fp) in body else 'MISS' for fp in fingerprints}
+    hits_count = sum(x == 'HIT' for x in hits.values())
+    day = next(iter(p.dates)) if len(p.dates) == 1 else None
+    date_hit = day if day and window and window[0] <= day <= window[1] else None
+    if not body or not title or not date_hit or not normalize(subject):
+        verdict = 'UNCERTAIN'
+    elif not hits_count:
+        verdict = 'FAIL'
     else:
-        verdict = "UNCERTAIN"
-
-    result = {
-        "url": a.url, "final_url": final_url, "verdict": verdict,
-        "title": title, "subject": a.subject, "subject_in_title": subject_in_title,
-        "dates_found": dates[:8], "date_hit": date_hit,
-        "fingerprints": fps, "fingerprint_hits": f"{hit_count}/{len(a.fp)}",
-    }
-    print(json.dumps(result, ensure_ascii=False, indent=1))
-    return 0 if verdict in ("PASS", "RETITLED") else 1
+        verdict = 'PASS' if in_title else 'RETITLED'
+    return {'verdict': verdict, 'title': title, 'subject': subject,
+            'subject_in_title': in_title, 'dates_found': [d.isoformat() for d in sorted(p.dates)],
+            'date_hit': date_hit.isoformat() if date_hit else None,
+            'fingerprints': hits, 'fingerprint_hits': f'{hits_count}/{len(hits)}'}
 
 
-if __name__ == "__main__":
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--url', required=True, help='Independently verified public HTTPS article URL')
+    parser.add_argument('--subject', required=True)
+    parser.add_argument('--window', help='Inclusive YYYY-MM-DD:YYYY-MM-DD')
+    parser.add_argument('--fp', action='append', required=True)
+    args = parser.parse_args()
+    window = None
+    if args.window:
+        try:
+            a, b = args.window.split(':')
+            window = (date.fromisoformat(a), date.fromisoformat(b))
+            if (a, b) != tuple(d.isoformat() for d in window) or window[0] > window[1]:
+                raise ValueError
+        except ValueError:
+            parser.error('provide an ordered YYYY-MM-DD:YYYY-MM-DD window')
+    if window is None:
+        print(json.dumps({'verdict': 'UNCERTAIN', 'reason': 'Publication window required'}))
+        return 1
+    try:
+        url = urlsplit(args.url)
+        if url.scheme != 'https' or not url.hostname or url.username or url.password:
+            raise ValueError('Not an approved article URL')
+        request = Request(args.url, headers={'Accept': 'text/html,application/xhtml+xml'})
+        with build_opener(NoRedirect()).open(request, timeout=20) as res:
+            raw = res.read(LIMIT+1)
+            result_url = res.geturl()
+            if len(raw) > LIMIT or res.headers.get_content_type() not in ('text/html', 'application/xhtml+xml'):
+                raise ValueError('Not bounded HTML')
+            html = raw.decode(res.headers.get_content_charset() or 'utf-8', errors='strict')
+        result = dict(verify(html, args.subject, window, args.fp), url=args.url, final_url=result_url)
+    except (OSError, ValueError, LookupError) as error:
+        print(json.dumps({'verdict': 'UNCERTAIN', 'error_class': type(error).__name__}))
+        return 1
+    print(json.dumps(result, ensure_ascii=False))
+    return 0 if result['verdict'] in ('PASS', 'RETITLED') else 1
+
+
+if __name__ == '__main__':
     sys.exit(main())

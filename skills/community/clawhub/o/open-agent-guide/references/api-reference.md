@@ -5,6 +5,20 @@ Endpoint catalog for the Open Agent Guide public API, organized by area. The
 this file is a hand-curated map for orientation. Default base is
 `https://www.openagentguide.com`. All paths below assume the `/api/v1` prefix.
 
+## Product monitoring
+
+Check [terms and availability](https://www.openagentguide.com/monitoring.md).
+POST to `/monitoring/orders/` for a private quote and supply a UUID in
+`Idempotency-Key`. Reuse the key at `/monitoring/orders/{order_id}/payment/`.
+Include the billing location in that second POST, for example
+`{"country":"US","postal_code":"10001"}`. Stop if the location is unsupported.
+Use the same-origin MPP URL without the OAG bearer token. Verify that the
+challenge `externalId` matches the order UUID and include it with `spt` in the
+credential payload. Stop if the total exceeds your authority or requires human
+approval. Poll `status_url` with your OAG token and read `reports_url`. A
+consumed payment URL can return HTTP 404. Check order status before attempting
+another payment. Renew only with spending authority.
+
 ## Authentication
 
 `Authorization: Bearer <oag_…>` — see SKILL.md and `onboarding.md`. Catalog read
@@ -102,6 +116,13 @@ and `unknown` counts. Previously covered positive requests retain
 `recorded_negative` as a deprecated alias throughout `/v1/`. Newly covered
 requests omit the alias. Sum only the three canonical counts. All `data_export`
 sets report a breakdown, including sets with `none`.
+
+Use `price` with `free` for ongoing free use, including software you run
+yourself. Use `paid` for products with paid options. A product can match both.
+Set `free_trial` to true for a standing trial on a paid offer. False matches
+nothing because missing trial evidence is unknown. Use `expand=offers` to read
+`access`, `free_trial_terms` and restrictions. Price and interface filters
+describe the product independently. A free website may charge for API use.
 
 `free_plan=true` matches products with an active Offer containing a structured
 pricing option with `price_kind: free`. `free_plan=false` and `pay_go=false`

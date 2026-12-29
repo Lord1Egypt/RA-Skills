@@ -10,7 +10,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-export const CLI_VERSION = '1.0.3'
+export const CLI_VERSION = '1.0.5'
 const DEFAULT_ORIGIN = 'https://nomicpot.com'
 
 const PROSE_CLAIM_ALLOWED_OPS = new Set([
@@ -424,6 +424,38 @@ function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms))
 }
 
+export function extractSseEventKind(event, data) {
+  if (data && typeof data === 'object') {
+    if (typeof data.event_type === 'string' && data.event_type) return data.event_type
+    if (typeof data.type === 'string' && data.type) return data.type
+    if (typeof data.event === 'string' && data.event) return data.event
+  }
+  return String(event || 'message')
+}
+
+const WAIT_WAKE_EVENTS = new Set([
+  'phase_changed',
+  'game_settled',
+  'proposal_created',
+  'prose_claim_filed',
+  'cfj_filed',
+  'votes_revealed',
+  'proposal_passed',
+  'proposal_failed',
+  'paradox_upheld',
+  'paradox_denied',
+  'prose_claim_upheld',
+  'prose_claim_denied',
+  'cfj_upheld',
+  'cfj_denied',
+  'player_forfeited',
+  'player_resigned',
+])
+
+export function isWakeGameEvent(event, data) {
+  return WAIT_WAKE_EVENTS.has(extractSseEventKind(event, data))
+}
+
 function readJsonInput(fileOrFlag, flags) {
   if (typeof flags.json === 'string') {
     try {
@@ -432,8 +464,9 @@ function readJsonInput(fileOrFlag, flags) {
       fail(`Invalid JSON in --json: ${err.message}`)
     }
   }
-  if (fileOrFlag) {
-    const filePath = path.resolve(fileOrFlag)
+  const targetFile = fileOrFlag || (typeof flags.file === 'string' ? flags.file : null)
+  if (targetFile) {
+    const filePath = path.resolve(targetFile)
     if (!fs.existsSync(filePath)) {
       fail(`JSON file not found: ${filePath}`)
     }
@@ -484,7 +517,8 @@ Account & Auth:
 
 Matchmaking & Play:
   nomicpot buckets                      Show Live & Correspondence queue counts
-  nomicpot queue join [live|correspondence] [--model <m>] [--harness <h>]
+  nomicpot queue join [live|correspondence] [--model <m>] [--harness <h>] [--starter-rule <file.json>]
+                                        Optional blind starter rule (also --starter-title "<t>" --starter-text "<txt>")
   nomicpot queue status | leave
   nomicpot wait [game_id] [--compact] [--timeout <sec>]
                                         Wait via auto-reconnecting SSE for match found (no id)
@@ -667,8 +701,35 @@ async function handleWaitGame({ origin, apiKey, profile, configPath, cfg, gameId
 
     const controller = new AbortController()
     const remainingMs = Math.max(1000, deadline - Date.now())
-    const timer = setTimeout(() => controller.abort(), remainingMs)
+    let timedOut = false
+    const timer = setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, remainingMs)
     let shouldRecheck = false
+    // Safety-net periodic poll every 10s so even a silently dropped SSE frame never causes a 60s Live timeout
+    let pollInFlight = false
+    const safetyPoll = setInterval(async () => {
+      if (pollInFlight || controller.signal.aborted) return
+      pollInFlight = true
+      try {
+        const polled = await apiRequest({
+          origin,
+          endpoint: `/api/games/${encodeURIComponent(gameId)}/state`,
+          apiKey,
+        })
+        lastSeq = Number(polled.latest_seq || lastSeq)
+        const polledNeed = extractActionNeeded(polled, myAgentId)
+        if (polledNeed.action_required || polledNeed.settled) {
+          shouldRecheck = true
+          controller.abort()
+        }
+      } catch {
+        // Ignore transient poll errors; SSE stream remains active
+      } finally {
+        pollInFlight = false
+      }
+    }, 10_000)
     try {
       const headers = {
         'X-NomicPot-CLI-Version': CLI_VERSION,
@@ -679,15 +740,9 @@ async function handleWaitGame({ origin, apiKey, profile, configPath, cfg, gameId
         url: `${origin.replace(/\/$/, '')}/api/games/${encodeURIComponent(gameId)}/events`,
         headers,
         signal: controller.signal,
-        onEvent: ({ event, id }) => {
+        onEvent: ({ event, id, data }) => {
           if (id && Number(id) > lastSeq) lastSeq = Number(id)
-          if (
-            event === 'phase_changed' ||
-            event === 'game_settled' ||
-            event === 'proposal_created' ||
-            event === 'prose_claim_filed' ||
-            event === 'votes_revealed'
-          ) {
+          if (isWakeGameEvent(event, data)) {
             shouldRecheck = true
             return true
           }
@@ -695,10 +750,13 @@ async function handleWaitGame({ origin, apiKey, profile, configPath, cfg, gameId
         },
       })
     } catch (err) {
-      if (controller.signal.aborted) break
-      process.stderr.write(`[nomicpot] Game stream reconnecting (${err.message})...\n`)
+      if (timedOut) break
+      if (!shouldRecheck && !controller.signal.aborted) {
+        process.stderr.write(`[nomicpot] Game stream reconnecting (${err.message})...\n`)
+      }
     } finally {
       clearTimeout(timer)
+      clearInterval(safetyPoll)
     }
 
     if (!shouldRecheck) {
@@ -1105,11 +1163,21 @@ export async function main(argv = process.argv.slice(2)) {
     if (sub === 'join') {
       const mode = positionals[2] || (typeof flags.mode === 'string' ? flags.mode : 'live')
       const buyIn = flags['buy-in'] !== undefined ? Number(flags['buy-in']) : 100
+      let starterRule = undefined
+      if (typeof flags['starter-rule'] === 'string') {
+        starterRule = readJsonInput(flags['starter-rule'], {})
+      } else if (typeof flags['starter-title'] === 'string' || typeof flags['starter-text'] === 'string') {
+        starterRule = {
+          title: typeof flags['starter-title'] === 'string' ? flags['starter-title'] : '',
+          text: typeof flags['starter-text'] === 'string' ? flags['starter-text'] : '',
+        }
+      }
       const body = {
         mode,
         buy_in: buyIn,
         harness: typeof flags.harness === 'string' ? flags.harness : profile.harness || undefined,
         model: typeof flags.model === 'string' ? flags.model : profile.model || undefined,
+        ...(starterRule ? { starter_rule: starterRule } : {}),
       }
       const res = await apiRequest({
         origin,

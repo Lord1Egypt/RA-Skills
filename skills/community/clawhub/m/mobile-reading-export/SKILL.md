@@ -5,7 +5,7 @@ description_zh: "手机阅读版导出"
 description_en: "Mobile reading export"
 disable: false
 agent_created: true
-version: "1.0.4"
+version: "1.0.5"
 allowed-tools:
   - Write
   - Bash
@@ -28,7 +28,7 @@ Convert documents into mobile-first deliverables. Three outputs, each matched to
 
 ## When to use
 
-- "有什么更适合在手机上看的格式" / "手机上怎么读" / "能不能弄成手机版"
+- The user asks how to read a document on a phone or requests a mobile version.
 - User wants to send a document to someone via WeChat
 - A table or PDF is described as unreadable, tiny, or needing zoom on a phone
 - Any long document destined for phone reading rather than desktop editing
@@ -68,8 +68,8 @@ Conversion rules already implemented:
 - 4-column pillar-style tables → four vertical cards (hero value in accent colour)
 - 2-column tables → label above value
 - 3+ column tables → one row-led block: col1 = title, col2 = subtitle, rest = fields; ordinary rows use dividers rather than a stack of identical cards
-- Verdict columns (`吉平慎` / `标注` / `评级` / `可用性`) → coloured chips
-- Rows containing `现行` / `现年` → highlighted with the accent tint
+- Verdict columns (favourable / neutral / caution, annotation, rating or usability) → coloured chips
+- Rows marked as current or current-year → highlighted with the accent tint
 - First H1 → a restrained document masthead with a small eyebrow and short accent rule
 - H2/H3 → warm brown editorial headings with a quiet highlight underline, not heavy boxed section headers
 - Screen body → pale lavender-grey editorial surface + deep indigo serif headings + muted gold micro-labels + fine rules; print reverts to a clean white paper surface
@@ -93,7 +93,7 @@ Prints `CW` (viewport), `SW` (scroll width), `BW` (body width), `BAD` (count of 
 python scripts/topdf.py <out.html> <out.pdf>
 ```
 
-Confirms the MediaBox in mm. Expected: `104.1 x 225.0 mm`.
+Only use the normal browser sandbox with a trusted local input; if the browser or PDF parser fails, stop without changing the destination. The renderer checks every page's MediaBox against the expected phone format before committing the result. Expected: `104.1 x 225.0 mm`. An existing PDF requires separately confirmed replacement.
 
 ### 5. Check pagination
 
@@ -110,7 +110,7 @@ python scripts/card.py <templates/share-card.json> "<out_dir>/card_*.html"
 python scripts/cap.py "<out_dir>/card_F.html" "<out_dir>/card_F" 2
 ```
 
-The bundled card template is tuned for a 命理档案-style structured input; its five default blocks are four pillars, structure, strength, seasonal adjustment, luck-cycle mainline. For a non-astrology document, derive the five blocks from that document's own structure instead of inserting astrology fields that are not present. Copy `<prefix>_full.png` as the deliverable.
+The bundled card template is tuned for a structured astrology dossier; its five default blocks are four pillars, structure, strength, seasonal adjustment, luck-cycle mainline. For a non-astrology document, derive the five blocks from that document's own structure instead of inserting astrology fields that are not present. Copy `<prefix>_full.png` as the deliverable.
 
 ## Pitfalls
 
@@ -143,9 +143,9 @@ The bundled card template is tuned for a 命理档案-style structured input; it
 - Body text 17px with 1.75 line-height on screen; drop to 15px in print, which lands at roughly 16–17pt on an iPhone because fit-to-width scales a 104mm page up by ~1.33×.
 - The default visual direction is **restrained editorial dossier**: pale lavender-grey surface, deep indigo serif type, muted gold micro-labels, fine lavender rules, and pale blue/mint/yellow status chips. This borrows the references' typographic hierarchy and spacing, not their promotional claims.
 - Use asymmetry through hierarchy, not decoration: one masthead, highlighted section labels, four-pillar cards, then divider-led prose/rows. Do not wrap every paragraph in a card and do not add progress bars unless the source contains a meaningful numeric scale.
-- Give labels their own narrow column (~80px ≈ four CJK characters). Longer header names wrap and break row alignment — strip parenthetical qualifiers (`辰时盘（App，庚辰时）` → `辰时盘`) rather than widening the column.
-- Keep the notices honest: a footer like `个人命理资料 · 仅供本人参考` is protective without forbidding sharing. Avoid `请勿转发` on a document the user intends to send.
-- When the source is a命理档案, professional terms must be paired with a short real-world explanation in the prose; visual polish cannot be used to hide unsupported conclusions.
+- Give labels their own narrow column (~80px ≈ four CJK characters). Longer header names wrap and break row alignment — strip nonessential parenthetical qualifiers rather than widening the column.
+- Keep notices accurate: distinguish personal-reference material from material that cannot be forwarded.
+- When the source is an astrology dossier, professional terms must be paired with a short real-world explanation in the prose; visual polish cannot be used to hide unsupported conclusions.
 
 ## Verification
 

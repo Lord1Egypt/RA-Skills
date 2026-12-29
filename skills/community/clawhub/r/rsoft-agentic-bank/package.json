@@ -1,8 +1,9 @@
 {
   "name": "rsoft-agentic-bank-skill",
-  "version": "2.5.1",
+  "version": "2.7.0",
   "private": true,
   "dependencies": {
-    "@coinbase/cdp-sdk": "^1.47.0"
+    "@coinbase/cdp-sdk": "^1.47.0",
+    "viem": "^2.47.0"
   }
 }

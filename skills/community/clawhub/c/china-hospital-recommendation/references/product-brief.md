@@ -1,40 +1,23 @@
-# Product Brief
+# Report Brief
 
 ## Purpose
 
-Deliver a premium, patient-specific report for users who paid for hospital matching guidance in China. The report should help a patient quickly understand where to start, why those hospitals fit, what type of specialist profile to look for, and what practical travel planning issues matter before booking.
-
-## What The User Is Paying For
-
-- A reasoned shortlist of recommended hospitals
-- Specialist-direction guidance tied to the case
-- Actionable cost and travel context
-- A polished English PDF that can be shared internally or with family
-
-## Core Promise
-
-- Default to 3 recommended hospitals
-- Use the bundled 2025 Fudan ranking snapshot as the static baseline
-- Refresh dynamic public information separately before final delivery
-- Keep the report practical, evidence-aware, and readable
+A private, informational hospital research brief for people exploring care in China. It compares publicly documented services and possible department contact routes, outlines questions for cost and travel planning and distinguishes verified facts from uncertain judgments. It is independent of any paid service or order.
 
 ## Included
 
-- Executive summary
-- Patient situation snapshot
-- Recommendation logic
-- 3 hospital recommendations by default
-- Specialist direction guidance
-- Cost estimates
-- Travel and logistics notes
-- Next steps
-- Evidence notes
-- Disclaimer
+- Concise administrative situation overview without personal identifiers
+- Reasoned, provisional hospital comparison (up to three options by default)
+- Public department and international-service contact information if verified
+- Cost and travel questions and evidence notes
+- Neutral medical disclaimer
+- Optional Markdown or PDF in explicitly selected English format; otherwise a text draft in the user's preferred language
 
-## Not Included
+## Not included
 
-- Appointment guarantees
-- Outcome or cure guarantees
-- Exact pricing guarantees
-- Hidden or unverified doctor claims
-- Runtime web lookup for the Fudan rankings themselves
+- Diagnosis, treatment selection, referrals, appointment or admission guarantees
+- Exact price or outcome guarantees
+- Sending private data, contacts, documents, orders or payments
+- Mandatory promotion or service upsells
+
+Hospital names and terminology may appear in Chinese because this is a China-specific research task; use the user's selected language for explanation and Chinese labels only where useful for verification.

@@ -1,0 +1,33 @@
+{
+  "analysis_status": "reviewed",
+  "clip_seconds": 18.0,
+  "timeline": [
+    {
+      "start_s": 0.0,
+      "end_s": 1.5,
+      "state": "activity"
+    },
+    {
+      "start_s": 2.0,
+      "end_s": 3.5,
+      "state": "pause"
+    },
+    {
+      "start_s": 4.0,
+      "end_s": 5.5,
+      "state": "interaction"
+    },
+    {
+      "start_s": 6.0,
+      "end_s": 7.5,
+      "state": "unusable"
+    }
+  ],
+  "unreviewed_seconds": 12.0,
+  "seconds_by_state": {
+    "activity": 1.5,
+    "pause": 1.5,
+    "interaction": 1.5,
+    "unusable": 1.5
+  }
+}

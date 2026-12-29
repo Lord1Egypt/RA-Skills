@@ -29,7 +29,7 @@ const r = report('📊 Bundle 分析与优化建议');
 const parsed = readJson(path.join(cwd, 'package.json'));
 if (!parsed.ok) {
   // 没有 package.json 就谈不上 bundle 分析：这是“不适用”（2），不是项目缺陷（1）
-  r.info(`不适用：未找到/无法解析 package.json（${parsed.error}）`);
+  r.info(("" + "不适用：未找到/无法解析 package.json（" + (parsed.error) + "）"));
   r.done({ failExit: false, toolError: true });
   process.exit(2);
 }
@@ -81,18 +81,18 @@ if (dirs.length === 0) {
     const total = assets.reduce((sum, item) => sum + item.size, 0);
     totalByDir[dir] = total;
     grandTotal += total;
-    r.info(`${dir}/ JS+CSS 共 ${assets.length} 个，${humanSize(total)}`);
+    r.info(("" + (dir) + "/ JS+CSS 共 " + (assets.length) + " 个，" + (humanSize(total))));
     assets.slice(0, 8).forEach((item) => {
-      const line = `${item.file.padEnd(48)} ${humanSize(item.size)}`;
-      if (item.size > 500 * 1024) r.warn(`${line}  ← 单文件过大`);
+      const line = ("" + (item.file.padEnd(48)) + " " + (humanSize(item.size)));
+      if (item.size > 500 * 1024) r.warn(("" + (line) + "  ← 单文件过大"));
       else r.note(line);
     });
     const oversize = assets.filter((item) => item.size > 500 * 1024);
     if (oversize.length > 0 && strict) {
-      r.fail(`${dir}/ ${oversize.length} 个文件超过 500KB（--strict 下视为必改，首屏会明显变慢）`);
+      r.fail(("" + (dir) + "/ " + (oversize.length) + " 个文件超过 500KB（--strict 下视为必改，首屏会明显变慢）"));
     }
     const unusedMaps = files.filter((file) => file.endsWith('.map'));
-    if (unusedMaps.length > 0) r.warn(`${dir}/ 含 ${unusedMaps.length} 个 .map 文件（sourcemap），生产环境可关闭`);
+    if (unusedMaps.length > 0) r.warn(("" + (dir) + "/ 含 " + (unusedMaps.length) + " 个 .map 文件（sourcemap），生产环境可关闭"));
   }
 }
 
@@ -103,9 +103,9 @@ if (baselinePath || savePath) {
   if (savePath) {
     try {
       const saved = writeReport(savePath, { savedAt: new Date().toISOString(), totalBytes: grandTotal, dirs: totalByDir });
-      r.ok(`已保存体积基线 ${path.relative(cwd, saved)}（${humanSize(grandTotal)}）`);
+      r.ok(("" + "已保存体积基线 " + (path.relative(cwd, saved)) + "（" + (humanSize(grandTotal)) + "）"));
     } catch (error) {
-      r.warn(`基线保存失败: ${error.message}`);
+      r.warn(("" + "基线保存失败: " + (error.message)));
     }
   }
   if (baselinePath) {
@@ -116,7 +116,7 @@ if (baselinePath || savePath) {
       baseline = null;
     }
     if (!baseline || typeof baseline.totalBytes !== 'number' || baseline.totalBytes <= 0) {
-      r.warn(`基线文件不存在或格式不对: ${baselinePath}（先 --save-baseline 生成）`);
+      r.warn(("" + "基线文件不存在或格式不对: " + (baselinePath) + "（先 --save-baseline 生成）"));
     } else if (grandTotal === 0) {
       r.warn('本次没有扫到产物，无法与基线对比');
     } else {
@@ -124,12 +124,12 @@ if (baselinePath || savePath) {
       const pct = (delta / baseline.totalBytes) * 100;
       const maxGrowth = Number(flag('max-growth', 10));
       const sign = delta >= 0 ? '+' : '-';
-      const summaryText = `${sign}${pct.toFixed(1)}%（${sign}${humanSize(Math.abs(delta))}）：${humanSize(baseline.totalBytes)} → ${humanSize(grandTotal)}`;
+      const summaryText = ("" + (sign) + (pct.toFixed(1)) + "%（" + (sign) + (humanSize(Math.abs(delta))) + "）：" + (humanSize(baseline.totalBytes)) + " → " + (humanSize(grandTotal)));
       baselineInfo = { baselineBytes: baseline.totalBytes, totalBytes: grandTotal, deltaBytes: delta, pct };
       if (delta > 0 && pct > maxGrowth) {
-        r.warn(`产物体积比基线增长 ${summaryText}，超过阈值 ${maxGrowth}%（查是否引入大依赖或重复打包）`);
+        r.warn(("" + "产物体积比基线增长 " + (summaryText) + "，超过阈值 " + (maxGrowth) + "%（查是否引入大依赖或重复打包）"));
       } else {
-        r.ok(`产物体积对比基线 ${summaryText}`);
+        r.ok(("" + "产物体积对比基线 " + (summaryText)));
       }
     }
   }
@@ -152,7 +152,7 @@ const HEAVY = {
 let heavyHits = 0;
 for (const [dep, tip] of Object.entries(HEAVY)) {
   if (deps[dep]) {
-    r.warn(`${dep}: ${tip}`);
+    r.warn(("" + (dep) + ": " + (tip)));
     heavyHits++;
   }
 }
@@ -167,34 +167,11 @@ if (deps.vite || deps.nuxt || deps.astro || deps['@sveltejs/kit']) {
     : deps.react
       ? { name: 'react', imp: "import react from '@vitejs/plugin-react';", call: 'react(), ' }
       : null;
-  r.note(`
-  ${pm} add -D rollup-plugin-visualizer
-
-  // vite.config.ts
-  import { visualizer } from 'rollup-plugin-visualizer';
-${framework ? `  ${framework.imp}\n` : ''}  export default defineConfig({
-    plugins: [${framework ? framework.call : ''}visualizer({ gzipSize: true, brotliSize: true, open: true })],
-  });
-`);
+  r.note(("" + "\n  " + (pm) + " add -D rollup-plugin-visualizer\n\n  // vite.config.ts\n  import { visualizer } from 'rollup-plugin-visualizer';\n" + (framework ? ("" + "  " + (framework.imp) + "\n") : '') + "  export default defineConfig({\n    plugins: [" + (framework ? framework.call : '') + "visualizer({ gzipSize: true, brotliSize: true, open: true })],\n  });\n"));
 } else if (deps.next) {
-  r.note(`
-  ${pm} add -D @next/bundle-analyzer
-
-  // next.config.mjs
-  import bundleAnalyzer from '@next/bundle-analyzer';
-  const withBundleAnalyzer = bundleAnalyzer({ enabled: process.env.ANALYZE === 'true' });
-  export default withBundleAnalyzer({});
-
-  ANALYZE=true ${pm} run build
-`);
+  r.note(("" + "\n  " + (pm) + " add -D @next/bundle-analyzer\n\n  // next.config.mjs\n  import bundleAnalyzer from '@next/bundle-analyzer';\n  const withBundleAnalyzer = bundleAnalyzer({ enabled: process.env.ANALYZE === 'true' });\n  export default withBundleAnalyzer({});\n\n  ANALYZE=true " + (pm) + " run build\n"));
 } else if (deps.webpack) {
-  r.note(`
-  ${pm} add -D webpack-bundle-analyzer
-
-  // webpack.config.js
-  const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer');
-  module.exports = { plugins: [new BundleAnalyzerPlugin()] };
-`);
+  r.note(("" + "\n  " + (pm) + " add -D webpack-bundle-analyzer\n\n  // webpack.config.js\n  const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer');\n  module.exports = { plugins: [new BundleAnalyzerPlugin()] };\n"));
 } else {
   r.info('未识别打包器，跳过工具配置建议');
 }

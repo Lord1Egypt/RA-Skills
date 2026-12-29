@@ -1,8 +1,10 @@
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/logo.png" width="300" alt="Human Writing：奶白底色上的钢笔手写笔迹与终端代码">
+
 # Advanced Human Writing & AI Humanizer
 
-<p align="center"><img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/logo.png" width="320" alt="Human Writing：奶白底色上的钢笔手写笔迹与终端代码"></p>
-
-> 让 AI 写作更自然：以 Skills、零依赖 Python CLI/MCP 和 DSH 插件，提供多语言润色、长文分块协作与上下文一致性审查。
+*让 AI 写作更自然：以 Skills、零依赖 Python CLI/MCP 和 DSH 插件，提供多语言润色、长文分块协作与上下文一致性审查。*
 
 [![Test](https://github.com/whh110112/human-writing-skills/actions/workflows/test.yml/badge.svg)](https://github.com/whh110112/human-writing-skills/actions/workflows/test.yml)
 [![Test DSH Plugin](https://github.com/whh110112/human-writing-skills/actions/workflows/test-dsh.yml/badge.svg)](https://github.com/whh110112/human-writing-skills/actions/workflows/test-dsh.yml)
@@ -10,13 +12,17 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](pyproject.toml)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen.svg)](pyproject.toml)
 
-中文说明 | [English](README.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md)
+**中文说明** · [English](README.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md)
+
+</div>
+
+---
 
 **增强版去 AI 写作 Skill / 高级 AI 写作工具**：支持去AI味、去AI写作、消除AI腔、AI 人性化改写、AI 文本润色、小说润色、小说续写、长篇分块审查、文风统一和人物设定统一。
 
 Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI 写作技能包，也带有一个零依赖 Python CLI/MCP 工具与 **Human Writing Studio**（**Glacial Ink & Frosted Mineral Glass** 透明毛玻璃交互工作台）。它把“写得自然一点”“不要有 AI 味”“长文不要忘设定”这些模糊要求，拆成 AI 能执行、能校验、能按需加载的 Markdown `SKILLS` 与确定性诊断规则。为兼容已有安装和链接，Python 包名、GitHub 仓库名与 ClawHub slug 继续使用 `human-writing-skills`。
 
-### Human Writing Studio · 透明毛玻璃工作台实机预览
+## Human Writing Studio · 透明毛玻璃工作台实机预览
 
 采用 **Glacial Ink & Frosted Mineral Glass** 视觉体系（自动适配系统浅色冰霜 / 深色黑曜石双玻璃模式，内置 **中/英/西/法/葡/日/韩/土 8 语界面切换** 与 **8 大写作体裁卡片切换**——默认展示小说板块并支持自由粘贴多语言文本即时诊断，零外链 CSP 安全单文件打包）：
 
@@ -41,7 +47,7 @@ Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI
   <img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/screenshots/studio-ledger-ab.png" width="920" alt="连续性设定账本预览与双盲 A/B 审校对照">
 </p>
 
-### 新一代叙事衔接与防“流水账”锚点引擎
+## 新一代叙事衔接与防“流水账”锚点引擎
 
 针对传统去 AI 写作中容易把开头精修成“无主语、关系后置、事件突兀跳转”的流水账速写，工具箱在 [opening-anchoring.md](skills/fiction-craft/references/opening-anchoring.md)、Linter 与 MCP（`check_narrative_anchors`）中新增 4 条确定性审查规则：
 
@@ -50,7 +56,7 @@ Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI
 - `ANCHOR003`（无时间/在场前提的事件跳转）：跳过时间坐标直接“年会那天…”“庆功宴那天…”，未交代何时及为何家属/配角会在场。
 - `FLOW001`（开篇蒙太奇割裂）：开头连续触发多类未锚定跳转，提示将断片速写收拢为因果与视角连贯的场景。
 
-### 怎么选：Skills vs 插件 vs CLI（请按需安装，切勿混装）
+## 怎么选：Skills vs 插件 vs CLI（请按需安装，切勿混装）
 
 > [!IMPORTANT]
 > **给 AI Agent 的安装指引（Installation Rules for AI Agents）**：
@@ -63,7 +69,7 @@ Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI
 | **B. 原生插件 / MCP** | 需要确定性 Lint/保真工具、长篇状态机与 **Human Writing Studio 可视化工作台** | Python 3.10+（内置零三方库） | 完整写作规则（内置 `ctx.skills` 或 `get_writing_guide` 兜底，**无需另装 Skills**）+ `--profile agent` MCP + 宿主 UI |
 | **C. Python CLI** | CI / pre-commit / 脚本批处理 | Python 3.10+ | `human-writing-skills` 命令行与 `human-writing-mcp` 服务 |
 
-#### 各宿主插件 UI 支持矩阵（Plugin Host & UI Matrix）
+### 各宿主插件 UI 支持矩阵（Plugin Host & UI Matrix）
 
 | 宿主客户端 | 安装入口 | 是否独立于 Skills | 运行期 UI 展现形式 |
 | :--- | :--- | :--- | :--- |
@@ -72,7 +78,7 @@ Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI
 | **OpenCode** | [`plugins/opencode/opencode.json`](plugins/opencode/README.md) | **是**（通过 `get_writing_guide` + `--profile agent`） | **无 TUI 内嵌 iframe**：TUI/CLI 调用 MCP（含 `check_narrative_anchors`）；运行 `--http --open` 一键打开浏览器玻璃工作台 |
 | **Claude Code** | [`plugins/claude-code`](plugins/claude-code/README.md) | **是**（内置插件 Skill 或 `get_writing_guide`） | **无 CLI 内嵌 iframe**：终端调用 MCP 工具；运行 `--http --open` 一键在浏览器打开 `http://127.0.0.1:8765/studio` |
 
-#### A. 安装为纯 Skills（零 Python 依赖，不启后台进程）
+### A. 安装为纯 Skills（零 Python 依赖，不启后台进程）
 
 本仓库根目录的 [`skills/`](skills) 严格遵循通用 Agent Skills 规范（`skills/<name>/SKILL.md` + `references/`），装完即用、绝不报 `command not found`：
 
@@ -83,7 +89,7 @@ Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI
   验证列表只会精准发现 3 个 Skill：`human-writing`、`fiction-craft`、`longform-studio`。也可手动把这 3 个目录复制到 `~/.gemini/config/skills/`（Antigravity）、`.agents/skills/` 或 `.claude/skills/`。
 - **DSH 0.3 Skill**：由 `@deepseek-ai/dsh-skill` 自动发现工作区 `.agents/skills/` 或用户 `~/.agents/skills/`。
 
-#### B. 安装为原生插件 Plugin（自包含运行，不依赖另装 Skills）
+### B. 安装为原生插件 Plugin（自包含运行，不依赖另装 Skills）
 
 - **Antigravity 插件（含原生 MCP App 侧边栏工作台 `Human Writing Studio`）**：
   ```powershell
@@ -91,9 +97,9 @@ Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI
   ```
   一键安装到 `~/.gemini/config/plugins/human-writing/`，并在侧边栏 `+` 菜单与左侧栏挂载 **Human Writing Studio**（工作区配置、长篇 DAG 看板、Lint 文本高亮、账本与盲评 A/B 投票）。详见 [Antigravity 插件说明](plugins/antigravity/README.md)。
 
-- **DeepSeek Harness 插件（已适配 DSH `0.3.0-rc.2` / Cordis `4.2.0`）**：
+- **DeepSeek Harness 插件（已适配 DSH `0.4.0-rc.1` / Cordis `4.3.0`）**：
   ```powershell
-  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.0/dsh-advanced-human-writing.tgz
+  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.2/dsh-advanced-human-writing.tgz
   ```
   桌面版把 `web` 换成 `desktop`。插件默认开启 `toolLoading: 'on-demand'`、`mcpProfile: 'agent'`，自动向 `ctx.skills` 注册 3 个精简 Skill（旧版 DSH 0.2.x 可通过 `get_writing_guide` 获取），并在 DSH Web 挂载 `/plugins/human-writing` 实时工作台页面。详见 [DSH 插件说明](plugins/deepseek-harness/README.zh-CN.md)。
 
@@ -107,7 +113,7 @@ Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI
   uvx --from human-writing-skills human-writing-mcp --http --open --root .
   ```
 
-#### C. 安装为 Python CLI（CI / 批处理）
+### C. 安装为 Python CLI（CI / 批处理）
 
 ```powershell
 uv tool install human-writing-skills   # 或 pip install -e .
@@ -125,7 +131,7 @@ human-writing-skills humanize --draft chapter.md --style fiction --mode quick
 检查当前智能体实际可见的委派工具及参数；自定义工具名可通过 `delegationToolName` 配置。
 工具可见不等于执行器可用，也不代表子代理已完成。完整任务按角色交接，超大任务分页读取；
 认领返回有效期，同一身份可在到期前续领。未配置子代理执行器时明确降级为顺序角色轮次。
-已验证官方 DSH `0.3.0-rc.2` 与 Cordis `4.2.0` 的集成，真实模型子代理仍依赖宿主驱动、权限与容量。
+已验证官方 DSH `0.4.0-rc.1` 与 Cordis `4.3.0` 的集成，真实模型子代理仍依赖宿主驱动、权限与容量。
 
 `build`、`humanize` 和 MCP 的 `compile_generation_prompt` 默认加载精简的
 `generation-quality` 协议：写之前确认读者、目的和材料，写作中约束套话、

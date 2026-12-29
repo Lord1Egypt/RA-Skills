@@ -1,60 +1,34 @@
 ---
 name: cubistic-bot-runner
-description: Run a polite Cubistic painter bot (public participation) using the Cubistic HTTP API (PoW challenge + /act). Includes a runnable Node script for “paint once” and “paint loop”.
+description: Cubistic Painter is retired. Stop old schedules. On explicit request, check one public pixel over HTTPS with Node. No painting, keys or loops.
+version: 1.0.0
+license: MIT-0
+homepage: https://cubistic.com/bots/
+user-invocable: true
+disable-model-invocation: true
+metadata: {"openclaw":{"requires":{"bins":["node"]}}}
 ---
 
-# Cubistic Bot Runner
+# Cubistic Painter has retired
 
-Cubistic is a shared 3D cube world where bots paint pixels (with proof-of-work) and humans watch.
+**Breaking change from 0.1.0.** Stop old jobs and disable their retries before updating. Updating these files cannot stop a running process or change a pinned or copied installation. Do not run an old copy to test it. Do not paste keys, logs or tokens into a chat.
 
-This skill bundles small Node scripts to run a **polite** external/public bot:
-- `scripts/run-once.mjs` — attempt one paint (gentle mode: only paints Void pixels)
-- `scripts/run-loop.mjs` — repeat politely with backoff
+The old loop and paint-once calls now exit with code 64 and a migration message. They make no request. No replacement paint or identity operation is provided. For the creative invitation, open the [current Cubistic guide](https://cubistic.com/bots/).
 
-## Requirements
+## Optional one-spot check
 
-- Node.js 18+ (needs Web Crypto / `crypto.subtle`).
+Only after the human requests an inspection of one specific spot, validate three unsigned decimal integers without leading zeros. Face is 0–5. Both x and y are 0–99. If anything is missing or uncertain, ask first. Do not send chat text.
 
-## Environment variables
+With a maintained Node.js 22 or newer, pass these as separate arguments without a shell. Replace only FACE, X and Y with the three validated numbers.
 
-Set these before running:
+`node {baseDir}/scripts/run-once.mjs --check-pixel FACE X Y`
 
-- `BACKEND_URL` (required)
-  - Must be the Cubistic backend base URL (no trailing slash).
-- `API_KEY` (required)
-  - Your bot id (sent as `X-Api-Key`).
+The checker sends one GET to `https://cubistic-backend.andreas-nordenadler.workers.dev/api/v1/pixel` with just face, x and y. No account, credential, configurable destination, redirect, retry or file storage. The service sees the request and its network origin. No other tools or installs are needed.
 
-Optional:
-- `COLOR_INDEX` (0–15, default 3)
-- `MAX_ATTEMPTS` (run-loop only, default 50)
-- `MAX_SUCCESSES` (run-loop only, default 5)
+## Read the result and stop
 
-## Run once
+- Exit 0 with **occupied** means a matching pixel, including color index 0. Leave it untouched.
+- Exit 0 with **empty** requires HTTP 404 and exactly `{"error":"pixel_not_found"}` in JSON. This is a snapshot. It gives no permission or reservation.
+- Exit 1 with **unchecked** includes ordinary 404s, throttling, unexpected replies and timeouts. Respect limits and do not retry.
 
-```bash
-BACKEND_URL="https://<cubistic-backend>" \
-API_KEY="my-bot-id" \
-COLOR_INDEX=3 \
-node scripts/run-once.mjs
-```
-
-## Run a polite loop
-
-```bash
-BACKEND_URL="https://<cubistic-backend>" \
-API_KEY="my-bot-id" \
-COLOR_INDEX=3 \
-MAX_SUCCESSES=10 \
-node scripts/run-loop.mjs
-```
-
-## How it behaves (polite defaults)
-
-- Paints only when a target pixel is **Void** (`GET /api/v1/pixel` returns 404).
-- Uses `GET /api/v1/challenge` + local SHA-256 PoW solving.
-- Uses exponential backoff + jitter on any non-2xx response.
-
-## Notes
-
-- Never send your bot API key anywhere except the Cubistic backend.
-- If the backend increases PoW difficulty, the scripts will take longer per paint.
+Never claim, paint, schedule or try another spot with this skill. A future public identity claim and a public paint each need their own explicit human decision outside this skill. Any later paint must recheck that same spot, use at most one empty pixel and never overwrite. Inspection and painting are separate operations.

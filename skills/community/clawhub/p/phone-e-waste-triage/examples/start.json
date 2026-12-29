@@ -1,0 +1,47 @@
+{
+  "slug": "phone-e-waste-triage",
+  "version": "1.0.5",
+  "type": "jpg",
+  "cmd": [
+    "-m",
+    "scripts.inspect_phone",
+    "--consent",
+    "--photo",
+    "front",
+    "./front.jpg",
+    "--photo",
+    "back",
+    "./back.jpg",
+    "--confirm-paid-cloud"
+  ],
+  "inputs": [
+    5,
+    8
+  ],
+  "models": [],
+  "ollama": "qwen3-vl:2b-instruct",
+  "sample": "media.json",
+  "sha": "3c38b9eaf9817131c69d695ac788bc3e87ab8b5442e2e221485b019be21e477b",
+  "upload": false,
+  "deps": [
+    "Pillow>=11,<13"
+  ],
+  "zh": {
+    "name": "手机废品分拣预检",
+    "intro": "根据手机、残件及外包装的照片或可读取的视频帧，做废旧手机回收分拣预检，识别整机、破损件和疑似电池安全异常，给出可见证据与复核需求。适用于回收站、仓库和退役设备预分拣。",
+    "kind": "仅演示已测样例的媒体参数，无原片或模型推理。",
+    "terms": "每位用户有 10 次免费额度。用前请核对 OpenAPI 账号余额和数据范围，超出免费额度按账号规则计费。 正式使用时原文件留在本机，发送筛选后的测量值和状态。每次云复核成功扣 1 个分析额度。",
+    "prompt": "帮我试用「手机废品分拣预检」。只运行随包样例并用中文解释结果和限制。需要我的文件、安装依赖或使用云额度前，逐项征得我的同意。",
+    "choices": [],
+    "review": ""
+  },
+  "en": {
+    "name": "Phone E-waste Triage",
+    "intro": "Sort visible phones and parts from authorized photos and flag suspected battery damage for trained staff.",
+    "kind": "Recorded media properties only. No media file or model inference.",
+    "terms": "Each user gets 10 free uses. Check your OpenAPI balance and the data to be sent before each run. Account rates apply after the free allowance. Live use sends selected measurements and status only. Files stay local. Each successful cloud review costs one analysis credit.",
+    "prompt": "Try Phone E-waste Triage using only its bundled example. Explain the result and its limits in English. Ask me first before opening my files, installing anything or using cloud credits.",
+    "choices": [],
+    "review": ""
+  }
+}

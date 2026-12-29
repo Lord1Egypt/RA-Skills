@@ -4,7 +4,7 @@ examples_en:
 - Review my capstone report chapter structure
 - How do I organize test data credibly?
 - My similarity score is too high - what should I check?
-version: 1.4.0
+version: 1.4.3
 displayName: Capstone Report Reviewer
 description: "Capstone report reviewer: offline spec/citation checks (APA/IEEE), LaTeX bib, traceability, repo & chart tools."
 license: MIT-0

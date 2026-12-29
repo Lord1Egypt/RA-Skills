@@ -1,0 +1,187 @@
+#!/bin/sh
+# Starts kudo in its Docker image. The first start builds the image, which takes some minutes.
+#   ./kudo doctor                                             check tools, network and DNS
+#   ./kudo scan -t 192.0.2.10,portal.example.org              scan targets that the owner has authorised
+#   ./kudo --help                                             all commands
+# KUDO_NETWORK names another Docker network, such as "container:vpn". KUDO_DOCKER_OPTIONS adds options for Docker, such
+# as "--cpus 4 --memory 8g".
+set -eu
+
+die() { echo "kudo stopped: $*" >&2; exit 1; }
+digest() { if command -v sha256sum > /dev/null; then sha256sum; else shasum -a 256; fi | cut -c1-16; }
+full() { (CDPATH="" cd -- "$(dirname -- "$1")" && printf '%s/%s' "$(pwd)" "$(basename -- "$1")"); }
+here=$(dirname "$(readlink -f "$0" 2> /dev/null || echo "$0")")
+
+# The messages of kudo name the next command. In a skill, this file is in another folder than the user. And the command
+# must use the same network: behind a VPN, the same address can be another computer
+quoted() { case $1 in *[!A-Za-z0-9_./:=-]*) printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")" ;; *) printf '%s' "$1" ;; esac; }
+KUDO_COMMAND=${KUDO_NETWORK:+KUDO_NETWORK=$(quoted "$KUDO_NETWORK") }
+case ${KUDO_DOCKER_OPTIONS:-} in
+  '') ;;
+  *--net*) die "Name the network in KUDO_NETWORK, not in KUDO_DOCKER_OPTIONS. A yes counts only for one network." ;;
+  # An AI reads what kudo prints, and the options can hold a password. Then the command only says that they are needed
+  *@* | *[pP][aA][sS][sS]* | *[pP][wW][dD]* | *[sS][eE][cC][rR][eE][tT]* | *[tT][oO][kK][eE][nN]* | *[kK][eE][yY]*)
+    KUDO_COMMAND="${KUDO_COMMAND}KUDO_DOCKER_OPTIONS=\"\$KUDO_DOCKER_OPTIONS\" " ;;
+  *) KUDO_COMMAND="${KUDO_COMMAND}KUDO_DOCKER_OPTIONS=$(quoted "$KUDO_DOCKER_OPTIONS") " ;;
+esac
+KUDO_COMMAND=$KUDO_COMMAND${KUDO_WITHOUT_DOCKER:+KUDO_WITHOUT_DOCKER=$(quoted "$KUDO_WITHOUT_DOCKER") }$(quoted "$0")
+export KUDO_COMMAND
+
+# Some AI programs give their commands a terminal, but only a person may answer the questions of kudo. The names are the
+# ones of the project detect-agent (github.com/vercel/vercel)
+if [ -n "${AI_AGENT:-}${CLAUDECODE:-}${CLAUDE_CODE:-}${CODEX_SANDBOX:-}${CODEX_CI:-}${CODEX_THREAD_ID:-}${GEMINI_CLI:-}${CURSOR_AGENT:-}" ] \
+  || [ -n "${OPENCODE:-}${OPENCODE_CLIENT:-}${COPILOT_CLI:-}${COPILOT_AGENT_SESSION_ID:-}${ANTIGRAVITY_AGENT:-}${AUGMENT_AGENT:-}" ]; then
+  export KUDO_AI=1
+  exec < /dev/null
+fi
+
+# In Claude Code, the agents of a skill carry its name
+KUDO_AGENTS=''
+if [ -n "${CLAUDECODE:-}" ] && [ -f "$here/../.claude-plugin/plugin.json" ]; then KUDO_AGENTS=kudo-scan:; fi
+export KUDO_AGENTS
+
+# The review of a finished scan only reads and writes files, so it also works where no Docker is, such as in a browser.
+# With Docker it is safer: in the container, a trick in the answer of a hostile server can do less.
+review=''
+case ${1:-} in prepare | report | compare | pack) review=yes ;; esac
+if [ "${KUDO_WITHOUT_DOCKER:-}" = 1 ]; then
+  [ -n "$review" ] || die "only prepare, report, compare and pack work without Docker."
+  python3 -I -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2> /dev/null || die "without Docker, it needs Python 3.11 or later."
+  # Otherwise Python would also run a file of the user's own project that has the name of a module
+  export PYTHONPATH="$here/src" PYTHONSAFEPATH=1 PYTHONDONTWRITEBYTECODE=1
+  python3 -c 'import cvss, fastjsonschema, publicsuffixlist' 2> /dev/null \
+    || die "without Docker, it needs three Python packages: PYTHONPATH= python3 -P -m pip install -r $(quoted "$here/docker/requirements.txt")"
+  exec python3 -m kudo.cli "$@"
+fi
+other=${review:+" This step also works without it, with KUDO_WITHOUT_DOCKER=1."}
+command -v docker > /dev/null || die "Docker is not installed.$other"
+# When nothing answers, some versions of Docker report no error here, but a system without a name
+system=$(docker info --format '{{.MemTotal}} {{.OperatingSystem}}' 2> /dev/null) || system=''
+case $system in *\ ?*) ;; *) die "Docker is not running, or you may not use it.$other" ;; esac
+memory=${system%% *} system=${system#* }
+
+# Build the image again if one of its files changed
+version=$(cd "$here" && find docker src config -type f \
+  ! -name '*.pyc' ! -name .DS_Store ! -name names.txt | LC_ALL=C sort | while IFS= read -r file; do echo "$file"; cat "$file"; done | digest)
+if [ "$(docker image inspect --format '{{index .Config.Labels "kudo.version"}}' kudo 2> /dev/null || true)" != "$version" ]; then
+  echo "kudo builds its Docker image. The first time takes some minutes." >&2
+  docker build --quiet --file "$here/docker/Dockerfile" --label "kudo.version=$version" --tag kudo "$here" > /dev/null \
+    || die "the image could not be built."
+  docker image prune --force --filter label=kudo.version > /dev/null || true        # only removes older kudo images
+fi
+
+# The container sees the data of this one client, the files that are named in an option, and nothing else
+command=${1:-} folder=engagements name='' files='' list='' before=''
+for word in "$@"; do
+  file=''
+  case $before in
+    -f | --file) file=$word list=$word ;;
+    --exclude-file | --approval | --approved-ports | --company-ca | --zone-export) file=$word ;;
+    --folder) folder=$word ;; --engagement) name=$word ;;
+  esac
+  case $word in
+    --file=*) file=${word#*=} list=$file ;; -f?*) file=${word#-f} list=$file ;;
+    --exclude-file=* | --approval=* | --approved-ports=* | --company-ca=* | --zone-export=*) file=${word#*=} ;;
+    --folder=*) folder=${word#*=} ;; --engagement=*) name=${word#*=} ;;
+    */R-[0-9]* | --resume=*/R-[0-9]*) name=${word#--resume=} name=${name%%/*} ;;          # LAB-01/R-20261228-01
+    */C-[0-9a-f]* | --confirm=*/C-[0-9a-f]*) name=${word#--confirm=} name=${name%%/*} ;;   # LAB-01/C-7f3a2c91
+  esac
+  if [ -n "$file" ] && [ -f "$file" ]; then files="$files$(full "$file")
+"; fi
+  before=$word
+done
+case $command in approve | scan)
+  if [ -z "$name" ] && [ -f "$list" ]; then          # a list in the CSV format names the engagement in its first column
+    name=$(awk -F'[,;]' 'NR == 1 { sub(/^\357\273\277/, ""); if ($1 !~ /^"?engagement_id"?$/) exit }
+      NR == 2 { gsub(/["\r ]/, "", $1); print $1; exit }' "$list")
+  fi
+  if [ -z "$name" ] && [ -t 0 ]; then
+    printf 'Name of the engagement: ' >&2
+    read -r name
+    set -- "$@" --engagement "$name"
+  fi ;;
+esac
+case $name in [!A-Za-z0-9]* | *[!A-Za-z0-9_-]*) name='' ;; esac          # kudo explains what is wrong with it
+if [ -n "$name" ] && [ -L "$folder/$name" ]; then die "$folder/$name is a link. kudo writes only into real folders."; fi
+
+mark() {                                   # a file with this one line. Through a link, another file would be changed
+  if [ -L "$1" ] || ! [ -f "$1" ] || [ "$(($(wc -c < "$1")))" -ne $((${#2} + 1)) ] || [ "$(head -c 100 "$1")" != "$2" ]; then
+    rm -f "$1" && (umask 077 && set -C && echo "$2" > "$1") || die "$1 cannot be written."
+  fi
+}
+usable() { case $1 in *,* | *'"'*) die "$1 has a comma or a quote in its path. Docker cannot use that." ;; esac; }
+
+set -- kudo "$@"
+IFS='
+'
+for file in $files; do
+  usable "$file"
+  set -- --mount "type=bind,src=$file,dst=$file,readonly" "$@"
+done
+unset IFS
+case $command in approve | scan)
+  if [ -n "$name" ]; then
+    # Many people have a folder for their client already. kudo would hide its files from Git, and delete it with the job
+    if [ -d "$folder/$name" ] && [ -n "$(ls -A "$folder/$name")" ] && ! ls "$folder/$name"/scope/*/approval.json > /dev/null 2>&1 \
+      && [ "$(head -c 100 "$folder/$name/.ignore" 2> /dev/null)" != 'restricted/' ]; then
+      die "$folder/$name already exists, and it is no job of kudo. Take another name for the job."
+    fi
+    [ -d "$folder/$name" ] || (umask 077 && mkdir -p "$folder/$name")
+  fi ;;
+esac
+case $command in approve | scan | recheck | judge | compare | prepare | report | pack)
+  usable "$folder"
+  if [ -n "$name" ] && [ -d "$folder/$name" ]; then
+    folder=$(full "$folder")
+    usable "$folder"                       # now with everything above it
+    job=$folder/$name hosts=$folder/.hosts
+    [ ! -L "$hosts" ] || die "$hosts is a link. kudo writes only into real folders."
+    (umask 077 && mkdir -p "$hosts")
+    # The user can be in a project of their own. A commit there must not take data of the client along, and a search of
+    # an AI must not bring up the original output, which can hold passwords
+    mark "$job/.gitignore" '*'
+    mark "$job/.ignore" 'restricted/'
+    mark "$hosts/.gitignore" '*'
+    # approve, scan and recheck speak with other computers. A tool that a hostile server has taken over could change a
+    # review of this job, or leave one behind that looks approved. So their container can write only where a scan writes.
+    # To close only the folder of the reviews is not enough: on a Mac, ASSESSMENTS is the same folder, and nothing is
+    # mounted at that name
+    case $command in
+      approve | scan | recheck)
+        for part in scope runs results; do
+          part=$job/$part
+          [ ! -L "$part" ] || die "$part is a link. kudo writes only into real folders."
+          (umask 077 && mkdir -p "$part") || die "$part cannot be created."
+          set -- --mount "type=bind,src=$part,dst=$part" "$@"
+        done
+        set -- --mount "type=bind,src=$job,dst=$job,readonly" "$@" ;;
+      *) set -- --mount "type=bind,src=$job,dst=$job" "$@" ;;
+    esac
+    # A file for the names of the targets, so that every tool uses the approved addresses. Old ones go after a day. It is
+    # outside of the job, because a container that has been broken into could replace it there with a link
+    find "$folder" -maxdepth 1 -type f -name '.hosts-*' -mtime +1 -exec rm -f {} + 2> /dev/null || true
+    find "$hosts" -maxdepth 1 -type f ! -name .gitignore -mtime +1 -exec rm -f {} + 2> /dev/null || true
+    pinned=$(mktemp "$hosts/XXXXXXXXXX") && cat /etc/hosts > "$pinned" || die "$hosts cannot be written."
+    set -- --mount "type=bind,src=$pinned,dst=/etc/hosts" "$@"
+  fi ;;
+esac
+
+# On real Linux the tools use the network of the machine. In Docker Desktop, that network reports every open port as
+# filtered, and on a Mac it belongs to a virtual machine.
+if [ -n "${KUDO_NETWORK:-}" ]; then set -- --network "$KUDO_NETWORK" "$@"
+elif [ "$(uname -s)" = Linux ] && [ "$system" != "Docker Desktop" ]; then set -- --network host "$@"; fi
+if [ -t 0 ] && [ -t 1 ]; then set -- --tty "$@"; fi
+# A hostile server can make a tool use a lot of memory. Then the tool must stop, and not the machine.
+limits="--pids-limit 4096"
+if [ "$memory" -gt 0 ] 2> /dev/null; then limits="$limits --memory $((memory / 4 * 3))"; fi
+
+KUDO_FILES=$(ls | grep '[.]' | head -1000 || true)       # kudo refuses a file name that is typed as a target
+export KUDO_FILES
+# Only an update may change the lists of known vulnerabilities, which all clients share
+cache=kudo-cache:/cache:ro
+if [ "$command" = update ]; then cache=kudo-cache:/cache; fi
+# shellcheck disable=SC2086
+exec docker run --rm --init -i $limits --user "$(id -u):$(id -g)" --cap-drop ALL --cap-add NET_RAW --read-only \
+  --tmpfs /tmp:mode=1777,exec --tmpfs /home/kudo:mode=1777 --volume "$cache" --workdir "$(pwd)" \
+  --env "KUDO_OPERATOR=$(id -un 2> /dev/null || id -u)" --env "KUDO_COMMAND=$KUDO_COMMAND" --env "KUDO_NETWORK=${KUDO_NETWORK:-}" --env "KUDO_AI=${KUDO_AI:-}" --env "KUDO_AGENTS=$KUDO_AGENTS" --env "KUDO_ZONE=$(date +%z)" --env KUDO_FILES \
+  ${KUDO_DOCKER_OPTIONS:-} "$@"

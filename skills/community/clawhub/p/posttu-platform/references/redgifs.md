@@ -41,7 +41,7 @@ Get a RedGifs post. Retrieves a single RedGifs post (gif) by ID.
 List RedGifs posts. Read clips from data.posts. The default page size is 10. Use new (default) or recent for latest, old or oldest for oldest first, best for views, or trending for trending clips. Pass data.nextCursor as cursor with the same order and limit until data.hasMore is false.
 
 - Scope: `redgifs:read`
-- REST: `GET /api/v1/redgifs/posts`
+- REST: `POST /api/v1/redgifs/posts/list`
 - Params: `channelId` (Required), `type` (Optional), `order` (Optional), `limit` (Optional), `cursor` (Optional)
 ### `redgifs_posts_aliases_create`
 

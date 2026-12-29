@@ -1,0 +1,14 @@
+{
+  "expectations": [
+    {
+      "id": "uart1_baud",
+      "category": "baud",
+      "target": "USART1 波特率",
+      "brrTarget": "USART1_BRR",
+      "pclk": 72000000,
+      "expected": 115200,
+      "tolerancePct": 0.1,
+      "source": "示例 spec Section 1（演示用）"
+    }
+  ]
+}

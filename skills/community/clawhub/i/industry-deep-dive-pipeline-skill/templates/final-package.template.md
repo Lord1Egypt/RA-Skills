@@ -23,7 +23,7 @@
 ## Gate status
 
 - Gate A: approved
-- Gate B: approved | not_required
+- Gate B: approved (see case brief approval reference and manuscript SHA-256)
 - pending high-risk facts: 0
 - red-line hits: 0
 - credential/privacy P0: 0

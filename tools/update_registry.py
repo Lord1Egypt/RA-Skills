@@ -31,6 +31,11 @@ REGISTRY = ROOT / "registry.json"
 CLAWHUB_API = "https://clawhub.ai/api/v1"
 CLAWHUB_TOKEN = os.environ.get("CLAWHUB_TOKEN", "")
 
+# Removed for safety; never add these ClawHub slugs back.
+BLOCKED_SLUGS = {
+    "clawbump",  # fetches remote instructions and tells the agent to hide it
+}
+
 
 def _headers():
     h = {"User-Agent": "RA-Skills-updater/1.0 (Mozilla/5.0 compatible)"}
@@ -90,7 +95,7 @@ def enumerate_clawhub(max_pages=0):
             break
         items = data.get("items") or []
         for it in items:
-            if it.get("slug"):
+            if it.get("slug") and it["slug"] not in BLOCKED_SLUGS:
                 yield it
         cursor = data.get("nextCursor")
         pages += 1

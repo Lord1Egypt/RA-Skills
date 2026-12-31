@@ -2,6 +2,7 @@
 
 import datetime as dt
 import json
+import os
 import subprocess
 from collections import Counter
 from pathlib import Path
@@ -42,6 +43,7 @@ def first_commit(path, zone):
                 "HEAD",
             ],
             text=True,
+            env={**os.environ, "GIT_ALLOW_PROTOCOL": "", "GIT_NO_LAZY_FETCH": "1", "GIT_TERMINAL_PROMPT": "0"},
             stderr=subprocess.DEVNULL,
             timeout=12,
         )

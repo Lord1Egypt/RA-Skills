@@ -2,13 +2,15 @@
 
 # Inventory sync and stock fixes
 
+> **Toolsets.** Some tools here are not in the hosted server's default list. Enable `listings,inventory` by adding `?toolsets=directory,listings,inventory` to the server URL (`https://crossly.net/mcp?toolsets=directory,listings,inventory`; `directory` is the default list, and `?toolsets=all` has everything). The local `@crossly/mcp` server already has every tool.
+
 Needs the Crossly MCP server (see **crossly-setup**). Fixes change what buyers can order, so show each change and get
 approval first. Work from the most urgent problem down.
 
 ## 1. Sold but still live (double-sale risk)
 
 `list_delist_outcomes` filtered to failed lists recent sales where the item is still live on another marketplace,
-with the error per marketplace. Explain each error (often an expired marketplace sign-in, see **crossly-setup**) and,
+with the error per marketplace. Explain each error (often a marketplace account that needs reconnecting, see **crossly-setup**) and,
 once approved, call `retry_delist_outcome` with the sale id and marketplace. A result saying it is already delisted
 means nothing is left to do.
 
@@ -63,5 +65,5 @@ running it, tell the seller exactly that, name the store, and get a yes to the f
 
 ## Report
 
-List what was fixed, what was left as is, and anything that still needs the seller (a marketplace sign-in, or a
+List what was fixed, what was left as is, and anything that still needs the seller (a marketplace account to reconnect, or a
 decision on a discrepancy).

@@ -1,0 +1,10 @@
+[Unit]
+Description=Run AgentBox workspace sync every hour
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

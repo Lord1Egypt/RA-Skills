@@ -33,6 +33,33 @@ if ($spec.packages.Count -and ($Smoke -or $SmokeMarker -or $SmokeEnvironment.Cou
     $smokeOptions = @{ SmokeEnvironment = $SmokeEnvironment }
     if ($SmokeMarker) { $smokeOptions.SmokeMarker = $SmokeMarker }
 }
+function Assert-ProductVersion([string]$File) {
+    if ([IO.Path]::GetExtension($File) -ieq '.msi') {
+        # Read the Windows Installer database, never launch the installer.
+        $installerApi = $db = $view = $record = $null
+        try {
+            $installerApi = New-Object -ComObject WindowsInstaller.Installer
+            $db = $installerApi.OpenDatabase($File, 0)
+            $view = $db.OpenView('SELECT `Value` FROM `Property` WHERE `Property`=''ProductVersion''')
+            $view.Execute()
+            $record = $view.Fetch()
+            $productVersion = if ($record) { $record.StringData(1) } else { '' }
+        } finally {
+            if ($view) { $view.Close() }
+            foreach ($object in @($record, $view, $db, $installerApi)) {
+                if ($null -ne $object) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($object) }
+            }
+        }
+    } else {
+        $productVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($File).ProductVersion
+    }
+    # Inno Setup may pad its PE version resource; .NET may append build metadata.
+    $productVersion = ([string]$productVersion).Trim()
+    if ($productVersion -cne $ExpectedProductVersion -and ($productVersion -split '\+', 2)[0] -cne $ExpectedProductVersion) {
+        throw "Expected product version $ExpectedProductVersion in $File, got '$productVersion'"
+    }
+}
+
 function Test-PackageFiles([string]$Directory, [string]$Arch) {
     $native = @($spec.executable) + $NativeLibraries
     $prefix = [IO.Path]::GetFullPath($Directory) + [IO.Path]::DirectorySeparatorChar
@@ -40,12 +67,7 @@ function Test-PackageFiles([string]$Directory, [string]$Arch) {
         $file = [IO.Path]::GetFullPath((Join-Path $Directory $relative))
         if (-not $file.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { throw "Required file outside profile: $relative" }
         if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing published file: $file" }
-        if ($relative -eq $spec.executable) {
-            $productVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($file).ProductVersion
-            if ($productVersion -cne $ExpectedProductVersion -and ($productVersion -split '\+', 2)[0] -cne $ExpectedProductVersion) {
-                throw "Expected product version $ExpectedProductVersion in $file, got '$productVersion'"
-            }
-        }
+        if ($relative -eq $spec.executable) { Assert-ProductVersion $file }
         if ($relative -notin $native) { continue }
         $stream = [IO.File]::OpenRead($file)
         try {
@@ -61,10 +83,15 @@ function Test-PackageFiles([string]$Directory, [string]$Arch) {
 }
 
 $PublishRoot = (Resolve-Path -LiteralPath $PublishRoot).Path
-if ($Installer) { $Installer = (Resolve-Path -LiteralPath $Installer).Path }
+if ($Installer) {
+    $Installer = (Resolve-Path -LiteralPath $Installer).Path
+    $extension = [IO.Path]::GetExtension($Installer)
+    if ($extension -ine [IO.Path]::GetExtension($spec.installer)) {
+        throw "Installer extension must match the release plan: $Installer -> $($spec.installer)"
+    }
+}
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 $outputRoot = (Resolve-Path -LiteralPath $OutputDirectory).Path
-if ($Installer) { $installerAsset = Join-Path $outputRoot $spec.installer }
 $assets = @()
 $executables = @()
 foreach ($package in $spec.packages) {
@@ -77,8 +104,16 @@ foreach ($package in $spec.packages) {
     $executables += Join-Path $directory $spec.executable
 }
 if ($Installer) {
-    $sameBytes = (Test-Path -LiteralPath $installerAsset -PathType Leaf) -and ((Get-FileHash -LiteralPath $Installer).Hash -eq (Get-FileHash -LiteralPath $installerAsset).Hash)
-    if (!$sameBytes) { Copy-Item -LiteralPath $Installer -Destination $installerAsset -Force }
+    $installerAsset = Join-Path $outputRoot $spec.installer
+    # Validate and promote the same snapshot, even when input and output paths coincide.
+    $snapshot = Join-Path $outputRoot (".installer-$([guid]::NewGuid())$extension")
+    try {
+        [IO.File]::Copy($Installer, $snapshot)
+        Assert-ProductVersion $snapshot
+        [IO.File]::Move($snapshot, $installerAsset, $true)
+    } finally {
+        Remove-Item -LiteralPath $snapshot -Force -ErrorAction SilentlyContinue
+    }
     $assets += $installerAsset
     $executables += $installerAsset
 }
@@ -96,8 +131,19 @@ foreach ($package in $spec.packages) {
     try {
         Get-ChildItem -LiteralPath $directory -Force |
             Copy-Item -Destination $stage -Recurse -Force -Exclude '*.pdb'
-        tar -a -c -f $zip -C $stage .
+        # Explicit root entries avoid ./ paths that some portable-package validators reject.
+        $entries = @(Get-ChildItem -LiteralPath $stage -Force | Select-Object -ExpandProperty Name)
+        tar -a -c -f $zip -C $stage -- @entries
         if ($LASTEXITCODE) { throw "Archive failed: $zip" }
+        # Inspect stored names before extraction; extractors can silently normalize ./ paths.
+        $archive = [IO.Compression.ZipFile]::OpenRead($zip)
+        try {
+            $names = @($archive.Entries | Select-Object -ExpandProperty FullName)
+            if (@($names | Where-Object { $_ -ceq $spec.executable }).Count -ne 1 -or
+                @($names | Where-Object { $_ -match '^\.[/\\]' }).Count) {
+                throw "ZIP entry layout mismatch: $zip"
+            }
+        } finally { $archive.Dispose() }
         $unpacked = Join-Path $sandbox "verify-$arch"
         New-Item -ItemType Directory -Path $unpacked -Force | Out-Null
         tar -x -f $zip -C $unpacked

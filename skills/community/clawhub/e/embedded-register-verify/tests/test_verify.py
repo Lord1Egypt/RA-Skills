@@ -190,6 +190,18 @@ def test_patch_huge_line_number_rejected(tmp_path):
     assert "超出上限" in out
 
 
+def test_patch_aggregate_sparse_expansion_rejected(tmp_path):
+    """多文件稀疏行号叠加不得绕过总内存上限（每个文件行号合法但总槽位超限）。"""
+    bad = tmp_path / "many.diff"
+    parts = []
+    for i in range(4):
+        parts.append("--- a/f%d.c\n+++ b/f%d.c\n@@ -1 +900000,1 @@\n+int x%d;\n" % (i, i, i))
+    bad.write_text("".join(parts), encoding="utf-8")
+    rc, out = run('check', '--patch', str(bad), '--demo')
+    assert rc != 0
+    assert "总行槽位超过上限" in out
+
+
 def test_patch_path_escape_not_read(tmp_path):
     """补丁路径 ../ 不得读取基准目录外的文件。"""
     secret = tmp_path / "secret.txt"
@@ -201,3 +213,77 @@ def test_patch_path_escape_not_read(tmp_path):
                     encoding="utf-8")
     rc, out = run('check', '--patch', str(diff), '--demo')
     assert "outside" not in out
+
+
+def test_svd_huge_dim_rejected_without_memory_explosion(tmp_path):
+    """构造 dim=1e9 的 SVD 必须在展开前被上限拦住，返回明确错误而不是长时间占内存。"""
+    svd = tmp_path / "huge.svd"
+    svd.write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<device schemaVersion="1.3">\n'
+        '  <name>DIM-TEST</name><version>1.0</version><description>t</description><vendor>t</vendor>\n'
+        '  <cpu><name>CM4</name><revision>r0p1</revision><endian>little</endian></cpu>\n'
+        '  <size>32</size><access>read-write</access><resetValue>0</resetValue><resetMask>0xFFFFFFFF</resetMask>\n'
+        '  <peripherals><peripheral><name>PER</name><description>d</description><groupName>G</groupName>\n'
+        '    <baseAddress>0x40000000</baseAddress>\n'
+        '    <addressBlock><offset>0</offset><size>0x100</size><usage>registers</usage></addressBlock>\n'
+        '    <registers><register><name>R%s</name><description>d</description>\n'
+        '      <addressOffset>0x0</addressOffset><size>32</size><access>read-write</access>\n'
+        '      <resetValue>0</resetValue><resetMask>0xFFFFFFFF</resetMask>\n'
+        '      <dim>1000000000</dim><dimIncrement>4</dimIncrement>\n'
+        '      <fields><field><name>F</name><bitOffset>0</bitOffset><bitWidth>1</bitWidth>\n'
+        '        <access>read-write</access></field></fields></register></registers>\n'
+        '  </peripheral></peripherals></device>\n', encoding="utf-8")
+    src = tmp_path / "x.c"
+    src.write_text("int main(void){return 0;}\n", encoding="utf-8")
+    rc, out = run('check', str(src), '--svd', str(svd))
+    assert rc != 0
+    assert "上限" in out and "traceback" not in out.lower(), out[:500]
+
+
+def test_clear_bit_one_to_clear_mask_uses_inverted_clear_mask(tmp_path):
+    """E13 回归：CLEAR_BIT(REG, mask) 写回值 = 读回 & ~mask。
+
+    旧实现把 and_mask 当成 mask 本身，导致「清一个普通位时顺带清掉未掩蔽的写 1 清零位」被静默放过。
+    本用例：STS 寄存器为写 1 清零，CLEAR_BIT 只清 bit2（普通位），bit0/bit1 两个标志位不在掩码内
+    → 读回的已置位标志会被顺带清掉，必须报 E13。
+    """
+    svd = tmp_path / "clear.svd"
+    svd.write_text('''<?xml version="1.0" encoding="utf-8"?>
+<device schemaVersion="1.3">
+  <name>CLEAR-TEST</name>
+  <version>1.0</version>
+  <description>test</description>
+  <vendor>test</vendor>
+  <cpu><name>CM4</name><revision>r0p1</revision><endian>little</endian></cpu>
+  <size>32</size><access>read-write</access><resetValue>0x00000000</resetValue><resetMask>0xFFFFFFFF</resetMask>
+  <peripherals>
+    <peripheral>
+      <name>STAT</name>
+      <description>状态外设</description>
+      <groupName>STAT</groupName>
+      <baseAddress>0x40020000</baseAddress>
+      <addressBlock><offset>0</offset><size>0x100</size><usage>registers</usage></addressBlock>
+      <registers>
+        <register>
+          <name>STS</name>
+          <description>写 1 清零状态寄存器</description>
+          <addressOffset>0x00</addressOffset>
+          <modifiedWriteValues>oneToClear</modifiedWriteValues>
+          <fields>
+            <field><name>FLAG_A</name><description>标志A</description><bitOffset>0</bitOffset><bitWidth>1</bitWidth></field>
+            <field><name>FLAG_B</name><description>标志B</description><bitOffset>1</bitOffset><bitWidth>1</bitWidth></field>
+            <field><name>MODE</name><description>模式</description><bitOffset>2</bitOffset><bitWidth>1</bitWidth></field>
+          </fields>
+        </register>
+      </registers>
+    </peripheral>
+  </peripherals>
+</device>
+''', encoding="utf-8")
+    cf = tmp_path / "clear.c"
+    cf.write_text("void f(void) { CLEAR_BIT(STAT->STS, 0x4u); }\n", encoding="utf-8")
+    rc, out = run("check", str(cf), "--svd", str(svd))
+    assert rc in (0, 1), out
+    assert "E13" in out, out
+    assert "FLAG_A" in out or "位域" in out, out

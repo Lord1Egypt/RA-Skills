@@ -2,6 +2,7 @@
 """Apply exact line patches with an optional source hash precondition."""
 
 import hashlib
+import json
 import os
 import re
 import sys
@@ -10,6 +11,7 @@ from pathlib import Path
 
 
 _BLOCK = re.compile(r"<<<<\s*(\d+)-(\d+)\s*\n(.*?)\n====\n(.*?)\n>>>>", re.DOTALL)
+MAX_PATCH_ROUNDS = 2
 
 
 def parse_patch(patch_text):
@@ -24,10 +26,61 @@ def _sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def _is_revision_workspace(path):
+    """Isolated workspaces (revision copies and retcon worktrees) are patchable."""
+    parts = path.parts
+    return any(
+        parts[index] == ".novelforge" and parts[index + 1] in ("revisions", "retcons")
+        for index in range(len(parts) - 1)
+    )
+
+
+def _check_historical_guard(file_path):
+    """Refuse in-place patches to settled chapters outside a revision copy."""
+    target = Path(file_path).resolve()
+    if target.suffix not in (".txt", ".md") or target.parent.name != "chapters":
+        return True
+    if _is_revision_workspace(target):
+        return True
+    project_root = target.parent.parent
+    if project_root.name == "wiki":
+        project_root = project_root.parent
+    if not (project_root / ".novelforge" / "state" / "project.json").is_file():
+        return True
+    state_path = project_root / ".novelforge" / "state" / "chapters" / (target.stem + ".json")
+    if not state_path.is_file():
+        return True
+    try:
+        with state_path.open("r", encoding="utf-8") as handle:
+            state = json.load(handle)
+    except (OSError, ValueError):
+        return True
+    if isinstance(state, dict) and state.get("status") in ("SETTLED", "DELIVERABLE"):
+        print(
+            "error: chapter {} is {}; use the revision flow on an isolated copy instead of an in-place patch".format(
+                target.stem, state.get("status")
+            )
+        )
+        return False
+    rounds = 0
+    if isinstance(state, dict) and isinstance(state.get("metadata"), dict):
+        rounds = int(state["metadata"].get("patch_rounds", 0) or 0)
+    if rounds >= MAX_PATCH_ROUNDS:
+        print(
+            "error: chapter {} reached max local patch budget ({}); escalate to blueprint review before patching again".format(
+                target.stem, MAX_PATCH_ROUNDS
+            )
+        )
+        return False
+    return True
+
+
 def _invalidate_project_chapter(file_path):
     """Invalidate a project chapter after a successful body replacement."""
     target = Path(file_path).resolve()
     if target.suffix not in (".txt", ".md") or target.parent.name != "chapters":
+        return True
+    if _is_revision_workspace(target):
         return True
     project_root = target.parent.parent
     if project_root.name == "wiki":
@@ -44,7 +97,12 @@ def _invalidate_project_chapter(file_path):
     try:
         from novelforge_engine.state import invalidate_chapter
 
-        invalidate_chapter(project_root, target.stem, "chapter body changed by apply_patch")
+        invalidate_chapter(
+            project_root,
+            target.stem,
+            "chapter body changed by apply_patch",
+            increment_patch_round=True,
+        )
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print("error: project chapter invalidation failed: {}".format(exc))
         return False
@@ -65,6 +123,8 @@ def apply_patch(file_path, patch_text, expected_sha256=None):
         return False
     if expected_sha256 and _sha256(original_bytes) != expected_sha256:
         print("error: source SHA-256 does not match")
+        return False
+    if not _check_historical_guard(file_path):
         return False
     lines = original_text.splitlines(keepends=True)
     blocks = sorted(parse_patch(patch_text), key=lambda item: item["start"], reverse=True)
@@ -103,6 +163,19 @@ def apply_patch(file_path, patch_text, expected_sha256=None):
         print("error: atomic patch write failed: {}".format(exc))
         return False
     if not _invalidate_project_chapter(file_path):
+        # Roll back the file so patch application stays atomic with invalidation.
+        rb_fd, rb_temp = tempfile.mkstemp(prefix=".patch-rb-", dir=directory)
+        try:
+            with os.fdopen(rb_fd, "wb") as handle:
+                handle.write(original_bytes)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(rb_temp, file_path)
+        except OSError:
+            try:
+                os.unlink(rb_temp)
+            except OSError:
+                pass
         return False
     return True
 

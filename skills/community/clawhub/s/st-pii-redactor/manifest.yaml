@@ -1,0 +1,22 @@
+name: pii-redactor
+slug: pii-redactor
+version: 0.1.0
+category: risk
+subgroup: -
+description: "Находит и маскирует персональные данные в тексте и выгрузках: телефоны, e-mail, паспортные данные, карты, СНИЛС, ИНН и адреса. Используй, когда нужно выполнить задачу из блока «Разработка». Keywords: персональные данные, пдн, маскирование.…"
+summary: "Маскировка персональных данных (pii-redactor)"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [risk, beta]
+disclaimer: "Маскирует персональные данные в тексте."

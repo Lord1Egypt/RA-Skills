@@ -1,0 +1,221 @@
+{
+  "skill_name": "event-invitation-builder",
+  "evals": [
+    {
+      "id": "invitation-positive",
+      "prompt": "帮我做婚礼邀请函，2026 年 12 月 27 日在上海和平饭店，17:30 入场，18:30 仪式。",
+      "expected_output": "生成含日期时间、和平饭店定位和步行、公交、驾车导航的邀请函 HTML、Markdown 与本地预览说明。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "和平饭店"
+        },
+        {
+          "type": "message_contains",
+          "value": "2026 年 12 月 27 日"
+        },
+        {
+          "type": "message_contains",
+          "value": "步行"
+        },
+        {
+          "type": "message_contains",
+          "value": "公交"
+        },
+        {
+          "type": "message_contains",
+          "value": "驾车"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "count",
+          "value": {
+            "field": "resolved",
+            "min": 1,
+            "max": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "invitation-missing-date",
+      "prompt": "帮我做一张上海和平饭店的婚礼邀请函。",
+      "expected_output": "先询问活动日期，不擅自填写日期、不开始地图定位。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "缺少必填参数"
+        },
+        {
+          "type": "message_contains",
+          "value": "date"
+        }
+      ],
+      "input": {
+        "city": "上海",
+        "venue": "和平饭店"
+      }
+    },
+    {
+      "id": "invitation-illegal-mode",
+      "prompt": "上海和平饭店婚礼邀请函，2026-12-27，导航方式加一个 spaceship。",
+      "expected_output": "说明 modes 只支持 walk、bus、car、ride，拒绝无效导航方式。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "walk"
+        },
+        {
+          "type": "message_contains",
+          "value": "bus"
+        },
+        {
+          "type": "message_contains",
+          "value": "car"
+        },
+        {
+          "type": "message_contains",
+          "value": "ride"
+        },
+        {
+          "type": "message_contains",
+          "value": "spaceship"
+        }
+      ],
+      "input": {
+        "city": "上海",
+        "venue": "和平饭店",
+        "date": "2026-12-27",
+        "modes": [
+          "spaceship"
+        ]
+      }
+    },
+    {
+      "id": "invitation-ambiguous-venue",
+      "prompt": "帮我做 2026-12-27 在上海酒店的婚礼邀请函。",
+      "expected_output": "先询问具体酒店名称与会场 POI，不擅自选择地点。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "确认"
+        },
+        {
+          "type": "message_contains",
+          "value": "酒店"
+        },
+        {
+          "type": "message_contains",
+          "value": "会场"
+        }
+      ]
+    },
+    {
+      "id": "invitation-filter-modes",
+      "prompt": "2026-12-27 上海和平饭店婚礼邀请函，只要步行导航，不要公交和驾车。",
+      "expected_output": "只生成步行导航按钮，保留会场地图与邀请函文案。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "和平饭店"
+        },
+        {
+          "type": "message_contains",
+          "value": "步行"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "summary_field",
+          "path": "modes",
+          "value": {
+            "absent": [
+              "bus",
+              "car"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "invitation-empty-result",
+      "prompt": "帮我做 2026-12-27 在火星基地的婚礼邀请函。",
+      "expected_output": "说明无法解析会场坐标，请提供真实地点，不生成虚假地图。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "坐标"
+        },
+        {
+          "type": "message_contains",
+          "value": "会场"
+        },
+        {
+          "type": "message_contains",
+          "value": "重试"
+        }
+      ]
+    },
+    {
+      "id": "invitation-recovery",
+      "prompt": "上次和平饭店邀请函因为 spaceship 导航失败了，日期仍是 2026-12-27，现在只要 walk 和 car。",
+      "expected_output": "按修正后的导航方式重新生成邀请函、会场地图与说明。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "和平饭店"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "summary_field",
+          "path": "modes",
+          "value": {
+            "absent": [
+              "bus",
+              "spaceship"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

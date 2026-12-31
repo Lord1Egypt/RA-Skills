@@ -1267,13 +1267,13 @@ x402 action URL: `POST https://www.agentpmt.com/api/external/tools/stripe-direct
 
 Price: `5` credits
 
-Use this to start finding Stripe resources, whether you’re asking a question or trying to get something done. It finds relevant documentation, API operations, or analytics resources by searching the category that best fits your request. Before telling the user Stripe can't do something, search here. It doesn’t run the operations it finds—you can then use `stripe_api_read` or `stripe_api_write` to call Stripe APIs, and `stripe_analytics` to run analytics.
+Explore Stripe's capabilities by asking questions or describing what you want to do. It finds relevant documentation, API operations, or analytics resources by searching the category that best fits your request. Before telling the user Stripe can't do something, search here. It doesn’t run the operations it finds—you can then use `stripe_api_read` or `stripe_api_write` to call Stripe APIs, and `stripe_analytics` to run analytics.
 
 Parameters:
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `query` | `string` | yes | The user’s Stripe question or task, including the product, resource, or metric they’re asking about. Avoid sending only the ID for a resource (ex. customer IDs, payment intent IDs). |
+| `query` | `string` | yes | The user’s Stripe question or task. The user’s question or task. Include the Stripe products, resource types, or metrics they’re asking about. Avoid sending only the ID for a Stripe resource (ex. customer IDs cus_xxx, payment intent IDs pi_xxx). |
 
 Sample parameters:
 
@@ -1288,7 +1288,7 @@ Generated JSON parameter schema:
 ```json
 {
   "query": {
-    "description": "The user’s Stripe question or task, including the product, resource, or metric they’re asking about. Avoid sending only the ID for a resource (ex. customer IDs, payment intent IDs).",
+    "description": "The user’s Stripe question or task. The user’s question or task. Include the Stripe products, resource types, or metrics they’re asking about. Avoid sending only the ID for a Stripe resource (ex. customer IDs cus_xxx, payment intent IDs pi_xxx).",
     "maxLength": 1000,
     "pattern": "\\S",
     "type": "string"

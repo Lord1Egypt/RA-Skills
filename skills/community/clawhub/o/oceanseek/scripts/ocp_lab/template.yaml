@@ -1,0 +1,76 @@
+user:
+  username: USER
+  key_file: /home/USER/.ssh/ocp_test
+  port: 22
+
+oceanbase-ce:
+  version: "4.2.1.8"
+  servers:
+    - 192.0.2.9
+  global:
+    home_path: "/data/1/obd-resources/ocpfinal/observer"
+    data_dir: "/data/1/obd-resources/ocpfinal/data"
+    redo_dir: "/data/1/obd-resources/ocpfinal/redo"
+    local_ip: 192.0.2.9
+    mysql_port: 2881
+    rpc_port: 2882
+    obshell_port: 2886
+    zone: zone1
+    cluster_id: 2
+    appname: "ocpfinal"
+    memory_limit: 14G
+    system_memory: 2G
+    datafile_size: 16G
+    datafile_next: 2G
+    datafile_maxsize: 80G
+    log_disk_size: 32G
+    cpu_count: 4
+    production_mode: false
+    enable_syslog_wf: false
+    enable_syslog_recycle: true
+    max_syslog_file_count: 4
+    root_password: PLACEHOLDER
+    proxyro_password: PLACEHOLDER
+    ocp_meta_tenant:
+      tenant_name: ocp_meta
+      max_cpu: 1
+      memory_size: 3G
+    ocp_meta_username: root
+    ocp_meta_password: PLACEHOLDER
+    ocp_meta_db: meta_database
+    ocp_monitor_tenant:
+      tenant_name: ocp_monitor
+      max_cpu: 1
+      memory_size: 3G
+    ocp_monitor_username: root
+    ocp_monitor_password: PLACEHOLDER
+    ocp_monitor_db: monitor_database
+obproxy-ce:
+  version: "4.3.5.0"
+  depends:
+    - oceanbase-ce
+  servers:
+    - 192.0.2.9
+  global:
+    home_path: "/data/1/obd-resources/ocpfinal/obproxy"
+    listen_port: 2883
+    prometheus_listen_port: 2884
+    enable_cluster_checkout: false
+    skip_proxy_sys_private_check: true
+    enable_strict_kernel_release: false
+    obproxy_sys_password: PLACEHOLDER
+ocp-server-ce:
+  version: "4.6.0"
+  depends:
+    - oceanbase-ce
+    - obproxy-ce
+  servers:
+    - 192.0.2.9
+  global:
+    home_path: "/data/1/obd-resources/ocpfinal/ocp"
+    memory_size: 8G
+    ocp_site_url: http://192.0.2.9:8080
+    port: 8080
+    soft_dir: "/data/1/obd-resources/ocpfinal/ocp-software"
+    log_dir: "/data/1/obd-resources/ocpfinal/ocp-logs"
+    admin_password: PLACEHOLDER

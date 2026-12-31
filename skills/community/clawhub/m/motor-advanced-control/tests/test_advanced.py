@@ -214,3 +214,14 @@ def test_fieldweak_not_in_fw_region_is_announced():
              "--rated-speed", "1000", "--max-speed", "3000"])["fieldweakening"]
     assert r["region_notice"]["status"] == "NOT_IN_FW_REGION"
     assert "不参与弱磁计算" in r["rated_speed_note"]
+
+
+def test_startup_code_matches_three_criteria_and_deadtime_uses_current():
+    """ClawScan SDI-4 回归：生成代码必须真的实现文档写的判据。"""
+    a = run(["--mode", "startup", "--rs", "0.1", "--ls", "0.0001", "--psi-f", "0.01",
+             "--pole-pairs", "7", "--j", "0.0001", "--kt", "0.01", "--method", "if"])
+    code = a["startup"]["if_method"]["c_code"]
+    assert "stable_ms" in code and "i_err" in code and "curr_ok" in code, code
+    d = run(["--mode", "deadtime-comp", "--vbus", "24", "--pwm-freq", "20", "--deadtime", "500"])
+    c = d["deadtime_comp"]["compensation"]["c_code"]
+    assert "id * cosf(theta_elec)" in c and "sa * dt_comp" in c

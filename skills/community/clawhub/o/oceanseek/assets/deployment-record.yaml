@@ -1,0 +1,49 @@
+# 每个实例单独保存，保护权限；这是记录模板，不是部署参数。
+schema_version: 1
+release:
+  version: null
+  channel: null
+  platform: null
+  source_id: null # 去除凭据后的来源标识
+  integrity: null # publisher-verified | locally-recorded-only
+  manifest_sha256: null
+artifacts: [] # [{role: chart, file: material/chart.tgz, sha256: ...}]
+# 每项记录 role、source_reference、deployed_reference、observed_at、platform、resolved_manifest_digest。
+# 多架构引用另记 index_digest 与各目标平台的 manifest digest；unknown/unknown 证明材料不是运行平台。
+# 如运行时只给 config/image ID，另记录其与 manifest 的对应证据；不把二者当作同一种摘要。
+images: []
+target:
+  host: null
+  context: null
+  api_server: null # 从已确认的部署目标记录，用于核对同名 context。
+  namespace: null
+  release_name: null
+ocp:
+  site: null # 不带认证信息的站点标识，另记隧道对应的实际站点
+  build: null
+  host_ids_by_zone: {}
+  storage_id: null
+  logservice_id: null
+  cluster_id: null # OCP 资源 ID，与数据库内部 obClusterId 区分
+  task_ids: {} # logservice / oceanseek，另记最终 operation 与 status
+  sql_endpoints: []
+compose:
+  directory: null
+  project: null
+  memory_budget_gib: null # 整套 Compose 的容器内存上限之和
+  files_in_order: []
+  env_file: null
+helm:
+  values_in_order: []
+  explicit_overrides: [] # 非敏感覆写；敏感项只记录受保护文件引用
+configuration: [] # [{file: values.yaml, sha256: ...}]
+identity:
+  cluster_ids: []
+  volumes_or_pvcs: []
+  storage_endpoints_and_buckets: []
+  credential_references: [] # Secret/凭据文件引用；禁止明文
+verification:
+  timestamp: null
+  status: null # prepared | rendered | deployed | sql-verified
+  evidence_location: null
+  limitations: []

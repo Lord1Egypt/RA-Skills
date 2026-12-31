@@ -1,0 +1,22 @@
+name: invoice-generator
+slug: invoice-generator
+version: 0.1.0
+category: finance
+subgroup: -
+description: "Формирует счёт и КП по позициям: нумерация строк, суммы, НДС, итог, реквизиты — в Markdown, HTML и JSON. Используй, когда нужен счёт или коммерческое предложение по списку услуг. Keywords: счёт, invoice, акт, шаблон документа. Keywords: счёт,…"
+summary: "Генератор счёта (invoice-generator)"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [finance, beta]
+disclaimer: "Формирует счёт по входным позициям."

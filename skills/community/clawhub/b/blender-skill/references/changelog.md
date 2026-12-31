@@ -4,6 +4,21 @@ Version history of this skill. Current version is recorded in SKILL.md front mat
 
 ## Changelog
 
+### v4.3.0 (2026-12-31) — MCP 实质增量（新 PR #86 SDK ≥2.4.0 迁移 + issue #84/#85）+ 5.4 API 面 107 → 106 守卫修订
+
+- 🔧 **官方 MCP 新 open PR #86（MINOR 触发点）**：open PR **5 → 6**。`Mohd-Shukri-Hasan` 12-27 提交 *"Migrate to MCP Python SDK >=2.4.0 (supersedes #43 and #47)"*，`mergeable=True` 但**未合并**：
+  - `mcp[cli]>=1.2.0,<2` → **`>=2.4.0`**；`requires-python = ">=3.11"`（原 `>=3.10`，因 `mcp>=2.4.0` 需 Python 3.11+）。
+  - `mcp.server.fastmcp.FastMCP` / `Image` → `mcp.server.mcpserver.MCPServer` / `Image`（`blmcp/__init__.py` + 20 个 tools 模块）；`TransportSecuritySettings` 移至 `mcp.server.transport_security`；`ToolAnnotations` kwargs 与客户端模型属性（`input_schema` / `server_info` / `is_error` 等）改名。
+  - **明确取代 #43 / #47**（二者在 `main@dbbf836`（#52 之后）有冲突、`mergeable=False`）；open PR 列表其余不变（#68/#66/#48 `mergeable=True` 未合并）。
+  - **现行发布 add-on 仍 v1.0.3（2026-09-11，无 v1.0.4），仍依赖 `mcp<2`** → **禁止建议用户手动把扩展私有环境 `mcp` 升到 2.x**；但**未来主线 Python 下限抬到 3.11 的方向明确**，叠加 3.15 缺 pywin32 wheel，用户 workaround 仍优先 pin **3.13/3.14**（而非 3.11 以下）。
+- 📌 **MCP 仓库快照（2026-12-31 实测）**：stars **49**（47→49）/ forks **65**（62→65）/ watchers **17** / `open_issues_count` **38 → 40** / releases **6** = v1.0.3。新 issue：**#85**（日本 **TRON K.K.** 企业问询是否收集遥测/崩溃报告、是否外发数据、能否纯离线用，**0 评论官方未答复 → 不可断言有或无遥测**）与 **#84**（法语用户无日志连不上，装了 3.15/3.13 表述含糊，0 评论）；**#65** comments 0→1（Google Antigravity 下 SAC Event 3077 拦未签名 exe，已知 SAC 家族）。#78 comments 6、#83 comments 3、#82 comments 0（均未变）。
+- 📝 **5.4 API 面快照（107 → 106，净 −1；覆盖率 106/106/0 与 133/133/0）**：
+  - 主 commit **`20b33f526089`**（2026-12-25，*"UI: Remove popover for render slots and replace with a sidebar panel"*，PR **#167602**，30 文件 +837/−546）+ 12-25~12-30 后续打磨。
+  - **新增（`api-changes-5.4.md` §3.34）**：`PreferencesEdit.render_keep_previous`（int [0,100] 默认 0，`DNA_userdef_types.h` `char render_keep_previous = 0`，全局用户偏好）+ `UILayout.template_render_slots()`（C++ `RenderSlotTreeView`）。
+  - **删除/撤下（§3.31 修订）**：`Scene.render_keep_previous`（删除搬家）、`SpaceImageEditor.show_render_snapshot`（删除无替代）、`IMAGE_UL_render_slots` Python `UIList` 类删除 → `Function Arguments` 的 `draw_item` 条目撤下（107 → 106 的直接原因，`Added` 组仍 106 条）；`template_render_status()` 由 popover 改 menu。
+  - 三层核验：dev 类页 `id` 新 2 各 1 / 删 2 为 0，5.3/5.2 全 0；`rna_userdef.cc` 5/0/0、`rna_scene.cc` 0/0/0、`rna_ui_api.cc` 2/0/0、`DNA_userdef_types.h` 1/0/0；`image_render_slots_tree.cc` main 有 / 5.3·5.2 无。`references/api.md` 已同步守卫写法与代码。
+- ✅ **补丁线零变化**：5.3.1 / 5.2.6 LTS / 4.5.18 LTS 现行；`v5.3.2` / `v5.2.7` / `v4.5.19` tag+`.msi` 全 404；`Blender5.4/` 404；daily `5.4.0` Alpha `e77b45b56591`（非发布）。
+
 ### v4.2.1 (2026-12-24) — 运行态事实订正（PATCH）：5.4 API 面 105 → 107 条（Animation Output 渲染槽）
 
 - 📌 **5.4 API 面快照**：dev `## 5.3 to 5.4` **105 → 107 条**（覆盖率 107/107/0）。新增 **§3.33 `RenderSlot.has_result` + `RenderSlot.is_animation`**（均只读 bool；前者是纯计算 getter `BKE_render_slot_has_result()` 无 DNA 字段，后者是 `flag & RENDER_SLOT_ANIMATION` 位），commit **`ce57101c3152`**（2026-12-19，*"Render Viewer: Animation Output render slot"*，**PR #168426**，30 文件）。**动画渲染完成后 Render Viewer 自动切到 Animation Output 槽**（显示写盘输出文件，支持单层/多层图像与视频；frame step 跳帧显示上一帧；播放对全场景求值可能不实时）→ 自动截图/存图脚本需知悉。三层核验：类页 dev 各 1 / 5.3·5.2 全 0（RenderSlot 属性 7 vs 4）；`rna_image.cc` main 各 1 / 两 release 分支 0；DNA 字段名三支全 0（RNA≠DNA）。`Image.render_slots` 枚举入口三版都有（5.4 改接 scene runtime）→ `references/api.md` 守卫段补遍历过滤写法（`is_animation`/`is_snapshot` 先过滤、`has_result` 判有内容）。

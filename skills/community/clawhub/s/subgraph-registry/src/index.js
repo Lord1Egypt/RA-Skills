@@ -43,7 +43,7 @@ const __dirname = dirname(__filename);
 // Literal, exact-version npx spec used in generated config examples. Bumped
 // with package.json at release time; test/scanner-hygiene.test.mjs asserts the
 // two agree, so a stale pin fails CI instead of shipping.
-export const PINNED_NPX_PACKAGE = "subgraph-registry-mcp@0.13.11";
+export const PINNED_NPX_PACKAGE = "subgraph-registry-mcp@0.13.12";
 
 const PKG_VERSION = (() => {
   try {
@@ -85,7 +85,7 @@ const GITHUB_DB_URL =
 //   3. Paste the new hash here and bump package.json version
 //   4. Update SKILL.md "Verifying the registry" section
 const EXPECTED_DB_SHA256 =
-  "5d911b06c91cb168d5bc0a75933bc00d0d22bf494a2e9f6fa4d2e6405e323eab";
+  "7c85ce1790b98ff7f502cc60c70fbe0de1237ca9764b238f3a7db7711061b986";
 // Skip-verification escape hatch (set to "1" only if you're rebuilding the DB
 // locally and know what you're doing — never set in agent-runtime defaults).
 const SKIP_VERIFY = process.env.SUBGRAPH_REGISTRY_SKIP_VERIFY === "1";

@@ -1,0 +1,35 @@
+set -euo pipefail
+umask 077
+db=probe_$(openssl rand -hex 6)
+echo "$db"
+for i in $1 $2;do
+ sql=(mysql --defaults-file="instance/client.cnf" --protocol=TCP --batch --skip-force -N -h$i -P2881 --connect-timeout=15)
+ echo "zone $i"
+ "${sql[@]}" -e 'select version();select svr_ip,zone,status from oceanbase.DBA_OB_SERVERS order by zone;'
+ if test "$i" = "$1";then
+  "${sql[@]}" -e "CREATE DATABASE $db"
+  "${sql[@]}" "$db" <<'SQL'
+CREATE TABLE txn_probe(id INT PRIMARY KEY, note VARCHAR(64));
+START TRANSACTION;
+INSERT INTO txn_probe VALUES(1,'committed');
+COMMIT;
+START TRANSACTION;
+INSERT INTO txn_probe VALUES(2,'rolled-back');
+ROLLBACK;
+SELECT * FROM txn_probe ORDER BY id;
+SQL
+ fi
+ result=$("${sql[@]}" "$db" -e 'SELECT * FROM txn_probe ORDER BY id;')
+ echo "$result"
+ test "$result" = $'1\tcommitted'
+done
+params=$("${sql[@]}" -e "show parameters like 'enable_cgroup'" |cut -f1-7)
+echo "$params"
+test "$(grep -ci $'\tFalse$' <<<"$params")" = 2
+nodes=$("${sql[@]}" -e "select svr_ip,zone,status from oceanbase.DBA_OB_SERVERS order by zone")
+test "$nodes" = "$1"$'\tzone1\tACTIVE\n'"$2"$'\tzone2\tACTIVE'
+"${sql[@]}" "$db" -e "INSERT INTO txn_probe VALUES(3,'reverse');"
+result=$(mysql --defaults-file="instance/client.cnf" --protocol=TCP -h"$1" -P2881 --batch --skip-force -N "$db" -e 'SELECT * FROM txn_probe ORDER BY id;')
+echo "$result"
+test "$result" = $'1\tcommitted\n3\treverse'
+echo 'SQL PASS'

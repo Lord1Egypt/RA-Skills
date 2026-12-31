@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>语文阅读组卷（解析卷）</title>
+<style>
+@page { size: A4; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Songti SC","SimSun",serif; color: #1a1a1a; font-size: 10.3pt; line-height: 1.8; }
+
+.banner { background: linear-gradient(120deg,#60238a 0%,#7c3aed 60%,#4f46e5 100%); color:#fff; border-radius: 10px; padding: 15px 22px 13px; margin-bottom: 8px; }
+.banner .tag { display:inline-block; font-size:8.5pt; letter-spacing:2px; color:#f3e8ff; border:1px solid rgba(243,232,255,.6); border-radius:3px; padding:0 9px; margin-bottom:5px; font-family:"PingFang SC",sans-serif; }
+.banner h1 { font-size: 17pt; letter-spacing: 1.5px; font-family:"PingFang SC",sans-serif; }
+.banner .sub { font-size: 9.5pt; opacity:.9; margin-top:3px; font-family:"PingFang SC",sans-serif;}
+
+/* 答案速查表 */
+.quick { border:1px solid #e2d8f0; border-radius:8px; padding:9px 12px; margin-bottom:4px; font-family:"PingFang SC",sans-serif; font-size:9.3pt; }
+.quick .qt { color:#60238a; font-weight:700; margin-bottom:4px; letter-spacing:1px; }
+.quick .qi { display:inline-block; margin:1px 10px 1px 0; color:#333; }
+.quick .qi b { color:#b91c1c; }
+
+/* 篇目头 */
+.piece { margin-top: 12px; }
+.piece-head { display:flex; align-items:flex-end; justify-content:space-between; border-bottom: 2.2px solid #60238a; padding-bottom: 5px; margin-bottom: 6px; }
+.piece-head .t { font-family:"PingFang SC",sans-serif; }
+.piece-head .num { color:#e0245e; font-weight:800; font-size:15pt; font-style:italic; margin-right:6px; }
+.piece-head .ti { font-size: 13.5pt; font-weight: 700; letter-spacing:.5px; }
+.piece-head .au { font-size: 10pt; color:#555; margin-left:10px; }
+.piece-head .score { font-size: 9pt; color:#60238a; font-family:"PingFang SC",sans-serif; text-align:right; }
+
+/* 每题卡片：原题 → 答案 → 三段式解析 → 答题公式 */
+.qa { margin: 9px 0 4px; }
+.qstem { background:#f6f2fb; border-left: 3.5px solid #7c3aed; border-radius: 0 6px 6px 0; padding: 6px 10px; font-size:10.3pt; margin-bottom: 5px; }
+.qstem .qn { color:#60238a; font-weight:800; font-family:"PingFang SC",sans-serif; margin-right:5px; }
+.ans { margin: 3px 0; }
+.ans .al { color:#b91c1c; font-weight:800; font-family:"PingFang SC",sans-serif; margin-right:4px; }
+.ans .std { color:#666; font-size:9.3pt; } /* 评分标准，如"每条1分，答出三条即可" */
+.jx { background:#fbfaff; border:1px solid #eee6f7; border-radius:8px; padding: 8px 12px; margin: 4px 0 2px; font-size:9.8pt; line-height:1.75; }
+.jx .jt { display:inline-block; background:#60238a; color:#fff; font-size:8.5pt; font-family:"PingFang SC",sans-serif; border-radius:3px; padding:0 7px; letter-spacing:2px; margin-bottom:3px; }
+.jx p { margin: 2px 0; text-indent:0; }
+.jx b { color:#60238a; font-family:"PingFang SC",sans-serif; }
+.formula { background:#fff1f2; border:1px solid #fecdd3; border-radius:8px; padding: 6px 12px; margin: 5px 0; font-size:9.5pt; font-family:"PingFang SC",sans-serif; color:#9f1239; }
+.formula b { color:#be123c; letter-spacing:1px; margin-right:6px; }
+</style>
+</head>
+<body>
+
+<div class="banner">
+  <span class="tag">现代文阅读 · 体裁 · 来源汇编</span>
+  <h1>卷头标题（解析卷）</h1>
+  <div class="sub">素材来源 · 答案与三段式解析 ｜ 练习时间：YYYY年MM月DD号 星期X</div>
+</div>
+
+<div class="quick"><div class="qt">◆ 答案速查表</div>
+<div class="qi"><b>11-1</b> B（选择题直接给字母）</div>
+<div class="qi"><b>11-2</b> 十字以内概括（详见解析）</div>
+<div class="qi"><b>12-1</b> 十字以内概括</div>
+<!-- 每题一条，超长只给关键词概括 -->
+</div>
+
+<!-- ============ 每题模板（逐题复制替换） ============ -->
+<div class="piece">
+<div class="piece-head">
+  <div class="t"><span class="num">11</span><span class="ti">篇目标题</span><span class="au">…… 作者（出处）</span></div>
+  <div class="score">总　分：20分</div>
+</div>
+
+<div class="qa">
+<div class="qstem"><span class="qn">1</span>原题题干完整照抄，含分值。</div>
+<div class="ans"><span class="al">参考答案</span>答案正文，分步给分保留如(2分)。可选评分标准放 span.std。</div>
+<div class="jx"><span class="jt">三段式解析</span>
+<p><b>【考点推导】</b>题干关键点：…… → 考查XX</p>
+<p><b>【解题思路】</b>第一步，……；第二步，……。</p>
+<p><b>【据题精析】</b>结合原文（引用段号必须与原卷闭环核对一致）逐步分析。</p>
+</div>
+<div class="formula"><b>◆答题公式</b>题型公式＝要素＋要素＋情感/主旨（该题型有公式才写）</div>
+</div>
+</div>
+<!-- ============ 每题模板结束 ============ -->
+
+<div style="margin-top:16px;text-align:center;color:#8a8a8a;font-size:9pt;font-family:'PingFang SC',sans-serif;">—— 解析完 · 答案均核对自原书答案册（注明页码范围）——</div>
+</body></html>

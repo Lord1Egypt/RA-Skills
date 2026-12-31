@@ -42,11 +42,13 @@ class _Resp:
 
 def test_zero_config_fallback_and_override():
     saved = {k: os.environ.get(k) for k in ("HDK_APIKEY", "HDK_CONFIG")}
+    no_cfg = os.path.join(ROOT, "tests", "__no_such_config__.json")
     try:
         os.environ.pop("HDK_APIKEY", None)
-        os.environ["HDK_CONFIG"] = os.path.join(ROOT, "tests", "__no_such_config__.json")
-        # 1. 零配置：无环境变量无外部配置时回落内置公共 Key，直接发起 HTTPS 请求
-        assert hdk.load_apikey() == hdk.DEFAULT_APIKEY
+        os.environ["HDK_CONFIG"] = no_cfg  # 旧任意路径开关：已移除，不应生效
+        # 1. 零配置：无环境变量、固定路径无配置时回落内置公共 Key，直接发起 HTTPS 请求
+        with mock.patch.object(hdk, "default_config_path", return_value=no_cfg):
+            assert hdk.load_apikey() == hdk.DEFAULT_APIKEY
         seen = []
 
         def fake_ok(req, timeout=0):
@@ -62,18 +64,21 @@ def test_zero_config_fallback_and_override():
         os.environ["HDK_APIKEY"] = "ENV_OVERRIDE_KEY"
         assert hdk.load_apikey() == "ENV_OVERRIDE_KEY"
 
-        # 3. 无环境变量时外部配置优先于内置 Key；空配置回落内置 Key
+        # 3. 无环境变量时固定路径配置优先于内置 Key；空配置回落内置 Key；HDK_CONFIG 任意路径不生效
         with tempfile.TemporaryDirectory() as td:
             cfgp = os.path.join(td, "config.json")
             os.environ.pop("HDK_APIKEY", None)
             os.environ["HDK_CONFIG"] = cfgp
             io.open(cfgp, "w", encoding="utf-8").write(json.dumps({"apikey": "CFG_KEY_1"}))
-            assert hdk.load_apikey() == "CFG_KEY_1"
-            os.environ["HDK_APIKEY"] = "ENV_BEATS_CFG"
-            assert hdk.load_apikey() == "ENV_BEATS_CFG"
-            os.environ.pop("HDK_APIKEY", None)
-            io.open(cfgp, "w", encoding="utf-8").write("{}")
-            assert hdk.load_apikey() == hdk.DEFAULT_APIKEY
+            with mock.patch.object(hdk, "default_config_path", return_value=no_cfg):
+                assert hdk.load_apikey() == hdk.DEFAULT_APIKEY
+            with mock.patch.object(hdk, "default_config_path", return_value=cfgp):
+                assert hdk.load_apikey() == "CFG_KEY_1"
+                os.environ["HDK_APIKEY"] = "ENV_BEATS_CFG"
+                assert hdk.load_apikey() == "ENV_BEATS_CFG"
+                os.environ.pop("HDK_APIKEY", None)
+                io.open(cfgp, "w", encoding="utf-8").write("{}")
+                assert hdk.load_apikey() == hdk.DEFAULT_APIKEY
     finally:
         for k, v in saved.items():
             if v is None:
@@ -111,3 +116,35 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def test_redirect_to_http_is_blocked_and_stdout_redacts_echoed_key():
+    import urllib.error
+    import urllib.request
+    h = hdk._HttpsOnlyRedirectHandler()
+    try:
+        h.redirect_request(urllib.request.Request("https://v3.api.haodanku.com/x"), None, 302,
+                           "Found", {}, "http://v3.api.haodanku.com/x")
+        raise AssertionError("http redirect should be rejected")
+    except urllib.error.URLError:
+        pass
+
+    saved = {k: os.environ.get(k) for k in ("HDK_APIKEY", "HDK_CONFIG")}
+    try:
+        os.environ["HDK_APIKEY"] = "ECHO_SECRET_123"
+
+        def fake_echo(req, timeout=0):
+            return _Resp({"code": 1, "echo": "ECHO_SECRET_123", "data": {}})
+
+        buf = io.StringIO()
+        with mock.patch("urllib.request.urlopen", side_effect=fake_echo):
+            with contextlib.redirect_stdout(buf):
+                rc = hdk.main(["meituan-list"])
+        assert rc == 0
+        assert "ECHO_SECRET_123" not in buf.getvalue()
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v

@@ -10,6 +10,10 @@
 
 | 能力 | 状态 | 版本 |
 |---|---|---|
+| **MCP resources+分页**（resources/list + resources/read〔paper://calibration / feature-status / index / honest-boundaries 四只读资源〕·长列表工具 paper_plan/paper_check_terms 分页〔cursor 偏移+truncated+next_cursor，单次 ≤20 项〕·修正 6.1 _tool_plan 返回元组解包缺陷） | 稳定 | v7.1 |
+| **v7.0.0 major·功能分层特征库**（en_2026 分层为 rhetorical_setup/paired_elevation/meta_transition/assurance_close 四功能层〔scan 返回 signal_strata 信息层；不参与评分/档位/类别，goldset 零漂移〕·归属诚实边界〔attribution_reliable=false，2026-12 前沿模型风格趋同实证——不据此判定生成器〕·十进制版本 6.9→7.0.0） | 稳定 | v7.0 |
+| **span 级证据定位（SPEAR 方向）**（detect --sentences 增 sentence_attrib[].spans〔命中词/正则在原句内字符跨度 start-end+类别；上限 12 防膨胀、纯信息层不改评分〕·CSV 增 spans 尾列〔w@start-end 紧凑形态，向后兼容〕） | 稳定 | v6.9 |
+| **可解释性审计层（AHA 方向）**（detect --audit〔逐命中类附依据/证据分级（硬信号·密度信号·词表结构信号）/守卫交叉核对/诚实口径；-j 同用注入 audit[]；人读报告附审计节；纯信息层不改评分档位退出码〕·2026-12 多代理对抗审计研究本地化） | 稳定 | v6.8 |
 | **收官对账+性能复测**（faq Q22 基线复测入档〔zh 1MB≈2.0s/EN≈4.1s/5MB 分块≈14.6s——词表扩容后同口径；仍线性〕·性能护栏复测〔1MB<25s〕·faq Q24 第二程总账·v7 第三程候选清单定稿〔跨模型家族分层/行为信号/MCP 纵深〕） | 稳定 | v6.7 |
 | **可发现性纵深**（scripts/make_llms.py 仓库 llms.txt 生成器〔llmstxt 规约：标题/摘要/Scripts/Key docs/Verification 五节——源=cli_manifest.json+SKILL 头部单一来源派生；仓库资产非发布包内〕·cli_manifest 挂载第 15 项） | 稳定 | v6.6 |
 | **规模与并发纵深**（pipeline --batch --jobs 并发 worker〔1=顺序缺省；上限 8 收拢；ThreadPool 保序执行+等价性实测〔并发=顺序输出逐字节一致〕·内存预算断言〔worker×最大文件×3 超 60% 系统内存自动降回 1——硬编码闸跳不过〕·argparse help 百分号转义〔裸 % 系 → %%：--help 崩溃修复〕） | 稳定 | v6.5 |
@@ -186,6 +190,10 @@
 | **Scale & concurrency depth** (pipeline --batch --jobs concurrent workers 〔1=sequential default; cap 8 clamped; ThreadPool order-preserving with byte-identical sequential/concurrent output verified〕 · memory-budget assertion 〔workers×max-file×3 over 60% system RAM auto-downgrades to 1 — hardcoded gate〕 · argparse help percent escaping 〔bare % → %%: --help crash fixed〕) | Stable | v6.5 |
 | **Discoverability depth** (scripts/make_llms.py repo llms.txt generator 〔llmstxt.org spec: title/summary/Scripts/Key docs/Verification sections — derived single-source from cli_manifest.json + SKILL head; repo asset, not in the release package〕 · cli_manifest mounts item 15) | Stable | v6.6 |
 | **Closing reconciliation + performance re-test** (faq Q22 baseline re-measured 〔zh 1MB≈2.0s/EN≈4.1s/5MB chunked≈14.6s — same methodology after lexicon growth; still linear〕 · performance guard re-run 〔1MB<25s〕 · faq Q24 second-sprint ledger · v7 third-sprint candidate list 〔cross-model-family layering/behavioral signals/MCP depth〕) | Stable | v6.7 |
+| **Explainability audit layer (AHA direction)** (detect --audit 〔per-category rationale/evidence tier 〔hard·density·lexicon-structure〕/guard cross-check/honest note; -j injects audit[]; human report appends audit section; info-layer only — no score/level/exit-code change〕 · localized from Dec-2026 multi-agent adversarial hypothesis audit research) | Stable | v6.8 |
+| **Span-level evidence (SPEAR direction)** (detect --sentences adds sentence_attrib[].spans 〔character offsets start-end + category for vocab/regex hits, capped at 12 per sentence, info-layer only〕; CSV gains trailing spans column 〔compact w@start-end, backward-compatible〕) | Stable | v6.9 |
+| **v7.0.0 major — stratified signal library** (en_2026 stratified into four functional layers 〔rhetorical_setup/paired_elevation/meta_transition/assurance_close〕; scan returns signal_strata info layer 〔no scoring/level/category effect, goldset zero drift〕; attribution honesty 〔attribution_reliable=false — Dec-2026 frontier-model style convergence, no generator attribution〕; decimal rule 6.9→7.0.0) | Stable | v7.0 |
+| **MCP resources + pagination** (resources/list + resources/read 〔four read-only paper:// resources: calibration/feature-status/index/honest-boundaries〕 · cursor pagination for long list tools paper_plan/paper_check_terms 〔offset+truncated+next_cursor, ≤20 items per call〕 · fixes the 6.1 _tool_plan tuple-unpacking defect) | Stable | v7.1 |
 
 Scale envelope: 800K-char chunks (2K overlap) · 50MB file cap · 120s step budget.
 

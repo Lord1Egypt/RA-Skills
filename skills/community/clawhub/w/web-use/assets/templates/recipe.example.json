@@ -1,0 +1,10 @@
+{"_comment": [
+  "B3 配方（recipe）：把用 B4 交互 CLI（browser_ctl.py）探索清楚的动作序列固化下来，一次回放跑完。",
+  "典型流程：先 `browser_ctl.py snapshot` 逐步探索出每一步该点哪个 idx / 填什么，",
+  "确认无误后把动作序列写进本文件的 steps，之后 `browser_ctl.py replay recipe.json` 即可重现。",
+  "—— 配方里 idx 是『回放当时快照』里的编号。若页面结构变了，idx 可能漂移：",
+  "   稳健做法是在每个 click/input 前插一步 snapshot（回放时会重新分配 idx），",
+  "   或改用 selector（CSS）定位。关键步骤设 required=true，失败即中止，避免在错误状态上继续。",
+  "—— 本模板对应 scripts/ 下 browser_ctl.py 的测试页（表单+下拉+动态按钮），仅作格式示范。"
+],
+ "meta": {"name": "示例：填表提交并抓取结果", "target": "http://127.0.0.1:18930/index.html", "description": "填用户名、选城市、勾选条款、提交，最后抓 #result 文本。演示 B3 配方回放格式。"}, "defaults": {"settle_ms": 800}, "steps": [{"action": "goto", "params": {"url": "http://127.0.0.1:18930/index.html"}, "note": "打开目标页", "required": true}, {"action": "snapshot", "params": {}, "note": "建立 idx 映射（回放时 idx 以本次快照为准）", "required": true}, {"action": "input", "params": {"idx": 1, "text": "alice"}, "note": "用户名框填 alice（idx 来自上一步 snapshot）", "required": true}, {"action": "select", "params": {"idx": 3, "value": "tj"}, "note": "城市下拉选『天津』", "required": true}, {"action": "click", "params": {"idx": 5}, "note": "勾选『我同意条款』复选框", "required": false}, {"action": "click", "params": {"idx": 6}, "note": "点『提交』", "required": true}, {"action": "wait", "params": {"ms": 500}, "note": "等页面写出结果"}, {"action": "click", "params": {"idx": 7}, "note": "点『显示更多』触发动态元素", "required": false}], "capture": {"text_selector": "#result", "snapshot": true, "screenshot": "/tmp/recipe_final.png", "table_selector": null}, "_capture_comment": "capture 段是回放收尾要抓的东西：text_selector 抓某选择器文本、snapshot 存最终索引树、screenshot 存证、table_selector 抓表格（接 xlsx_lite 做结构化产出）。按需保留。", "_next_step_comment": "回放产出的 JSON 里若含 tables/text，可再喂给 xlsx_lite.py 写 Excel、export_state.py 做每日增量去重——通用 browser use 与幂等导出在此合流。"}

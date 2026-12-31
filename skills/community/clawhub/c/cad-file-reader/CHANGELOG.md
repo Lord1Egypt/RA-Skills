@@ -1,5 +1,137 @@
 # Changelog
 
+## 0.76.0 · 2026-12-29 · cad_raster_draw 构件标注规范化 + opt-in 白名单（与 image-ocr 0.7.3 同源同步；免安装认字增强）
+
+- **构件标注文本规范化**（`normalize_annotation_text`，ocr_lines 单点收口，全部 OCR 通道生效）：全角→半角、数字间 ×/X/ｘ 统一小写 x、构件代号段内 O→0（仅 KL/LL/JL/TL/XL/WKL/GBZ/KZ/GZ 前缀+数字段）、括号内贴紧；只动格式不改内容，零伪造。
+- **字符白名单**（`CAD_OCR_CHAR_WHITELIST`，opt-in）：经 `--whitelist` 透传包装器。**实测整页混排禁用**——008 v7 整页 chi_sim 加白名单净伤害（total 55.62→54.79、text F1 0.0662→0.0457、geom F1 0.9158→0.9055：白名单把非标注墨迹强行解读成有限字符集制造垃圾行并扰动笔画滤除）；仅适合 eng 单语标注裁片。
+- **tessdata_best 路线 FAIL（如实）**：tesseract.js wasm 内核缺 float SIMD 符号（`DotProductSSE`），加载 tessdata_best 即崩溃，仅支持 tessdata_fast int 量化模型；`CAD_OCR_TESSDATA=best` 保留为预留参数并带包装器能力探测，仅对原生 tesseract 有效。
+- 008 v8 实测（仅规范化，fast 模型同 v6 基线）：total 55.62 持平、geom F1 0.9158 持平、text F1 0.0662→0.0671——零风险微增益。
+- 结论：免安装（不装 pip/npm 程序）前提下 tesseract.js 引擎侧天花板已实证到顶；实质提升需换本地引擎（RapidOCR，需批准安装）或 VLM 裁片直读（仅限非公司图）。
+
+## 0.75.0 · 2026-12-29 · cad_raster_draw 行级重读（认字增强，与 image-ocr 0.7.2 同源同步）
+
+- 背景：008 深诊断（2026-12-29）——参考 SVG 文字带 scale(5.34)+rotate(270°) 竖排，此前"字号太小"的判断有误（实际字高≈23px）；真 killers=旋转文字整行乱码 + 高置信误读（36800→3820 conf0.89）+ 字形粘连丢位（24800→2480）。
+- **行级重读**（`estimate_line_angle`+`ocr_line_upright`，`--reread-max` 默认 200）：每行用墨迹 PCA 判主方向角；|角|≥25° 的行裁切摆平后 psm7 重读，conf<0.7 的行放大重读，conf 更高才采纳。stats 记 reread_rotated/reread_lowconf。
+- **chars 旋转行支持**：|角|≥25° 的行沿墨迹主轴一维投影切段（u/v 分解，段中心=段内墨迹二维均值），免 PIL 旋转坐标映射，纯 numpy。
+- 008 v6 实测：重读改善 17 行（旋转 7/低置信 10），完全读对 24→25、参考覆盖 10→11 条、总分 55.61→55.62——**提升边际**。结论（如实）：管线内可挖空间已尽，竖排文字多数在 tesseract 检测阶段即漏（未成行候选），剩余误读为引擎层高置信错误；下一步实质提升需换本地识别引擎（RapidOCR/PaddleOCR，需验证无 cv2 安装）或字形模板匹配（0-9A-Z()X 有限字符集）。
+
+
+## 0.74.0 · 2026-12-29 · cad_raster_draw 文字噪声过滤 + chars 墨迹列投影（与 image-ocr 0.7.1 同源同步）
+
+- 背景：008 实测（2026-12-29）文字超发 702 行 vs 参考 111 条，根因是 tesseract 把填充纹/字形笔画误读成文字，去重解决不了误读；且行级均分估计的字符中心精度不足。
+- **OCR 噪声过滤**（`filter_ocr_noise`，`--ocr-min-conf` 默认 0.5）：三规则与门——conf 下限（008 真匹配 conf 全 ≥0.77）、规范化长度 >80（tile 截断垃圾长行）、空格占比 >35%（拼接垃圾）。008 实测：702→107 行，规范化完全匹配 18 条零损失。
+- **双框表设计**（v3 回退教训）：全部 OCR 框（含噪声）进几何笔画滤除与 `_in_text_box`；仅保留行框进 `locate_text_regions` 排除区。v3 曾把噪声框整体剔除导致字形笔画漏进 h/v 检测（h 304→1916、几何 F1 0.916→0.829），v5 修复后几何完全恢复。
+- **chars 墨迹列投影实测**（`split_line_chars` 升级）：行框内墨迹列分布零间隙切段，段数=字符数时墨量加权质心为字符中心、行内墨迹行范围定 cy/h；段数不符回退类别宽度均分估计。
+- 008 最终实测（v5 vs 0.73 基线 v2）：文字 F1 0.0128→0.0662（5.2×），几何 F1 0.9158 持平，总分 55.07→55.61。文字行 107+73(region) vs 参考 111。
+- 已知限制：文字 F1 仍低（125/3025 参考字符），瓶颈在检出行的读字正确率（tesseract 天花板）与逐字符对齐容差；噪声过滤会丢弃低 conf 行，若下游需要全量可调 `--ocr-min-conf 0`。
+
+
+## 0.73.0 · 2026-12-29 · cad_raster_draw 文字增强四件套 + 规则版构件语义（与 image-ocr 0.7.0 同源同步）
+
+- 背景：2026-12-28 AI4E 样例包 10 题诊断（工作区 ai4e-raster-diag/）实测：几何 F1 0.865–0.980 已达标，但文字通道三种病灶——010 类密集小字漏检（tiled 仅 12 行 vs 参考数千字符）、008 类超发（tiled 重复检出 738 行 vs 参考 111 条）、行级结果无法满足"字符中心 0.5×字高"对齐口径；且按 0.70 边界"不做语义分类"留下的构件类别空白（用户 2026-12-29 解除该边界：语义是算量/碰撞/场布下游的通用需求，SVG 提交组装仍不做）。
+- **自适应选参**（`adaptive_ocr_plan`）：最长边 >3000 且分块为默认 1400 → 自动收小到 1200；最长边 ≤1500 → auto 模式关闭局部放大通道；结果记入 params.adaptive_plan。
+- **行级去重 v2**（`merge_ocr_lines` 升级）：原"同文本近距 / IoU>0.5"两条规则扩展为四条——①中心距<30px 且文本相似度 ≥0.8；②IoU>0.5；③相似度 ≥0.9 且 IoU>0.2；④包含框（小框 ≥85% 落在大框内且相似度 ≥0.6，收分块边界截断行）。三路结果（整图/分块/局部放大）统一去重。
+- **文字块定位+局部放大 OCR**（`locate_text_regions`+`ocr_region_pass`，`--region-ocr {auto,on,off}` 默认 auto）：几何闸门收口后未被声明（consumed）且不在已检出文字框内的剩余墨迹 → 9px 膨胀连词 → 连通域 → 文字形态过滤（非细长/非实心/尺寸界限）→ 邻近聚簇成行 → 按墨量降序截断 `--region-max`（默认 400）→ 原图裁切（±10px 边距）→ `--region-upscale`（默认 3，自动回退至最长边 3500px）→ psm 7/6（auto=区域中位高 <80px 用 7）逐块识别 → 坐标缩回原图 → v2 去重并入。新增行 method=region-ocr-pixel，标注 ocr_source=region-crop-upscale。
+- **逐字符定位**（`split_line_chars`）：每个文字行输出 `chars` 数组 [{ch,cx,cy,h}]——行框按字符类别宽度（CJK=1em，窄标点 0.3em，字母数字 0.55em）拆分字符中心与字高；角度恒 0（行级框无旋转信息，旋转文字不拆分），为下游"字符中心 0.5×字高"对齐口径供数。
+- **规则版构件语义**（`classify_semantic`+`wall_pair_pass`，`--semantic {on,off}` 默认 on）：候选级 `semantic.category` 字段——文字前缀（KZ/GBZ→concrete_column，KL/WKL/L/JL→beam，M/C→door_window，TL/TB→stair）> 轴号关联（长直线+轴号→axis_grid，小圆+轴号→axis_bubble）> 几何形态（门弧 60–130° 小半径→door_swing_candidate，小圆→annotation_circle，长直线→long_line，同轴向平行对（间距 ≤2%短边、长度重叠 >60%）→wall_pair_candidate）。规则按精度排序，首个命中即停；全部保持 review_required，final_quantity=false 不变。image-ocr 侧不携带本能力（无 CAD 语义层）。
+- 边界更新：SKILL.md 版本 0.73.0；docstring/contract boundary/report boundary 同步（"不做语义分类"改为"semantic 为规则版候选级构件类别"）。
+- 已知限制（如实记录，验证待用户指令）：010 类密集小字读出率仍受 tesseract.js+tessdata_fast 引擎天花板约束，局部放大改善召回但不保证读对；语义规则版为高精度优先的候选级判定，召回有限；region 文字不回填笔画滤字闸门（闸门已先跑）；平行墙对 O(n log n) 窗口法在超长直线极多时可能有漏配。
+
+
+## 0.72.2 · 2026-12-28 · cad_raster_draw 五级"残墨回收"：Hough 直线提取收闸门外短刻
+
+- 背景：0.72.1 遗留两缺口——①参考斜线 127 条未覆盖，其中 117 条是 9px 45° 短划（bbox≈7×7，过不了 cc-dash-fit 的 bbox 长边 ≥10px 下限）；②漏检横/竖短刻的墨迹 100% 存在于掩膜（h 92 / v 117 条未命中全部有墨），像素是被各级闸门（最短长度/实心率/曲度/文字框）拒收而非图上没有。
+- **新增五级残墨回收**（`cad_raster_draw.py`，`--rescue {on,off}` 默认 on）：四级闸门占用之外的残墨点云做 Hough 直线提取——逐角度（1° 步进）ρ 直方图取峰 → 峰内按线向间隙切 run（`--rescue-gap` 默认 4px）→ run 精拟合（PCA 特征分解）→ 过「长度 ≥6px（`--rescue-min-len`）/ 长宽比 ≥2.0 / 曲度偏差 ≤1.2px（弧链拦住）/ 文字框 80% 口径 / 与先前线段重复」闸门才输出 `residual-fit` 候选。已闸门笔画（含被文字框/重复闸门拦下的）的像素先行声明占用，不重复回收。
+- **方案取舍记录**：连通域方案被否——抗锯齿把细斜线拆成 <8 点碎片（fit_line_pca 最少 8 点直接拒收，001 实测 874 个残墨域中 408 个 ≤3px）；1px 8-邻域膨胀预连接又把短划与交叉墨迹链成大 blob 触发曲度拒绝（001 覆盖短划的 71 个膨胀域中 20 个 curv 拒绝）。Hough 不依赖连通性，天然跨间隙、抗交叉污染。
+- **密集扫描件防失控**：发射条数上限 `--rescue-max-lines` 默认 600（Hough 峰内点数贪心序先收大结构）——合成扫描件实测残墨回收 4154→602，001 仅 45 不受影响。
+- **001 实测（横/竖坐标对账 + 斜线中点对账）**：横 70.6% → **76.0%**（238/313）、竖 66.8% 持平（213/319）、合并 68.7% → **71.4%**（451/632）；arc 20/34、circle 27/31、text 38/49 保持；残墨回收 45 条中 37 条（82%）中点落在参考线 8px 内、疑似误报 8 条；耗时 41s（Hough +8s）。
+- **遗留（如实记录）**：斜线 1/127——68 条短划中点落在 OCR 巨型合并框内（双通 OCR 产出宽至 4006px 的行幻觉框，字符密度 <0.5 字/百 px）被文字框闸门拦住；框内字符笔画与短划无可靠判别器（框内墨迹数、局部邻域 20px 密度两个特征的真实/字形分布均区间重叠），放宽闸门实测引入 ~65 条字符笔画误报，不划算。15 条短划像素被上游组件/笔画占用，rem3 墨迹留存 102/117。
+- 同步：image-ocr `raster_recognize.py` 0.6.1 同源移植（001 输出 h/v/rescued 与 cad 版一致：86/134/45），见其 CHANGELOG。
+- 回归：001 与合成扫描件两份契约 `cad_validate` PASS；self_test 7/8 pass + 1 skip（real_dwg_regression，同历史口径），0 失败。
+
+## 0.72.1 · 2026-12-28 · cad_raster_draw 四级流水线重构（位图几何召回倍增）
+
+- 背景：用户复核 001 判不达标。对账发现 759 条参考 line 在二值图里 100% 存在，差距全在分段粒度——参考按 CAD 惯例把墙线在交叉点断成小段（中位长度 31px、353 条 <16px 虚线/短刻），旧「投影条带 + min_len≈120px」口径 line 命中率仅 34.7%。
+- **四级流水线**（`cad_raster_draw.py`）：① 长线投影条带（≥min_len，矩形清涂，保弧不被笔画吸收）→ ② 组件级分类（斜线 PCA/圆 Kasa/RANSAC 弧/短段兜底，圆弧命中组件的像素声明占用）→ ③ **正交笔画分解** `decompose_strokes`（整图行/列游程按双向半宽重叠聚类 + 同轴碎片回拼 bridge≤12px + 实心闸门滤弧链 + 曲度拒绝 1.2px）→ ④ 笔画段与先前线段去重（同向类+垂距≤6px+重叠≥60% 短者）。
+- **文字滤除修正**：原「中心在 OCR 框内即滤」把穿过房间名标签附近的虚线也滤掉（001 实测 90 条未命中横段中 44 条因此丢失），改为「笔画长度 80% 以上落在文字框内才滤」；OCR 前置（文字框供滤字）。
+- **001 实测（横/竖段坐标对账 reference）**：h 70.6% / v 66.8%，合并 **68.7%**（0.71.0 为 34.7% 计数口径）；arc 20/34、circle 27/31、text 38/49 保持 0.71.0 水平；合成扫描件回归正常，契约 cad_validate PASS×2。
+- **遗留**：参考斜线 127 条基本未覆盖（连通域斜线拟合只出 3 条长斜线，虚线短斜段靠 cc-dash/frag 兜底）；文字邻接区短段（44 条）与 <16px 短刻仍部分漏检；回拼与闸门参数按 001 调优，其他图幅未验证。
+- 同步：image-ocr `raster_recognize.py` 0.6.0 同源移植（算法一致，见其 CHANGELOG）。
+
+
+## 0.72.0 · 2026-12-28 · 板兜底二：梁网格单元切分（不画板轮廓的 PKPM 类结构图）
+
+- 背景：跨图实测最大缺口——004（PKPM 大项目）slab 候选 78 条 vs reference 1495（其中楼板 1370）。根因：PKPM 类结构图**不画板轮廓**，板区域由梁网隐含划分（reference 楼板尺寸中位 9.3m²、典型 2.5×8.65m，全部是梁间格），"0"层 7681 段里 6927 段短于 3m（钢筋符号/短划线），闭合回路兜底只抓到 6 条。
+- **新增 `grid_cell_slabs`（`cad_member_geometry.py`）**：梁候选中心线聚类成正交网格坐标（snap 200mm），相邻网格线围成的矩形若四边被线段覆盖 ≥60%（`edge_cover` 记录四边实值；梁线在柱处断开、端头伸入柱心靠端头延伸 400mm 公差吸收）→ 板格候选 `grid_cell_fallback`，review_required、`final_quantity=false`。边界证据只取梁中心线（不引轴网长线，防跨楼空区幻格）；与既有板候选（轮廓/回路）尺寸相当（≤4×格面积）且重叠过半则去重。
+- **噪声防线=连通分组闸门**（替代图幅硬闸）：相邻（共边）合格格连通成组，组内 <4 格的孤组丢弃——真实梁网产出大片连通格（004 实测组规模 127/93/52…），梁表/图例区只有零星孤格。不用图幅硬闸的原因：大总图（004 梁网范围 283m×1126m）图名只落局部角落，图幅 bbox 会漏掉 90%+ 真实板格（实测 1128 格仅 56 格落图幅内）。
+- **去重条件教训（当场修复）**：首版去重用"与既有板 bbox 重叠>50% 即跳过"，但 `slab_contour` 候选 bbox 是连通段簇外接框、可能覆盖整层平面，把 1128 格杀到 38 格；加"尺寸相当（≤4×格面积）"前提后恢复。
+- **实测口径（如实记录）**：004 slab 总数 78→1113（grid 1040 + loops 6 + contour 67），vs reference 楼板 1370，召回 76%；格子面积中位 9.9m² vs reference 9.3m² 吻合，但 reference 板长边更 长（2.5×8.65 vs 我们 3.05×3.8 偏方）——次梁单方向布置的格子在图上可能以虚梁/单线表达，配对不上如实漏收。preliminary 001 结构 +368 格（10+ 个大连通组、边覆盖 ≈1.0、5–10m²，真实梁网）。回归 001–005 全量：建筑图全部 0 格（无梁特征不启用），003 结构 +47、002 结构 +17、005 结构 +0，无假阳性爆炸。
+- 闸门参数全部可调：`cover_ratio`/`edge_tol_mm`/`end_ext_mm`/`snap_mm`/`area_min_m2`/`area_max_m2`/`min_group_cells`/`max_cells`。summary 新增 `slab_grid_cells`/`slab_grid_truncated`；候选 evidence 带 `group_size`（连通组规模，供下游判断孤格风险）。
+- 回归：self_test 7/8 pass + 1 skip（real_dwg_regression，同历史口径），0 失败。
+
+## 0.71.1 · 2026-12-28 · 跨图实测修复（14 套样图/预赛图实跑暴露）
+
+- 背景：用 AI4E-2026 样题 002–005 与预赛 001–010 共 14 套图（30 个 DXF）实测，暴露 3 个运行时缺陷与 1 个格式兼容缺口，全部当场修复并复测。
+- **run_cad.py 解释器优选顺序修正**：原逻辑把 `~/.cache/codex-runtimes` 里的 Python 排在 PATH 之前，本机切到 codex python 3.12 后，vendor 里按 3.13 ABI 编译的 numpy C 扩展不兼容 → `import ezdxf` 失败 → 块几何展开全空（text 正常，极具迷惑性）。改为当前/PATH 解释器优先、codex 运行时仅回退。实测 002 architecture：修复前 segments=0，修复后 156477 段/4602 块。
+- **cad_scan.py 详情 JSON 落盘抗脏字符**：ezdxf 解码文本可能含未配对代理字符（preliminary 003 实测），`write_text` 炸 UTF-8（surrogates not allowed）且 detail JSON 写成 0 字节；写前整串 `encode("utf-8","replace")` 降级清洗。
+- **cad_member_geometry.py 无轴网崩溃**：`nearest_grid_intersection` 无轴网图层时返回 `None`，墙/柱调用处直接解包 → TypeError（preliminary 001 等实测；001 样题有轴网从未暴露）。改为返回 `(None, None)`。
+- **cad_member_geometry.py detail JSON 兼容读取**：`--detail-json` 产物的几何在 `block_geometry[].segments`（dict 形态 {kind, geometry, layer}），顶层 `geometry_segments` 为空数组；此前只读顶层导致候选全 0。iter_segments/mm_scale 加回退分支。
+- **14 套图实测口径**（候选全量/主图幅 vs reference）：墙 002: 847/740 vs 404、003: 719/565 vs 424、005: 218/218 vs 317；梁 002: 259/173 vs 206、005: 464/464 vs 511——量级同区间但方向不一：柱与 door_window 在部分图显著偏大（复制图幅+图例/填充噪声），板兜底在大项目（004: 78 vs 1495）明显不足。候选级证据能力，不算量，如实记录。
+- 回归：self_test 7/8 pass + 1 skip（同历史口径），0 失败。
+- 并发说明：本条目与 0.71.0（栅格通道）来自两个并行会话，manifest 版本号曾短暂被 0.70.1 覆盖，已按 0.71.1 顺序收敛，0.71.0 的条目与 cad_raster_draw 注册未受损。
+
+## 0.71.0 · 2026-12-28 · 栅格图纸通道：扫描 PDF 渲染链统一 + 位图几何/文字薄层 cad_raster_draw
+
+- 背景：扫描型 PDF 通道此前依赖 pdftoppm，部分机器缺装且 pymupdf 无预编译轮子（3.13 无 wheel 构建失败），扫描件识图整链断裂；PNG/JPG 纯位图图纸只有横/竖投影 graphic 模式（降采样 ≤2400、200 条硬上限、无斜线/圆/弧）。
+- **渲染后端统一（`cad_pdf_ocr.py`）**：渲染链 `pdftoppm → pypdfium2 → sips`（仅第 1 页）顺序回退，新增 `--renderer {auto,pdftoppm,pdfium,sips}`；后端选择进 OCR 缓存参数指纹（换后端自动失效旧缓存）；实际后端记入每页 runtime 与 `cache.renderers_used`；全缺时明确报「缺渲染后端」并给装法，不静默失败。dpi↔page_bbox（PDF 点）换算口径不变。修复 sips 兜底：sips 对 PDF 出 RGBA 透明底（转灰度全黑），统一合成白底后再 OCR（2026-12-28 实测修复后 OCR 67 行 vs 修复前 0 行）。
+- **本机实测（2026-12-28）**：`~/.cache/codex-runtimes/.../override/pdftoppm` 实际存在且可运行（v26.05.0），auto 链首选命中——修正了「pdftoppm 全部未安装」的旧结论。三条链对真实项目 PDF（4.6m 双笼基础图）全部跑通：pdftoppm 49 候选 / pdfium 49 / sips 36（sips 72dpi 重采样画质低，候选少为如实结果）。
+- **新增 `scripts/cad_raster_draw.py`**（`run_cad.py cad_raster_draw 图.png --out-dir 目录`）：PNG/JPG/渲染位图的几何+文字候选薄层，只用 numpy+PIL（禁 cv2，本机无轮子）：灰度+OTSU 二值化（自动判墨色极性，支持蓝图）→ 横/竖线行列投影条带 → 剩余像素行行程+并查集连通域 → 细长域最小二乘方向拟合 line（含斜线/投影漏收正交线）、环状域 Kasa 圆拟合+内点率+角覆盖判 circle/arc（带起止角）。取消 ≤2400 降采样与 200 条硬上限：条数/最短长度随尺寸自适应、可参数化（`--min-line-frac`/`--min-cc-len`/`--max-lines`/`--max-side` 等）。文字调本机 `ocr_image --json` 行级框，复用 `cad_pdf_annotations` 工程标注规则（`engineering_annotations` 字段），几何候选挂 `nearby_texts` 邻近文字关联。
+- **语义边界**：只输出几何+邻近文字关联候选，**不做 30 类工程对象分类**；全部候选进 `review_required`、`final_quantity=false`、坐标单位=像素（`--max-side` 降采样时自动换算回原图），不参与测量。输出 cad-file-reader/v0 契约，`cad_validate` PASS（实测合成扫描件/001 两份均 PASS）。
+- **PNG2SVG 样题 001 实测（4120×1998，13.1s，命中率如实记录不美化）**：line 165/759（21.7%，投影合并长线+虚线小段低于去噪面积下限是主因）、circle 27/31（87.1%，轴号圈）、arc 0/34（0%，门弧与墙线连通导致拟合域不纯）、text 15/49（30.6%，小字 OCR 召回有限；`--psm sparse` 实测召回 42 行但多为单字误读，默认仍 auto）。
+- **附带修复（存量缺陷）**：vendor/numpy 为 cp313 编译，run_cad 自举到 3.12 运行时（自带 numpy 2.3.5/PIL 12.3.0）时 vendor 抢路径导致 `import numpy` 崩——graphic/table-grid 模式经 run_cad 全部受影响。`cad_common.py` 新增 `import_numpy_pil()`（vendor ABI 不匹配时剔除 vendor 路径回退解释器自带实现），`cad_pdf_ocr_aux.py` 三处 numpy/PIL 导入与 `cad_raster_draw.py` 统一走该回退；修复后 graphic 模式经 run_cad 实测 status=ok（合成扫描件 91 shapes）。
+- **契约**：`cad_contract.py` `CANDIDATE_KINDS` 追加 `circle`/`arc`（纯追加，既有候选不受影响）；manifest scripts 追加 `cad_raster_draw.py`。
+- **二轮增强（同日，PNG 识图命中率调优，全部 001 样题实测）**：
+  - 虚线小段抢救：面积低于去噪阈值但细长（长宽比 ≥2.5、长边 ≥10px）的小连通域按 `cc-dash-fit` 线段输出（`--min-dash-len`/`--min-dash-aspect`）；
+  - RANSAC 弧分离：门弧-墙段连通的污染域，三点采样找圆共识 + 紧公差(0.06r)迭代精化，按角跨度/内点率/内点数闸门出 `cc-arc-ransac` 候选（`--ransac-iters/--ransac-min-span/--ransac-min-ratio/--ransac-min-pts`；min-ratio 0.25/0.30 档实测精度 52%/57%）；
+  - 大图分块 OCR：最长边 >2000 时滑窗切块（1400px、20% 重叠）逐块识别，坐标平移回原图后按中心距去重（`--ocr-tile {auto,on,off}`/`--ocr-tile-size`）；
+  - `min_cc_len` 默认从跟随 min-line-frac（≈120px）改为自适应 0.025×短边（≈50px），召回短墙段；
+  - 修复 `cad_raster_draw.py` 顶部 import 块引用未定义 `SCRIPT_DIR` 导致直接执行 NameError 的缺陷。
+  - **001 命中率对比（round1 → round2）**：line 21.7% → **34.7%**（263/759）、circle 87.1% → **100%**（31/31）、arc 0% → **82.4%**（28/34，RANSAC 分离 14 条与参考弧坐标对上，精度 52%）、text 30.6% → **49.0%**（24/49）；耗时 33s。两份契约 `cad_validate` PASS。密集扫描件候选量会显著放大（合成件实测 dash 262/arc 209），属召回优先+全量人工复核设计的预期表现，可用上述参数收紧。
+- **三轮增强（同日，全部 001 样题实测）**：
+  - RANSAC 弧内点形状鉴别：新增内点角度桶占用率 `angular_occupancy` 与内点 PCA 共线度 `inlier_line_aspect` 两个指标，闸门 aspect ∈ [3.0, 5.0]（`--ransac-aspect-min/max`）过滤直线域/团块域伪圆——001 实测弧精度 52% → **70%**（14/20 对账），真弧 0 损失；RANSAC 圆同步收紧（inlier ≥ circle_inlier）后误报清零；
+  - 双通 OCR 合并：分块通（小字召回好）+ 整图通（大字上下文）按中心距/IoU 去重合并（`merge_ocr_lines`），text 49.0% → **77.6%**（38/49）；
+  - 虚线共线聚合：≥3 段同轴（角度差 ≤4°、垂距 ≤10px）虚线段互相标注 `dashed_line_group`（members/axis_angle_deg/span_px），下游可识别"这是一条虚线"；
+  - **round2 → round3 汇总**：line 34.7%（持平）、circle 27/31（去 4 误报）、arc 20/34（精度 70%）、text **77.6%**；合成件弧 209→132。001 输出 `cad_validate` PASS。
+  - **能力外放**：同日 image-ocr（图片文字识别技能）发布 `raster_recognize.py` 通用版（0.5.0），与本脚本同源（算法一致，改动需双向同步），剥离 CAD 语义层、输出通用 `image-ocr/raster-recognize/v1` 报告。
+- 回归：手写最小矢量 PDF 走文本型通道分类正常（pdf_type=text_based）；self_test 见当次报告；0.70.0（member_geometry 几何迭代）与 0.69.0 既有条目只增未删改，tch_* 通道未触碰。
+- 边界：位图候选无比例/单位/图层，不得用于测量；不做语义分类；公司图纸全部本机处理，不联网。
+
+## 0.70.0 · 2026-12-28 · cad_member_geometry 图幅去重/墙接头/板兜底/弧墙/标高
+
+- 背景：001 实跑暴露同层平面复制图幅把候选数放大数倍、T/L 接头把墙切碎、结构图"0"层板边界无词表可用、弧墙与标高缺失。本版只针对几何质量迭代，不改词表。
+- 图幅注册（`cad_member_geometry.py`）：以图名实例为中心建 frame（轴网段就近归属，`--frame-radius` 默认 60000 图面单位），同 (楼层, 视图) 组合多份图幅只认轴网段最多的为主图幅，其余标 `duplicate_of`；候选挂 `frame_id`/`frame_view`/`duplicate_frame`，summary 新增 `frames[]` 与 `by_category_main_frames`（主图幅口径计数）。001 实测：建筑 wall 全量 395 / 主图幅 331，door_window 全量 1271 / 主图幅 652。
+- 门窗未依附候选不再静默丢弃：无墙依附且无编号的洞口线输出 `opening_unattached` review_required 候选（001：1005+84 条留证），summary `door_window_unattached` 计数。
+- 立面/剖面/大样视图过滤：非平面视图里的门窗候选标 review_reason「非平面视图」，不再与平面图窗混档。
+- 墙接头二次合并 `merge_junctions`：同向、offset 差 ≤40、端部重叠或间隙 ≤900 图面单位的线对接成连续段，T/L 接头不再切碎墙（001：建筑墙 531→395）。
+- 板闭合回路兜底 `closed_loop_groups`：无名/未归类图层（结构图"0"层）端点两两吸附的闭合回路，面积 9–3000m² 且落在带楼层图名的图幅内 → slab 候选 review_required（001：结构 +24 条）；仅在存在梁/柱候选（结构图特征）时启用，避免建筑图房间/家具回路混入。
+- 弧墙弦段拟合 `detect_arc_chains`：全短弦（<2000）连通链 Kasa 圆拟合，残差 ≤max(50, 3%r)、半径 1.5–100m、弧度 ≥30° 才收（001 无弧墙，0 条为如实结果）；弧弦从直线配对输入中剔除。
+- 梁链距修复：`merge_collinear` 梁专用 `chain_gap=350`（<柱宽），不再把逐跨梁线跨柱连成整层长链；短于 1500mm 碎线不入候选（001：82→61，去掉噪声）。多跨梁轴网拆分方案实测产生 449 条碎片，已撤销不采用。
+- 标高证据：解析「标高 x.xxx / H=x.xxx」与裸值整串标高（`3.900`/`±0.000`，3 位小数限定防误抓尺寸数字，001 图面实测 311 处裸值此前全部漏抓）→ 楼层 z 取**主图幅内标高众数**（`floor_elevations[]` 带 count/total 供下游判断，summary `floor_z_m`；只是证据，不写入几何）。001 修复后：一层 0.0（x9）/ 二层 3.8（x12）/ 屋顶层 10.5（x13）。
+- 主图幅两阶段重标定：图幅初选按轴网段数，候选生成后按（楼层+视图）组合内**候选数最多**重选主图幅并重写 `duplicate_frame` 标记——修复复制图幅轴网段数接近时梁等构件几乎全标 dup 的失真（001：结构梁主图幅 15→40，建筑门窗主图幅 652→1086）。
+- 修复 `fit_circle` 两处代数缺陷（Kasa 法方程右端项符号、`r²=f+cx²+cy²` 项符号），此前圆心解成镜像、半径差一个量级；合成半圆弧墙用例（r=5000、24 弦段+直墙干扰）PASS（半径 5000.0、残差 0.0）。
+- 边界不变：只输出候选，全部 `final_quantity=false`，不算量、不判合规、不出 BIM 模型。
+
+## 0.69.0 · 2026-12-28 · 英文构件词表 + 构件几何落位 cad_member_geometry
+
+- 背景：AI4E-2026 CAD2BIM 样题 001 实测 0 分的根因之一是词表以天正标准层名/中文关键词为主，脱敏层名漏判（`WINDOW` 493 段落 unknown；`0A-S-WALL` 被 architecture 的弱代号 `A-` 子串抢判）；之二是有词表无构件级几何落位。
+- 词表（只增不删改）：`packs/structural-geometry/rules.json` member_rules 补 `BEAM`/`BEAM_CON`/`COLU`，新增 window/door/railing 三条规则、stair 补 `STRS`/`STAIR`；layer_rules 补 `COLU` 并新增 window/door/railing/stair；system_rules 新增 architecture、stair 补英文。`packs/doors-windows-stairs-insulation-waterproof/rules.json` 同步补 `WIND`/`D&W`/`RAIL`/`STRS`/`STAIR`/`HANDRAIL`（railing 既有条目 system 保持 stair 不动）。
+- `scripts/cad_semantics.py`：LAYER_RULES structure 补 `WALL`/`COLUMN`/`COLU`/`BEAM`/`SLAB`，architecture 补 `WINDOW`/`WIND`/`DOOR`/`D&W`/`RAIL`/`STAIR`/`STRS`/`CURTAIN`；新增通用前缀归一（剥离 `REF_XXXX$0$` 与 `$0$`，正则通用，不写死项目层名）与学科代号段匹配——`A-`/`S-` 这类单字母弱代号改为按分隔符拆段后的独立段匹配，`0A-S-WALL-STONE` 拆成 `[0A,S,WALL,STONE]` 后 `S` 命中 structure、`0A` 不再误命中 `A-`；完整词仍走子串匹配且按规则表顺序先判，annotation/axis 等优先级与历史一致（`0A-A-TEXT`→annotation、`J-家具`→architecture 均保持原行为）。
+- 新增 `scripts/cad_member_geometry.py`（`run_cad.py cad_member_geometry`）：构件级几何落位候选薄层。墙=平行双线配对（100–400mm、投影重叠≥30%）→中心线/厚度/起止点；柱=端点吸附闭合轮廓→轴网交点+KZ 编号；梁=200–400mm 线对配 L/KL；门窗=洞口线沿墙定位配 M/C 编号与洞口宽（高 unknown，如实标注）；楼梯/栏杆=中点近邻成组；楼层按图名文字归层（支持「基顶~二层板面墙柱结构平面图」区间式图名）。输出 `member_geometry[]` 候选，全部 `final_quantity=false`，confirmed ≥0.90 / inferred 0.50–0.89 / review_required 三档（挂 `cad_contract`，新注册 section `member_geometry`）。输入兼容 `*.blocks.json`（cad-model/v1 展开件）与 cad_scan detail JSON。
+- 001 实跑（2026-12-28，块展开件）：建筑侧 wall 531 / door 16 / window 68 / stair 23 / railing 41，结构侧 wall 77 / beam 82 / column 265 / slab 11；楼层归层全落位。与 reference 数量差异主因：DXF 内同层平面多份复制图幅、立面门窗画在视图位置、板/梁部分画在无名图层。
+- 评分基线（临时脚本 `proj/candidates_to_ifc_tmp.py` + scorer_cad2bim.py，仅本地评分用，非技能交付物）：不做图幅对齐 v1=0.68；评分脚本内按轴网匹配做图幅对齐过滤 v2=7.38（column F1 0.4887/R 0.7636、wall R 0.2031，门/窗/梯/栏仍≈0——洞口定位与立面几何对齐属后续任务）。基线分如实记录。
+- 回归：self_test 7/8 步 pass、1 步跳过（real_dwg_regression 未提供 --manifest），与 0.68.0 历史基线口径完全一致，0 失败；19 包既有条目只增未删改，tch_* 通道不受影响。
+- 边界：cad_member_geometry 只出候选、不算量、不判合规、不出 BIM 模型；跨 DXF 图幅对齐不在技能内（评分脚本临时实现，正式对齐层另行任务）。
+
 ## 0.68.0 · 2026-12-24 · 新增 cad_model（cad-model/v1 单图结构化模型转储）
 
 - 背景：bim-generator 的预处理（arch_doorwin 门窗实例=INSERT+ATTRIB+变换；arch_refs 做法/窗台/互校=块内文字、DIMENSION defpoint2/3+measurement、块内 LINE）此前只能 `import ezdxf` 直接读 DXF，违反「识图底座=cad-file-reader」约束且换楼栋即断；下游需要的这几类数据 cad_scan 现有输出没有（ATTRIB 不绑定 INSERT、DIMENSION 只取非 `<>` 文字且无 defpoint、文本无 source_block/块定义整树）。

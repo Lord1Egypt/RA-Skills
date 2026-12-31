@@ -57,8 +57,30 @@ def main():
             fails.append(f"C2: SKILL 双语版本漂移 {v1} vs {v2}")
         mtoml = os.path.join(tree, "mcp", "pyproject.toml")
         m = re.search(r'version\s*=\s*"(\S+)"', open(mtoml, encoding="utf-8").read())
-        if m and v1 and not m.group(1).startswith("0."):
-            fails.append("C2: mcp pyproject 版本形态异常")
+        if m and v1 and m.group(1) != v1:
+            fails.append(f"C2: mcp pyproject 版本漂移 {m.group(1)} vs {v1}")
+        # 1.01: 平台元数据数字与实物一致 + 根目录无跑测产物(评测整改护栏)
+        gpath = os.path.join(tree, "glama.yml")
+        spath = os.path.join(tree, "mcp", "server.py")
+        pjpath = os.path.join(tree, "palettes", "palettes.json")
+        mrpath = os.path.join(tree, "mcp", "README.md")
+        if os.path.exists(gpath) and os.path.exists(spath) and os.path.exists(pjpath):
+            gt = open(gpath, encoding="utf-8").read()
+            st = open(spath, encoding="utf-8").read()
+            nt = len(re.findall(r"^def (palette_[A-Za-z0-9_]+)_impl\(", st, re.M))
+            import json as _json
+            pc = len(_json.load(open(pjpath, encoding="utf-8"))["palettes"])
+            if nt and ("%d MCP tools" % nt) not in gt:
+                fails.append("C2: glama.yml MCP 工具数漂移 vs server.py(%d)" % nt)
+            if ("%d-palette" % pc) not in gt:
+                fails.append("C2: glama.yml 色板数漂移 vs 库内(%d)" % pc)
+            if os.path.exists(mrpath):
+                mt = open(mrpath, encoding="utf-8").read()
+                if ("%d-palette" % pc) not in mt:
+                    fails.append("C2: mcp/README 色板数漂移 vs 库内(%d)" % pc)
+        for junk in ("chartpal.html", "chartpal.json", "rgb.narration.md"):
+            if os.path.exists(os.path.join(tree, junk)):
+                fails.append("C2: 根目录残留跑测产物 " + junk)
 
     @check("C3 退出码 smoke")
     def c3():

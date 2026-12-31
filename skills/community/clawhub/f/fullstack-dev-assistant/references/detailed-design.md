@@ -98,7 +98,7 @@ created → pending → refunded
 
 ## 迁移与回滚
 
-- 迁移：先加可空列 → 回填 → 加约束；生产用 `migrate deploy`
+- 迁移：先加可空列 → 回填 → 加约束；生产用 `migrate deploy`；上线前先备份并在副本演练，确认可回滚且由用户显式确认后再执行
 - 回滚：功能开关 `refund.partial.enabled`；已生成退款单继续处理
 - 数据备份：迁移前快照 `refund` 表
 

@@ -1,0 +1,30 @@
+name: seo-audit-4
+slug: seo-audit-4
+version: 1.0.0
+category: marketing
+subgroup: recipes
+description: "Рецепт из пяти навыков: аудит, структура и семантика, контент, PDF-отчёт."
+inputs:
+  - html
+  - file
+  - keywords
+outputs:
+  - overall_score
+  - critical_total
+  - steps
+  - markdown
+  - pdf
+components:
+  - seo-audit
+  - landing-page-anatomy
+  - keyword-research
+  - content-audit
+  - pdf-report-builder
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [recipes, seo, marketing, report]

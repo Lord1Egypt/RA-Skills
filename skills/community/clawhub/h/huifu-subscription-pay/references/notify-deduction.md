@@ -26,14 +26,19 @@
 | push | bill_no | 账单编号 | 变长128位String | 必填 |  | T100/R12 |
 | push | sys_seq_id | 扣款支付流水号 | 变长128位String | 非必填 | 支付流水号 | T100/R13 |
 | push | hf_seq_id | 汇付全局支付流水号 | 变长128位String | 非必填 |  | T100/R14 |
-| push | pay_status | 扣款状态 | 定长1位String | 必填 | S：成功  F:失败 | T100/R15 |
-| push | pay_amt | 扣款金额 | 变长14位String | 必填 | 大于0，保留2位小数 | T100/R16 |
-| push | remark | 备注 | 变长256位String | 非必填 |  | T100/R17 |
+| push | trans_finish_time | 支付完成时间 | 变长128位String | 非必填 | 格式：yyyyMMddHHmmss | T100/R15 |
+| push | pay_status | 扣款状态 | 定长1位String | 必填 | S：成功  F:失败 | T100/R16 |
+| push | pay_amt | 扣款金额 | 变长14位String | 必填 | 大于0，保留2位小数 | T100/R17 |
+| push | remark | 备注 | 变长256位String | 非必填 |  | T100/R18 |
 
 ## 正文说明
 
 - 功能：只是针对账单的被动扣款成功/失败的推送（P97）
 - 响应的返回值：RECV_ORD_ID开头的字符串（P98）
+
+## 支付完成时间
+
+验签后从 `resp_data.trans_finish_time` 读取可选的支付完成时间，例如 `"20261225143005"`。保留原字符串，缺失时仍按正常流程处理，不用通知接收时间填补。扣款结果以 `pay_status` 为准。
 
 ## 使用边界
 

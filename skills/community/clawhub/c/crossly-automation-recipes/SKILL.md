@@ -5,6 +5,8 @@ description: Write, validate and import a Crossly automation recipe, the portabl
 
 # Write and validate a Crossly automation recipe
 
+> **Toolsets.** Some tools here are not in the hosted server's default list. Enable `automation,marketplaces` by adding `?toolsets=directory,automation,marketplaces` to the server URL (`https://crossly.net/mcp?toolsets=directory,automation,marketplaces`; `directory` is the default list, and `?toolsets=all` has everything). The local `@crossly/mcp` server already has every tool.
+
 A recipe is one automation rule as a JSON document:
 
 ```json

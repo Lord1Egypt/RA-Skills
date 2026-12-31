@@ -1,7 +1,6 @@
 # Quality checklist
 
-The script owns deterministic gates. Agents add evidence-based literary review;
-they do not convert taste into a hidden global rule.
+The script owns deterministic gates. Agents add evidence-based literary review.
 
 ## Script gates
 
@@ -25,6 +24,12 @@ repetitive mechanical symmetry (`repetitive-action`), and flat
 sentence cadence (`flat-cadence`). These are warnings by default. Only the
 current project policy can promote a rule ID to an error.
 
+`scripts/aigc_check.py` is an optional external detector (Tencent Zhuque). It is
+disabled until configured, produces no diagnostic when skipped, and reports
+`aigc` evidence only through `.novelforge/diagnostics/<chapter-id>-aigc.json`.
+Its verdicts follow [aigc-detector-spec.md](aigc-detector-spec.md). AIGC
+verdicts never gate a state transition.
+
 ## Story review evidence
 
 Every review check states `rule`, `status`, and an evidence location. Reviewers
@@ -44,6 +49,25 @@ must verify:
   adhere to `naming-methodology.md`;
 - whether the selected Engine Snapshot was applicable rather than merely
   available.
+
+## Arc review coverage (复盘)
+
+章组、卷末、终局三级复盘必须覆盖：主线与支线的实际推进（对照计划）、节奏
+（紧张与停顿的分布）、剩余篇幅（对照目标字数与规模梯队）、主题一致性，以及
+人物弧光的计划与实际偏差。偏差写入下一章蓝图；**阻塞项**必须解决后才能继续
+推进章节流水线。
+
+## Polish passes (精修四轮)
+
+精修阶段按结构、人物、节奏、语言四轮执行（见 `agents/quality-checker.md`
+精修协议）。每轮记录范围、问题清单（含行号与原文片段）和结论；修订完成后
+重新校验受影响的审查、结算与上下文哈希，全部通过才允许定稿，任何 `STALE`
+或缺失证据都会阻止定稿。
+
+## Closure gate (收束门槛)
+
+必收伏笔全部兑现、主线闭合、人物归宿已审，三者同时成立才允许收束通过
+（见 [settlement-spec.md](settlement-spec.md)）。
 
 ## Delivery rule
 

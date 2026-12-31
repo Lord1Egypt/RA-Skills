@@ -1,0 +1,52 @@
+name: docx-writer
+version: 0.1.0
+summary: "DOCX Writer — сборка документа"
+description: "Распознаёт заголовки, абзацы, маркированные списки, цитаты и блоки кода. Применяй, когда собрать DOCX из готового текста. Keywords: docx, word, документ, отчёт docx."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --output (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "docx_writer.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "Распознаёт заголовки, абзацы, маркированные списки, цитаты и блоки кода"
+  - "Собирает валидный .docx через zipfile и XML без сторонних библиотек"
+  - "Печатает структуру документа и выходит, не создавая файл"
+  - "Задаёт заголовок документа отдельным параметром"
+  - "Проверяет, что результат открывается как zip-архив с нужными частями"
+triggers:
+  - "собрать DOCX из готового текста"
+  - "проверить структуру документа перед сборкой"
+  - "оформить КП или отчёт в Word"

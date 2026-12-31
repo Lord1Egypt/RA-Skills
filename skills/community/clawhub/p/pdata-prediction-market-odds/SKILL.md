@@ -22,7 +22,7 @@ Each venue's price is reported separately.
 ## MCP
 
 Connect to `https://api.pdata.world/mcp` over Streamable HTTP (no API key).
-The server exposes 20 read-only tools (`tools/list` for schemas):
+The server exposes 24 read-only tools (`tools/list` for schemas):
 
 - **Find:** `search_suggest(q)` for event/market IDs (`event_path`), or
   `list_events` / `list_markets` / `closing_soon` / `list_countries` for
@@ -30,10 +30,18 @@ The server exposes 20 read-only tools (`tools/list` for schemas):
 - **Read:** `get_event_brief` for compact JSON, `get_event` for full markets,
   `get_market` for one market's live `quote` (`price_source="hot_quote"`) or
   archived record, and `get_markets` for up to 50 `source:market_id` keys.
+- **Order book:** `get_order_book` for the book now and the cost of buying for
+  `amount_usd` (Kalshi, Polymarket). With `live: false` its prices are a stored
+  quote, not live: `note` says why and how old.
+- **One question, several venues:** `get_question` with `source:event_id`. Read
+  `message` and `rule_differences` first and give each venue's own price.
+  `verified: false` is one event alone; another venue may still ask the same.
 - **Compare & history:** `compare_pairs` for firm-quoted pairs across any two
   public venues (`left`, `right`; read `resolution_diff` and both rules),
-  `get_event_similar` for neighbors, and `get_event_history` for price/volume
-  series.
+  `get_event_similar` for neighbors, `get_event_history` for price/volume
+  series, archived events included, and `get_market_candles` /
+  `get_market_trades` for one market's candles and single trades. `price_family` is `quote` or `trade`:
+  never join the two into one line.
 - **News, map & status:** `list_news_movers`, `news_movers_by_category`,
   `map_heat`, `map_timeline`, `get_summary`, and `get_status` (venue clocks,
   `observed_coverage`, `hot_set_freshness`).
@@ -60,6 +68,8 @@ Send GET requests to `https://api.pdata.world/api/v1`:
 
 ## Bulk exports and read-only SQL
 
+- Trades as Parquet files, and how far they reach:
+  `https://pdata.world/data/history`.
 - Nightly exports at `https://api.pdata.world/bulk/index.json`: `.jsonl.gz`
   for all 4 datasets (`markets-open`, `events-open`, `resolved`,
   `resolved-markets`) and ZSTD `.parquet` for the 3 flat tables.
@@ -70,8 +80,8 @@ Send GET requests to `https://api.pdata.world/api/v1`:
 
 ## Prices and clocks
 
-- `probability` is 0–1 (multiply by 100 for %). Volume is USD on every venue
-  except Manifold (play-money mana).
+- `probability` is 0–1 (×100 for %). Volume: $1 contracts mostly, cash
+  on Predict/Limitless/Seer, mana on Manifold.
 - Read `quote_tier` before quoting (`firm`, `indicative`, `thin`, `one_sided`,
   `stale`, `empty`, `unknown`, `untraded`, `settled`) and label non-firm
   prices. Check `quotable`, `price_basis`, `price_source`, and read closed

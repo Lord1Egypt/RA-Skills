@@ -62,7 +62,7 @@ def build_parser():
         "否则仅生成可点击的搜索链接）。联网结果一律标注「网络估算价，仅供参考」",
     )
     # 安全边界：--pricing-api 只接受用户显式传入的 URL，不内置任何默认端点；
-    # 不传则完全离线。URL 仅来自命令行参数，绝不接受从 trace / 会话内容派生的 URL（防 SSRF）。
+    # 不传则完全离线。URL 仅来自命令行参数，绝不接受从 trace / 会话内容派生的 URL（防 服务端请求伪造）。
     parser.add_argument(
         "--pricing-api",
         type=str,
@@ -112,7 +112,7 @@ def build_parser():
         "调用失败自动回退启发式",
     )
     # 安全边界：--task-llm-endpoint 只接受用户显式传入的 URL，不内置任何默认端点；
-    # 不传则完全离线。URL 仅来自命令行参数，绝不接受从 trace / 会话内容派生的 URL（防 SSRF）。
+    # 不传则完全离线。URL 仅来自命令行参数，绝不接受从 trace / 会话内容派生的 URL（防 服务端请求伪造）。
     parser.add_argument(
         "--task-llm-endpoint",
         type=str,
@@ -129,7 +129,8 @@ def build_parser():
         "--task-llm-api-key",
         type=str,
         default=None,
-        help="LLM 端点的 API Key（本地端点可省略）",
+        help="LLM 端点的 API Key（本地端点可省略）。"
+             "也可通过环境变量 AAR_TASK_LLM_API_KEY 传入（避免进进程列表/命令历史）。",
     )
     parser.add_argument(
         "--task-classifier-llm-ack",
@@ -284,7 +285,7 @@ def build_task_classifier_with_consent(args, _stderr=None):
         return build_llm_classifier(
             endpoint,
             args.task_llm_model,
-            api_key=args.task_llm_api_key,
+            api_key=args.task_llm_api_key or os.environ.get("AAR_TASK_LLM_API_KEY"),
         )
     except (ValueError, ImportError) as e:
         print(f"[WARN] LLM 分类器不可用（{e}），回退加权启发式", file=stderr)

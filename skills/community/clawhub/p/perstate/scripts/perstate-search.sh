@@ -1,225 +1,151 @@
 #!/bin/bash
-# perstate-search.sh — 高速记忆检索（read-only，可跳过网络同步）
-# 用法: perstate-search.sh --session-id <id> [--worktree <path>] <keyword> [--limit N] [--reverse X] [--hop N]
-#   <keyword>            关键词（支持正则，grep -E 语法）
-#   --limit N            限制返回结果数（默认 20）
-#   --reverse X          反向查找：谁指向实体 X？（等价 find -name X.md）
-#   --hop N              多跳遍历：从 keyword 匹配的实体出发，沿 depends-on 跳 N 跳（默认 0 = 不跳）
-#   --valid-only         仅返回有效关系（valid_until: null）
-# 设计：读操作默认 --read 模式（跳过网络同步），保证 search < 10s
-#       grep -RErI 批量检索，避免逐文件 fork；find -print0 | xargs -0 管道并行
-
+# perstate-search.sh --session-id <id> [--worktree <path>] <关键词正则> [--limit N] [--hop N] [--valid-only]
+# 反向查找用 --reverse <目标实体 ID>，按字面量匹配，不展开通配符。
 set -euo pipefail
+SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P)
+source "$SCRIPT_DIR/perstate-common.bash"
+source "$SCRIPT_DIR/perstate-index.bash"
 
-WORKTREE=""
-SESSION_ID=""
-KEYWORD=""
+WORKTREE=''
+SESSION_ID=''
+KEYWORD=''
 LIMIT=20
-REVERSE=""
+REVERSE=''
 HOP=0
 VALID_ONLY=false
-
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --worktree)   WORKTREE="$2"; shift 2 ;;
-    --session-id) SESSION_ID="$2"; shift 2 ;;
-    --limit)      LIMIT="$2"; shift 2 ;;
-    --reverse)    REVERSE="$2"; shift 2 ;;
-    --hop)        HOP="$2"; shift 2 ;;
+    --worktree) WORKTREE=${2:?需要 worktree 路径}; shift 2 ;;
+    --session-id) SESSION_ID=${2:?需要会话 ID}; shift 2 ;;
+    --limit) LIMIT=${2:?需要数量上限}; shift 2 ;;
+    --reverse) REVERSE=${2:?需要目标实体 ID}; shift 2 ;;
+    --hop) HOP=${2:?需要跳数}; shift 2 ;;
     --valid-only) VALID_ONLY=true; shift ;;
-    -*) echo "未知参数: $1" >&2; exit 1 ;;
-    *) KEYWORD="$1"; shift ;;
+    -*) ps_die "未知参数: $1" ;;
+    *) KEYWORD=$1; shift ;;
   esac
 done
 
-# Escape regex special chars in session ID for grep
-SID_SAFE=$(printf '%s' "$SESSION_ID" | sed 's/[.[\*^$()+?{|\\]/\\&/g')
-
-# 防护：--worktree 必须配合 --session-id 使用
-if [ -n "$WORKTREE" ] && [ -z "$SESSION_ID" ]; then
-  echo "错误: --worktree 必须配合 --session-id 使用，不能绕过会话绑定。" >&2
-  exit 1
-fi
-
-# 在进入 worktree 前解析脚本目录，兼容从 skill 根目录传入的相对路径。
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-if [ -z "$WORKTREE" ] && [ -n "$SESSION_ID" ]; then
-  CONFIG=~/.perstate/config.yml
-  if [ -f "$CONFIG" ]; then
-    # search 是只读操作，--read 模式跳过网络同步（缓存窗口内）
-    WORKTREE=$(bash "$SCRIPT_DIR/perstate-prepare.sh" --session-id "$SESSION_ID" --read 2>/dev/null || true)
-  fi
-fi
-
-if [ -z "$WORKTREE" ] || [ ! -d "$WORKTREE" ]; then
-  echo "错误: worktree 不存在。请先运行 perstate-init.sh。" >&2
-  exit 1
-fi
-
-cd "$WORKTREE"
-
-if [ ! -d entities ]; then
-  echo "无 entities 目录，知识图为空。"
-  exit 0
-fi
-
-# --- 反向查找：谁指向 X？ ---
-if [ -n "$REVERSE" ]; then
-  echo "═══ 反向查找: 谁指向 $REVERSE ═══"
-  # find -name X.md 列出所有指向 X 的关系文件（含路径）
-  # 一次性 find + print0，避免逐目录扫描
-  FOUND=0
-  while IFS= read -r -d '' f; do
-    [ -z "$f" ] && continue
-    # 提取 from/type 信息
-    FROM=$(grep -m1 "^from:" "$f" 2>/dev/null | sed 's/^[^:]*: *//' || true)
-    TYPE=$(grep -m1 "^type:" "$f" 2>/dev/null | sed 's/^[^:]*: *//' || true)
-    echo "  $FROM --$TYPE--> $REVERSE"
-    echo "    file: $f"
-    FOUND=$((FOUND + 1))
-    [ "$FOUND" -ge "$LIMIT" ] && break
-  done < <(find entities/ -name "${REVERSE}.md" -not -name "entity.md" -print0 2>/dev/null)
-  [ "$FOUND" -eq 0 ] && echo "  无结果。"
-  exit 0
-fi
-
-if [ -z "$KEYWORD" ]; then
-  echo "用法: perstate-search.sh --session-id <id> <keyword> [--limit N] [--reverse X] [--hop N]"
-  echo "  keyword 支持正则（grep -E 语法）"
-  exit 1
-fi
-
-# --- 关键词检索 ---
-# 优化策略：
-#   1. 优先使用内容索引（~/.perstate/.index/），单次 awk 扫描 1 个索引文件（160MB@100k entities）
-#      100k 实体规模：grep -r 逐文件 ~120s → 索引 awk ~0.8s（150x）
-#   2. 索引缺失/过期时自动重建（read 端 ensure-fresh，用户无需手动维护）；重建失败才回退 grep -rlIE
-# 索引是 transient cache（类似 sync cache），不是知识图谱数据源。
-
-echo "═══ 检索: $KEYWORD ═══"
-echo ""
-
-MATCHED_ENTITIES=""
-MATCH_COUNT=0
-
-# 尝试使用内容索引
-# read 端 ensure-fresh：索引缺失/过期（HEAD 不匹配）时自动重建，用户无需手动 perstate-index.sh
-USE_INDEX=false
-INDEX_FILE=""
-REPO_NAME=$(basename "$(git remote get-url origin 2>/dev/null || echo "local.git")" .git)
-BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "detached")
-CANDIDATE_INDEX="$HOME/.perstate/.index/${REPO_NAME}__${BRANCH}.content"
-INDEX_META="$HOME/.perstate/.index/${REPO_NAME}__${BRANCH}.meta"
-CURRENT_HEAD=$(git rev-parse HEAD 2>/dev/null || echo "")
-
-_index_is_fresh() {
-  [ -n "$CURRENT_HEAD" ] && [ "$CURRENT_HEAD" = "$(cat "$INDEX_META" 2>/dev/null || echo "")" ] && [ -f "$CANDIDATE_INDEX" ]
+# 只允许单个路径分量；多跳中的 ID 也可能来自不可信的关系文件名。
+component() {
+  [[ -n "$1" && "$1" != . && "$1" != .. && "$1" != */* && "$1" != *[[:cntrl:]]* ]]
 }
-# 索引缺失/过期时自动重建（一次 awk 单遍，亚秒级；fresh 则 index.sh 内部跳过）
-if ! _index_is_fresh; then
-  bash "$SCRIPT_DIR/perstate-index.sh" --worktree "$WORKTREE" >/dev/null 2>&1 || true
+if [[ ! "$LIMIT" =~ ^[0-9]{1,9}$ ]] || (( 10#$LIMIT == 0 )); then
+  ps_die '--limit 必须是正整数（最多 9 位）。'
 fi
-if _index_is_fresh; then
-  USE_INDEX=true
-  INDEX_FILE="$CANDIDATE_INDEX"
-fi
-
-# 检索匹配的文件列表
-if [ "$USE_INDEX" = true ]; then
-  # 索引搜索：awk 单次扫描索引文件，提取匹配的 filepath
-  if [ "$VALID_ONLY" = true ]; then
-    MATCHED_FILES=$(awk -v kw="$KEYWORD" '
-      /^===FILE:/ { current = substr($0, 9); has_vu=0; is_valid=0 }
-      /^valid_until:/ { has_vu=1; if ($0 ~ /null/) is_valid=1 }
-      $0 ~ kw { if (has_vu && !is_valid) next; if (!seen[current]++) print current }
-    ' "$INDEX_FILE" 2>/dev/null || true)
-  else
-    MATCHED_FILES=$(awk -v kw="$KEYWORD" '
-      /^===FILE:/ { current = substr($0, 9) }
-      $0 ~ kw { if (!seen[current]++) print current }
-    ' "$INDEX_FILE" 2>/dev/null || true)
-  fi
-else
-  # 回退：grep -rlIE 逐文件扫描（小规模图谱足够快）
-  if [ "$VALID_ONLY" = true ]; then
-    MATCHED_FILES=$(grep -rlIE "$KEYWORD" entities/ 2>/dev/null | while IFS= read -r f; do
-      grep -q "valid_until: null" "$f" 2>/dev/null && echo "$f"
-    done || true)
-  else
-    MATCHED_FILES=$(grep -rlIE "$KEYWORD" entities/ 2>/dev/null || true)
-  fi
+[[ "$HOP" =~ ^[0-9]{1,9}$ ]] || ps_die '--hop 必须是非负整数（最多 9 位）。'
+LIMIT=$((10#$LIMIT))
+HOP=$((10#$HOP))
+if [[ -n "$REVERSE" ]]; then
+  component "$REVERSE" || ps_die '--reverse 需要单个实体 ID。'
+elif [[ -z "$KEYWORD" ]]; then
+  ps_die '请提供关键词或 --reverse <目标实体 ID>。'
 fi
 
-if [ -z "$MATCHED_FILES" ]; then
-  echo "无匹配结果。"
+ps_local_only
+WORKTREE=$(ps_read_tree "$SESSION_ID" "$WORKTREE")
+ps_index_setup
+if [[ ! -d entities ]]; then
+  echo '无 entities 目录，知识图为空。'
   exit 0
 fi
 
-# 分类输出：entity.md = 实体匹配，其他 = 关系匹配
-ENTITY_MATCHES=""
-RELATION_MATCHES=""
+# 只将已通过层级校验的候选路径传回 shell。正文即使含 F: 或 ===FILE: 也只是文本。
+# 通过环境变量传递正则，避免 awk -v 将反斜杠再解释一遍。
+matches=$(ps_index_stream | LC_ALL=C PS_QUERY="$KEYWORD" PS_TARGET="$REVERSE" awk "$PS_INDEX_AWK"'
+  BEGIN { query = ENVIRON["PS_QUERY"]; target = ENVIRON["PS_TARGET"] }
+  /^F:/ {
+    path = substr($0,3)
+    k = kind(path)
+    if (target != "") {
+      n = split(path, parts, "/")
+      if (k == 2 && parts[n] == target ".md") print path
+      k = 0
+    }
+    next
+  }
+  k && /^:/ && substr($0,2) ~ query { print path; k = 0 }')
 
-while IFS= read -r f; do
-  [ -z "$f" ] && continue
-  case "$f" in
-    */entity.md)
-      eid=$(basename "$(dirname "$f")")
-      ENTITY_MATCHES="${ENTITY_MATCHES}${eid}"$'\n'
-      # 读取 label
-      label=$(grep -m1 "^label:" "$f" 2>/dev/null | sed 's/^[^:]*: *//' || true)
-      snippet=$(grep -m1 -iIE "$KEYWORD" "$f" 2>/dev/null | sed 's/^[ \t]*//' | cut -c1-80 || true)
-      echo "📌 实体: $eid ($label)"
-      [ -n "$snippet" ] && echo "   $snippet"
-      MATCH_COUNT=$((MATCH_COUNT + 1))
-      ;;
-    *)
-      # 关系文件：entities/<from>/<type>/<to>.md
-      FROM=$(grep -m1 "^from:" "$f" 2>/dev/null | sed 's/^[^:]*: *//' || true)
-      TO=$(grep -m1 "^to:" "$f" 2>/dev/null | sed 's/^[^:]*: *//' || true)
-      TYPE=$(grep -m1 "^type:" "$f" 2>/dev/null | sed 's/^[^:]*: *//' || true)
-      snippet=$(grep -m1 -iIE "$KEYWORD" "$f" 2>/dev/null | sed 's/^[ \t]*//' | cut -c1-80 || true)
-      echo "🔗 关系: $FROM --$TYPE--> $TO"
-      [ -n "$snippet" ] && echo "   $snippet"
-      MATCH_COUNT=$((MATCH_COUNT + 1))
-      ;;
-  esac
-  [ "$MATCH_COUNT" -ge "$LIMIT" ] && break
-done <<< "$MATCHED_FILES"
+if [[ -n "$REVERSE" ]]; then
+  printf '═══ 反向查找: 谁指向 %s ═══\n' "$REVERSE"
+else
+  printf '═══ 检索: %s ═══\n\n' "$KEYWORD"
+fi
 
-echo ""
-echo "共 $MATCH_COUNT 条匹配。"
+# HEAD 不变时缓存也可能过时。重新检查所有上级目录和叶子，再从原文件取摘要。
+count=0
+frontier=''
+while IFS= read -r file; do
+  [[ "$file" = entities/* && "$file" != */../* && "$file" != */*/*/*/* ]] || continue
+  dir=${file%/*}
+  [[ ! -L entities && ! -L "${dir%/*}" && ! -L "$dir" && ! -L "$file" && -f "$file" ]] || continue
+  result=$(PS_QUERY="$KEYWORD" PS_TARGET="$REVERSE" awk -v valid="$VALID_ONLY" '
+    BEGIN { query = ENVIRON["PS_QUERY"]; target = ENVIRON["PS_TARGET"] }
+    function value(s) { sub(/^[^:]+:[[:space:]]*/, "", s); return s }
+    /^label:/ && !label_seen++ { label = value($0) }
+    /^from:/ && !from_seen++ { from = value($0) }
+    /^type:/ && !type_seen++ { type = value($0) }
+    /^to:/ && !to_seen++ { to = value($0) }
+    /^valid_until:/ && !date_seen++ { active = ($0 ~ /^valid_until:[[:space:]]*null[[:space:]]*$/) }
+    target == "" && !hit && $0 ~ query { hit = 1; sub(/^[[:space:]]*/, ""); snippet = substr($0,1,80) }
+    END {
+      n = split(FILENAME, parts, "/")
+      if (n == 4 && valid == "true" && !active) exit
+      if (target != "") {
+        print "  " from " --" type "--> " target
+        print "    file: " FILENAME
+      } else if (hit) {
+        if (n == 3) print "实体: " parts[2] " (" label ")"
+        else print "关系: " from " --" type "--> " to
+        if (snippet != "") print "   " snippet
+      }
+    }' "$file")
+  [[ -n "$result" ]] || continue
+  printf '%s\n' "$result"
+  if [[ "$dir" != entities/*/* ]]; then frontier+="${dir#entities/}"$'\n'; fi
+  count=$((count + 1))
+  if (( count >= LIMIT )); then break; fi
+done <<< "$matches"
 
-# --- 多跳遍历 ---
-if [ "$HOP" -gt 0 ] && [ -n "$ENTITY_MATCHES" ]; then
-  echo ""
-  echo "═══ ${HOP} 跳遍历 ═══"
-  CURRENT_HOP_ENTITIES=$(echo "$ENTITY_MATCHES" | sort -u | grep -v '^$' || true)
-  VISITED=""
-  for hop in $(seq 1 "$HOP"); do
-    echo "--- 第 $hop 跳 ---"
-    NEXT_HOP=""
-    FOUND_HOP=0
+if [[ -n "$REVERSE" ]]; then
+  if (( count == 0 )); then echo '  无结果。'; fi
+  exit 0
+fi
+if (( count == 0 )); then echo '无匹配结果。'; exit 0; fi
+printf '\n共 %s 条匹配。\n' "$count"
+
+# 逐级验证后才展开下一层；不可在未检查的目录上使用 */ 或跟随链接。
+if (( HOP > 0 )) && [[ -n "$frontier" ]]; then
+  printf '\n═══ %s 跳遍历 ═══\n' "$HOP"
+  visited=$'\n'
+  shopt -s nullglob dotglob
+  for ((hop=1; hop<=HOP; hop++)); do
+    printf '%s\n' "--- 第 $hop 跳 ---"
+    next=''
+    count=0
     while IFS= read -r eid; do
-      [ -z "$eid" ] && continue
-      echo "$VISITED" | grep -q "^${eid}$" && continue
-      VISITED="${VISITED}${eid}"$'\n'
-      # 列出该实体的所有出边目标
-      if [ -d "entities/$eid" ]; then
-        for rel_dir in entities/$eid/*/; do
-          [ -d "$rel_dir" ] || continue
-          rel_type=$(basename "$rel_dir")
-          for target_file in "$rel_dir"*.md; do
-            [ -f "$target_file" ] || continue
-            target=$(basename "$target_file" .md)
-            echo "  $eid --$rel_type--> $target"
-            NEXT_HOP="${NEXT_HOP}${target}"$'\n'
-            FOUND_HOP=$((FOUND_HOP + 1))
-            [ "$FOUND_HOP" -ge "$LIMIT" ] && break 2
-          done
+      component "$eid" || continue
+      [[ "$visited" != *$'\n'"$eid"$'\n'* ]] || continue
+      visited+="$eid"$'\n'
+      [[ ! -L entities && ! -L "entities/$eid" && -d "entities/$eid" ]] || continue
+      for dir in "entities/$eid"/*; do
+        component "${dir##*/}" && [[ ! -L "$dir" && -d "$dir" ]] || continue
+        for file in "$dir"/*.md; do
+          target=${file##*/}
+          target=${target%.md}
+          component "$target" && [[ ! -L "$file" && -f "$file" ]] || continue
+          if [[ "$VALID_ONLY" = true ]]; then
+            awk '/^valid_until:/ { active = ($0 ~ /^valid_until:[[:space:]]*null[[:space:]]*$/); exit }
+                 END { exit !active }' "$file" || continue
+          fi
+          printf '  %s --%s--> %s\n' "$eid" "${dir##*/}" "$target"
+          next+="$target"$'\n'
+          count=$((count + 1))
+          if (( count >= LIMIT )); then break 3; fi
         done
-      fi
-    done <<< "$CURRENT_HOP_ENTITIES"
-    CURRENT_HOP_ENTITIES=$(echo "$NEXT_HOP" | sort -u | grep -v '^$' || true)
-    [ -z "$CURRENT_HOP_ENTITIES" ] && break
+      done
+    done <<< "$frontier"
+    frontier=$next
+    [[ -n "$frontier" ]] || break
   done
 fi

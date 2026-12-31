@@ -5,7 +5,7 @@ description: Use when the user asks to read, write, format, or manage Google She
 
 # gogcli-mcp-sheets
 
-Extended Google Sheets MCP server via [gogcli](https://github.com/openclaw/gogcli) — 80 tools: 8 auth + 8 base Sheets + 64 extra dedicated Sheets tools.
+Extended Google Sheets MCP server via [gogcli](https://github.com/openclaw/gogcli) — 83 tools: 8 auth + 8 base Sheets + 67 extra dedicated Sheets tools.
 
 - **Source:** [github.com/chrischall/gogcli-mcp](https://github.com/chrischall/gogcli-mcp)
 
@@ -76,6 +76,9 @@ Extended Google Sheets MCP server via [gogcli](https://github.com/openclaw/gogcl
 | `gog_sheets_validation_clear` | Remove all data-validation rules from a range. |
 | `gog_sheets_delete_dimension` | Delete a row or column span, table-aware: intersecting tables are shrunk and their remaining data preserved. |
 | `gog_sheets_batch_update` | Update values in multiple ranges atomically with one Sheets API request. |
+| `gog_sheets_import` | Write CSV/TSV into a bounded range as literal text, optionally matching headers |
+| `gog_sheets_upsert` | Update rows by key and add missing ones (previews by default) |
+| `gog_sheets_reconcile` | Compare cells with the values they should hold and optionally fix them (previews by default) |
 | `gog_sheets_reorder_tab` | Move a tab to a specific 0-based position. |
 | `gog_sheets_chart_list` | List embedded charts in a spreadsheet. |
 | `gog_sheets_chart_get` | Get a chart's full definition (spec + position) by chart ID. |

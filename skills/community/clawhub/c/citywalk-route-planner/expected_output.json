@@ -1,0 +1,27 @@
+{
+  "skill": "citywalk-route-planner",
+  "command": "node scripts/render.mjs --input sample_input.json --out out/",
+  "files": [
+    "xihu-northwest-citywalk.html",
+    "xihu-northwest-citywalk.md"
+  ],
+  "checks": {
+    "contains": [
+      "platform=pc",
+      "src=citywalk-route-planner",
+      "https://www.amap.com/ssr/embed-tool",
+      "断桥残雪",
+      "雷峰塔",
+      "西湖西北岸半日 citywalk"
+    ],
+    "embedForms": [
+      "dir",
+      "nav"
+    ],
+    "iframeCount": {
+      "min": 1,
+      "max": 1
+    },
+    "navLinksMin": 4
+  }
+}

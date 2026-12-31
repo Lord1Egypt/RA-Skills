@@ -1,0 +1,21 @@
+name: markdown-toc
+slug: markdown-toc
+version: 0.1.0
+category: content
+subgroup: -
+description: "Строит оглавление для Markdown-файла или папки документов: заголовки, якоря, уровни вложенности, вставка между маркерами. Используй, когда нужно выполнить задачу из блока «Операционка». Keywords: markdown, оглавление, toc, структура документа.…"
+summary: "Оглавление Markdown (markdown-toc)"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [content, beta]

@@ -16,7 +16,7 @@ import {
   hasFlag,
   detectProject,
   runScript,
-  runShell,
+  runPm,
   walkFiles,
   readText,
   humanSize,
@@ -46,7 +46,7 @@ if (!fs.existsSync(path.join(cwd, 'node_modules'))) {
   if (hasFlag('install')) {
     r.info(("" + "执行 " + (project.pm) + " install …"));
     // 必须带 cwd：不带就装到/构建在 process.cwd()，既会假失败，也可能污染另一个项目
-    const install = runShell(("" + (project.pm) + " install"), { cwd, timeout: 600_000 });
+    const install = runPm(project.pm, ['install'], { cwd, timeout: 600_000 });
     if (install.ok) r.ok('依赖安装完成');
     else {
       r.fail('依赖安装失败');

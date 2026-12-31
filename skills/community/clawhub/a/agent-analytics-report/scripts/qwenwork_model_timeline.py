@@ -23,7 +23,7 @@ _HERE = Path(__file__).resolve().parent
 _ROOT = _HERE.parent
 for _p in (str(_ROOT), str(_HERE)):
     if _p not in sys.path:
-        sys.path.insert(0, _p)
+        sys.path.append(_p)
 
 from adapters.qwenwork import collect_qwenwork_traces, model_id_timeline  # noqa: E402
 

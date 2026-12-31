@@ -1,0 +1,21 @@
+name: price-monitoring-tracker
+slug: price-monitoring-tracker
+version: 0.1.0
+category: sales
+subgroup: -
+description: "Ведёт историю цен по ссылкам, считает изменение в процентах, минимум и максимум, флагирует скачки, умеет выгружать CSV. Сеть используется только по флагу --check. Keywords: price tracking, price history, мониторинг цен, изменение цены. Keywords:…"
+summary: "Price Tracker — мониторинг цен"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [sales, beta]

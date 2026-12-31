@@ -11,6 +11,33 @@ fi
 IFS=',' read -r -a KEYS <<< "$KW"
 FOUND=0
 if [ "$HOST" = "github" ]; then
+  # --global: search all repos of the REPO owner (fix may live in another repo)
+  if [ "${4:-}" = "--global" ]; then
+    OWNER="${REPO%%/*}"
+    FOUND=0
+    for k in "${KEYS[@]}"; do
+      OUT=$(gh search prs --owner "$OWNER" --state open "$k" --limit 20 --json repository,number,title,author 2>/dev/null | python3 -c "
+import json,sys
+try:
+    d=json.load(sys.stdin)
+except Exception:
+    d=[]
+for m in d:
+    print('  %s#%s  %s  (%s)' % (m['repository']['nameWithOwner'], m['number'], m['title'][:70], (m.get('author') or {}).get('login','')))
+") || { echo "gh search error on '$k'" >&2; continue; }
+      if [ -n "$OUT" ]; then
+        FOUND=1
+        echo "[github/$OWNER] open PR(s) matching '$k':"
+        echo "$OUT"
+      fi
+    done
+    if [ "$FOUND" = "1" ]; then
+      echo "VERDICT: matches listed above — check whether one already fixes the problem."
+      exit 1
+    fi
+    echo "OK: no open MR/PR matching the keywords."
+    exit 0
+  fi
   for k in "${KEYS[@]}"; do
     OUT=$(gh pr list --repo "$REPO" --state open --search "$k" --limit 20 2>&1) || { echo "gh error: $OUT" >&2; exit 2; }
     if [ -n "$OUT" ]; then
@@ -20,6 +47,22 @@ if [ "$HOST" = "github" ]; then
     fi
   done
 elif [ "$HOST" = "gitlab" ]; then
+  # --global: search all projects visible to the token (fix may live in another repo)
+  if [ "${4:-}" = "--global" ]; then
+    FOUND=1
+    for k in "${KEYS[@]}"; do
+      OUT=$(glab api "merge_requests?scope=all&state=opened&search=$k&per_page=20" 2>/dev/null) || { echo "glab error on '$k'" >&2; continue; }
+      echo "[gitlab/global] open MR(s) matching '$k':"
+      printf '%s' "$OUT" | python3 -c "
+import json,sys
+for m in json.load(sys.stdin):
+    full = m.get('references',{}).get('full') or ('%s!%s' % (m.get('project_id',''), m.get('iid','')))
+    print('  %s  %s -> %s  (%s)' % (full, m.get('title','')[:60], m.get('target_branch',''), m.get('author',{}).get('username','')))
+"
+    done
+    echo "VERDICT: matches listed above — check whether one already fixes the problem."
+    exit 1
+  fi
   ENC=$(printf '%s' "$REPO" | sed 's|/|%2F|g')
   for k in "${KEYS[@]}"; do
     OUT=$(glab api "projects/$ENC/merge_requests?state=opened&search=$k&per_page=20" 2>/dev/null) || { echo "glab error on '$k'" >&2; continue; }

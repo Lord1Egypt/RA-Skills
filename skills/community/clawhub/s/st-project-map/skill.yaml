@@ -1,0 +1,47 @@
+name: project-map
+version: 0.1.0
+summary: "Project Map — карта проекта"
+description: "Строит карту проекта по папке: языки и строки, модули, связи импортов, циклы импортов, веса каталогов. Используй, когда разбираешься в чужом репозитории перед правками. Keywords: project map, structure, import cycles, карта проекта, архитектура.…"
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "project_map.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+triggers:
+  - "Разбираешься в чужом репозитории перед правками."
+  - "Нужно показать структуру проекта человеку или описать её в отчёте."
+  - "Ищешь циклы импортов — они ломают тесты и порядок инициализации."
+  - "Считаешь объём проекта по языкам и строкам."

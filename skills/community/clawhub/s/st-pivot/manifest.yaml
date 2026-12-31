@@ -1,0 +1,21 @@
+name: pivot
+slug: pivot
+version: 0.1.0
+category: data
+subgroup: -
+description: "агрегации: sum, count, avg, min, max. Применяй, когда задача из блока «Данные и аналитика»: сводная таблица из csv. Keywords: сводная таблица, pivot, excel, агрегация."
+summary: "Сводная таблица из CSV"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_only, no_write, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [data, beta]

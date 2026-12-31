@@ -1,0 +1,22 @@
+name: secrets-scan
+slug: secrets-scan
+version: 0.1.0
+category: risk
+subgroup: -
+description: "Показывает совпадения в замаскированном виде, секрет не печатается целиком. Применяй, когда проверить репозиторий перед коммитом. Keywords: секреты, api ключи, утечка, сканирование кода."
+summary: "Secrets Scan — поиск секретов"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [risk, beta]
+disclaimer: "Ищет секреты в коде и маскирует совпадения в отчёте."

@@ -55,7 +55,7 @@ def resolve(root, master_rel):
 
 
 def ledger_path(root):
-    """受控清单：记录哪些目标已被 init/adopt 纳入管控。
+    """受控清单：记录哪些目标已被 init/sync/adopt 纳入管控。
 
     目的：check 不能只看当前文件有没有 AUTO-GENERATED 标记——
     被篡改（标记被删）后会伪装成手写文件永久豁免。清单是管控状态的真相源。
@@ -63,14 +63,26 @@ def ledger_path(root):
     return os.path.join(root, "docs", ".ai-rules-controlled.json")
 
 
-def load_ledger(root):
+class LedgerError(RuntimeError):
+    """受控清单缺失或损坏：必须 fail-closed，绝不能当空清单放行。"""
+
+
+def load_ledger(root, allow_missing=True):
+    """读取受控清单。缺失按 allow_missing 处理；存在但解析失败/结构非法一律抛错。"""
     p = ledger_path(root)
     if not os.path.isfile(p):
-        return set()
+        if allow_missing:
+            return set()
+        raise LedgerError("受控清单缺失：%s（请先运行 init/sync 或恢复该文件）" % p)
     try:
-        return set(json.load(io.open(p, encoding="utf-8-sig")).get("controlled", []))
-    except Exception:
-        return set()
+        with io.open(p, encoding="utf-8-sig") as fh:
+            data = json.load(fh)
+    except Exception as exc:  # noqa: BLE001
+        raise LedgerError("受控清单无法解析（损坏）：%s (%s)" % (p, exc))
+    controlled = data.get("controlled") if isinstance(data, dict) else None
+    if not isinstance(controlled, list) or any(not isinstance(x, str) for x in controlled):
+        raise LedgerError("受控清单结构非法（controlled 必须是字符串数组）：%s" % p)
+    return set(controlled)
 
 
 def save_ledger(root, controlled):
@@ -100,7 +112,12 @@ def cmd_init(args):
     rc = cmd_sync(args)
     if rc == 0:
         # init 新建的派生文件全部纳入管控（sync 跳过的手写文件不记入）
-        controlled = load_ledger(args.root) | {
+        try:
+            base_ledger = load_ledger(args.root, allow_missing=True)
+        except LedgerError as exc:
+            print("[error] %s" % exc)
+            return 2
+        controlled = base_ledger | {
             r for r in TARGETS
             if os.path.isfile(os.path.join(args.root, r.replace("/", os.sep)))
             and MARKER in read_text(os.path.join(args.root, r.replace("/", os.sep)))[:400]
@@ -116,7 +133,16 @@ def cmd_sync(args):
         print("[error] 找不到主规则：%s" % master)
         return 2
     body = expected(read_text(master))
+    base_ledger = set()
+    if not args.dry_run:
+        # 先读受控清单（损坏即 fail-closed），避免写完派生文件却登记不上
+        try:
+            base_ledger = load_ledger(args.root, allow_missing=True)
+        except LedgerError as exc:
+            print("[error] %s" % exc)
+            return 2
     changed = 0
+    written = []
     for rel in TARGETS:
         p = os.path.join(args.root, rel.replace("/", os.sep))
         if os.path.exists(p) and MARKER not in read_text(p)[:400]:
@@ -126,7 +152,16 @@ def cmd_sync(args):
         if not args.dry_run:
             write_text(p, body)
         changed += 1
+        written.append(rel)
         print("[%s] %s" % ("would write" if args.dry_run else "ok", rel))
+    if not args.dry_run:
+        # sync 写出的派生文件同步登记进受控清单：否则文件不在清单里，
+        # 之后标记被删就会伪装成手写文件、逃过 check 的漂移判定。
+        controlled = base_ledger | set(written)
+        if controlled != base_ledger:
+            save_ledger(args.root, controlled)
+            print("[ok] 受控清单已登记 %d 个派生目标（共 %d 个）"
+                  % (len(controlled - base_ledger), len(controlled)))
     print("[done] %d 个目标 %s" % (changed, "待写入" if args.dry_run else "已同步"))
     return 0
 
@@ -139,7 +174,11 @@ def cmd_check(args):
     want = expected(read_text(master))
     drift = []
     respected = []  # 非受控的手写文件：sync 拒绝覆盖，check 也放行，否则 CI 永远红
-    controlled = load_ledger(args.root)
+    try:
+        controlled = load_ledger(args.root, allow_missing=False)
+    except LedgerError as exc:
+        print("[error] %s（fail-closed：拒绝在清单不可信时判定通过）" % exc)
+        return 2
     for rel in TARGETS:
         p = os.path.join(args.root, rel.replace("/", os.sep))
         if not os.path.exists(p):
@@ -197,7 +236,12 @@ def cmd_adopt(args):
         print("[%s] %s（原文件备份为 .bak）"
               % ("would adopt" if args.dry_run else "adopted", rel))
     if adopted and not args.dry_run:
-        controlled = load_ledger(args.root) | {
+        try:
+            base_ledger = load_ledger(args.root, allow_missing=True)
+        except LedgerError as exc:
+            print("[error] %s" % exc)
+            return 2
+        controlled = base_ledger | {
             r for r in TARGETS
             if os.path.isfile(os.path.join(args.root, r.replace("/", os.sep)))
             and MARKER in read_text(os.path.join(args.root, r.replace("/", os.sep)))[:400]

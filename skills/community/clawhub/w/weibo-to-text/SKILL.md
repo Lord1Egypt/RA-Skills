@@ -1,7 +1,7 @@
 ---
 name: weibo-to-text
 description: "微博转文字 / 微博视频文案提取 / 微博 API：一条微博链接读成文字——正文、作者和时间、转发评论点赞数、每张图的描述和图上的字、视频口播逐字稿和画面文字、话题、前几条热评、逐字核对的要点。用户发来 weibo.com、m.weibo.cn 链接，要提取微博内容、扒视频文案、整理热评、做舆情或竞品资料时使用。不用申请微博开放平台，不用微博账号或 Cookie。图文 1 积分起，1 分钟视频 2 积分；注册送 5 积分。"
-version: 1.0.7
+version: 1.0.8
 homepage: https://linkdigest.dev/zh/weibo-api?ref=skill-weibo-to-text
 metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":false,"description":"可选。LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/signin?ref=skill-weibo-to-text&next=/app/keys 创建，注册送 5 积分；没有 Key 时每天可免费看 2 条摘要"}],"homepage":"https://linkdigest.dev/zh/weibo-api?ref=skill-weibo-to-text"}}
 required_environment_variables:
@@ -13,7 +13,7 @@ required_environment_variables:
 
 # 微博转文字 · Weibo to text
 
-一条微博，读成 AI 能直接用的文字。不用申请微博开放平台、不用写爬虫、不用登录微博：服务端通过微博自己的访客页读公开微博。
+一条微博，读成 AI 能直接用的文字。不用申请微博开放平台、不用写爬虫、不用登录微博：只读公开的微博。
 
 ## 能拿到什么
 
@@ -23,7 +23,7 @@ required_environment_variables:
 | 转发、评论、点赞数（读取当时） | `stats` |
 | 每张图的描述和图上的字 | `images[]`、`ocr_text[]` |
 | 视频口播逐字稿（有声音时）和画面文字，带时间 | `transcript[]`、`on_screen[]` |
-| 分享页显示的前几条热评，带点赞和回复数 | `comments[]` |
+| 微博下显示的前几条热评，带点赞和回复数 | `comments[]` |
 | 要点，每条附原文引用并逐字核对 | `key_points[]`、`key_point_support[]` |
 | 读到了什么、没读到什么 | `coverage`、`degraded[]` |
 
@@ -71,7 +71,7 @@ Never invent a link or an id to test with; ask the user for one, or read the sam
 - 只有关注者能看的微博（关注可见、好友圈）：如实返回读不了，不会猜内容。带视频的这种微博可以用浏览器扩展在自己登录的浏览器里读。
 - `t.cn` 短链：先在浏览器里打开，复制展开后的 `weibo.com` / `m.weibo.cn` 地址。
 - 已删除的微博、微博主页（不是单条微博）。
-- 评论只读分享页显示的前几条热评，不是全部评论。
+- 评论给前几条热评，不是全部评论。
 
 ## 交给用户时
 

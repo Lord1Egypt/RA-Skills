@@ -7,7 +7,7 @@ const utils = require("../utils/utils");
 const validator = require("../utils/validator");
 const video = require("../api/video");
 const constants = require("../config/constants");
-const { parseArgs, buildHelp } = require("../utils/args");
+const { parseArgs, buildHelp, DRY_RUN_FLAG } = require("../utils/args");
 const { handleEarlyFlags, emitDryRun } = require("../utils/cliGates");
 const fs = require("fs");
 const path = require("path");
@@ -35,12 +35,7 @@ const SCHEMA = {
       default: "",
       desc: "视频文案提取/生成的 AI 提示词（总结/改写/金句/翻译等）",
     },
-    "--dry-run": {
-      key: "dry_run",
-      type: "boolean",
-      default: false,
-      desc: "只校验参数并打印 JSON，不上传、不计费",
-    },
+    ...DRY_RUN_FLAG,
   },
   positionalKey: "file",
 };
@@ -229,12 +224,14 @@ function prepareLocalFileSync(file) {
 
 async function main() {
   const startTime = Date.now();
-  try {
-    await clean.deleteExpire();
-  } catch (_) {}
-
   const args = process.argv.slice(2);
-  if (await handleEarlyFlags(args)) return;
+  try {
+    if (await handleEarlyFlags(args)) return;
+  } catch (error) {
+    utils.printError(`参数解析错误: ${error.message || String(error)}`);
+    printHelp();
+    process.exit(1);
+  }
 
   if (args.length === 0) {
     printHelp();
@@ -253,15 +250,15 @@ async function main() {
     printHelp();
     process.exit(0);
   }
-  if (Array.isArray(parsed._warnings)) {
-    parsed._warnings.forEach((warning) => utils.printWarn(warning));
-  }
+  const dryRun = parsed.dry_run === true;
+  const warnings = Array.isArray(parsed._warnings) ? [...parsed._warnings] : [];
 
   let { file, id, prompt } = parsed;
 
   if (id === "last") {
     const last = utils.loadLastTask();
     if (!last) {
+      if (!dryRun) warnings.forEach((warning) => utils.printWarn(warning));
       utils.printError("未找到上一次的视频分析任务ID，请先使用 --file 处理一个视频");
       process.exit(1);
     }
@@ -269,8 +266,12 @@ async function main() {
   }
 
   if (id && file) {
-    utils.printWarn("同时传入 --file 与 --id，以 --id 为准，已忽略 --file");
+    warnings.push("同时传入 --file 与 --id，以 --id 为准，已忽略 --file");
     file = "";
+  }
+
+  if (!dryRun) {
+    warnings.forEach((warning) => utils.printWarn(warning));
   }
 
   if ([...prompt].length > 1000) {
@@ -278,16 +279,20 @@ async function main() {
     process.exit(1);
   }
 
-  if (parsed.dry_run === true) {
+  if (dryRun) {
     try {
       const request = buildDryRunRequest(file, id, prompt);
-      emitDryRun(request, startTime);
+      emitDryRun(request, startTime, warnings);
     } catch (error) {
       utils.printError(error.message || String(error));
       process.exit(1);
     }
     return;
   }
+
+  try {
+    await clean.deleteExpire();
+  } catch (_) {}
 
   utils.printBanner();
 

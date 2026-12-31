@@ -1,7 +1,7 @@
 # Project policy contract
 
-The Core is portable. Project-specific facts, vocabulary, voice, safety rules,
-and review policy belong in the project, never in the Skill source.
+Project-specific facts, vocabulary, voice, safety rules, and review policy live
+in the project, not in the Skill source.
 
 ## Discovery
 

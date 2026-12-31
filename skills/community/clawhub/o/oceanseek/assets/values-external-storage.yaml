@@ -1,0 +1,13 @@
+# 新装示例；填写真实 endpoint/region/bucket/Secret 名后再使用。
+# .invalid 是不可用的示例域名；不能当作部署默认值。
+minio:
+  enabled: false
+objectStorage:
+  endpoint: https://s3.example.invalid
+  region: example-region
+  logBucket: oceanseek-example-logs
+  dataBucket: oceanseek-example-data
+  logExistingSecret: oceanseek-log-storage
+  dataExistingSecret: oceanseek-data-storage
+  createBuckets: false
+# 对应 Secret 需预先存在且包含 access_id、access_key；不要在本文件写密钥。

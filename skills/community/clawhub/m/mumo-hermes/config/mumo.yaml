@@ -30,6 +30,7 @@ mcp_servers:
         - ask_a_model
         - wait_for_round
         - append_round
+        - create_upload
         - get_session
         - list_sessions
         - list_models

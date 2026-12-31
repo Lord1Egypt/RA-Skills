@@ -5,11 +5,32 @@ import csv
 import operator
 import json
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from functools import reduce
 from database_handler import DatabaseHandler
 
 logging.basicConfig(level=logging.INFO)
+
+# Cash movements (no securities leg) whose booking date Avanza can revise
+# between exports — e.g. an instant deposit made on a weekend shows the bank
+# debit date in one export and the Avanza booking date in the next. Re-imports
+# would then miss the exact-date dedup key and duplicate the row, so these
+# types are additionally matched on (account, type, asset, amount) with a small
+# date tolerance. Trades keep the exact-date key only.
+CASH_DATE_SHIFT_TYPES = frozenset({
+    'Insättning',
+    'Autogiroinsättning',
+    'Uttag',
+    'Intern överföring',
+    'Inlåningsränta',
+    'Utlåningsränta',
+    'Uttag av riskkostnad',
+    'Preliminärskatt kapitalränta',
+    'Preliminärskatt utdelning',
+    'Utländsk källskatt',
+    'Avkastningsskatt',
+})
+CASH_DATE_SHIFT_WINDOW_DAYS = 3
 
 class AssetDeficit(Exception):
     """
@@ -261,30 +282,46 @@ class DataParser:
         # account. (See issue #74 prestudy #2 — parent-remap, not account-agnostic.)
         virtual_map = self.db.get_virtual_map()
 
-        # 1. Fetch existing REAL transactions in the date range. Synthetic rows
-        #    (origin = 'virtual') are excluded: they are never re-imported from
-        #    CSV and must not shadow or be shadowed by real re-imports.
+        # 1. Fetch existing REAL transactions in the date range (plus the
+        #    date-shift window, so a re-dated cash row just outside the range is
+        #    still seen). Synthetic rows (origin = 'virtual') are excluded: they
+        #    are never re-imported from CSV and must not shadow or be shadowed by
+        #    real re-imports.
+        shift_window = CASH_DATE_SHIFT_WINDOW_DAYS
         existing_transactions = cur.execute(
-            "SELECT date, account, transaction_type, asset_name, amount, price, isin "
+            "SELECT date, account, transaction_type, asset_name, amount, price, isin, total, rowid "
             "FROM transactions "
             "WHERE date >= ? AND date <= ? AND (origin = 'avanza' OR origin IS NULL)",
-            (min_date, max_date)
+            (min_date - timedelta(days=shift_window), max_date + timedelta(days=shift_window))
         ).fetchall()
 
         # 2. Group existing transactions in DB, remapping each virtual account
         #    back to its parent so allocated rows collapse onto the parent key
         #    that the proposed CSV groups use.
         existing_groups = {}
+        # Cash rows are also indexed by (account, type, asset, total) with their
+        # date, for the re-dated-row check below. Each entry is
+        # [date, rowid, claimed] -- claimed tracks one-to-one consumption so a
+        # shifted row can never absorb two proposed rows.
+        cash_shift_index = {}
+        cash_shift_entry_by_rowid = {}
         for tx in existing_transactions:
-            # tx: (date, account, transaction_type, asset_name, amount, price, isin)
+            # tx: (date, account, transaction_type, asset_name, amount, price, isin, total, rowid)
             # key: (date, account_for_key, transaction_type, isin_or_asset_name)
             isin_val = tx[6]
             asset_name = tx[3]
             account_for_key = virtual_map.get(tx[1], tx[1])
-            key = (tx[0], account_for_key, tx[2], isin_val if (isin_val and isin_val.strip()) else asset_name)
+            asset_key = isin_val if (isin_val and isin_val.strip()) else asset_name
+            key = (tx[0], account_for_key, tx[2], asset_key)
             if key not in existing_groups:
                 existing_groups[key] = []
             existing_groups[key].append(tx)
+
+            if tx[2] in CASH_DATE_SHIFT_TYPES and abs(tx[4]) < 1e-9:
+                shift_key = (account_for_key, tx[2], asset_key, round(tx[7], 2))
+                entry = [tx[0], tx[8], False]
+                cash_shift_index.setdefault(shift_key, []).append(entry)
+                cash_shift_entry_by_rowid[tx[8]] = entry
 
         # 3. Parse and group proposed CSV transactions
         proposed_groups = {}
@@ -335,13 +372,41 @@ class DataParser:
             for tx in unsettled_skipped:
                 logging.warning(f"  skipped: {tx[0]} {tx[1]} {tx[2]} '{tx[3]}'")
 
+        def claim_redated_cash_row(row):
+            """Return True if row is a re-dated copy of an imported cash row.
+
+            One-to-one: a matched existing entry is claimed and cannot absorb a
+            second proposed row. Trades (non-zero Antal) never take this path.
+            """
+            if row[2] not in CASH_DATE_SHIFT_TYPES or abs(row[4]) >= 1e-9:
+                return False
+            isin_val = row[9]
+            asset_key = isin_val if (isin_val and isin_val.strip()) else row[3]
+            shift_key = (row[1], row[2], asset_key, round(row[6], 2))
+            for entry in cash_shift_index.get(shift_key, []):
+                if entry[2]:
+                    continue
+                if abs((entry[0] - row[0]).days) <= shift_window and entry[0] != row[0]:
+                    entry[2] = True
+                    logging.debug(
+                        f"Skipping re-dated cash row {row[0]} {row[1]} {row[2]} "
+                        f"'{row[3]}' total={row[6]}: already imported as rowid "
+                        f"{entry[1]} on {entry[0]}"
+                    )
+                    return True
+            return False
+
         # 4. Perform group-level matching and insertion
+        redated_skipped = []
         for key, proposed_rows in proposed_groups.items():
             existing_rows = existing_groups.get(key, [])
 
             if not existing_rows:
                 # No existing transactions in this group, insert all
                 for row in proposed_rows:
+                    if claim_redated_cash_row(row):
+                        redated_skipped.append(row)
+                        continue
                     logging.debug("Adding row to database: {}".format(row))
                     cur.execute('INSERT INTO transactions(date, account, transaction_type,asset_name,amount,price,total,courtage,currency,isin) VALUES(?,?,?,?,?,?,?,?,?,?);', row)
                     rows_added += 1
@@ -351,7 +416,11 @@ class DataParser:
                 sum_existing = sum(tx[4] for tx in existing_rows)
 
                 if abs(sum_proposed - sum_existing) < 1e-4:
-                    # Group matches, skip duplicate
+                    # Group matches, skip duplicate. Mark the existing cash rows
+                    # claimed so they are not reused for a shifted date later.
+                    for tx in existing_rows:
+                        if tx[8] in cash_shift_entry_by_rowid:
+                            cash_shift_entry_by_rowid[tx[8]][2] = True
                     logging.debug(f"Skipping duplicate transaction group for key {key} (proposed sum: {sum_proposed}, existing sum: {sum_existing})")
                     continue
                 else:
@@ -362,11 +431,24 @@ class DataParser:
                             # Match amount and price
                             if abs(row[4] - tx[4]) < 1e-4 and abs(row[5] - tx[5]) < 1e-4:
                                 matched = True
+                                if tx[8] in cash_shift_entry_by_rowid:
+                                    cash_shift_entry_by_rowid[tx[8]][2] = True
                                 break
                         if not matched:
+                            if claim_redated_cash_row(row):
+                                redated_skipped.append(row)
+                                continue
                             logging.debug("Adding row to database: {}".format(row))
                             cur.execute('INSERT INTO transactions(date, account, transaction_type,asset_name,amount,price,total,courtage,currency,isin) VALUES(?,?,?,?,?,?,?,?,?,?);', row)
                             rows_added += 1
+
+        if redated_skipped:
+            logging.info(
+                f"Skipped {len(redated_skipped)} re-dated cash row(s) already imported "
+                f"under another booking date (within {shift_window} days)."
+            )
+            for row in redated_skipped:
+                logging.debug(f"  skipped: {row[0]} {row[1]} {row[2]} '{row[3]}' total={row[6]}")
 
         self.db.conn.commit()
         self.db.disconnect()

@@ -59,4 +59,4 @@ Java 可运行代码仍须在进程初始化、任何 SDK 请求前全局执行�
 
 Python2.0.28使用`import dg_sdk`和`dg_sdk.V2MerchantBusiMultifeeConfigRequest()`；精确子模块为`dg_sdk.request.v2_merchant_busi_multifee_config_request`（request为单数）。初始化按共享请求头页把全关键字构造的MerConfig绑定`dg_sdk.DGClient.mer_config`，设置实例的`req_seq_id/req_date/huifu_id`后再`post(extend_infos)`；三个属性不能只写注释占位。
 
-`jpt-x-skill-source: <skill_source>` 必须按 `shared-request-header-policy.md` 生成；仅进件默认 `hfms/1.2.1`，同时使用支付与进件 Skill 时默认 `hfps/1.7.1;hfms/1.2.1`。
+`jpt-x-skill-source: <skill_source>` 必须按 `shared-request-header-policy.md` 生成；仅进件默认 `hfms/1.3.0`，同时使用支付与进件 Skill 时默认 `hfps/1.7.1;hfms/1.3.0`。

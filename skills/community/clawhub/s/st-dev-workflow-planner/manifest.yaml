@@ -1,0 +1,22 @@
+name: dev-workflow-planner
+slug: dev-workflow-planner
+version: 0.1.0
+category: agent-infra
+subgroup: -
+description: "Помогает разобрать одну задачу по шагам: задаёт короткие уточняющие вопросы, превращает требования в понятные шаги с проверяемым результатом, даёт простой чек-лист «сначала тест», граничные случаи и критерии готовности. Для тех, кто только начинает разбираться. Keywords: план разработки, спецификация, шаги, критерии готовности, ревью, TDD."
+summary: "Планировщик системной разработки (dev-workflow-planner)"
+inputs:
+  - input
+  - demo
+  - text
+  - args
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [agent-infra, beta]

@@ -1,0 +1,47 @@
+name: calendar-plan
+version: 0.1.0
+summary: "План по календарю (calendar-plan)"
+description: "Строит план по календарю: окна работ, дедлайны, зависимости и план на N недель. Детерминированный офлайн-разбор, ничего не выдумывает. Keywords: календарь, план, дедлайн, сроки, зависимости."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: true
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим"
+  write: "нет — навык ничего не пишет на диск"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "calendar_plan.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+triggers:
+  - "задачи с дедлайнами нужно разложить по неделям"
+  - "есть зависимости между задачами, нужен порядок"
+  - "нужно понять, что не влезает в срок"
+  - "работа идёт окнами: пн-ср, вечером"

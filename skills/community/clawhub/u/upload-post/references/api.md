@@ -21,6 +21,10 @@ Every endpoint group in one file. Read only the section you need: list them with
 | `/uploadposts/analyze-shorts` | POST | AI title and captions for a short video (counts against `analyze_shorts`) |
 | `/analytics/<profile>` | GET | Get analytics |
 | `/uploadposts/facebook/pages` | GET | List Facebook pages |
+| `/uploadposts/facebook/live-videos` | GET / POST | Live videos of the Facebook Page: list, create (returns the stream key) |
+| `/uploadposts/facebook/live-videos/<video_id>` | GET / POST / DELETE | Read, change or end, delete one live video |
+| `/uploadposts/facebook/lead-forms` | GET / POST | Lead forms of the Facebook Page: list, create |
+| `/uploadposts/facebook/leads` | GET | People who filled in a lead form |
 | `/uploadposts/linkedin/pages` | GET | List LinkedIn pages |
 | `/uploadposts/linkedin/resolve-organization` | GET | Resolve any LinkedIn company Page to `{urn, name}` for mentions |
 | `/uploadposts/pinterest/boards` | GET | List Pinterest boards |
@@ -28,7 +32,7 @@ Every endpoint group in one file. Read only the section you need: list them with
 | `/uploadposts/comments` | GET | List comments of a post, or the replies under one comment |
 | `/uploadposts/dms/send` | POST | Send an Instagram, Bluesky, WhatsApp or Messenger DM (or a sender action) |
 | `/uploadposts/dms/conversations` | GET | List Instagram, Bluesky, WhatsApp or Messenger DM conversations |
-| `/uploadposts/dms/templates` | GET / POST / DELETE | WhatsApp message templates (list, create, delete) |
+| `/uploadposts/dms/templates` | GET / POST / DELETE | WhatsApp message templates, or Messenger utility templates with `platform=facebook` (list, create, delete) |
 | `/uploadposts/dms/media` | GET / POST | WhatsApp media: download a received file (`media_id`) / upload one to send; Messenger: upload a file (`attachment_id`) |
 | `/uploadposts/phone-numbers` | GET | Your Upload-Post phone numbers (`/config`, `/countries`, `/available`, `/purchase`, `/kyc`, `/usage`; per number `/<id>`, `/sms`, `/messages`, `/calls`, `/codes`, `/voice`, `/whatsapp/prepare`, `/port-out`, `/remediate`; KYC links `/kyc/share`) |
 | `/uploadposts/autodms/rules` | GET / POST | List / create account-wide AutoDM rules (Instagram, Facebook Page, TikTok, YouTube, Threads, Bluesky) |
@@ -51,6 +55,7 @@ Every endpoint group in one file. Read only the section you need: list them with
 | `/uploadposts/posts/edit` | POST | Edit a live post (Facebook, LinkedIn, X, YouTube, Google Business, Telegram) |
 | `/uploadposts/posts/repost` | POST | Repost (LinkedIn, X, Threads) or forward/copy (Telegram) |
 | `/uploadposts/posts/unpublish` | POST | Delete a live post |
+| `/uploadposts/instagram/likes` | POST / DELETE | Like or unlike an Instagram post or comment |
 | `/uploadposts/telegram/*` | GET / POST / PATCH / DELETE | Telegram chat, members, invite links, topics, bot profile and commands |
 | `/uploadposts/threads/*` | GET | Threads mentions, keyword search, public profiles and posts, locations, ghost posts, geo-gating, pending replies |
 | `/uploadposts/bluesky/*` | GET / POST | Bluesky profiles, search, notifications, profile/settings, drafts |
@@ -226,7 +231,9 @@ curl -X POST "https://api.upload-post.com/api/uploadposts/posts/edit" \
 
 - Edit: Facebook `message`, LinkedIn `commentary`, X `text` (Premium, edit window), YouTube `title`/`description`/`tags`/`privacyStatus`/`hasPaidProductPlacement`, Google Business `summary`/`cta_type`/`cta_url`/`event_*`/`offer_*` (`post_id` = `accounts/…/locations/…/localPosts/…`), Telegram `text`/`caption`, `telegram_reply_markup`, `action` = `pin`/`unpin`/`stop_poll`/`edit_live_location`/`stop_live_location`, `telegram_media` (replace the media; send `caption` or `telegram_remove_caption`).
 - Repost: LinkedIn (`commentary`), X, Threads; Telegram forwards or copies with `mode` (`forward`/`copy`), `target_chat_id` or `target_user` (another profile), `post_ids` (1-100) or `all_messages`, and for a copy `caption`.
-- Unpublish (`platform`, `user`, `post_id`): not Instagram, TikTok or Reddit. Threads: `post_id` = the numeric media id; 100 deletions (posts and replies) per account per 24 h (`429 threads_rate_limited`); a connection made before 2026-12-17 answers `403 threads_reconnect_required` until Threads is reconnected once. Telegram: `delete_all_messages=true` deletes every message of the post (album, caption rest, first comment); bots can delete for 48 h.
+- Unpublish (`platform`, `user`, `post_id`): not TikTok or Reddit. Instagram: posts, Reels, Stories and whole carousels, `post_id` = the numeric media id (`400 instagram_media_not_deletable` for one item of a carousel or a post running as an ad). Threads: `post_id` = the numeric media id; 100 deletions (posts and replies) per account per 24 h (`429 threads_rate_limited`); a connection made before 2026-12-17 answers `403 threads_reconnect_required` until Threads is reconnected once. Telegram: `delete_all_messages=true` deletes every message of the post (album, caption rest, first comment); bots can delete for 48 h.
+- Like on Instagram: `POST /uploadposts/instagram/likes` `{"profile": "profile_name", "media_id": "..."}` or `comment_id` (exactly one); `DELETE` with the same body removes the like. Feed posts, Reels, carousels and their comments; not Stories or private accounts. Likes per account and minute are capped (`429 instagram_rate_limited`). Docs: https://docs.upload-post.com/api/instagram-likes
+- Instagram deletes and likes need the newer Instagram connection: an older one answers `400 instagram_reconnect_required` with a `connect_url`. Give it to the user: they reconnect Instagram once. After `502 instagram_write_outcome_unknown` check before sending it again.
 
 ## Check Upload Status
 
@@ -366,7 +373,9 @@ curl -X POST "https://api.upload-post.com/api/uploadposts/dms/send" \
 ```
 
 - `recipient_id` is the person's PSID (`sender.id` of the `dm_received` webhook, or the participant id in `GET /dms/conversations?platform=facebook&user=`). Text up to 2,000 characters; `attachments` `[{"type": "image|video|audio|file", "url": "https://..."}]` or `{"attachment_id": "..."}` from `POST /dms/media` (multipart `file`, `platform=facebook`, up to 25 MB); up to 3 `buttons` `{title, url}` or `{title, payload}` (need `message`, up to 640 characters); up to 13 `quick_replies` (strings or `{title, payload}`); `reply_to` (message id to quote); `sender_action` `typing_on`, `typing_off` or `mark_seen`.
-- People write first. Messages only go out within 24 hours of their last message to the Page: outside it `400 dm_window_blocked` until they write again.
+- People write first. Messages only go out within 24 hours of their last message to the Page: outside it `400 dm_window_blocked` until they write again, with two exceptions:
+  - `"tag": "HUMAN_AGENT"` answers a customer up to 7 days after their last message. Meta allows it only for a reply written by a person, never for automated or promotional messages: do not add it to a message you wrote on your own.
+  - `"template": {"name": "order_shipped", "language": "en_US", "components": [...]}` sends an approved utility template at any time, about something the person already did (an order, an appointment, their account), not a promotion. Send it on its own, without `message`. Templates: `GET /dms/templates?platform=facebook&user=`, `POST` `{platform: "facebook", user, name, language, components | body + examples}` (always `UTILITY`, reviewed by Meta), `DELETE ?platform=facebook&user=&name=`; `page_id` picks the Page.
 - **Facebook connected before 11 December 2026:** the first Messenger call answers `403 messenger_reconnect_required` with a `reconnect_url`. Give that link to the user: they reconnect Facebook once (same Page, accept the Messenger permissions) and then it works. Publishing is not affected. `401 messenger_reauth_required`: reconnect the Page.
 - Conversations come with each person's name and picture; incoming messages also arrive as `dm_received` with `platform: "facebook"`. Docs: https://docs.upload-post.com/api/messenger-dms
 
@@ -478,6 +487,30 @@ Management (`user` = profile; the bot needs the matching admin right): `GET|PATC
 - **Telegram Business** (a Business account connected to the bot): `GET /telegram/business-connections`, `GET|PATCH /business-profile`, `POST|PATCH|DELETE /business-stories` (+ `/repost`), `GET|POST /business-gifts`, `GET /business-stars`, `POST /business-stars/transfer`.
 - **Paid broadcast**: `telegram_allow_paid_broadcast=true` lets a post go above 30 messages per second for 0.1 Stars per message from the bot's balance. Telegram only allows it for bots with at least 100,000 Stars and 100,000 monthly active users; otherwise the Telegram result fails with `telegram_paid_broadcast_not_allowed`: send it again without the option.
 
+## Facebook Live and Lead Forms
+
+Both use the Facebook Page connected to the profile (`page_id` for another connected Page).
+
+```bash
+# Create a live video: paste stream_server and stream_key into OBS or any RTMPS encoder
+curl -X POST "https://api.upload-post.com/api/uploadposts/facebook/live-videos" \
+  -H "Authorization: Apikey YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"user": "profile_name", "status": "SCHEDULED_UNPUBLISHED", "planned_start_time": "2027-01-15T18:00:00Z", "title": "Launch"}'
+```
+
+- `status`: `LIVE_NOW` (the default: public as soon as the encoder sends video), `UNPUBLISHED` (only the Page sees it, good for a test) or `SCHEDULED_UNPUBLISHED` (announced for `planned_start_time`, ISO 8601 or unix seconds, 10 minutes to 7 days ahead). `title` up to 255 characters, `description` up to 5,000.
+- Upload-Post does not send the video. The stream key is a password: show it only to the user.
+- `POST /facebook/live-videos/<video_id>` changes `title` / `description`, or ends the live with `end_live_video: true`; `DELETE ?user=` deletes it; `GET ?user=` returns status, viewers and the stream key. List: `GET /facebook/live-videos?user=` with `broadcast_status`, `limit` (1-50), `after`.
+- `403 facebook_live_not_eligible`: Facebook asks for a Page with at least 100 followers and an account older than 60 days. `403 facebook_live_permission`: the connection lacks a permission or a role on the Page. No personal profiles or groups.
+
+Lead forms need Facebook connected with leads access: `POST /uploadposts/oauth/facebook/start` `{"profile": "profile_name", "facebook_leads": true}` returns `authorize_url`, the link the user opens once. Until then `403 leads_reconnect_required`.
+
+- `GET /facebook/lead-forms?user=` lists the forms and also turns on the `lead_received` webhook for the Page: call it once per Page.
+- `POST /facebook/lead-forms` `{user, name, privacy_policy_url (https), questions, follow_up_action_url, locale}`. `questions`: 1-10 of `FULL_NAME`, `EMAIL`, `PHONE`, `CITY`, `COUNTRY`, `ZIP`, `COMPANY_NAME`, `JOB_TITLE`, `FIRST_NAME`, `LAST_NAME` (default `FULL_NAME` and `EMAIL`). Facebook does not let a form be edited afterwards, so confirm it with the user first.
+- `GET /facebook/leads?user=`: with `form_id`, live from Facebook; without it, the leads Upload-Post already has. `limit` 1-100, `after`. Leads are personal data.
+- Docs: https://docs.upload-post.com/api/facebook-live and https://docs.upload-post.com/api/facebook-lead-ads
+
 ## Threads Reads, Replies and Deletes
 
 All `GET /api/uploadposts/threads/...` with `user=profile_name`. Lists answer `items`, `next_cursor`, `previous_cursor`, `has_more`; page with `limit` (1-100, default 25) and `after`/`before`; `since`/`until` (Unix or `YYYY-MM-DD`). Answers are cached briefly (`cached: true`).
@@ -534,7 +567,7 @@ Configure with `POST /api/uploadposts/users/notifications`:
  "webhook_events": {"upload_completed": true, "dm_received": true, "comment_received": true}}
 ```
 
-Events: `upload_completed`, `social_account_connected`, `social_account_disconnected`, `social_account_reauth_required`, `dm_received` (Instagram, WhatsApp, Messenger, Telegram; Bluesky checked every 5 minutes), `comment_received`, `telegram_update`, Google Business `review_received`, `review_updated`, `customer_media_received`, `listing_google_update`, `listing_duplicate`, `listing_control_changed`, `post_analytics_updated`, `youtube_video_published`, `youtube_video_updated`, the approval events `post_approval_requested`, `post_approved`, `post_rejected`, `post_approval_expired`, and the phone number events `sms_received`, `call_received`, `voicemail_received`, `phone_number_activated`, `phone_number_declined`, `phone_number_released`, `phone_number_port_out`, `phone_number_kyc_comment`, `phone_number_kyc_resubmitted`. Omitted or empty `webhook_events` = every event except the opt-in ones (`dm_received`, `comment_received`, `telegram_update`, the Google Business events, `post_analytics_updated`, YouTube, approval and phone number events), which only arrive if listed. Signed with HMAC-SHA256: `X-Upload-Post-Signature: sha256=HMAC(webhook_secret, "{timestamp}.{raw_body}")` with `X-Upload-Post-Timestamp`; the secret is `notifications.webhook_secret` from `GET /uploadposts/users/notifications`.
+Events: `upload_completed`, `social_account_connected`, `social_account_disconnected`, `social_account_reauth_required`, `dm_received` (Instagram, WhatsApp, Messenger, Telegram; Bluesky checked every 5 minutes), `comment_received`, `lead_received` (someone filled in a Facebook lead form: `page_id` and `lead` with its fields), `telegram_update`, Google Business `review_received`, `review_updated`, `customer_media_received`, `listing_google_update`, `listing_duplicate`, `listing_control_changed`, `post_analytics_updated`, `youtube_video_published`, `youtube_video_updated`, the approval events `post_approval_requested`, `post_approved`, `post_rejected`, `post_approval_expired`, and the phone number events `sms_received`, `call_received`, `voicemail_received`, `phone_number_activated`, `phone_number_declined`, `phone_number_released`, `phone_number_port_out`, `phone_number_kyc_comment`, `phone_number_kyc_resubmitted`. Omitted or empty `webhook_events` = every event except the opt-in ones (`dm_received`, `comment_received`, `lead_received`, `telegram_update`, the Google Business events, `post_analytics_updated`, YouTube, approval and phone number events), which only arrive if listed. Signed with HMAC-SHA256: `X-Upload-Post-Signature: sha256=HMAC(webhook_secret, "{timestamp}.{raw_body}")` with `X-Upload-Post-Timestamp`; the secret is `notifications.webhook_secret` from `GET /uploadposts/users/notifications`.
 
 - **At least once.** A timeout (15 s total), connection error, `5xx`, `408` or `429` is retried: 6 attempts over ~8.5 h (+1 min, +5 min, +30 min, +2 h, +6 h), same body and same `X-Upload-Post-Delivery` id (deduplicate by it); `X-Upload-Post-Attempt` is 1-6. Other `4xx` are final; `3xx` counts as delivered (redirects are not followed). No ordering guarantee.
 - After 5 consecutive failures the webhook pauses 30 min; events during the pause are queued, not lost. Pending after 24 h = `failed`.

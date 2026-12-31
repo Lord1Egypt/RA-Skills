@@ -259,8 +259,8 @@ def _detect_grid(png: Path) -> dict:
     用 PIL+numpy（不依赖 cv2）：深色像素行列投影，超过阈值的位置聚成一条线。
     """
     try:
-        import numpy as np
-        from PIL import Image
+        from cad_common import import_numpy_pil
+        np, Image = import_numpy_pil()
     except ImportError as exc:  # pragma: no cover - 环境缺依赖时如实报错
         raise RuntimeError(f"table-grid 需要 numpy/PIL: {exc}") from exc
     gray = np.asarray(Image.open(png).convert("L"))
@@ -373,7 +373,8 @@ def _table_grid_result(png: Path, page: int, deskew: bool, binarize: bool) -> di
 
 def _long_runs(arr, min_len: int) -> list[tuple[int, int]]:
     """1D bool 数组里找长度≥min_len 的连续 True 游程，返回 [(起,止)]。"""
-    import numpy as np
+    from cad_common import import_numpy_pil
+    np, _ = import_numpy_pil()
     idx = np.where(arr)[0]
     if idx.size == 0:
         return []
@@ -392,8 +393,8 @@ def _graphic_result(png: Path, page: int, deskew: bool, binarize: bool,
     坐标均为渲染 PNG 像素，bbox_authoritative=false。
     """
     try:
-        import numpy as np
-        from PIL import Image
+        from cad_common import import_numpy_pil
+        np, Image = import_numpy_pil()
     except ImportError as exc:  # pragma: no cover
         raise RuntimeError(f"graphic 需要 numpy/PIL: {exc}") from exc
     im = Image.open(png).convert("L")

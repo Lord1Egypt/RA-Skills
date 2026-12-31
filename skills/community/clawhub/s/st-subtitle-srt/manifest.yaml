@@ -1,0 +1,21 @@
+name: subtitle-srt
+slug: subtitle-srt
+version: 0.1.0
+category: agent-infra
+subgroup: -
+description: "разбор SRT: номера, таймкоды, текст реплики. Применяй, когда задача из блока «Видео и монтаж»: субтитры srt. Keywords: субтитры, srt, vtt, субтит."
+summary: "Субтитры SRT"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [agent-infra, beta]

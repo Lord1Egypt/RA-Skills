@@ -12,8 +12,8 @@
 | 数据源 | `--source` | 状态 | 读取位置 |
 |---|---|---|---|
 | WorkBuddy | `workbuddy`（`auto` 命中 WorkBuddy 时） | ✅ | `~/.workbuddy/`（traces + `workbuddy.db` + `usage-log.json` + 会话目录） |
-| Claude Code | `claude-code` | ✅ | `~/.claude/projects/**/*.jsonl` |
-| OpenAI Codex CLI | `codex` | ✅ | `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl` |
+| Claude Code | `claude-code` | ✅ | `~/.claude/projects/<工程目录>/*.jsonl`（仅一层，不递归） |
+| OpenAI Codex CLI | `codex` | ✅ | `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`（固定日期层级） |
 | 千问办公 QwenWork | `qwenwork` | ✅（⚠️ token 为本地估算，**不可对账**） | `~/.qwenworkcn/projects/**/*.jsonl` + `logs/runs/` + `agents.db` |
 | 百度搭子 DuMate | `dumate` | ✅ 专用 reader（仅本地会话，零金额） | `qianfan_desk_xdg/<hash>/data/opencode/opencode.db`（OpenCode schema + SQLite），`DUMATE_DB_PATH` 覆盖 |
 | 通用入口 | `generic` | ✅（零金额、tokens-only，auto 兜底） | 显式根目录（JSONL / SQLite 多 schema profile），`GENERIC_HOME` 等环境变量指定 |
@@ -52,7 +52,7 @@
 - **官方用量导出**：本地 trace 的成本是**估算**（静态价表无法表达服务端时段减免，且漏记图像模型 / minimax-m3 约 8.7%）。
   导入官方导出后成本取「积分」字段，升为 **L1 真值**，报告新增 §3.5 双源对账。详见
   [ADAPTERS.md](docs/ADAPTERS.md) §二 / §五。
-- 计价库 `scripts/pricing.json` 内含 **WorkBuddy 官方接口的模型与单价**（非通用市价，含 GLM-5.4 / GLM-5.3 / GLM-5.3-Flash / MiniMax-M4 / Hy4 preview 等），以及 Claude 系列模型的**人民币折算估算价**（以 Anthropic 美元刊例价为准，可用 `pricing.local.json` 覆盖）；
+- 计价库 `scripts/pricing.json` 内含 **WorkBuddy 官方接口的模型与单价**（非通用市价，含 GLM-5.4 / GLM-5.3 / GLM-5.3-Flash / MiniMax-M4 / MiniMax-M4-Highspeed / Qwen4-Max / Kimi K3.2-Flash / Hy4.1 flash / Hy4 preview 等），以及 Claude 系列模型的**人民币折算估算价**（以 Anthropic 美元刊例价为准，可用 `pricing.local.json` 覆盖）；
 - **计费口径归属（平台活动 vs 标准价）**：`models` 段只放按模型 API 文档定义的标准价，自定义模型（`custom-local:*`）可直接复用同名配置。限时免费、已下架标记、GLM-5.2 夜猫子折扣是 **WorkBuddy 官方通道专属**的平台规则，判定集中在 `adapters/workbuddy.py`，仅对 `gateway / tier / router` 生效——自定义端点与其它数据源不会继承平台限免或"下架"标记（下架模型的历史价仍可全通道复用）。时段规则（峰谷双档 / 限期促销）属官方 API 计费，仍全通道生效。已下架模型的历史价存于独立的 `delisted` 段，不再并入 `models`；
 - **Claude Code 双计费口径**：`total_cost` 保持 list-price 未折扣估算（缓存读取按原价、cache_creation 未计价，历史数值不动）；`billing_equivalent_cost` 按官方倍率另算（cache_read 0.1×、cache_creation 1.25×；本地 JSONL 无 TTL 细分，统一按 5m 假设并显式标注）。两种金额都是本地估算，订阅用户不用于账单对账；
 - 升级机制依赖 `skillhub upgrade`。
@@ -168,7 +168,7 @@ python scripts/collect_usage_data.py --source qwenwork --cost-mode priced    -o 
 | **L0 数据采集** | `test_cost_math.py` · `test_calendar_period.py` · `test_aggregation.py` · `test_display_merge.py` · `test_mode_rates.py` · `test_no_broad_except.py` · `test_example_report_sanity.py` | 计价（GLM 折扣 / 缓存折算 / 限免 / blended 回退）、日历周期对齐、聚合与异常双口径检测、display_merge 合并显示与计费分离、档位维度（快速/均衡/极致）倍率锚定与归一、禁止宽泛异常捕获、示例报告健康度 |
 | **L1 报告生成** | `test_report_generation.py` | GLM-5.2 家族合并、XSS 转义、图表构建、三格式（md / html / json）跑通 |
 | **L2 定价边界** | `test_pricing_boundary.py` | 通道分支、已下架模型、零/负/超大值、blended 精度 |
-| **L3 CLI 端到端** | `test_e2e_cli.py` | 黑盒 subprocess 跑通报告生成三格式、CLI 参数校验、恶意模型名 XSS 回归 |
+| **L3 CLI 端到端** | `test_e2e_cli.py` | 黑盒 CLI 调用跑通报告生成三格式、CLI 参数校验、恶意模型名 XSS 回归 |
 | **L4 发布一致性** | `test_publish_parity.py` | `config.json` / `metadata.json` 版本对齐、交付物齐全、`.gitignore` 闸门（敏感产物不进包） |
 | **L0 适配器** | `test_claude_code_adapter.py` | Claude Code JSONL 解析、日期窗口过滤、缓存折扣与成本、坏行健壮性、会话派生与任务分类、`--source claude-code` CLI 黑盒（fixture 走 `CLAUDE_PROJECTS_DIR`，不读真实目录） |
 | **L0 适配器** | `test_codex_adapter.py` | Codex CLI rollout JSONL 逐轮 `turn.completed` 解析、跨版本字段兼容（`type`/`item_type`、reasoning 字段）、缓存折扣、`--source codex` CLI 黑盒（`CODEX_HOME` 隔离） |
@@ -243,4 +243,4 @@ python -m venv .venv && .venv/Scripts/python.exe -m pip install -r requirements-
 
 ## License
 
-MIT © Elisabeth15501 2026
+[MIT + NO CLAUDE (MITNC-1.0)](LICENSE.md) © Elisabeth15501 2026

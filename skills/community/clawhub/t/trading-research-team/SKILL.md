@@ -2,7 +2,7 @@
 
 Builds and back-tests strategy hypotheses with explicit risk limits and a written rejection log.
 
-Version 1.0.0 · 5 roles · fingerprint `2ee4e6122474fbed`
+Version 1.0.0 · 5 roles · fingerprint `4bd47f21a9f5c5c7`
 
 ## Roles
 

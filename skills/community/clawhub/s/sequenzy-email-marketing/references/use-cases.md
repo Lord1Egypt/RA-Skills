@@ -832,7 +832,7 @@ Guidance:
 - to close or reopen many conversations, pass up to 100 IDs to one `inbox close`/`inbox reopen` call (for example every ID from one `inbox list --status open --limit 100` page) and report the updated, already-closed and not-found counts it prints; confirm with the user before closing conversations they did not name
 - flagged mail sent to inbox addresses lands in the Spam folder, which `inbox list` leaves out; check `inbox list --spam` when an expected email (a signup code, an invoice) is missing, and move real mail back with `inbox not-spam <id>`. Use `--sent-to <address>` to see one address, such as `admin@acme.com`
 - when a conversation has a `recipientAddress` ("Sent to"), reply from the sender profile whose email equals that address if one exists (`sender-profiles list`, then `--sender-profile-id`)
-- MCP equivalents are `list_conversations`, `get_conversation`, `reply_to_conversation`, `update_conversation_status`, `bulk_update_conversation_status` (up to 100 `conversationIds`), `bulk_update_conversation_spam`, `list_conversation_recipients`, and `mark_conversation_read`
+- MCP equivalents are `list_conversations`, `get_conversation`, `reply_to_conversation`, `update_conversation_status`, `bulk_update_conversation_status` (up to 100 `conversationIds`), `bulk_update_conversation_spam`, `list_conversation_recipients`, `list_inboxes`, `create_inbox`, `delete_inbox`, and `mark_conversation_read`
 
 ## "Receive email on our own domain"
 

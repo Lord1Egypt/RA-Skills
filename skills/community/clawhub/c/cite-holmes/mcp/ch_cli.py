@@ -187,6 +187,15 @@ def _corpus_run(args) -> int:
     if getattr(args, "baseline", None) is not None:
         print("[corpus] --baseline 在语料库模式不转发（单批次件）——"
               "请对单批/单文件使用 --baseline", file=sys.stderr)
+    if getattr(args, "dedupe_list", False):
+        print("[corpus] --dedupe-list 在语料库模式不转发（单批次件）——"
+              "请对单批/单文件使用 --dedupe-list", file=sys.stderr)
+    if getattr(args, "bibliography_audit", False):
+        print("[corpus] --bibliography-audit 在语料库模式不转发（单批次件）——"
+              "请对单批/单文件使用 --bibliography-audit", file=sys.stderr)
+    if getattr(args, "archive_db", ""):
+        print("[corpus] --archive-db 在语料库模式不转发（单批次件）——"
+              "请对单批/单文件使用 --archive-db", file=sys.stderr)
     state = _corpus_state_load(state_p)
     entries = []
     cached = 0
@@ -479,6 +488,47 @@ def main() -> int:
         "键+不合规/部分合规条目注记——注记级绝不改判定；单批次作用域（--corpus 不转发）",
     )
     ap.add_argument(
+        "--describe",
+        action="store_true",
+        help="v10.5.0 F115 机器可读能力清单（JSON：schema/version/五态判定/退出码/"
+        "输入格式/全部旗标）；输出到 stdout 或 --out PATH；与 --describe-md 互斥",
+    )
+    ap.add_argument(
+        "--describe-md",
+        action="store_true",
+        help="v10.5.0 F115 输出能力清单的 markdown 表格版（stdout 或 --out PATH）",
+    )
+    ap.add_argument(
+        "--archive-db",
+        default="",
+        help="v10.4.0 F114 本地证据归档：把本次核验逐条追加写入本地 SQLite 证据库"
+        "（runs/results 历史；身份键=归一 DOI/PMID/arXiv/标题）；离线可用；与 "
+        "--archive-stats 互斥；不得与输入/输出路径相同",
+    )
+    ap.add_argument(
+        "--archive-stats",
+        default="",
+        help="v10.4.0 F114 读取本地证据库并出统计报告（运行数/唯一文献/最新判定分布/"
+        "判定翻转/撤稿信号/错误码 top）→ --out 报告（默认 archive_stats.md）+ 可选 "
+        "--json-out {version,archive_stats}；只读，不写库",
+    )
+    ap.add_argument(
+        "--bibliography-audit",
+        action="store_true",
+        help="v10.6.0 F116 引文清单风险画像（纯离线 advisory）：按条目元数据（结果+原始 refs "
+        "合并）计算 0-100 风险分（高≥50/中≥20）与风险旗标（缺失/畸形标识符/占位符/异常年份/"
+        "撤稿/判定权重）→ <out>.BIB_AUDIT.md + bibliography_audit JSON + 控制台摘要；"
+        "单批次作用域，--corpus 不转发；绝不改判定",
+    )
+    ap.add_argument(
+        "--dedupe-list",
+        action="store_true",
+        help="v10.3.0 F113 近重复参考文献合并建议：清单内聚类（同 DOI/PMID/arXiv、"
+        "归一题名完全相同、或模糊题名≥0.92 且作者/年份守卫通过）→ <out>.DEDUPE.md + "
+        "dedupe_suggestions JSON；advisory 建议不改判定/不改输入；单批次作用域"
+        "（--corpus 不转发）",
+    )
+    ap.add_argument(
         "--baseline",
         default=None,
         help="v9.5.0 F105 基线对比监测：以上次 JSON 报告为基线做条目级 diff"
@@ -748,9 +798,47 @@ def main() -> int:
     )
     args = ap.parse_args()
     _bundle_files = []
+    if getattr(args, "describe", False) or getattr(args, "describe_md", False):
+        _dmode = "--describe-md" if getattr(args, "describe_md", False) else "--describe"
+        if getattr(args, "describe", False) and getattr(args, "describe_md", False):
+            print("❌ --describe 与 --describe-md 互斥", file=sys.stderr)
+            return 2
+        _conf = [lbl for lbl, on in (
+            ("--verify-bundle", getattr(args, "verify_bundle", None) is not None),
+            ("--text-triage", getattr(args, "text_triage", None) is not None),
+            ("--stream", bool(getattr(args, "stream", ""))),
+            ("--corpus", bool(getattr(args, "corpus", ""))),
+            ("--plan", bool(getattr(args, "plan", ""))),
+            ("--grill", bool(getattr(args, "grill", ""))),
+            ("--next-round", bool(getattr(args, "next_round", ""))),
+            ("--doctor", bool(getattr(args, "doctor", False))),
+        ) if on]
+        if _conf:
+            print(f"❌ {_dmode} 与早期模式互斥：{', '.join(_conf)}（请单独运行）",
+                  file=sys.stderr)
+            return 2
+        _archive_warn_ignored(args, _dmode)
+        _ROOT._bundle_warn_ignored(args, _dmode)
+        if getattr(args, "json_out", ""):
+            print(f"[describe] --json-out 已忽略（用 --out 写文件）", file=sys.stderr)
+        if getattr(args, "out", None):
+            _dcol = _describe_out_guard(args, args.out)
+            if _dcol:
+                print(f"❌ 输出路径不得覆盖 {_dcol} 路径（--out）", file=sys.stderr)
+                return 2
+        return _ROOT._describe_cmd(args, ap)
     if getattr(args, "verify_bundle", None) is not None:
+        _archive_warn_ignored(args, "--verify-bundle")
         return _ROOT._verify_bundle_cmd(args)
+    if getattr(args, "archive_stats", ""):
+        if getattr(args, "archive_db", ""):
+            print("❌ --archive-db 与 --archive-stats 互斥（写入与统计分开跑）",
+                  file=sys.stderr)
+            return 2
+        _ROOT._bundle_warn_ignored(args, "--archive-stats")
+        return _ROOT._archive_stats_cmd(args)
     if getattr(args, "text_triage", None) is not None:
+        _archive_warn_ignored(args, "--text-triage")
         _ROOT._bundle_warn_ignored(args, "--text-triage")
         return _ROOT._text_triage_cmd(args)
     if getattr(args, "triage_lexicon", ""):
@@ -841,6 +929,16 @@ def main() -> int:
             f"[policy] 信源政策已装载：{' + '.join(_pol_desc)}"
             "（discover 期策展过滤；核验期注记不改判定）"
         )
+    _arc_inactive = bool(
+        getattr(args, "stream", "") or getattr(args, "grill", "")
+        or getattr(args, "next_round", "") or getattr(args, "doctor", False)
+        or (getattr(args, "plan", "")
+            and not (args.refs or args.claims or args.discover
+                     or args.check_document or args.demo)))
+    if not _arc_inactive:
+        _arc_rc = _archive_db_preflight(args)
+        if _arc_rc:
+            return _arc_rc
     if getattr(args, "plan", ""):  # v5.2.0 F28 计划工件：校验+渲染（可独立子命令式退出）
         try:
             with open(os.path.expanduser(args.plan), encoding="utf-8") as f:
@@ -857,10 +955,12 @@ def main() -> int:
                 "要素缺失——agent 侧补齐默认值后可重跑校验）"
             )
         if not (args.refs or args.claims or args.discover or args.check_document or args.demo):
+            _archive_warn_ignored(args, "--plan")
             _ROOT._bundle_warn_ignored(args, "--plan")
             return 0  # 仅计划模式：渲染完即退（协作定稿后用户可编辑再执行）
     if getattr(args, "grill", ""):
         _ROOT._bundle_warn_ignored(args, "--grill")
+        _archive_warn_ignored(args, "--grill")
         gpath = os.path.expanduser(args.grill)
         if not os.path.isfile(gpath):
             print(f"❌ 报告文件不存在：{gpath}（--grill 需要一次真实核验产出的 JSON 报告）")
@@ -888,6 +988,7 @@ def main() -> int:
         return 0
     if getattr(args, "next_round", ""):  # v5.5.0 F41 下一轮种子（零网络，独立退出）
         _ROOT._bundle_warn_ignored(args, "--next-round")
+        _archive_warn_ignored(args, "--next-round")
         _nr_path = os.path.expanduser(args.next_round)
         if not os.path.isfile(_nr_path):
             print(
@@ -912,6 +1013,7 @@ def main() -> int:
         return 0
     if getattr(args, "doctor", False):
         _ROOT._bundle_warn_ignored(args, "--doctor")
+        _archive_warn_ignored(args, "--doctor")
         return _ROOT.run_doctor(
             net=getattr(args, "net", False),
             timeout=min(args.timeout, 8.0),
@@ -987,6 +1089,7 @@ def main() -> int:
     )
     if getattr(args, "stream", ""):
         # v9.8.0 F108 流式 JSONL（公共初始化之后：proxy/--cn/_OPTS/cache 均生效）
+        _archive_warn_ignored(args, "--stream")
         _ROOT._bundle_warn_ignored(args, "--stream")
         return _stream_run(args)
 
@@ -1542,6 +1645,28 @@ def main() -> int:
                _bl_diff["n_baseline"],
                ("；无身份键跳过 基线 %d/当前 %d" % _sk) if any(_sk) else "")
         )
+    if getattr(args, "archive_db", ""):
+        _arc_col = _archive_out_collision(args, args.archive_db)
+        if _arc_col:
+            print(f"❌ 证据库路径不得与 {_arc_col} 输出路径相同（--archive-db）",
+                  file=sys.stderr)
+            return 2
+        try:
+            _ar = _ROOT.archive_commit(args.archive_db, results, scorecard,
+                                       version=_ROOT.VERSION, profile=args.profile,
+                                       offline=bool(args.offline))
+        except (OSError, ValueError, TypeError) as e:
+            print(f"❌ 证据库写入失败：{e}", file=sys.stderr)
+            return 2
+        _skip_msg = (f"，跳过 {_ar['n_skipped']} 条无身份键"
+                     if _ar.get("n_skipped") else "")
+        print(f"[archive] 已入库 run #{_ar['run_id']}（{_ar['n_results']} 条{_skip_msg}）→ {args.archive_db}")
+    _ba = None  # v10.6.0 F116 引文清单风险画像（纯离线 advisory）
+    if getattr(args, "bibliography_audit", False):
+        _ba = _ROOT.bibliography_audit(results, refs=refs)
+    _dd = None  # v10.3.0 F113 近重复参考文献合并建议（纯离线聚类）
+    if getattr(args, "dedupe_list", False):
+        _dd = _ROOT.cluster_duplicate_refs(results, refs=refs)
     content = (
         _ROOT.render_html(results, args.offline, args.profile, context_check=cd)
         if args.format == "html"
@@ -1572,6 +1697,10 @@ def main() -> int:
         _json_doc["format_summary"] = _fmt_summary
     if _bl_diff is not None:
         _json_doc["baseline_diff"] = _bl_diff
+    if _dd is not None:
+        _json_doc["dedupe_suggestions"] = _dd
+    if _ba is not None:
+        _json_doc["bibliography_audit"] = _ba
     if getattr(args, "graph_out", "") and _graph is not None:
         with open(args.graph_out, "w", encoding="utf-8") as f:
             if args.graph_out.lower().endswith(".json"):
@@ -1605,6 +1734,22 @@ def main() -> int:
             f.write(_ROOT.render_baseline_md(_bl_diff))
         _bundle_files.append(_bp)
         print(f"[baseline] 变更报告 → {_bp}")
+    if _ba is not None:
+        _bap = args.out.rsplit(".", 1)[0] + ".BIB_AUDIT.md"
+        with open(_bap, "w", encoding="utf-8") as f:
+            f.write(_ROOT.render_biblio_audit_md(_ba))
+        _bundle_files.append(_bap)
+        print(f"[biblio] 风险画像 {_ba['n_entries']} 条：高 {_ba['high']} / 中 "
+              f"{_ba['medium']} / 低 {_ba['low']} → {_bap}")
+    if _dd is not None:
+        _dp = args.out.rsplit(".", 1)[0] + ".DEDUPE.md"
+        with open(_dp, "w", encoding="utf-8") as f:
+            f.write(_ROOT.render_dedupe_md(_dd))
+        _bundle_files.append(_dp)
+        _fm = _dd.get("fuzzy_mode")
+        print(f"[dedupe] 重复/近重复组 {_dd['n_groups']}（冗余条目 {_dd['n_redundant']}）"
+              + (f"（模糊模式 {_fm}）" if _fm and _fm != "full" else "")
+              + f" → {_dp}")
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump(_json_doc, f, ensure_ascii=False, indent=2)
     if cd is not None:
@@ -1895,7 +2040,10 @@ def _stream_run(args) -> int:
                      ("recover", "--recover"), ("compliance", "--compliance"),
                      ("graph", "--graph"), ("baseline", "--baseline"),
                      ("export", "--export"), ("audit_mode", "--audit-mode"),
-                     ("discover", "--discover"), ("repair", "--repair")):
+                     ("discover", "--discover"), ("repair", "--repair"),
+                     ("dedupe_list", "--dedupe-list"),
+                     ("bibliography_audit", "--bibliography-audit"),
+                     ("archive_db", "--archive-db")):
         v = getattr(args, attr, None)
         if v not in (None, "", False):
             ignored.append(nm)
@@ -2176,3 +2324,159 @@ def _text_triage_cmd(args) -> int:
     print(f"[text-triage] 命中 {tri['n_hits']} 处（{tri['n_distinct']} 类短语；"
           f"词表 {tri['lexicon_size']} 条，{lex.get('source')}）→ {out}")
     return 1 if (getattr(args, "strict", False) and tri["n_hits"]) else 0
+
+# ---------------- v10.5.0 F115 能力清单输出守卫 ----------------
+
+def _describe_out_guard(args, out_raw: str) -> str:
+    """--describe --out 不得覆盖任何输入或归档/日志路径；返回命中 label 或空串。"""
+    out = os.path.expanduser(str(out_raw or "").strip())
+    if not out or out == "-":
+        return ""
+    cands = []
+    for attr in ("refs", "refs_dir"):
+        v = getattr(args, attr, "") or ""
+        for x in str(v).split(","):
+            if x.strip():
+                cands.append((attr.replace("_", "-"), os.path.expanduser(x.strip())))
+    for label, attr in (("document", "check_document"), ("document", "check_paper"),
+                        ("stream", "stream"), ("text-triage", "text_triage"),
+                        ("triage-lexicon", "triage_lexicon"),
+                        ("baseline", "baseline"), ("plan", "plan"),
+                        ("research-profile", "research_profile"),
+                        ("bundle-key", "bundle_key"),
+                        ("verify-bundle", "verify_bundle"),
+                        ("archive-db", "archive_db"),
+                        ("archive-stats", "archive_stats"),
+                        ("audit-log", "audit_log"),
+                        ("audit-log-check", "audit_log_check")):
+        v = getattr(args, attr, "") or ""
+        if v:
+            cands.append((label, os.path.expanduser(str(v).strip())))
+    for label, p in cands:
+        if _f114_same_path(out, p):
+            return label
+    return ""
+
+
+def _archive_warn_ignored(args, mode: str) -> None:
+    if getattr(args, "archive_db", "") or getattr(args, "archive_stats", ""):
+        print(f"[archive] {mode} 模式不读/不写证据库（--archive-db/--archive-stats 已忽略）",
+              file=sys.stderr)
+
+
+def _f114_same_path(a: str, b: str) -> bool:
+    ra, rb = os.path.realpath(a), os.path.realpath(b)
+    if ra == rb:
+        return True
+    try:
+        if os.path.exists(ra) and os.path.exists(rb) and os.path.samefile(ra, rb):
+            return True
+    except OSError:
+        pass
+    return False
+
+
+def _archive_protected_paths(args) -> list:
+    """本次主流程会读取的输入 + 会写入的全部产物路径（含默认 JSON 与各 sidecar/
+    导出/审计包/计划/修复件）。返回 [(label, path)]。"""
+    cands = []
+
+    def add(label, val, split=False):
+        if val is None or val == "" or val is False:
+            return
+        vals = str(val).split(",") if split else [str(val)]
+        for v in vals:
+            v = v.strip()
+            if v:
+                cands.append((label, os.path.expanduser(v)))
+
+    # 输入
+    add("refs", getattr(args, "refs", ""), split=True)
+    add("refs-dir", getattr(args, "refs_dir", ""), split=True)
+    add("document", getattr(args, "check_document", "") or getattr(args, "check_paper", ""))
+    add("stream", getattr(args, "stream", ""))
+    add("text-triage", getattr(args, "text_triage", ""))
+    add("triage-lexicon", getattr(args, "triage_lexicon", ""))
+    add("baseline", getattr(args, "baseline", ""))
+    add("plan", getattr(args, "plan", ""))
+    add("research-profile", getattr(args, "research_profile", ""))
+    add("bundle-key", getattr(args, "bundle_key", ""))
+    add("verify-bundle", getattr(args, "verify_bundle", ""))
+    # 输出：报告 + JSON（含默认 <out stem>.json）
+    out = str(getattr(args, "out", "") or "")
+    add("out", out)
+    base = out.rsplit(".", 1)[0] if out else ""
+    jp = getattr(args, "json_out", "") or (base + ".json" if base else "")
+    add("json-out", jp)
+    if base:
+        if getattr(args, "format_audit", False):
+            add("format-audit", base + ".FORMAT.md")
+        if getattr(args, "dedupe_list", False):
+            add("dedupe-list", base + ".DEDUPE.md")
+        if getattr(args, "bibliography_audit", False):
+            add("bibliography-audit", base + ".BIB_AUDIT.md")
+        if getattr(args, "baseline", ""):
+            add("baseline-report", base + ".BASELINE.md")
+        if getattr(args, "recover", False):
+            add("recover-report", base + ".recover.md")
+        if getattr(args, "compliance", False):
+            add("compliance-report", base + ".COMPLIANCE.md")
+        if getattr(args, "review_kit", False):
+            add("review-kit", base + ".review_kit.md")
+        if getattr(args, "audit_mode", False):
+            add("audit-mode", base + ".audit.md")
+        if getattr(args, "check_paper", ""):
+            add("check-paper-index", base + ".INDEX.md")
+        if getattr(args, "inline_view", False):
+            add("inline-view", base + ".inline.md")
+        if getattr(args, "repair", False):
+            add("repair-md", base + ".repair.md")
+            add("repair-json", base + ".repaired.json")
+            add("repair-bib", base + ".repaired.bib")
+        exp = str(getattr(args, "export", "") or "")
+        if getattr(args, "review_kit", False) and not exp:
+            exp = "gbt7714,bibtex"
+        exp_map = {"bibtex": ".bib", "ris": ".ris", "gbt7714": "_GB-T7714.txt",
+                   "gb": "_GB-T7714.txt", "csv": ".csv",
+                   "auditjson": ".audit.json"}
+        for fmt in [x.strip().lower() for x in exp.split(",") if x.strip()]:
+            sfx = exp_map.get(fmt)
+            if sfx:
+                add("export-" + fmt, base + sfx)
+        if getattr(args, "bundle", False) and not getattr(args, "bundle_out", ""):
+            add("bundle", base + ".bundle.zip")
+    add("graph-out", getattr(args, "graph_out", ""))
+    add("trace", getattr(args, "trace", ""))
+    add("plan-out", getattr(args, "plan_out", ""))
+    if getattr(args, "plan", ""):
+        add("plan-out", getattr(args, "plan_out", "") or "research_plan.md")
+    add("bundle-out", getattr(args, "bundle_out", ""))
+    return cands
+
+
+def _archive_db_preflight(args):
+    """--archive-db 运行前守卫：不得是目录、不得与任何输入/产物路径重合。"""
+    raw = str(getattr(args, "archive_db", "") or "").strip()
+    if not raw:
+        return None
+    dbp = os.path.expanduser(raw)
+    if os.path.isdir(dbp):
+        print(f"❌ 证据库路径是目录：{raw}", file=sys.stderr)
+        return 2
+    for label, p in _archive_protected_paths(args):
+        if _f114_same_path(dbp, p):
+            print(f"❌ 证据库路径不得与 {label} 路径相同（--archive-db）",
+                  file=sys.stderr)
+            return 2
+    return None
+
+
+def _archive_out_collision(args, db_raw: str) -> str:
+    """归档提交前兜底检查（args 默认路径定型后）：返回命中的 label 或空串。"""
+    dbp = os.path.expanduser(str(db_raw or "").strip())
+    if not dbp:
+        return ""
+    for label, p in _archive_protected_paths(args):
+        if _f114_same_path(dbp, p):
+            return label
+    return ""

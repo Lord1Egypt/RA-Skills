@@ -1,0 +1,54 @@
+name: tam-sam-som-calculator
+version: 0.1.0
+summary: "Market Sizing — оценка объёма рынка"
+description: "TAM по числу клиентов, среднему чеку и частоте покупок. Применяй, когда оценить объём рынка: TAM, SAM, SOM в деньгах и штуках. Keywords: объём рынка, tam, sam, som."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "market_sizing.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "TAM по числу клиентов, среднему чеку и частоте покупок"
+  - "SAM по достижимому пулу клиентов"
+  - "SOM по целевой доле в SAM"
+  - "Пошаговая таблица расчёта: формула и значение каждого шага"
+  - "Разбивка SOM по каналам: доля, год, месяц, нужное число клиентов"
+  - "Помесячная разбивка плана с накоплением"
+triggers:
+  - "оценить объём рынка: TAM, SAM, SOM в деньгах и штуках;"
+  - "нужно показать инвестору или партнёру, сколько стоит этот рынок и какая доля доступна;"
+  - "есть выгрузка по сегментам, каналам и периодам, а вывод нужен с цифрами и допущениями;"
+  - "требуется посчитать рынок сверху (по объёму) и снизу (по доле в выручке) и сравнить."

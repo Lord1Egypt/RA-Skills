@@ -2,7 +2,7 @@
 name: cad-file-reader
 slug: cad-file-reader
 displayName: CAD 图纸识图与证据提取
-version: 0.68.0
+version: 0.76.0
 license: CC-BY-NC-SA-4.0
 author: lis
 i18n: true
@@ -25,17 +25,7 @@ summary: "把 DWG/DXF/DWT/PDF 读成可追溯的图层、文字、块、几何�
 
 ## 结构化模型转储（cad-model/v1，0.68.0 新增）
 
-`python3 scripts/run_cad.py cad_model <图.dwg|图.dxf> --out model.json`
-
-给需要"按块定义/实体坐标"消费的下游（BIM 建模的 refs/门窗实例等）一次拿全图纸事实，避免下游各自 `import ezdxf`：
-
-- `modelspace`：模型空间 TEXT / MTEXT / INSERT / DIMENSION / LINE / LWPOLYLINE；
-- `blocks`：全部非匿名块定义 + 从模型空间可达的 `*U` 动态块/匿名块，含 `base_point` 与实体；
-  块内 INSERT 带局部仿射矩阵 `matrix:[a,b,c,d,e,f]`（x'=a·x+b·y+e, y'=c·x+d·y+f）与 `attribs:[{tag,text,layer,x,y}]`；
-- `DIMENSION`：`p2`/`p3`（defpoint2/3）+ `measurement`（ezdxf 实测）+ 非 `<>` 的覆盖文字；
-- 文字统一走 `cad_scan.normalize`（`\M+5XXXX` GBK MBCS 与 `\U+XXXX` 解码，MTEXT 取 plain_text）；
-- `.dwg` 先用 `read_cad.convert_dwg_to_dxf(prefer_oda=True)` 转 DXF（临时目录用完即删）；
-- 只输出图上事实（drawn），不做语义/构件/算量判定，`final_quantity=false`。
+`python3 scripts/run_cad.py cad_model <图.dwg|图.dxf> --out model.json`——给"按块定义/实体坐标"消费的下游（BIM refs/门窗实例等）一次拿全图纸事实：模型空间实体、全部块定义（嵌套块仿射矩阵、ATTRIB）、标注实测值，只输出图上事实，`final_quantity=false`。字段与用法见 `docs/cad-model-dump.md`。
 
 ## 快速开始
 
@@ -52,7 +42,7 @@ python3 scripts/run_cad.py cad_scan 图.dwg --with-mtext --with-geom \
 # 完整块展开（下游几何消费方用）：按出现逐次展开嵌套块 + CIRCLE/ARC 折线 + 块内世界坐标文字
 python3 scripts/cad_scan.py 图.dxf --with-mtext --with-block-expand --block-expand-full \
   --detail-json 详情.json -o 扫描结果 --format json
-# 结构化模型转储（cad-model/v1，0.68.0 新增）：文本/块引用+ATTRIB/标注几何/线/全部块定义
+# 结构化模型转储：见下方专节
 python3 scripts/run_cad.py cad_model 图.dwg --out model.json
 python3 scripts/run_cad.py cad_measure 详情.json --out-dir 测量候选
 python3 scripts/run_cad.py cad_validate 候选.json
@@ -60,7 +50,7 @@ python3 scripts/run_cad.py cad_validate 候选.json
 
 DWG 直读失败时先预检、再按需转换；不要覆盖原图。完整安装、平台启动器和依赖排障见 `docs/windows-quickstart.md` 与 `references/on-demand.md`。
 
-**大图转换内存安全**：`convert_dwg.py` 已挂独立进程内存看门狗（`--cap-mb`，默认 4096MB，不受 GIL 卡死影响）。>8MB 的旧版 DWG 若未带低内存参数会被前置闸门拒绝（`needs-low-memory`），正确用法：`convert_dwg.py 大图.dwg --allow-big --no-colors --modelspace-only --types "LINE LWPOLYLINE ARC CIRCLE TEXT MTEXT" --out 目标.dxf`。确需全量颜色解析加 `--force-full`，仍受内存闸约束，超限时看门狗会 SIGKILL 本进程。切勿对大图省略这些参数直接全量转换。
+**大图转换内存安全**：`convert_dwg.py` 挂独立进程内存看门狗（`--cap-mb` 默认 4096MB）。>8MB 旧版 DWG 未带低内存参数会被拒绝（`needs-low-memory`），正确用法：`convert_dwg.py 大图.dwg --allow-big --no-colors --modelspace-only --types "LINE LWPOLYLINE ARC CIRCLE TEXT MTEXT" --out 目标.dxf`；全量颜色加 `--force-full`，超限看门狗会 SIGKILL。切勿对大图省略参数直接全量转换。
 
 ## 入口路由
 
@@ -73,24 +63,16 @@ DWG 直读失败时先预检、再按需转换；不要覆盖原图。完整安�
 | 批量识图台账 | `run_cad.py cad_batch 目录 -o 台账 --recursive` | 单图失败不影响整批 |
 | 契约封装/复用 | `run_cad.py cad_statesync wrap/push/pull ...` | 统一 `cad-contract/v1` |
 | 几何/专业候选 | `run_cad.py cad_structural_geometry` 等 | 先有 scan/detail，再按专业薄层提取 |
+| 构件几何落位 | `run_cad.py cad_member_geometry <blocks.json\|detail.json>` | 墙双线+接头合并/柱轮廓落轴网/梁线对/门窗洞口（未依附留证）/楼梯栏杆成组 + 图幅去重/板兜底(回路+梁网格切分)/弧墙/标高证据；只出候选（confirmed/inferred/review 三档），不算量、不判合规 |
 | 坐标/高程/土方证据 | `cad_coords`、`cad_elevation`、`cad_earthwork` | 只盘数据与证据，不算土方量 |
-| PDF | `cad_pdf_ocr` / `pdf-inspect` | OCR 失败页留复核截图，不上传 |
+| PDF | `cad_pdf_ocr` / `pdf-inspect` | 渲染链 pdftoppm→pypdfium2→sips 回退（`--renderer` 可指定）；OCR 失败页留复核截图，不上传 |
+| 位图/PNG/JPG 图纸 | `run_cad.py cad_raster_draw 图.png --out-dir 目录` | 几何（横/竖/斜线、圆、弧、残墨回收）+行级文字候选（逐字符 chars、噪声过滤、旋转摆平/低置信重读、构件标注归类与语义 category）；坐标=像素，全部 review_required，不参与测量；细节见 `CAPABILITIES.md` |
 
-完整路由看 `docs/domain-routing-full.md`，命令全集看 `pack-index.md`。
+完整路由 `docs/domain-routing-full.md`，命令全集 `pack-index.md`。
 
 ### 天正多类对象语义补充通道（`tch_semantic`）
 
-`cad_tch` 只做判定（是否天正图、是否需要 T3）。当判定为天正对象图但桥接器读不到语义时，可用本补充通道直接解天正对象语义，无需先转 T3：
-
-```bash
-python3 scripts/run_cad.py tch_semantic 图.dwg 输出目录
-# 产出 wall.json / opening.json / dimension.json / multi.json（对应 *-semantic-v1 契约）
-```
-
-- 输出字段含 `schema`/`parsed_by`/`semantic_coverage`/`review_required`/`reason_codes`/`items`/`failures`；`items` 默认只写前 200 条样本，全量计数看 stdout 的 `TOTAL/DECODED/FAILED`。另出 `review_summary.json`（分层/置信度）；`tch_review_pack`、`tch_overlay`、`tch_golden` 分别做拒收审计、复核覆盖层与回归校验。
-- SkillHub 开箱：macOS 后端随包，首次运行自动校验执行位；公共 Python 依赖缺失时自动补齐。下载到图即可跑，详见 `docs/first-run-tiansheng.md`。
-- 四个后端：墙（起终点/左右宽/厚度/**高度**/长度/角度/材质/洞口数）、洞口（位置/宽/高/厚/类型/门型号，含组合门窗子件）、尺寸标注（位置/方向/偏移/各段长度/弧半径/替代文字/比例）、多类对象 `multi`（柱/文字/多行文字/房间/标高/坐标/箭头/矩形/老虎窗/风管/楼梯/管道/幕墙，按 `by_type` 分类型统计，字段为各解码器真实回填值）。真图实测（2026-12-14）：A8 墙 100%/洞口 96.59%/尺寸 99.52%/多类 100%；A4 墙 99.94%/洞口 99.96%/尺寸 99.37%/多类 99.94%；车库 t8 墙 98.76%/洞口 100%/尺寸 98.85%/多类 99.88%；单图约 1–2 秒。文字对齐码/坐标朝向位/楼梯剖切显示位、墙 flags 高位显示位等纯显示属性已按「保留原值、不拒收几何」处理；房间明文 T20 布局（首字节5，520bit 步长轮廓）、组合门窗子件头变体（37/39 位）、墙头 raw=512/516 变体已兼容。
-- **边界**：`review_required=true` 表示结果需人工复核（尚未与天正原生 T3 导出逐项真值对照）；零长度退化墙、点数不足 3 的退化房间、带形洞口仍按「宁缺毋错」拒收并给出 `reason_codes`；加密图、显示缓存为空的天正空壳图仍不支持；仅提供本机 macOS x86_64/arm64 后端，其他平台会明确失败而非静默出错。
+`cad_tch` 只做判定（是否天正图、是否需要 T3）。判定为天正对象图但桥接器读不到语义时，用 `python3 scripts/run_cad.py tch_semantic 图.dwg 输出目录` 直接解天正对象语义（产出 wall/opening/dimension/multi.json，无需先转 T3）；四后端字段、真图实测数据、输出契约与拒收边界见 `docs/tch-semantic.md` 与 `docs/first-run-tiansheng.md`。
 
 ## 最小契约
 
@@ -131,6 +113,7 @@ python3 scripts/run_cad.py tch_semantic 图.dwg 输出目录
 ## 按需读取
 
 - 安装、平台、启动器、FAQ：`references/on-demand.md`
+- 模型转储字段：`docs/cad-model-dump.md`；天正语义详情：`docs/tch-semantic.md`
 - 下游字段与交接：`docs/downstream-supply.md`
 - 契约底座：`docs/base-contract.md`
 - 批量台账：`docs/batch-workbook.md`

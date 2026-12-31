@@ -5,7 +5,9 @@
   - claude-code / codex / qwenwork / dumate / generic / WorkBuddy(else) 六路分发；
   - WorkBuddy 三步时序「补全 → setdefault → 重采」不重排；
   - SQLite 补全连接 mode=ro；
-  - dumate / generic 无条件直采 collect_task_types，不收口预分类。
+  - dumate / generic 无条件直采 collect_task_types，不收口预分类；
+  - 各源调用 collect_task_types 一律显式传 source 与报告窗口：非 WorkBuddy 源
+    不读 WorkBuddy transcript（跨数据源读取收敛），WorkBuddy 源按窗口裁剪行。
 
 对外入口（与 docs/ADAPTERS.md 契约一致）：
   collect_from_source(args, start_date, end_date, task_classifier) -> CollectionBundle
@@ -36,14 +38,19 @@ from ca_types import CollectionBundle
 __all__ = ["collect_from_source", "collect_workbuddy_bundle"]
 
 
-def _task_types_from_adapter(db_data, task_classifier):
+def _task_types_from_adapter(db_data, task_classifier, source=None,
+                             start_date=None, end_date=None):
     """claude-code / codex / qwenwork 共用：有 LLM 分类器则重分类，否则收口预分类。
 
     适配器已基于对话文本预分类 task_type（复用 classify_task，与 WorkBuddy 同源）；
-    仅当显式启用 LLM 分类器时才基于 _dialogue_text 重分类。
+    仅当显式启用 LLM 分类器时才基于 _dialogue_text 重分类（重分类时透传 source 与
+    报告窗口：非 WorkBuddy 源不读 WorkBuddy transcript，WorkBuddy 源按窗口裁剪）。
     """
     if task_classifier is not None:
-        return collect_task_types(db_data["sessions"], classifier=task_classifier)
+        return collect_task_types(
+            db_data["sessions"], classifier=task_classifier,
+            source=source, start_date=start_date, end_date=end_date,
+        )
     return {
         s["id"]: s.get("task_type", "其他") for s in db_data["sessions"]
     }
@@ -129,7 +136,10 @@ def collect_workbuddy_bundle(start_date, end_date, task_classifier):
 
     skill_usage = collect_skill_usage(start_date, end_date)
     outputs, memory_logs = collect_session_outputs(start_date, end_date)
-    task_types = collect_task_types(db_data["sessions"], classifier=task_classifier)
+    task_types = collect_task_types(
+        db_data["sessions"], classifier=task_classifier, source="workbuddy",
+        start_date=start_date, end_date=end_date,
+    )
 
     return CollectionBundle(
         traces=traces,
@@ -188,7 +198,10 @@ def collect_from_source(args, start_date, end_date, task_classifier):
         outputs, memory_logs = ([], {})
         # 读失败 / 坏行计数经 _meta → source_meta → 报告 meta，由横幅显式披露
         source_meta.update(db_data.get("_meta") or {})
-        task_types = _task_types_from_adapter(db_data, task_classifier)
+        task_types = _task_types_from_adapter(
+            db_data, task_classifier, source="claude-code",
+            start_date=start_date, end_date=end_date,
+        )
         print(
             f"[INFO] Claude Code 数据源：{len(traces)} 条 trace / {len(db_data['sessions'])} 个会话",
             file=sys.stderr,
@@ -208,7 +221,10 @@ def collect_from_source(args, start_date, end_date, task_classifier):
         skill_usage = {"skills": {}, "active_days": sorted({t["date"] for t in traces})}
         outputs, memory_logs = ([], {})
         source_meta.update(db_data.get("_meta") or {})
-        task_types = _task_types_from_adapter(db_data, task_classifier)
+        task_types = _task_types_from_adapter(
+            db_data, task_classifier, source="codex",
+            start_date=start_date, end_date=end_date,
+        )
         print(
             f"[INFO] Codex CLI 数据源：{len(traces)} 条 trace / {len(db_data['sessions'])} 个会话",
             file=sys.stderr,
@@ -240,7 +256,10 @@ def collect_from_source(args, start_date, end_date, task_classifier):
         # 没有 WorkBuddy 那种「按日期归集的会话记忆日志目录」可映射，硬凑会造假结构。
         memory_logs = {}
         source_meta.update(db_data.get("_meta") or {})
-        task_types = _task_types_from_adapter(db_data, task_classifier)
+        task_types = _task_types_from_adapter(
+            db_data, task_classifier, source="qwenwork",
+            start_date=start_date, end_date=end_date,
+        )
         _est = sum(1 for t in traces if t.get("_tokens_estimated"))
         print(
             f"[INFO] 千问办公数据源：{len(traces)} 条 trace / "
@@ -274,7 +293,10 @@ def collect_from_source(args, start_date, end_date, task_classifier):
         # 有 LLM 分类器时当作 classifier 传入，没有就不传。
         # ⚠️ 不要再走「收口适配器预分类结果」的老路：dumate 适配器不做任何预分类，
         # 会话 dict 里也没有 task_type 键，直接收口会把全部会话塌成「其他」。
-        task_types = collect_task_types(db_data["sessions"], classifier=task_classifier)
+        task_types = collect_task_types(
+            db_data["sessions"], classifier=task_classifier, source="dumate",
+            start_date=start_date, end_date=end_date,
+        )
         source_meta.update(
             {
                 "dumate_db": str(resolve_dumate_db()),
@@ -309,7 +331,10 @@ def collect_from_source(args, start_date, end_date, task_classifier):
         source_meta.update(db_data.get("_meta") or {})
         # 适配器不做预分类；与 dumate 同理必须无条件直采，
         # 否则没有 task_type 键的会话会整列塌成「其他」。
-        task_types = collect_task_types(db_data["sessions"], classifier=task_classifier)
+        task_types = collect_task_types(
+            db_data["sessions"], classifier=task_classifier, source="generic",
+            start_date=start_date, end_date=end_date,
+        )
     else:
         # ── WorkBuddy 默认数据源 ──
         # 三步时序整体委托 collect_workbuddy_bundle（补全→setdefault→重采，内部不重排）

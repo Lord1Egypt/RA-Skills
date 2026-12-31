@@ -152,7 +152,7 @@ __ROWS__
 def main(argv=None):
     ap = argparse.ArgumentParser(description="PCB 自查离线 HTML 证据报告生成（规则编号+证据定位+依据）")
     ap.add_argument("--board", default=None, help="板名（与 pcb_check.py --board 一致；A6 显式目标必填）")
-    ap.add_argument("--store", default=None, help="pcb_check 存档目录（默认环境变量 PCB_CHECK_STORE 或只按空进度处理，不自动建目录）")
+    ap.add_argument("--store", default=None, help="pcb_check 存档目录（不读环境变量；缺省按空进度处理，不自动建目录）")
     ap.add_argument("--evidence", default=None, help="可选证据 JSON：{\"K1\": {\"location\": \"U1旁 L3 层\", \"measured\": \"...\", \"note\": \"...\"}}")
     ap.add_argument("--out", default=None, help="输出 HTML 路径；不给则只输出 JSON 摘要（纯只读）")
     ap.add_argument("--only-issues", action="store_true", help="HTML 只显示疑似不符与未核查行（顶部计数仍显示全量未覆盖数）")
@@ -160,7 +160,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.selftest:
         import tempfile
-        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as td:
+        with tempfile.TemporaryDirectory() as td:
             d = build_rows("selftest板", store=td, evidence={"K1": {"location": "R12旁", "measured": "0.8mm"}})
             assert d["counts"]["total"] >= 80 and d["counts"]["unchecked"] == d["counts"]["total"]
             h = render_html(d)
@@ -171,7 +171,7 @@ def main(argv=None):
         ap.print_help()
         return 2
     try:
-        store = args.store or os.environ.get("PCB_CHECK_STORE") or None
+        store = args.store or None
         ev = json.load(io.open(args.evidence, encoding="utf-8-sig")) if args.evidence else None
         data = build_rows(args.board, store=store, evidence=ev)
         out_p = args.out

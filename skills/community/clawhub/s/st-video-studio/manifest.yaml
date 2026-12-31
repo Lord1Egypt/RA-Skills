@@ -1,0 +1,21 @@
+name: video-studio
+slug: video-studio
+version: 0.1.0
+category: agent-infra
+subgroup: -
+description: "Vertical video studio: builds a storyboard, shot list and a vertical MP4 from a brief plus asset files, locally with ffmpeg. Remote text compression is opt-in only (SPRU_SQUEEZE_URL). Keywords: reels, shorts, vertical video, storyboard, shot list."
+summary: "Видео-студия"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_reel_file, exec_local_tools, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [agent-infra, beta]

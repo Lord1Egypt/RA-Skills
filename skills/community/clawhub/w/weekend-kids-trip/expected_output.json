@@ -1,0 +1,32 @@
+{
+  "skill": "weekend-kids-trip",
+  "command": "node scripts/render.mjs --input sample_input.json --out out/",
+  "files": [
+    "shanghai-zoo-kids-trip.html",
+    "shanghai-zoo-kids-trip.md"
+  ],
+  "checks": {
+    "contains": [
+      "platform=pc",
+      "src=weekend-kids-trip",
+      "https://www.amap.com/ssr/embed-tool",
+      "上海动物园",
+      "停车场",
+      "母婴室"
+    ],
+    "embedForms": [
+      "place",
+      "search",
+      "nav"
+    ],
+    "iframeCount": {
+      "min": 3,
+      "max": 3
+    },
+    "pooled": true,
+    "navLinksMin": 3,
+    "nearbyResultLinksMin": 2,
+    "defaultTimelineUsesKidAge": true,
+    "nearbyResultLinks": true
+  }
+}

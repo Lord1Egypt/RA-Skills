@@ -41,6 +41,8 @@ node "$SKILL_DIR/scripts/lighthouse-basic.mjs" --run
 ```
 看最大的 chunk 是谁，再决定拆还是换。
 
+Lighthouse 默认保留 Chrome 沙箱；仅在受信任的本地目标上因容器/权限限制确需关闭时，才显式设置 `FDA_LH_NO_SANDBOX=1`——关闭后页面脚本以当前账户权限运行，风险自负。
+
 ## 后端
 
 **数据库**

@@ -253,11 +253,11 @@ Name the command for the person's system and wait for a yes.
   TTS.dmg from github.com/geragarazagh/tts/releases. On an Intel Mac, the
   command alone, with its pronunciation dictionary beside it: `mkdir -p
   ~/.local/share/tts && cd ~/.local/share/tts && curl -fsSLO
-  https://raw.githubusercontent.com/geragarazagh/tts/v0.12/tts && curl -fsSLO
-  https://raw.githubusercontent.com/geragarazagh/tts/v0.12/pronounce.json`,
+  https://raw.githubusercontent.com/geragarazagh/tts/v0.16/tts && curl -fsSLO
+  https://raw.githubusercontent.com/geragarazagh/tts/v0.16/pronounce.json`,
   then `shasum -a 256 tts pronounce.json` must print
-  `a018db17fed78ab907656f97a536d92d17c77fbd9fbb174659e76c28dd4a0d0e` and
-  `f3df3d51476a1e1c7d96da7f50dec5297313824c8380d1e37f42f3a64f558b48`; then
+  `d775d11359b0b49f731c96c32133c36fdf31ef084c3cb2f53c6b578ac0123786` and
+  `9bb889fa9ec17f806d95ef26fd2f5f984cfcd28acd0bf642ad980b7b0d63ff06`; then
   `chmod +x tts`.
 - mp3 on a Mac: `brew install ffmpeg`.
 - Linux: `sudo apt install ffmpeg espeak-ng python3-venv` (or the system's

@@ -25,12 +25,12 @@ curl -sG https://api.socialscraper.ai/v1/posts -H "Authorization: Bearer $SOCIAL
   --data-urlencode "target=https://www.facebook.com/hubspot" -d kind=ads -d limit=20
 ```
 
-`null` means not known, never 0; `meta.missing` says why. An error with `retryable: true`: wait `details.retry_after` seconds and ask again, three times at most. A failed or empty call is free. The next page is the same call with `cursor` set to the answer's `page.cursor`, while `page.has_more`; each page is paid. Status 202 with `job`: ask `https://api.socialscraper.ai` + `job.url` every 5 seconds until it is done.
+`null` means not known, never 0; `meta.missing` says why. An error with `retryable: true`: wait `details.retry_after` seconds, or 2 where it is not given, and ask again, three times at most. A failed or empty call is free. The next page is the same call with `cursor` set to the answer's `page.cursor`, while `page.has_more`; each page is paid. Status 202 with `job`: ask `https://api.socialscraper.ai` + `job.url` every 5 seconds until it is done.
 
 ## Steps
 
 1. Find the right Facebook page. The company's site links to it, or search `network=facebook`, `kind=profiles`, 6 credits. The handle is often not the brand's name (Figma's is `figmadesign`), and `not_found` means a wrong handle, not a company without ads. An empty list means the page has no ads in the library.
-2. Read `kind=ads`: 5 credits a page of about 20, running and ended ones, the newest months first. Three pages are enough to start. A large advertiser begins dozens a week, so they may reach back only days: read on when the question is what has run longest. Only the new ones, such as this week's: add `since=2026-12-21`. The list is then read to its end for them, 5 credits a page that has any; an empty page with `page.has_more` is free and not yet a "none": go on with the cursor.
+2. Read `kind=ads`: 5 credits a page of about 20, running and ended ones, the newest months first. Three pages are enough to start. A large advertiser begins dozens a week, so they may reach back only days: read on when the question is what has run longest. Only the new ones, such as this week's: add `since=2026-12-21`. One call reads the list for them, 5 credits where it has any, and mostly has them all. When it does not, `page.has_more` is true and `meta.missing` says about how many there are: tell the person that number, and go on with the cursor only for those still wanted. An empty page with `page.has_more` is free and not yet a "none".
 3. The page can be `source_unavailable` when Facebook is asked too often: wait the minute it names.
 4. No page known, or a whole market in question: `/v1/search`, `network=facebook`, `kind=ads`, words of the offer, `region=US`, 5 credits. It gives the first screen only, and any advertiser who used the words.
 

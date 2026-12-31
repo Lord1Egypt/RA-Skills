@@ -1,0 +1,15 @@
+# 本 skill 的本地记录格式；由 agent 读取，不直接传给 OCP/Helm/Compose。
+# 空值表示尚未提供；请从用户输入或可信发布源填充，不能原样执行。
+schema_version: 1
+source:
+  kind: null # local-directory | release-page | manifest-url | helm-repository | oci | direct-file
+  location: null # 公共入口或本地路径；不保存密码、Token、签名查询串
+  auth_reference: null # 现有凭据配置的引用，不能写密钥值
+selection:
+  version: null # 选择完成后是明确版本；不把 latest 写入部署记录
+  channel: null # compose | helm | ocp
+  platform: null # 以发布包支持的平台及目标节点为准
+trust:
+  checksum_source: null # 可信校验来源/签名验证方法
+  manifest_sha256: null
+# 新来源不应自动改变已安装实例的版本或镜像。

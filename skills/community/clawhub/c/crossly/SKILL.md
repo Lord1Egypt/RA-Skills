@@ -15,7 +15,7 @@ If the Crossly tools are not available yet (no `crossly` MCP server, or calls re
 ## Get started
 
 - [setup](references/crossly-setup.md): Connect an AI agent to a Crossly store and get its marketplaces ready to sell.
-- [mcp-server](references/crossly-mcp-server.md): Connect an AI agent to a Crossly seller account through the official MCP server @crossly/mcp (npx -y @crossly/mcp, env CROSSLY_PAT), choose least-privilege PAT scopes, and drive the store with its tools (get_me, list_listings, crosspost_listing, update_listing, delist, list_orders, submit_tracking, list_sales, register_webhook, validate_automation_recipe, import_automation_recipes…).
+- [mcp-server](references/crossly-mcp-server.md): Connect an AI agent to a Crossly seller account through Crossly's MCP server @crossly/mcp (npx -y @crossly/mcp, env CROSSLY_PAT), choose least-privilege PAT scopes, and drive the store with its tools (get_me, list_listings, crosspost_listing, update_listing, delist, list_orders, submit_tracking, list_sales, register_webhook, validate_automation_recipe, import_automation_recipes…).
 - [cli](references/crossly-cli.md): Drive Crossly from the terminal and from scripts or agents with @crossly/cli (bin crossly, 0.3.0).
 - [api-setup](references/crossly-api-setup.md): Set up a Crossly (crossly.net) API integration.
 - [api-conventions](references/crossly-api-conventions.md): The rules every Crossly /v1 call follows.

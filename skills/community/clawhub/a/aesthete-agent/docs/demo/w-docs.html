@@ -39,6 +39,7 @@ section{padding-block:clamp(24px,3.5vw,44px);border-top:1px solid var(--line)}
 .btn:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
 table{width:100%;border-collapse:collapse}
+.tbl{overflow-x:auto}
 th{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
   text-align:left;padding:8px 6px;border-bottom:1px solid var(--ink)}
 td{font-size:13px;line-height:1.6;padding:12px 6px;border-bottom:1px solid var(--line-soft);color:var(--muted)}
@@ -126,6 +127,29 @@ label input,label select{display:block;width:100%;min-height:44px;margin-top:6px
   label{grid-column:1/-1}
   h1{font-size:clamp(40px,13vw,64px)}
 }
+
+/* ---- 手机专门版式(0.72):重排,不缩小 ---- */
+@media (max-width:600px){
+  .hero-art img{min-height:0;aspect-ratio:4/5}
+  .hero-copy{padding:22px 0 6px}
+  h1{font-size:clamp(36px,11vw,56px)}
+  .plates{display:flex;flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;
+    margin-inline:-18px;padding:0 18px 10px}
+  .p1,.p2,.p3{flex:0 0 78vw;grid-column:auto;scroll-snap-align:start}
+  .p1 img,.p2 img,.p3 img{height:64vw}
+  .tbl{overflow:visible}
+  .tbl table{display:block}
+  .tbl thead{display:none}
+  .tbl tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+  .tbl td{display:grid;grid-template-columns:5.5em 1fr;gap:10px;border:0;padding:3px 0;color:var(--ink)}
+  .tbl td::before{content:attr(data-label);font:500 12px/1.7 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)}
+  .tbl td.num{font-variant-numeric:tabular-nums}
+  .btn{width:100%}
+  .stickybar .btn{width:auto}
+  .cols{columns:1}
+  .essay .side{border-left:2px solid var(--accent);padding-left:12px}
+  .logos{grid-template-columns:repeat(2,1fr)}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 
@@ -136,7 +160,7 @@ pre.code{{margin:14px 0}}
 <body>
 <a class="skip" href="#main">跳到主内容</a>
 <main id="main"><header class="hero noart"><div class="hero-copy"><p class="kicker">Docs / Engine API</p><h1>世界引擎</h1>
-<p class="dek">一个 brief 进来，三张概念卡出去；选定世界后，内容模型交给渲染器。</p><div class="hmeta"></div></div></header><section id="overview"><div class="wrap"><div class="shead"><h2>概览</h2></div><p class="dek">引擎分为 Brief、Concept、Asset、Palette、Type、Layout、Components、Content、Motion、QA、Manifest 十一层。每层只做一件事，失败即停，不产半成品。</p><p class="dek">所有产物都是纯文本：JSON 文档、JSON manifest、HTML。没有数据库，没有服务端，可 diff、可回滚、可离线复算。</p><p class="dek">QA 分四层：L1 渲染不变量、L2 语义 diff、L3 成对竞技场、L4 智能体修复；每层只报事实，裁决留给用户。</p></div></section><section id="api"><div class="wrap"><div class="shead"><h2>接口</h2></div><table><thead><tr><th>函数</th><th>输入</th><th>输出</th><th>失败</th></tr></thead><tbody><tr><td class="num">rank(brief)</td><td>goal/content/tone</td><td>≥3 候选世界</td><td>空 brief 返回默认序</td></tr><tr><td class="num">cards(brief)</td><td>brief</td><td>概念卡</td><td>未知世界跳过</td></tr><tr><td class="num">render(doc)</td><td>aesthete.doc/1</td><td>HTML</td><td>schema 错误即抛</td></tr><tr><td class="num">wow.check(doc)</td><td>内容模型</td><td>四闸结果</td><td>缺主视觉即 FAIL</td></tr></tbody></table></div></section><section id="example"><div class="wrap"><div class="shead"><h2>最小示例</h2></div><pre class="code" tabindex="0"><code data-lang="bash">python engine/concept.py --brief brief.json --out concepts.html
+<p class="dek">一个 brief 进来，三张概念卡出去；选定世界后，内容模型交给渲染器。</p><div class="hmeta"></div></div></header><section id="overview"><div class="wrap"><div class="shead"><h2>概览</h2></div><p class="dek">引擎分为 Brief、Concept、Asset、Palette、Type、Layout、Components、Content、Motion、QA、Manifest 十一层。每层只做一件事，失败即停，不产半成品。</p><p class="dek">所有产物都是纯文本：JSON 文档、JSON manifest、HTML。没有数据库，没有服务端，可 diff、可回滚、可离线复算。</p><p class="dek">QA 分四层：L1 渲染不变量、L2 语义 diff、L3 成对竞技场、L4 智能体修复；每层只报事实，裁决留给用户。</p></div></section><section id="api"><div class="wrap"><div class="shead"><h2>接口</h2></div><div class="tbl"><table><thead><tr><th>函数</th><th>输入</th><th>输出</th><th>失败</th></tr></thead><tbody><tr><td class="num" data-label="函数">rank(brief)</td><td data-label="输入">goal/content/tone</td><td data-label="输出">≥3 候选世界</td><td data-label="失败">空 brief 返回默认序</td></tr><tr><td class="num" data-label="函数">cards(brief)</td><td data-label="输入">brief</td><td data-label="输出">概念卡</td><td data-label="失败">未知世界跳过</td></tr><tr><td class="num" data-label="函数">render(doc)</td><td data-label="输入">aesthete.doc/1</td><td data-label="输出">HTML</td><td data-label="失败">schema 错误即抛</td></tr><tr><td class="num" data-label="函数">wow.check(doc)</td><td data-label="输入">内容模型</td><td data-label="输出">四闸结果</td><td data-label="失败">缺主视觉即 FAIL</td></tr></tbody></table></div></div></section><section id="example"><div class="wrap"><div class="shead"><h2>最小示例</h2></div><pre class="code" tabindex="0"><code data-lang="bash">python engine/concept.py --brief brief.json --out concepts.html
 python engine/render.py --doc doc.json --out page.html
 python engine/wow.py doc.json
 python scripts/visual_diff.py base.png current.png</code></pre></div></section><section id="note"><div class="wrap"><div class="shead"><h2>注意</h2></div><div class="callout"><b>先内容，后版式</b><p>不要先选模板再塞字。先写清楚这一页要说什么，再由世界决定怎么说；顺序反过来，页面就会长得一样。</p></div></div></section></main>

@@ -25,9 +25,13 @@
 | 发送或核验商户短信验证码 | `merchant-onboarding-sms-send.md` |
 | 配置或修改微信、支付宝多场景底价 | `merchant-onboarding-multifee-config.md` |
 | 查询多费率配置或按 `fee_sign` 定位 | `merchant-onboarding-multifee-query.md` |
+| 修改已入驻的微信或支付宝资料 | `merchant-at-modify.md` |
+| 查 AT 二级商户号或渠道子商户号 | `merchant-at-mercode-query.md` |
+| 抖音网页应用或小程序 APPID 新增、查询 | `merchant-douyin-config.md`、`merchant-douyin-config-query.md` |
 | 开通商户现金子账户及结算配置 | `account-subaccount-open.md` |
 | 修改商户子账户结算/绑卡配置 | `account-subaccount-modify.md` |
-| 完整字段和嵌套路径 | `merchant-onboarding-complete-field-catalog.md` |
+| 商户开户、业务开通和资料修改等字段 | `merchant-onboarding-complete-field-catalog.md` |
+| AT、抖音与子账户的完整字段和嵌套路径 | `merchant-account-complete-field-catalog.md` |
 | 条件、互斥、冲突和 SDK 边界 | `merchant-onboarding-field-contracts.md` |
 | 外部编码、XLSX、协议和第三方资料 | `merchant-onboarding-external-resources.md` |
 
@@ -57,4 +61,6 @@
 
 ## 当前来源
 
-当前商户字段快照为 `2026-12-07`，十三接口共 2,258 个字段路径。业务开通和修改调整了运营媒介主体与证明材料的条件。用户接口另有三页调整，具体方向见 `user-onboarding-field-contracts.md`。
+`2026-12-24` 新增两项 AT 和两项抖音接口，共 135 条字段路径。进件 Skill 累计覆盖 40 个接口、3,667 条字段路径。四项新接口的 SDK 支持情况见 `merchant-channel-sdk-matrix.md`。
+
+商户基础目录沿用 `2026-12-07` 快照，十三接口共 2,258 个字段路径。业务开通和修改调整了运营媒介主体与证明材料的条件。用户接口另有三页调整，具体方向见 `user-onboarding-field-contracts.md`。

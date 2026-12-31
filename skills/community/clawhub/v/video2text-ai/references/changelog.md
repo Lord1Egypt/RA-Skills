@@ -1,5 +1,10 @@
 # 视频文案智能提取 (video2text-ai) 更新日志
 
+## 1.1.3
+
+- TOKEN 先去掉首尾空白再校验和使用，与 `--doctor` 格式检查对齐；环境变量尾随空格不再出现「自检通过但执行失败」。
+- 补充 `tests/token.test.js`，覆盖带空格 TOKEN、空白值和 trim 后仍非法的输入。
+
 ## 1.1.2
 
 - 新增 [SECURITY.md](../SECURITY.md)：任务接口域名、TOKEN 边界、本地 `tmp/`、24 小时销毁与发布闸门。

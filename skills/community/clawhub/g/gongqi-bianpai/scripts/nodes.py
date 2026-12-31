@@ -3,7 +3,7 @@
 """三级节点清单：把"节点"从工作里抽出来，单独成台账。
 
 为什么要单独一层：
-  施工管理手册 2024 版《施工管理手册》3.4.3.1 要求总/年/月计划都要"体现一、二、三级
+  企业工期管理制度3.4.3.1 要求总/年/月计划都要"体现一、二、三级
   节点"，3.4.3.2 又给了分级标准并明确要建"三级节点预警台账"。节点是一件事完成的
   那个时点（封顶、验收、移交），跟"某层砌体干了 6 天"不是一回事。若把节点混在
   工作里靠人工挑，级别和时间必然各表一套。
@@ -331,7 +331,7 @@ def write_sheet(wb, cfg, rows, asof, title="三级节点预警台账", actual=No
         c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
         ws.column_dimensions[get_column_letter(i)].width = w
 
-    ws.cell(1, 1, f"{cfg.get('project', '')} {title}（施工管理手册 2024 版 手册 3.4.3.2）").font = Font(bold=True, size=14)
+    ws.cell(1, 1, f"{cfg.get('project', '')} {title}（企业工期管理制度 3.4.3.2）").font = Font(bold=True, size=14)
     ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(head))
     ws.cell(1, 1).alignment = Alignment(horizontal="center")
     asof_txt = asof.strftime("%Y-%m-%d") if hasattr(asof, "strftime") else (asof or TBD)

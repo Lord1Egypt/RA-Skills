@@ -1,6 +1,6 @@
 ---
 name: git-as-memory
-description: Git-backed memory policy and CLI workflow for OpenClaw, Hermes, Claude Code, Codex, and other agents. Use when an agent should remember durable user preferences, project decisions, conventions, lessons learned, or query/audit Git-native memory with gam.
+description: Git-backed memory policy and CLI workflow for OpenClaw, Hermes, Claude Code, Codex, and other agents. Use when an agent should remember durable user preferences, project decisions, conventions, lessons learned, query/audit Git-native memory with gam, or delete a memory when the user explicitly asks.
 ---
 
 # Git as Memory
@@ -23,19 +23,24 @@ Prefer `gam` if installed:
 command -v gam
 ```
 
-If missing, install one of:
+If missing, install one of (use 0.1.3 or later):
 
 ```bash
 npm install -g git-as-memory
 pip install git-as-memory
 ```
 
-No global install:
+This skill writes `gam`. Without a global install, pick one entry point and substitute it for `gam` in every command:
 
-```bash
-npx git-as-memory --help
-python -m git_as_memory.cli --help
-```
+| Entry point | Requirement | Example |
+| --- | --- | --- |
+| `gam` | either package installed | `gam list --repo .` |
+| `npx git-as-memory` | Node.js with `npx`; nothing installed | `npx git-as-memory list --repo .` |
+| `python -m git_as_memory.cli` | `pip install git-as-memory` in the active Python environment | `python -m git_as_memory.cli list --repo .` |
+
+Every example is a single line with no shell-specific syntax, so it runs the same in Bash, zsh, PowerShell, and `cmd.exe`. The only exception is multi-line writes, which have separate macOS/Linux and Windows commands under Write.
+
+In PowerShell, call the npm install as `gam.cmd`, not `gam`. Plain `gam` resolves to npm's `gam.ps1` shim, which the default `Restricted` execution policy on Windows 10/11 refuses to run. The pip install provides `gam.exe`, which is not affected.
 
 All commands require a Git repo. If `--repo` is omitted, use the current working repo.
 
@@ -75,11 +80,7 @@ Before writing:
 3. If not, create a concise new memory.
 4. Always include `--source` explaining where the memory came from.
 
-After writing, report the memory key:
-
-```text
-<type>/<id>
-```
+After writing, report the memory key `<type>/<id>`. Take it from the `path` field in the write output (`memories/<type>/<id>/memory.json`).
 
 ## Types
 
@@ -106,28 +107,41 @@ git-as-memory-storage-layout
 
 Avoid random ids unless there is no stable concept.
 
+`gam` sanitizes ids. It turns `/` and spaces into `-`, drops non-ASCII characters, and collapses repeated dashes, so `--id "User Pref/中文 v1"` is stored as `User-Pref-v1`. Kebab-case ids made of lowercase letters, digits, and `-` are stored exactly as written. Without `--id`, `gam` generates `<timestamp>-<content hash>`, which no future agent can guess. Without `--type`, the type is `semantic`.
+
 ## Core Commands
 
 ### Write
 
+Short content goes in as a quoted argument:
+
 ```bash
-gam write "User prefers concise technical answers with concrete commands." \
-  --repo /path/to/repo \
-  --type entity \
-  --id user-preference-concise-answers \
-  --tag user \
-  --tag preference \
-  --source "User corrected the agent for over-explaining and asked for practical output."
+gam write "User prefers concise technical answers with concrete commands." --repo /path/to/repo --type entity --id user-preference-concise-answers --tag user --tag preference --source "User corrected the agent for over-explaining and asked for practical output."
 ```
 
-Multi-line:
+For multi-line content, feed the text to `--stdin`. The command depends on the platform.
+
+macOS and Linux (Bash, zsh): pass the text in a quoted heredoc. The quoted `'EOF'` delimiter keeps `$`, backticks, and quotes literal:
 
 ```bash
-printf '%s\n' "Decision summary..." | gam write --stdin \
-  --repo /path/to/repo \
-  --type semantic \
-  --id project-decision-example \
-  --source "Summarized from the current implementation session."
+gam write --stdin --repo /path/to/repo --type semantic --id project-decision-example --source "Summarized from the current implementation session." <<'EOF'
+Decision: keep memory in refs/git-as-memory/memory/v1.
+Reason: it never touches the working tree.
+EOF
+```
+
+Windows: neither shell has a safe inline form. `cmd.exe` has no multi-line string syntax. Windows PowerShell 5.1 turns non-ASCII text into `?` when piping to a native command, and it strips double quotes from arguments. npm's `gam.cmd` cuts the command line at the first newline in an argument, which drops the rest of the text and every option after it, including `--repo`. Instead, first save the text with your file-writing tool to a file outside the repo, such as `memory-note.md` in the system temp directory, so the working tree stays clean. Then redirect that file into `gam`.
+
+In `cmd.exe`:
+
+```bat
+gam write --stdin --repo C:\path\to\repo --type semantic --id project-decision-example --source "Summarized from the current implementation session." < memory-note.md
+```
+
+In PowerShell (5.1 and 7), which has no `<` operator, let `cmd` do the redirect:
+
+```powershell
+cmd /c 'gam write --stdin --repo C:\path\to\repo --type semantic --id project-decision-example --source "Summarized from the current implementation session." < memory-note.md'
 ```
 
 ### Read
@@ -193,7 +207,7 @@ git -C /path/to/repo ls-tree -r --name-only refs/git-as-memory/memory/v1
 
 ### Delete
 
-Prefer soft delete:
+Delete only when the user explicitly asks to forget or remove a memory. Prefer soft delete, which keeps the record and its history:
 
 ```bash
 gam delete user-preference-concise-answers --type entity --repo /path/to/repo

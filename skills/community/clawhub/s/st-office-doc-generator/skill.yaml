@@ -1,0 +1,47 @@
+name: office-doc-generator
+version: 0.1.0
+summary: "Office Docs — DOCX и PPTX без библиотек"
+description: "build-docx — абзацы и заголовки из CLI или JSON-файла. Keywords: docx, pptx, ooxml, office, документы."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: true
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим"
+  write: "нет — навык ничего не пишет на диск"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "office_docs.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "`build-docx` — абзацы и заголовки из CLI или JSON-файла."
+  - "`build-pptx` — слайды с заголовком и тезисами."
+  - "`read` — достаёт текст из docx/pptx."
+  - "`inspect` — состав пакета: части, связи, слайды."

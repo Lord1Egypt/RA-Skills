@@ -16,10 +16,10 @@ from collections import defaultdict
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
-    sys.path.insert(0, _HERE)
+    sys.path.append(_HERE)
 _SKILL_ROOT = os.path.dirname(_HERE)
 if _SKILL_ROOT not in sys.path:
-    sys.path.insert(0, _SKILL_ROOT)
+    sys.path.append(_SKILL_ROOT)
 
 from ca_core import (  # 共享常量与纯函数
     ALL_CUSTOM_MODELS,

@@ -115,3 +115,25 @@ def test_ci_strict_root_blocks_mismatched_baseline(tmp_path):
     # 非 strict 只提示，不影响通过
     r2 = run(b, "--baseline", str(base))
     assert r2.returncode == 0, r2.stdout + r2.stderr
+
+def test_ci_match_file_flags_extra_same_rule_finding(tmp_path):
+    """file 基线只豁免已收录条数：同文件同规则多出一条新命中仍须拦截。"""
+    (tmp_path / "main.c").write_text(MAIN, encoding="utf-8")
+    base = tmp_path / "baseline.json"
+    r0 = run(tmp_path, "--baseline", str(base), "--update-baseline", "--match", "file")
+    assert r0.returncode == 0, r0.stdout + r0.stderr
+    # 同文件再加一组同规则冲突（相同 rule_id + 相同文件 → 同 key）
+    extra = (
+        "DMA_HandleTypeDef e;\n"
+        "DMA_HandleTypeDef f;\n"
+        "void h(void) {\n"
+        "  e.Instance = DMA1_Stream2;\n"
+        "  e.Init.Channel = DMA_CHANNEL_2;\n"
+        "  f.Instance = DMA1_Stream2;\n"
+        "  f.Init.Channel = DMA_CHANNEL_2;\n"
+        "}\n"
+    )
+    (tmp_path / "main.c").write_text(MAIN + "\n" + extra, encoding="utf-8")
+    r = run(tmp_path, "--baseline", str(base), "--match", "file")
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "新增" in r.stdout and "0 条" not in r.stdout.split("新增")[1].split("\n")[0]

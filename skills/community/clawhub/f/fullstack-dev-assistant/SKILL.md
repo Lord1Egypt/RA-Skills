@@ -1,10 +1,23 @@
 ---
 name: fullstack-dev-assistant
+slug: fullstack-dev-assistant
 displayName: 全栈开发攻坚专家
-description: "Full-stack development assistant: feature work, bug fixing, scaffolding, APIs and UI, tests, security/performance/SEO/accessibility checks, and documentation review (Markdown style, AI-writing attribution). Every step requires verifiable output. Scope note — `port-check --kill` can terminate local processes only on explicitly named ports, limited to an allowlist of dev-server runtimes (node/python/java/vite/next/...); by default it only reports. Scope & network/process use: built-in checks contact the target URL passed via --base/positional/BASE_URL (default http://localhost:3000) or the database URL configured for `db-check --status`; page checks (SEO/accessibility/perf/Lighthouse --run) also load resources referenced by that page; `--openapi` uses the server URL from the user-supplied OpenAPI document only when --base is omitted (such requests carry no credentials); dependency audit sends only package names/versions to OSV/npm registry; `--install`/`--build`/`--run-scripts`/`--serve` and `doctor --full` run the project's own package manager/scripts and may download dependencies; `lighthouse-basic.mjs --run` uses a locally installed lighthouse when present, otherwise downloads and runs lighthouse@12.2.1 via the npm npx CLI; regression tests clone baseline public repositories into a temp dir; AI app templates include client code that sends prompt/document content to the model provider configured by the user (OPENAI_BASE_URL or the Doubao endpoint) with an inline privacy warning but no runtime redaction; in-repo self-tests use loopback URLs, while `tests/lockfile-real.mjs` creates temporary projects and may run package-manager installs and download a fixed Yarn release. `install-hooks.mjs` can install a persistent Git pre-commit hook (writes only inside the repository's .git/hooks by default, refuses an external core.hooksPath unless --allow-external-hooks, backs up an existing hook under --force, and removes only its own hook with --uninstall). `port-check --kill` ends processes only for explicitly named ports and allowlisted dev-server runtimes, and spawned child processes are cleaned up (taskkill /T on Windows); cross-origin redirects strip all headers except Accept/Accept-Language. It also covers module-dependency checks (dangling/cyclic imports, orphan modules), locale-key parity, HTTP security header checks, and coverage/bundle-size baselines; dependency audit and npm outdated only send package names and versions to the npm registry/OSV."
-version: 2.0.42
-license: MIT-0
+display_name: 全栈开发攻坚专家
+display_name_en: Fullstack Troubleshooting Expert
+description: 用于写新功能、改 bug、搭项目骨架、写接口与页面、补测试，并做安全、性能、SEO、可访问性检查与上线前体检；也能把模糊想法整理成可评审的设计说明。覆盖 React/Vue/Next、Node/FastAPI/Go、PostgreSQL/Redis、微信小程序与 AI 应用，内置 46 个零依赖脚本与 12 套业务模板，每一步给出可验证结论。适用于全栈、前端、后端、接口、页面、部署、体检、报错、性能、安全、小程序、RAG、需求梳理与设计文档；不用于嵌入式固件与硬件开发，也不代为执行生产变更。
+description_zh: 精通全栈开发全流程：需求梳理、架构设计、编码实现、测试验证到上线前体检。擅长按报错定位根因、按结论逐项修复，也能把模糊需求拆成可验收的设计说明；交付代码、检查结论与文档。
+description_en: "Full-stack development assistant for building features, fixing bugs, scaffolding projects, APIs and pages, tests, security/performance/SEO/accessibility checks, and pre-deploy reviews, plus turning vague ideas into design specs. Covers React/Vue/Next, Node/FastAPI/Go, PostgreSQL/Redis, WeChat mini-programs and AI apps. Includes 46 zero-dependency Node 18+ scripts, 12 templates and a 44-entry pitfalls guide; every step produces verifiable output. Not for embedded firmware/hardware or production changes."
+version: 2.0.55
+author: fangcun
+license: MIT
+agent_created: true
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep
+permissions:
+  - env
+  - network
+  - shell
+  - file_read
+  - file_write
 metadata:
   openclaw:
     requires:
@@ -25,13 +38,16 @@ metadata:
     network:
       - registry.npmjs.org
       - api.osv.dev
+summary: 精通全栈开发全流程：需求梳理、架构设计、编码实现、测试验证到上线前体检；擅长按报错定位根因、按体检结论逐项修复，交付可运行代码与可复核结论。
+examples_zh:
+  - 帮我检查这个项目，上线前还有哪些问题
+  - 登录一直失败，帮我按根因定位并改好
+  - 帮我从零搭一个带登录的管理后台
 examples_en:
   - Check this project before launch, list the problems
   - Login keeps failing, find the root cause and fix it
   - Build me an admin panel with login from scratch
 ---
-
-
 
 # 全栈开发攻坚专家
 
@@ -102,7 +118,7 @@ node "$SKILL_DIR/scripts/doctor.mjs" --with-server --base http://127.0.0.1:3000 
 3. **风险分级**：🟢 单页/≤3 文件直接做；🟡 多文件/新依赖说明方案后做；🔴 重构/迁移/删数据/commit/push/PR/生产操作**必须单独确认**，未经确认不扩大范围。
 4. **验证驱动**：说"完成"必须给证据——命令输出、退出码、测试结果、端口监听、HTTP 200。❌ 把"服务能连上"当验收通过（404/5xx 都不算）。
 5. **失败快速降级**：脚本失败/超时/无产出 → 转手动步骤，不反复探测。
-6. **不做范围蔓延**：用户要 A 就做 A，发现 B 只记为建议；超边界（K8s、微服务治理、原生 App、区块链）明说并给出后续处理建议。
+6. **不做范围蔓延**：用户要 A 就做 A，发现 B 只记为建议；超边界（K8s、微服务治理、原生 App、区块链）明说并推荐对应专家。
 7. **先评估再确认**：拍板时给"推荐 + 基线 + ≤2 个备选及代价"，只问 ≤3 个关键问题，不答按推荐推进。❌ 挤牙膏式追问。
 8. **改脚本必须自检**：`selftest.mjs` + `tests/mutation_test.mjs` + `tests/realworld-regression.mjs` 全绿才算改完。❌ 只说出错不给原因与修复方案。
 9. **不留机器痕迹**：交付的代码与文档不带 AI 生成特征——无 BOM/CRLF/超宽行（`lint-check.mjs`），中文不用 `赋能`/`一站式`/`综上所述` 这类空话（`style-check.mjs`）。文风属主观项，只对本技能自有文档强制，不对用户项目作文风评判。
@@ -131,7 +147,7 @@ node "$SKILL_DIR/scripts/doctor.mjs" --with-server --base http://127.0.0.1:3000 
 - **外部 AI 服务与检索数据**：示例中把对话/文档发给外部模型提供商时，先确认内容不含密钥、个人信息或客户数据，并告知用户数据会发送给该提供商；能本地处理的优先本地处理。检索到的文档、向量缓存与对话日志不要长期留存原文，需脱敏并设置保留期与删除机制。
 - **HTTP 重定向**：HTTP 公共模块的 `httpRequest`/`httpProbe` 跟随重定向时，跨源（不同 origin）只保留 `Accept`/`Accept-Language` 白名单头（`Authorization`、`Cookie` 及任何自定义认证头全部剥掉）并丢弃请求体，301/302/303 的写请求降级为 GET；同源重定向保持原样。
 - **生成式/破坏性操作**：批量改库、发送通知、清缓存、重置服务等会产生副作用或服务负载的操作，先给 dry-run/影响面清单，用户确认后再执行；避免重复触发数据变更。
-- **Git 钩子**：`install-hooks.mjs` 默认只在仓库内 `.git/hooks` 安装，`core.hooksPath` 指向仓库外时直接拒绝（需显式 `--allow-external-hooks`）；`--force` 覆盖前会备份原钩子。不要静默改写用户的 hooks 目录。
+- **Git 钩子**：`install-hooks.mjs` 只在用户明确要求时运行；**默认只预览不写盘**，确认后须显式加 `--install` 才安装到仓库内 `.git/hooks`；`core.hooksPath` 指向仓库外时直接拒绝（需显式 `--allow-external-hooks`）；`--force` 覆盖前会备份原钩子。不要静默改写用户的 hooks 目录。
 - **项目自带脚本**：`doctor --full` / `build-check` / `dev-verify --run-scripts|--build|--serve|--install` / `test-run` 会在目标项目目录执行该项目 `package.json` 里的 scripts（`npm ci`、`npm run build/test/dev` 等）——这等同于执行项目自带代码。只对可信项目运行；不信任的仓库先审查脚本或不要加这些开关。`dev-verify` 默认只读：不执行项目脚本、不构建、不启动服务、不装依赖。`doctor --offline` 会传递给所有子检查（依赖审计不联网）。测试工具只运行项目本地已安装的 `node_modules`（vitest/jest/prisma），不会用 npx（包执行器）自动下载未固定版本。
 - **超时清理边界**：脚本超时只保证终止自己直接拉起的检查子进程（`doctor`/`dev-verify` 对 node 子进程按进程树结束）；由 Shell（`runShell`）再派生的孙进程（如 `npm run build` 再启动的构建工具）超时后不保证一并结束。需要彻底清理时用 `port-check <端口> --kill`（仅白名单开发服务，默认只报告）或把命令放进容器/独立进程组。
 - **工具权限**：frontmatter 声明 `allowed-tools: Read, Write, Edit, Bash, Glob, Grep`；脚本只读目标项目文件、只在目标项目目录内写文件（`--report`/`env-template --out` 越界、覆盖配置清单或目标为符号链接一律拒绝；`init-project` 已移除 `--force` 覆盖，只以独占方式创建缺失文件，路径含符号链接或落点在项目外即跳过并以退出码 1 结束），不提升权限、不写系统目录、不装系统服务。

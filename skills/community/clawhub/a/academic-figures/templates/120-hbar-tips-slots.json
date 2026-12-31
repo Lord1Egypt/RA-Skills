@@ -1,0 +1,25 @@
+{
+ "_chart_type": "hbar",
+ "_command": "python3 scripts/gen_figure.py -t hbar -d templates/120-hbar-tips-slots.json -o hbar_slots.pdf --cjk --show-values",
+ "_note": "横条图：就餐时段单数 Top6。",
+ "_insight": "周六晚餐一枝独秀——横条适合长时段标签。误用警示：单数≠金额。要点：show_values+按值排序。",
+ "labels": [
+  "Sat Dinner",
+  "Sun Dinner",
+  "Thur Lunch",
+  "Fri Dinner",
+  "Fri Lunch",
+  "Thur Dinner"
+ ],
+ "series": {
+  "单数": [
+   87,
+   76,
+   61,
+   12,
+   7,
+   1
+  ]
+ },
+ "show_values": true
+}

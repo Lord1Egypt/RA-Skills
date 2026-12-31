@@ -1,5 +1,7 @@
 # Workspace webhook subscriptions
 
+For Clipper job events, use the [dedicated Clipper tools](clipper.md) on Full MCP or REST. These events require explicit `clipper:read`, `clipper:events` and the corresponding webhook permission. A new destination stays pending until the proposing admin enables it in Posttu. Existing workspace subscriptions receive no Clipper events.
+
 Use the full Posttu MCP endpoint or REST with `Authorization: Bearer <API_KEY>`. Discover tools first. Check the workspace and obtain explicit approval of the HTTPS destination and events before forwarding data. A webhook can export private messages and financial events. Never put credentials in descriptions or repeat a callback URL containing secrets.
 
 | MCP tool | REST route under /api/v1 | Scope |

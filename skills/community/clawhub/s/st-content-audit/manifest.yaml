@@ -1,0 +1,21 @@
+name: content-audit
+slug: content-audit
+version: 0.1.0
+category: web-quality
+subgroup: audits
+description: "Проверяет текст одним отчётом: читаемость (сложные слова, индекс трудности, длинные предложения) и плотность ключевых слов. Keywords: читаемость, сложность текста, плотность ключевых слов, SEO-аудит текста, content audit."
+summary: "Content Audit — читаемость + плотность ключевых слов"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_only, no_write, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [web-quality, beta]

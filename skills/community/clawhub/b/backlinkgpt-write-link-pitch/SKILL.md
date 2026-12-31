@@ -1,8 +1,8 @@
 ---
 name: write-link-pitch
-description: Use when the user asks BacklinkGPT to write, check or queue a link pitch or its follow-ups, or as the writing step of the BacklinkGPT onboarding or daily routine. General email or outreach writing that does not involve BacklinkGPT does not qualify. Covers list additions, resource pages, link insertions, nofollow upgrades, data pitches to journalists, podcast and interview pitches, and LinkedIn notes. One checkable fact from their page as the opener, one ask, the deal in plain words (a swap, or open to a paid inclusion), short plain text, no links in the first touch, no em dashes, a different skeleton for every message, snippets for reusable lines, check_draft or batch_check_drafts before anything is queued, create_engagement or batch_create_engagements with follow-up steps. BacklinkGPT never drafts, so every message is the agent's.
+description: Use when the user asks BacklinkGPT to write, check or queue a link pitch or its follow-ups, or as the writing step of the BacklinkGPT onboarding or daily routine. General email or outreach writing that does not involve BacklinkGPT does not qualify. Covers list additions, resource pages, link insertions, nofollow upgrades, data pitches to journalists, podcast and interview pitches, and LinkedIn notes. Approved messages are queued through the connected sender. With no sender connected, approved emails can go out from the user's own mailbox instead, sent by the agent through the client's email connector and then logged in the BacklinkGPT workspace with log_manual_touch, recipient and full text included. One checkable fact from their page as the opener, one ask, the deal in plain words (a swap, or open to a paid inclusion), short plain text, and a draft check before anything goes out. BacklinkGPT never drafts, so every message is the agent's.
 metadata:
-  version: "3.4.0"
+  version: "3.5.0"
   updated: "2026-12-29"
 ---
 
@@ -90,7 +90,7 @@ Write them now, as one sequence on the same thread; a human reply cancels every 
 
 Later: `set_follow_up_steps` to rewrite pending steps, `queue_touch` / `batch_queue_touches` for one more message (an email follow-up replies in the thread: leave the subject out; for a sequence that ended without a reply, one approved last email in its thread with `reopenStopped: true`, at least 60 days after its last touch, never a new `create_engagement` to the same person), `update_attempt` to fix a queued text or time, `reschedule_attempt`, `cancel_attempt`, `stop_engagement`.
 
-**No connected sender**: approved emails can still go out from the user's own mailbox, through your client's email connector or by hand. Load `references/own-mailbox.md` first and follow it: only in a chat with the user, only a message they approved, history and exclusions checked by you, sent once, then logged with `log_manual_touch`. Follow-ups are not queued there, so each one gets a reminder (`create_reminder`). In a scheduled run or in draft-only mode, return the text instead.
+**No connected sender**: approved emails can still go out from the user's own mailbox, through your client's email connector or by hand. Load `references/own-mailbox.md` first and follow it: only in a chat with the user, only a message they approved, history and exclusions checked by you, sent once, then logged with `log_manual_touch`. Before the first one, tell the user that the recipient, subject and full text are stored in their BacklinkGPT workspace, and so are the replies you log. Follow-ups are not queued there, so each one gets a reminder (`create_reminder`). In a scheduled run or in draft-only mode, return the text instead.
 
 **LinkedIn**: the invite note never pitches: no ask, no link, no mention of the email, at most 200 characters (300 on a paid LinkedIn account). After they accept: "Thanks for connecting." without the name, then straight to the point with the page title, the ready-to-paste line and the ask.
 

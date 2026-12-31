@@ -24,4 +24,5 @@ def library_title(root):
 def head(root,target):
  def asset(name):
   p=root/'site/_资源'/name;return quote(os.path.relpath(p,target.parent).replace(os.sep,'/'),safe='/')+'?v='+hashlib.sha256(p.read_bytes()).hexdigest()[:12]
- return f'<script src="{asset("外观.js")}"></script><link rel="stylesheet" href="{asset("外观.css")}"><link rel="icon" href="{asset("favicon.ico")}" sizes="16x16 32x32 48x48 64x64"><link rel="icon" type="image/svg+xml" href="{asset("favicon.svg")}" sizes="any">'
+ policy="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file:; connect-src 'none'; base-uri 'none'; form-action 'self' file:; object-src 'none'"
+ return f'<meta http-equiv="Content-Security-Policy" content="{policy}"><script src="{asset("外观.js")}"></script><link rel="stylesheet" href="{asset("外观.css")}"><link rel="icon" href="{asset("favicon.ico")}" sizes="16x16 32x32 48x48 64x64"><link rel="icon" type="image/svg+xml" href="{asset("favicon.svg")}" sizes="any">'

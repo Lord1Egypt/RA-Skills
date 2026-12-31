@@ -1,0 +1,78 @@
+{
+  "_comment": "示例信封，非实时结果。用于对照 status / error_code 形状。",
+  "payment_required": {
+    "status": "payment_required",
+    "error_code": "PAYMENT_REQUIRED",
+    "message": "需要微信支付后才能获取内容",
+    "out_trade_no": "S202611290000000000000001",
+    "WeixinPay-Required": "<payment_code>",
+    "weixin_pay_required": "<payment_code>",
+    "amount": "0.20",
+    "currency": "CNY",
+    "request": {
+      "skill_id": "xiaohongshu-pay",
+      "skill_version": "1.1.0",
+      "action": "xhs_search",
+      "keyword": "露营装备",
+      "type": 0,
+      "sort": 2,
+      "time": 0,
+      "limit": 10
+    }
+  },
+  "empty_no_match": {
+    "status": "empty",
+    "error_code": "NO_MATCH",
+    "message": "没有匹配结果",
+    "out_trade_no": "S202611290000000000000002",
+    "task_id": "00000000-0000-4000-8000-000000000002",
+    "request": {
+      "skill_id": "xiaohongshu-pay",
+      "skill_version": "1.1.0",
+      "action": "xhs_search",
+      "keyword": "极不可能命中的词xyz",
+      "type": 0,
+      "sort": 0,
+      "time": 0,
+      "limit": 10
+    },
+    "results": []
+  },
+  "post_success": {
+    "status": "success",
+    "error_code": "OK",
+    "message": "ok",
+    "out_trade_no": "S202611290000000000000003",
+    "task_id": "00000000-0000-4000-8000-000000000003",
+    "request": {
+      "skill_id": "xiaohongshu-pay",
+      "skill_version": "1.1.0",
+      "action": "xhs_post",
+      "url": "https://www.xiaohongshu.com/user/profile/66a8aaaaaaaaaaaaaaaaaaaa",
+      "limit": 10
+    },
+    "results": {
+      "user": {
+        "nickname": "示例博主",
+        "user_id": "66a8aaaaaaaaaaaaaaaaaaaa",
+        "fans": "12000",
+        "liked": "88000",
+        "collected": "3200"
+      },
+      "note": [
+        {
+          "id": "66b8bbbbbbbbbbbbbbbbbbbb",
+          "title": "示例笔记标题",
+          "liked_count": "560",
+          "comments": "42"
+        }
+      ]
+    }
+  },
+  "pending_error": {
+    "status": "error",
+    "error_code": "PENDING",
+    "message": "结果仍在处理中（已等待 8 次，约 24 秒）。请用同一 --out-trade-no 再查一次",
+    "out_trade_no": "S202611290000000000000004"
+  }
+}

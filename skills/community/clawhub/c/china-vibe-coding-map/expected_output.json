@@ -1,0 +1,29 @@
+{
+  "skill": "china-vibe-coding-map",
+  "command": "node scripts/render.mjs --input sample_input.json --out out/",
+  "files": [
+    "vibe-coding-map-demo.html",
+    "vibe-coding-map-demo.md"
+  ],
+  "checks": {
+    "contains": [
+      "platform=pc",
+      "src=china-vibe-coding-map",
+      "https://www.amap.com/ssr/embed-tool",
+      "武康大楼",
+      "google.com/maps",
+      "咖啡",
+      "默认不修改项目",
+      "自动复查"
+    ],
+    "embedForms": [
+      "place",
+      "search"
+    ],
+    "iframeCount": {
+      "min": 2,
+      "max": 2
+    },
+    "pooled": true
+  }
+}

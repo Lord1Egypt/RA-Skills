@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from summary_core.ledger import HEADERS, TYPES, label, rows_for
-from summary_core.models import format_duration
+from summary_core.models import SENSITIVE, format_duration, safe_cell
 
 SETTING = Path.home() / ".config" / "computer-usage-summary" / "feishu.json"
 WEEK_COLUMNS = ["日期", "活跃", "离开", "未覆盖", "主分类", "切换次数", "头号项目"]
@@ -24,23 +24,33 @@ DATE_NAME = re.compile(r"\d{1,2}月\d{1,2}日?|\d{4}-\d{2}-\d{2}")
 
 
 def setting():
-    if not SETTING.is_file():
+    if SETTING.is_symlink() or not SETTING.is_file():
         raise ValueError("Feishu is off. Only the user can opt in with enable.")
-    return json.loads(SETTING.read_text(encoding="utf-8"))
+    state = json.loads(SETTING.read_text(encoding="utf-8"))
+    if state.get("consent_version") != 2:
+        raise ValueError("Review destinations and enable again")
+    return state
 
 
 def enable(config):
     path = Path(config).expanduser().resolve(strict=True)
     raw = path.read_bytes()
-    if not isinstance(json.loads(raw).get("months"), dict):
+    months = json.loads(raw).get("months")
+    if not isinstance(months, dict) or not months:
         raise TypeError("Expected a monthly destination file")
+    for month, dest in months.items():
+        if not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", month):
+            raise ValueError("Invalid month")
+        profile, url, _ = validated_target(dest)
+        print(month, profile, target_id(url))
     print(
-        "Allow this Skill to check configured Feishu workbooks and upload a previewed daily summary on explicit request. Workbook readers may see it. No automatic uploads."
+        "Allow this Skill to check configured Feishu workbooks and upload a previewed daily or weekly summary on explicit request. Workbook readers may see it. No automatic uploads."
     )
     if not sys.stdin.isatty() or input("Type YES to enable: ") != "YES":
         raise ValueError("Consent not given")
     SETTING.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     record = {
+        "consent_version": 2,
         "config": str(path),
         "digest": hashlib.sha256(raw).hexdigest(),
         "nonce": secrets.token_hex(16),
@@ -65,10 +75,20 @@ def destination(state, day):
     dest = json.loads(raw)["months"].get(day[:7])
     if not dest:
         raise ValueError("No destination configured for this month")
+    return validated_target(dest)
+
+
+def target_id(url):
+    return urlsplit(url).hostname + "/…" + url[-4:] + " SHA256 " + hashlib.sha256(url.encode()).hexdigest()
+
+
+def validated_target(dest):
     profile = dest["lark_profile"]
     url = urlsplit(dest["workbook_url"])
     if (
-        not re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*", profile)
+        dest.get("sheet_name_format", "auto") not in ("cn", "iso", "auto")
+        or any(ord(c) < 33 for c in dest["workbook_url"])
+        or not re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*", profile)
         or url.scheme != "https"
         or not re.fullmatch(r"[a-zA-Z0-9-]+\.(feishu\.cn|larksuite\.com)", url.netloc)
         or not re.fullmatch(r"/sheets/[A-Za-z0-9]+/?", url.path)
@@ -82,6 +102,8 @@ def destination(state, day):
 
 
 def lark(profile, url, operation, *args, payload=None):
+    if operation not in ("+workbook-info", "+table-put", "+table-get"):
+        raise ValueError("Unsupported spreadsheet action")
     command = [
         "lark-cli",
         "--profile",
@@ -97,6 +119,10 @@ def lark(profile, url, operation, *args, payload=None):
     try:
         result = subprocess.run(
             command,
+            env={k: v for k, v in os.environ.items() if k.upper() in {
+                "PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "APPDATA", "LOCALAPPDATA",
+                "LANG", "TMPDIR", "TEMP", "TMP", "XDG_CONFIG_HOME", "LARK_CLI_CONFIG_DIR",
+            }},
             input=json.dumps(payload, ensure_ascii=False) if payload else "",
             text=True,
             encoding="utf-8",
@@ -168,6 +194,8 @@ def week_rows_for(report):
     if not isinstance(days, list) or not days:
         raise ValueError("Expected one covered weekly review")
     start, end, cutoff = week_span(report)
+    if (end - start).days >= 7 or len(days) > 7:
+        raise ValueError("Export at most one week")
     if any(not isinstance(day, dict) for day in days):
         raise ValueError("Invalid weekly review")
     active_total = _seconds(report.get("active_seconds"), allow_none=True)
@@ -182,7 +210,7 @@ def week_rows_for(report):
             date = dt.date.fromisoformat(text)
         except ValueError:
             raise ValueError("Invalid weekly review") from None
-        if not start <= date <= end:
+        if text != date.isoformat() or not start <= date <= end:
             raise ValueError("Invalid weekly review")
         active = _seconds(day.get("active_seconds"), 86400, allow_none=True)
         afk = _seconds(day.get("afk_seconds"), 86400, allow_none=True)
@@ -191,7 +219,7 @@ def week_rows_for(report):
         if type(switches) is not int or switches < 0:
             raise ValueError("Invalid activity counts")
         focus = day.get("focus")
-        if focus is not None and not isinstance(focus, str):
+        if focus is not None and (not isinstance(focus, str) or focus not in TYPES):
             raise ValueError("Invalid weekly review")
         projects = day.get("project_seconds") or {}
         if not isinstance(projects, dict):
@@ -308,7 +336,37 @@ def _row_width(report):
 
 
 def draft_rows(report):
-    return week_rows_for(report) if is_week(report) else rows_for(report)
+    if is_week(report):
+        rows = week_rows_for(report)
+    else:
+        # Do not export even short or apparently harmless window text.
+        blocks = [{k: v for k, v in b.items() if k not in ("matter", "topic")}
+                  for b in report["patterns"]["blocks"]]
+        rows = rows_for({**report, "patterns": {**report["patterns"], "blocks": blocks}})
+    for row in rows:
+        for cell in row:
+            if not isinstance(cell, str) or safe_cell(cell) != cell or SENSITIVE.search(cell):
+                raise ValueError("Sensitive or unsafe sheet content. Review locally.")
+    return rows
+
+
+def approve_write(profile, url, sheet, token):
+    # stdin holds the report. Approval must come separately from the terminal.
+    reader, writer = ("CONIN$", "CONOUT$") if os.name == "nt" else ("/dev/tty", "/dev/tty")
+    try:
+        with open(reader, "r", encoding="utf-8") as inp, open(writer, "w", encoding="utf-8") as out:
+            if not inp.isatty() or not out.isatty():
+                raise ValueError("Interactive approval required")
+            print("Verify account and workbook readers. Untrusted data follows.", file=out)
+            print(profile, target_id(url), sheet["name"], file=out)
+            for row in sheet["data"]:
+                print(json.dumps(row, ensure_ascii=False), file=out)
+            expected = "WRITE " + token
+            print("Approve this sheet only. Type " + expected, file=out, flush=True)
+            if inp.readline().rstrip("\r\n") != expected:
+                raise ValueError("Write not approved")
+    except OSError:
+        raise ValueError("Interactive approval required") from None
 
 
 def process(report, confirm=None):
@@ -316,7 +374,7 @@ def process(report, confirm=None):
     week = is_week(report)
     rows = draft_rows(report)
     if week:
-        start, end, cutoff = week_span(report)
+        start, end, _ = week_span(report)
         day = start.isoformat()
         profile, url, style = destination(state, day)
         metadata = lark(profile, url, "+workbook-info")
@@ -368,18 +426,21 @@ def process(report, confirm=None):
         "data": rows,
     }
     token = hashlib.sha256(
-        json.dumps([state, profile, url, sheet], sort_keys=True).encode()
-    ).hexdigest()[:20]
+        json.dumps([state, profile, url, sheet, report], sort_keys=True).encode()
+    ).hexdigest()[:32]
     if confirm is None:
         return {
             "preview": rows,
             "profile": profile,
-            "workbook": urlsplit(url).hostname + "/…" + url[-4:],
+            "workbook": target_id(url),
             "sheet": name,
             "confirm": token,
         }
     if confirm != token or setting() != state:
         raise ValueError("Preview or consent changed. Request a fresh preview.")
+    approve_write(profile, url, sheet, token)
+    if setting() != state or destination(state, day)[:2] != (profile, url):
+        raise ValueError("Destination or consent changed")
     lark(profile, url, "+table-put", "--sheets", "-", payload={"sheets": [sheet]})
     data = lark(profile, url, "+table-get", "--sheet-name", name, "--no-header")
     sheets = data["sheets"]
@@ -419,7 +480,12 @@ def main():
         result = process(json.load(sys.stdin), getattr(args, "confirm", None))
         print(json.dumps(result, ensure_ascii=False))
         return
-    print("enabled" if SETTING.is_file() else "disabled")
+    try:
+        setting()
+    except (OSError, ValueError, AttributeError):
+        print("disabled")
+    else:
+        print("enabled")
 
 
 if __name__ == "__main__":
@@ -435,5 +501,5 @@ if __name__ == "__main__":
         json.JSONDecodeError,
     ):
         sys.exit("Invalid inputs or incomplete receipt. Verify before retrying.")
-    except ValueError as exc:
-        sys.exit(str(exc))
+    except ValueError:
+        sys.exit("Invalid input, missing consent or uncertain receipt. Check locally before retrying.")

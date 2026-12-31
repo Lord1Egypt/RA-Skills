@@ -35,6 +35,7 @@ TOOL = "embedded-register-verify"
 __version__ = "1.17.2"
 DEMO_SVD = os.path.normpath(os.path.join(_HERE, os.pardir, "assets", "demo.svd"))
 MAX_FILES = 200
+MAX_SOURCE_BYTES = 2 * 1024 * 1024  # 单文件读取上限：防超大/构造输入耗尽内存与 CPU
 MAX_WARNINGS_SHOWN = 20
 SKIP_DIRS = frozenset({"node_modules", "__pycache__", "site-packages"})
 
@@ -111,9 +112,13 @@ def _collect_sources(paths):
     for path in files[:MAX_FILES]:
         try:
             with open(path, encoding="utf-8", errors="replace") as fh:
-                text = fh.read()
+                text = fh.read(MAX_SOURCE_BYTES + 1)
         except OSError as exc:
             raise EtkError(E_INPUT_INVALID, "无法读取文件：%s（%s）" % (path, exc))
+        if len(text) > MAX_SOURCE_BYTES:
+            raise EtkError(E_INPUT_INVALID,
+                           "文件过大（超过 %d MB 上限，拒绝继续解析）：%s"
+                           % (MAX_SOURCE_BYTES // (1024 * 1024), path))
         sources.append((os.path.basename(path), text, path))
     return sources, truncated
 
@@ -253,6 +258,11 @@ def _collect_header_defines(paths, requested=None, source_dirs=None):
 # 构造 `@@ -1 +1000000000 @@` 会按新行号分配百万倍内存；路径只允许落在基准目录内。
 MAX_PATCH_LINE = 1_000_000
 MAX_PATCH_LINES = 200_000
+# 2026-12-30 补（ClawScan environment_proportionality）：稀疏展开的「总行槽位」上限——
+# 单文件行号 ≤ MAX_PATCH_LINE 仍可被多文件摊薄成无界的 [""] * max(lines) 内存；
+# 同时限制补丁内不同文件数。
+MAX_PATCH_FILES = 256
+MAX_PATCH_EXPANDED = 2_000_000
 
 
 def _patch_sources(text):
@@ -272,8 +282,12 @@ def _patch_sources(text):
             if name.startswith(("b/", "a/")):
                 name = name[2:]
             current_name = name
-            files.setdefault(name, {})
-            added.setdefault(name, set())
+            if name not in files:
+                if len(files) >= MAX_PATCH_FILES:
+                    raise EtkError(E_INPUT_INVALID,
+                                   "补丁内文件数超过上限 %d，拒绝展开" % MAX_PATCH_FILES)
+                files[name] = {}
+                added[name] = set()
             continue
         if raw.startswith("@@ "):
             m = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@", raw)
@@ -306,10 +320,17 @@ def _patch_sources(text):
                 raise EtkError(E_INPUT_INVALID,
                                "补丁上下文行号 %d 超出上限 %d，拒绝展开" % (new_line, MAX_PATCH_LINE))
     out = []
+    expanded_total = 0
     for name, lines in sorted(files.items()):
         if not lines:
             continue
-        buf = [""] * max(lines)
+        span = max(lines)
+        expanded_total += span
+        if expanded_total > MAX_PATCH_EXPANDED:
+            raise EtkError(E_INPUT_INVALID,
+                           "补丁展开后的总行槽位超过上限 %d，拒绝展开（防止多文件稀疏行号耗尽内存）"
+                           % MAX_PATCH_EXPANDED)
+        buf = [""] * span
         for no, content in lines.items():
             buf[no - 1] = content
         out.append(("%s (patch)" % name, "\n".join(buf), name))
@@ -576,6 +597,12 @@ def _run(args):
 
 # ---------- 与寄存器百事通的联动 ----------
 
+def _safe_or_quote(a):
+    import shlex
+    s = str(a)
+    return s if _NEXT_ARG_SAFE_RE.fullmatch(s) else shlex.quote(s)
+
+
 def _selection_args(args):
     """复现本次 SVD 选择的参数，用于生成可直接运行的查证命令。"""
     if args.demo:
@@ -589,24 +616,41 @@ def _selection_args(args):
     return []
 
 
+_NEXT_ARG_SAFE_RE = re.compile(r"^[A-Za-z0-9_.\[\]-]{1,96}$")
+
+
+def _safe_next_args(call):
+    """next 命令参数只放行安全标识符（寄存器/位域名、0x 地址、关键字）。
+    名字来自被扫描的源码/SVD（不可信输入）：含空白、引号或 shell 元字符时整条 next 丢弃，
+    避免宿主或上层 agent 把未转义名字拼进命令行造成命令注入。"""
+    out = []
+    for a in call:
+        s = str(a)
+        if not _NEXT_ARG_SAFE_RE.fullmatch(s):
+            return None
+        out.append(s)
+    return out
+
+
 def _attach_next(res, selection):
     """每条 finding 生成"下一步查证"命令（可在 embedded-register-lookup 技能里直接执行）。"""
     for finding in res["findings"]:
         hint = finding.get("lookup") or {}
         action = hint.get("action")
         if action == "lookup":
-            call = ["lookup", hint["path"]]
+            call = ["lookup", hint.get("path", "")]
         elif action == "addr":
-            call = ["addr", hint["address"]]
+            call = ["addr", hint.get("address", "")]
         elif action == "search":
-            call = ["search", hint["keyword"]]
+            call = ["search", hint.get("keyword", "")]
         else:
             call = []
+        safe_call = _safe_next_args(call) if call else None
         finding["next"] = [{
             "tool": "embedded-register-lookup",
-            "args": call + selection,
+            "args": safe_call + list(selection),
             "reason": hint.get("reason") or "查看寄存器事实",
-        }] if call else []
+        }] if safe_call else []
 
 
 def _attach_explain(res, device):

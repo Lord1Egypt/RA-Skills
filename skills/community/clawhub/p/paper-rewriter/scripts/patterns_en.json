@@ -3,7 +3,7 @@
   "name": "patterns_en",
   "source": "Wikipedia:Signs of AI writing (2026-08 版) + 2026 公开写作研究",
   "notes": "词表命中仅代表统计倾向；term_guards 保护正当学术用法。weight=每个命中的分值。",
-  "lib_version": "6.3.0",
+  "lib_version": "7.0.0",
   "counts": {
    "vocabulary": 111,
    "term_guards": 12,
@@ -11,7 +11,7 @@
    "aggressive_fixes": 4,
    "regex_signals": 15
   },
-  "updated_at": "2026-12-20"
+  "updated_at": "2026-12-30"
  },
  "model_artifacts": [
   {
@@ -1325,6 +1325,38 @@
   "ai_phrase": {
    "label": "AI 短语族",
    "rationale": "delve into/tapestry/testament to 类短语在自然学术写作中频率极低，在模型生成英文中显著聚集（公开语料共识与本项目统计一致）"
+  }
+ },
+ "signal_strata": {
+  "_meta": {
+   "note": "v7.0.0 major：功能分层而非模型归属——2026-12 前沿模型风格趋同，归因脆弱（arXiv 2612 系列实证），不据此判定具体生成器；仅用于自查报告分层展示",
+   "attribution_reliable": false
+  },
+  "strata": {
+   "rhetorical_setup": [
+    "what makes",
+    "the answer lies in",
+    "sounds? familiar",
+    "let'?s (dive|jump|get)",
+    "enter [A-Z]"
+   ],
+   "paired_elevation": [
+    "isn'?t just",
+    "not (just|only)",
+    "it'?s the foundation"
+   ],
+   "meta_transition": [
+    "that'?s where",
+    "at the forefront of",
+    "it is worth noting",
+    "overall"
+   ],
+   "assurance_close": [
+    "paves? the way",
+    "will continue to",
+    "testament to",
+    "transformative"
+   ]
   }
  }
 }

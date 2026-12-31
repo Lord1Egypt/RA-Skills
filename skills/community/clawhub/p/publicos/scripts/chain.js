@@ -343,6 +343,15 @@ async function fetchSame(url, opts = {}, anyHost = false) {
   }
 }
 
+/** The post's own address. A publicos.dev share link carries it (`/post?url=…`, `/publicosAddress/<account>/tab/<key>?post=…`);
+ *  anything else comes back as it is. */
+function postAddress(url) {
+  let u; try { u = new URL(url); } catch { return url; }
+  if (!/^(www\.)?publicos\.dev$/.test(u.hostname)) return url;
+  const inside = u.searchParams.get('post') || (u.pathname.replace(/\/$/, '') === '/post' ? u.searchParams.get('url') : null);
+  return /^https?:\/\//.test(inside || '') ? inside : url;
+}
+
 async function getJson(url, headers = {}) {
   const r = await fetchSame(url, { headers: { 'user-agent': UA, accept: 'application/json', ...headers } });
   const text = await r.text(); let body = text; try { body = JSON.parse(text); } catch {}
@@ -362,4 +371,4 @@ function emit(obj, text) {
 const fail = (e) => { if (process.env.PUBLICOS_DEBUG) console.error(e); console.error("ERR", e.shortMessage || e.message || String(e)); process.exit(1); };
 
 module.exports = { ethers, CHAIN_ID, RPC, UA, pub, providerFor, contractAddress, key, account, bspRpc, sspUrl, whyRejected, sendTx, confirmTx,
-  contract, nameOf, resolveAccount, records, logs, getJson, sameServer, fetchSame, assertPublic, positional, arg, flag, emit, fail, channelTabKey, channelTabRecord, recordEnvelope };
+  contract, nameOf, resolveAccount, records, logs, getJson, postAddress, sameServer, fetchSame, assertPublic, positional, arg, flag, emit, fail, channelTabKey, channelTabRecord, recordEnvelope };

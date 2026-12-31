@@ -96,7 +96,7 @@ class F109_FinaleDocs(unittest.TestCase):
 
 class F109_Legacy(unittest.TestCase):
     def test_version_and_schema_continuity(self):
-        self.assertEqual(vr.VERSION, "10.2.0")
+        self.assertEqual(vr.VERSION, "10.6.0")
         g = vr.build_evidence_graph([{"index": 1, "title": "A",
                                       "verdict": "verified"}])
         self.assertEqual(g["schema"], "evidence-graph/1")

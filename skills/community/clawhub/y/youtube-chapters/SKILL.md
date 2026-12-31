@@ -26,7 +26,7 @@ Work from a transcript with times, as one `seconds<TAB>text` line per caption.
 [ -n "$YTT_API_KEY" ] && echo "key set" || echo "key missing"
 ```
 
-If it is missing, stop and ask the user to create a key at https://youtubetranscript.net/account/api-keys and export it as `YTT_API_KEY`, not to paste it into the chat.
+If it is missing, stop and ask the user to create a key at https://youtubetranscript.net/account/api-keys (it needs a subscription or a credit pack: https://youtubetranscript.net/pricing) and export it as `YTT_API_KEY`, not to paste it into the chat.
 
 ```bash
 API="${YTT_BASE_URL:-https://api.youtubetranscript.net}"
@@ -64,6 +64,7 @@ wc -lw "$VIDEO_ID.tsv"
 |---|---|
 | 401 | The key is missing or wrong. Ask the user to fix `YTT_API_KEY`. |
 | 402 `INSUFFICIENT_CREDITS` | Tell the user `creditsRequired` and `creditsAvailable`. Packs: https://youtubetranscript.net/pricing. Do not retry. |
+| 402 `UPGRADE_REQUIRED` | The key is paused: its account has no subscription or credit pack. Stop and send the user to https://youtubetranscript.net/pricing. The same key works again after a purchase. |
 | 404 `NO_TRANSCRIPT` | No transcript can be made for this video. Do not retry. |
 | 409 `CREDITS_CONFIRMATION_REQUIRED` | It costs more than 10 credits (over 50 minutes). Ask, then repeat with `"confirmCredits": true`. |
 | 422 | Private, age-restricted or live. Tell the user. |

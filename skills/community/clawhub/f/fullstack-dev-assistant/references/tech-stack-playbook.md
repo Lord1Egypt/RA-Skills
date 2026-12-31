@@ -120,7 +120,7 @@ npx prisma@6.1.0 migrate dev --name init
 ```
 
 坑点：
-- 开发用 `migrate dev`，**生产用 `migrate deploy`**，不要手动改表
+- 开发用 `migrate dev`，**生产用 `migrate deploy`**，不要手动改表；执行任何迁移前先在备份/副本演练并确认可回滚，生产迁移须用户显式确认（先 `migrate diff`/`status` 看将执行的 SQL）
 - 软删除 + 唯一索引：建联合唯一 `(email, deleted_at)` 或部分索引
 - `$transaction` 里不要做 HTTP 请求；长事务会锁表
 - Prisma 客户端生成是构建步骤，Docker 里要在 builder 阶段跑 `prisma generate`
@@ -129,7 +129,7 @@ npx prisma@6.1.0 migrate dev --name init
 
 ```bash
 # 只绑本机回环 + 强制密码（不要把无认证 Redis 暴露到 0.0.0.0 / 公网）
-docker run -d --name redis -p 127.0.0.1:6379:6379 redis:7.4-alpine \
+docker run -d --name redis -p 127.0.0.1:6379:6379 redis:7.4.1-alpine \
   redis-server --appendonly yes --requirepass "$REDIS_PASSWORD"
 ```
 
@@ -144,10 +144,24 @@ docker run -d --name redis -p 127.0.0.1:6379:6379 redis:7.4-alpine \
 ### 流式对话（OpenAI SDK）
 
 ```ts
-// 隐私提示：此请求会把输入/上下文发给外部模型服务商；先去掉密钥、个人信息与客户数据，并已告知用户。
+// 外发守卫（同 references/ai-templates.md）：默认拒绝外发，显式 ALLOW_EXTERNAL_LLM=1 才发；发送前强制脱敏
+if (process.env.ALLOW_EXTERNAL_LLM !== '1') {
+  throw new Error('外部模型外发默认关闭：确认隐私告知与出域评估后，显式设置 ALLOW_EXTERNAL_LLM=1 再启用');
+}
+const redact = (s: string) => s
+  .replace(/sk-[A-Za-z0-9_-]{16,}/g, '[REDACTED_KEY]')
+  .replace(/AKIA[0-9A-Z]{16}/g, '[REDACTED_AWS_KEY]')
+  .replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, '[REDACTED_JWT]')
+  .replace(/\b(password|passwd|pwd|secret|token|api[_-]?key|apikey|authorization)\s*[:=]\s*\S+/gi, '$1=[REDACTED]')
+  .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[REDACTED_EMAIL]')
+  .replace(/\b1[3-9]\d{9}\b/g, '[REDACTED_PHONE]');
+// 递归脱敏所有字符串字段（含结构化字段/工具参数），不只 content
+const redactDeep = (v: any): any => typeof v === 'string' ? redact(v)
+  : Array.isArray(v) ? v.map(redactDeep)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, redactDeep(x)])) : v;
 const stream = await openai.chat.completions.create({
   model: process.env.MODEL ?? 'gpt-4o-mini',
-  messages,
+  messages: redactDeep(messages),
   stream: true,
   max_tokens: 2000,
 });
@@ -169,7 +183,7 @@ for await (const chunk of stream) {
 3. Embedding → 存 pgvector / Qdrant / Pinecone
 4. 检索 Top-K（K=3~8）+ 相似度阈值
 5. 拼 prompt：明确"只依据资料回答，资料不足就说不知道"
-6. 记录召回内容与回答，便于评估和调参
+6. 记录召回内容与回答（仅脱敏后的片段/评分指标，设保留期与访问控制）便于评估和调参，不把完整原文与向量长期落日志
 
 坑点：
 - 分块太大召回不准，太小丢上下文

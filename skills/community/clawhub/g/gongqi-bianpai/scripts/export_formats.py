@@ -240,7 +240,7 @@ def docx_gantt(ctx, level, out, year=None, month=None, page="A3"):
            size=8, bold=True, color=CRIT, space_before=2, space_after=1)
     d.para("节点级别：◆一级（加粗红字）＝十大分部/分部招采/施工图设计/验收/合同节点；"
            "◇二级（加粗深蓝）＝子分部/子分部分包与大型设备招采/深化设计/前期手续与机械安拆；"
-           "无色＝非节点工作。定级依据 施工管理手册 2024 版 手册 3.4.3.2。",
+           "无色＝非节点工作。定级依据 企业工期管理制度 3.4.3.2。",
            size=7.5, color="404040", space_after=3)
     for ln in notes(ctx, level):
         d.para(ln, size=7.5, color="404040")
@@ -274,7 +274,7 @@ FORM_NO = "F30111"
 
 
 def docx_form(ctx, level, out, year=None, month=None, page="A3"):
-    """按公司手册表单版式输出（对标本机《施工管理手册》F30111／F30218 表单）。
+    """按企业制度表单版式输出（对标本机企业工期管理制度F30111／F30218 表单）。
 
     版式要点：三行表头——「中国建筑 项目管理表格」通栏、项目名称／表格编号／
     共 X 页 第 X 页、列标题；数据按 WBS 章节分组；表下注 + 编制／审核／批准签名。
@@ -314,7 +314,7 @@ def docx_form(ctx, level, out, year=None, month=None, page="A3"):
     d.table(rows, [1.0, 2.2, 9.8, 2.3, 2.3, 1.5, 3.4, 3.2],
             font_pt=8, header_rows=3, row_h_cm=0.55,
             aligns=["center", "center", "left", "center", "center", "center", "left", "left"])
-    d.para("注：节点级别按《施工管理手册》3.4.3.2 三级节点划分填写；"
+    d.para("注：节点级别按企业工期管理制度3.4.3.2 三级节点划分填写；"
            "一级节点为建筑十大分部及合同约定节点，二级为子分部及深化设计、手续办理，"
            "三级为其余节点（关键工序控制点、深化设计、机房与人防门移交等）。",
            size=7.5, color="404040", space_before=3)

@@ -1,0 +1,21 @@
+name: competitor-deep-dive
+slug: competitor-deep-dive
+version: 0.1.0
+category: content
+subgroup: -
+description: "Единая нормализация входа: CSV (длинный формат). Применяй, когда нужно разобрать конкурентов в цифрах, а не в общих словах. Keywords: конкуренты, сравнение, excel, цены, доля рынка."
+summary: "Competitor Deep Dive — углублённый разбор конкурентов"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [content, beta]

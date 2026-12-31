@@ -356,6 +356,10 @@ def build_package(
 
         if not version:
             version = meta["version"] or "local"
+        # Validate before interpolating into file names: a version containing
+        # path separators or '..' could escape the intended output/temp
+        # directory; whitespace/control characters break artifact names.
+        version = _validate_version_name(version)
         # Default output survives the temp staging dir: writing into tmp and
         # then moving to abspath(zip_path) inside the same tmp dir produced a
         # deleted zip when --out was omitted. Default to the current directory.
@@ -386,6 +390,26 @@ def build_package(
 def detect_frontmatter_keys(text: str) -> list[str]:
     fields, _ = parse_frontmatter(text)
     return list(fields.keys())
+
+
+_SAFE_VERSION_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]*$")
+
+
+def _validate_version_name(version: object) -> str:
+    """Return a version safe for artifact names, or raise ValueError.
+
+    ``version`` is interpolated into the output zip name (and the temporary
+    zip path). A value with path separators or ``..`` could escape the
+    intended directory, and whitespace/control characters produce broken
+    artifact names, so only a conservative version-like token is accepted.
+    """
+    cleaned = version.strip() if isinstance(version, str) else ""
+    if not cleaned or ".." in cleaned or not _SAFE_VERSION_RE.fullmatch(cleaned):
+        raise ValueError(
+            f"invalid version {version!r}: use a version-like name "
+            "(letters, digits, '.', '_', '+', '-') without path separators"
+        )
+    return cleaned
 
 
 _DEP_MARKER = "<!-- QODER:DEPENDENCIES -->"
@@ -450,6 +474,16 @@ def _gen_references_index(stage: str) -> list[str]:
     return ["wrote references/INDEX.md dependency manifest"]
 
 
+def _zip_arcname(base: str, rel: str) -> str:
+    """Return a POSIX-style zip member name (forward slashes always).
+
+    ZIP entry names must use '/', and ``validate_zip`` splits names on '/'.
+    On Windows ``os.path.relpath`` returns backslash-separated paths, which
+    previously produced invalid member names and failed validation.
+    """
+    return base + "/" + rel.replace(os.sep, "/").replace("\\", "/")
+
+
 def _zip_dir(directory: str, zip_path: str) -> None:
     """Zip ``directory`` so its basename is the single top-level entry.
 
@@ -473,7 +507,7 @@ def _zip_dir(directory: str, zip_path: str) -> None:
             for name in files:
                 full = os.path.join(root, name)
                 rel = os.path.relpath(full, directory)
-                arcname = os.path.join(base, rel)
+                arcname = _zip_arcname(base, rel)
                 with open(full, "rb") as handle:
                     payload = handle.read()
                 info = zipfile.ZipInfo(arcname, date_time=fixed_time)
@@ -663,14 +697,18 @@ def main(argv: list[str] | None = None) -> int:
         return check_package(args.path)
 
     if args.command == "build":
-        _, warnings, meta = build_package(
-            args.version,
-            out=args.out,
-            source=args.source,
-            exclude=args.exclude or (),
-            frontmatter=args.frontmatter,
-            description=args.description,
-        )
+        try:
+            _, warnings, meta = build_package(
+                args.version,
+                out=args.out,
+                source=args.source,
+                exclude=args.exclude or (),
+                frontmatter=args.frontmatter,
+                description=args.description,
+            )
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
         for warning in warnings:
             # Diagnostics go to stderr; stdout carries ONLY the machine-readable
             # JSON, so a `publish_qoder.py build ... | jq` consumer parses a

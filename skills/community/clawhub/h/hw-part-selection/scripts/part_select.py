@@ -112,6 +112,10 @@ def compare_parts(ref, cand):
     rparams = ref.get("params") or {}
     cparams = cand.get("params") or {}
     param_results = {}
+    if not isinstance(rparams, dict) or not rparams:
+        unverified.append(f"{mpns}：参考料未提供 params 参数规格表（空/缺失），未核对任何电气参数余量（fail-closed：不判为可打样）")
+    elif not isinstance(cparams, dict) or not cparams:
+        unverified.append(f"{mpns}：候选料未提供 params 参数表（空/缺失），全部参数余量未核对（fail-closed：不判为可打样）")
     for name, rspec in rparams.items():
         if not isinstance(rspec, dict):
             unverified.append(f"参数 {name} 参考定义不是 {{value, unit, direction}} 对象，未判定")

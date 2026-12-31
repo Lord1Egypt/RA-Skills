@@ -2,4 +2,4 @@
 interface:
   display_name: "MP3 to M4B"
   short_description: "Joins mp3 parts into one .m4b audiobook with chapters and cover."
-  icon_small: "./assets/icon-small.svg"
+  icon_small: "./assets/icon-small.png"

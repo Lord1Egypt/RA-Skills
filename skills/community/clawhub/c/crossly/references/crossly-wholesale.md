@@ -2,6 +2,8 @@
 
 # Run a Crossly wholesale store
 
+> **Toolsets.** Some tools here are not in the hosted server's default list. Enable `wholesale` by adding `?toolsets=directory,wholesale` to the server URL (`https://crossly.net/mcp?toolsets=directory,wholesale`; `directory` is the default list, and `?toolsets=all` has everything). The local `@crossly/mcp` server already has every tool.
+
 Wholesale sells the seller's own Crossly listings to trade buyers (shops, resellers, businesses) at trade prices, from the same stock pool as retail. Everything lives under `/v1/wholesale/*`: a **catalog** decides what a buyer can see, the catalog's **trade price** and **quantity breaks** plus the buyer's **customer group** or **account** rate decide what they pay, and **net terms** decide whether they can pay later.
 
 Scopes: `wholesale:read` for every GET, `wholesale:write` for everything else (including `POST /v1/wholesale/profile/ships-from/validate`). Auth: see **crossly-api-setup**; pagination, errors, rate limits and idempotency: **crossly-api-conventions**.

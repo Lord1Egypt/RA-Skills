@@ -1,0 +1,4 @@
+interface:
+  display_name: "ReelHub 短剧助手"
+  short_description: "查询 ReelHub 公开短剧、分类榜单、剧情和分集更新情况"
+  default_prompt: "用 $reelhub 帮我找最近更新的五部悬疑短剧，附上剧集详情链接。"

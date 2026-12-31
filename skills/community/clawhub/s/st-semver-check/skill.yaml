@@ -1,0 +1,52 @@
+name: semver-check
+version: 0.1.0
+summary: "SemVer Check — проверка версий"
+description: "Разбирает версию на major, minor, patch и пре-релизную часть. Применяй, когда проверить версии перед релизом. Keywords: semver, версия, версионирование."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: true
+network: false
+dry_run: true
+permissions:
+  read: "только файл, указанный вызывающим (--file), только на чтение"
+  write: "нет — навык ничего не пишет на диск"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "semver_check.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "Разбирает версию на major, minor, patch и пре-релизную часть"
+  - "Сравнивает версии с корректным порядком (pre-release ниже релизной)"
+  - "Проверяет диапазоны с операторами >, >=, <, <=, ="
+  - "Находит дубли и некорректные версии в списке"
+  - "Считает следующий bump: major, minor, patch"
+triggers:
+  - "проверить версии перед релизом"
+  - "сравнить две версии SemVer"
+  - "посчитать следующий bump"

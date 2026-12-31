@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "alphaloom": {
+      "type": "streamable-http",
+      "url": "https://alphaloom.yhspark.cn/api/mcp"
+    }
+  }
+}

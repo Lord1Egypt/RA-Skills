@@ -71,7 +71,7 @@ Seeing the plan is free and needs no key; running is charged per call and needs 
 dataxapi run mentions platforms=douyin,weibo,bilibili 'query=露营' --plan
 ```
 
-With these inputs the plan is 3 calls, at most $0.024, about $0.024 when every call returns a typical page (price book 192, catalog revision 567d45f03acc203c). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 5 calls or $0.1.
+With these inputs the plan is 3 calls, at most $0.024, about $0.024 when every call returns a typical page (price book 197, catalog revision d47997e3f68b38b0). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 5 calls or $0.1.
 
 2. **Tell the user** what the plan says it can cost at most, then run it, capped at that amount, with the table written to a file:
 

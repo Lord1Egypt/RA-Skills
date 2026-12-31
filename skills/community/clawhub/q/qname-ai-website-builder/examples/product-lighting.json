@@ -1,0 +1,155 @@
+{
+  "name": "Cedar Lighting",
+  "template": "product",
+  "language": "en",
+  "title": "Cedar Lighting | Commercial LED Lighting for Distributors",
+  "description": "Commercial LED lighting manufactured to your specification for distributors and project contractors. Send your requirements for a quotation.",
+  "brand": {
+    "name": "Cedar Lighting",
+    "tagline": "OEM / ODM · Shenzhen"
+  },
+  "hero": {
+    "eyebrow": "OEM / ODM · Shenzhen",
+    "title": "Commercial lighting, built to your specification.",
+    "lead": "We manufacture commercial LED fixtures for distributors and project contractors. Send us your requirements and we will reply with a quotation and lead time.",
+    "primary": {
+      "label": "Request a quote",
+      "href": "#contact"
+    },
+    "secondary": {
+      "label": "View product lines",
+      "href": "#products"
+    },
+    "highlights": [
+      "OEM / ODM support",
+      "Distributor & project supply",
+      "Specification-led quotations"
+    ]
+  },
+  "sections": [
+    {
+      "type": "features",
+      "id": "capabilities",
+      "eyebrow": "Capabilities",
+      "title": "A factory team that works from your specification",
+      "lead": "Share drawings, target parameters or a sample. We confirm what can be produced before quoting.",
+      "items": [
+        {
+          "title": "OEM / ODM",
+          "text": "Use our standard housings or adapt an existing design to your project requirements."
+        },
+        {
+          "title": "Sample review",
+          "text": "Send a sample or specification sheet. We check the key parameters with you before confirming the route."
+        },
+        {
+          "title": "Export documents",
+          "text": "Commercial invoice, packing list and product documentation can be prepared for your order."
+        }
+      ]
+    },
+    {
+      "type": "products",
+      "id": "products",
+      "eyebrow": "Product lines",
+      "title": "Fixtures for distributors and projects",
+      "lead": "Product details below are illustrative. Replace parameters with verified specifications before publishing.",
+      "items": [
+        {
+          "tag": "Indoor",
+          "name": "Linear LED fixtures",
+          "summary": "Clean linear lighting for offices, retail and commercial interiors.",
+          "points": [
+            "Length and mounting options",
+            "Color temperature options",
+            "Dimmable versions on request"
+          ],
+          "price": "Quotation on request"
+        },
+        {
+          "tag": "Industrial",
+          "name": "High-bay lights",
+          "summary": "Bright, efficient fixtures for warehouses and production floors.",
+          "points": [
+            "Wattage options",
+            "Beam angle selection",
+            "Suspension or surface mounting"
+          ],
+          "price": "Quotation on request"
+        },
+        {
+          "tag": "Custom",
+          "name": "OEM housings",
+          "summary": "Private-label housings and assemblies built around your specification.",
+          "points": [
+            "Drawing review",
+            "Logo and label options",
+            "Packaging to your requirements"
+          ],
+          "price": "Quotation on request"
+        }
+      ]
+    },
+    {
+      "type": "about",
+      "id": "about",
+      "eyebrow": "About",
+      "title": "How we work with distributors",
+      "paragraphs": [
+        "Cedar Lighting is a Shenzhen-based lighting supplier working with distributors and project contractors. We start from the specification, not a one-size-fits-all catalogue.",
+        "We confirm the details that affect performance, lead time and price before you place an order. If something is not feasible, we say so before quoting."
+      ],
+      "facts": [
+        {
+          "label": "Location",
+          "value": "Shenzhen, China"
+        },
+        {
+          "label": "Business",
+          "value": "OEM / ODM lighting supply"
+        },
+        {
+          "label": "Customers",
+          "value": "Distributors and project contractors"
+        }
+      ]
+    },
+    {
+      "type": "faq",
+      "id": "faq",
+      "eyebrow": "FAQ",
+      "title": "Questions buyers ask before a first order",
+      "items": [
+        {
+          "q": "Can you produce to our own specification?",
+          "a": "Yes. Send your drawing, target parameters or a reference sample. We review the requirements and confirm what can be produced before quoting."
+        },
+        {
+          "q": "What is the minimum order quantity?",
+          "a": "It depends on the fixture and customization. Tell us the model and quantity you have in mind, and we confirm the MOQ in the quotation."
+        },
+        {
+          "q": "How long does a quotation take?",
+          "a": "We reply after reviewing your requirements. If key details are missing, we will ask for them first so the quotation is accurate."
+        }
+      ]
+    }
+  ],
+  "contact": {
+    "eyebrow": "Contact",
+    "title": "Send your requirements",
+    "text": "Tell us the fixture type, target quantity and destination market. We will reply with the next steps and a quotation.",
+    "items": [
+      {
+        "label": "Email",
+        "value": "sales@example.com",
+        "href": "mailto:sales@example.com"
+      },
+      {
+        "label": "Location",
+        "value": "Shenzhen, China"
+      }
+    ]
+  },
+  "footer": "Demo preview: replace the placeholder email and verify all product specifications before publishing."
+}

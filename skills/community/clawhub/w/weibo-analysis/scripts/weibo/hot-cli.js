@@ -3,6 +3,7 @@
 const hot = require("../api/hot");
 const utils = require("../utils/utils");
 const { buildHelp } = require("../utils/args");
+const { commonTaskFlags } = require("../utils/cliFlags");
 const { assertHotCategory, HOT_CATEGORIES } = require("../validate/hot");
 const { runCommand, CliFail } = require("../utils/runCommand");
 
@@ -15,18 +16,7 @@ const SCHEMA = {
       default: "realtimehot",
       desc: "热搜榜: realtimehot 实时(默认), fun 文娱, social 社会, sportnav 体育, lifenav 生活, gamenav ACG, technologynav 科技",
     },
-    "--save": {
-      key: "save",
-      type: "boolean",
-      default: false,
-      desc: "将完整结果写入本地日志（也可设 GUAIKEI_ENABLE_LOG=1）",
-    },
-    "--dry-run": {
-      key: "dry_run",
-      type: "boolean",
-      default: false,
-      desc: "只校验参数并打印 request，不创建任务",
-    },
+    ...commonTaskFlags(),
   },
 };
 
@@ -36,10 +26,12 @@ function printHelp() {
       "node scripts/weibo/hot-cli.js",
       "node scripts/weibo/hot-cli.js --category fun",
       'node scripts/weibo/hot-cli.js --json-args "{\\"category\\":\\"social\\"}"',
+      "node scripts/weibo/hot-cli.js --id 00000000-0000-4000-8000-000000000000",
     ]) +
       "\n\n注意:\n" +
       `  - 类目只允许: ${HOT_CATEGORIES.join(", ")}\n` +
       "  - 省略 --category 使用 realtimehot；显式非法类目直接失败，不会改成默认榜\n" +
+      "  - 超时后续查只用 --id <任务uuid>，不要再带 --category\n" +
       "  - 热搜是异步任务，进程未退出前不要判定失败",
   );
 }
@@ -50,6 +42,7 @@ runCommand({
   printHelp,
   requireArgs: false,
   failLabel: "获取微博热搜失败",
+  createOk: "热搜任务创建成功, 正在获取中...",
   prepare(parsed) {
     let category = parsed.category;
     try {
@@ -66,11 +59,11 @@ runCommand({
       ctx: { category },
     };
   },
-  async execute(tokenValue, prepared) {
-    const { category } = prepared.ctx;
-    const taskId = await hot.createHotTask(tokenValue, category);
-    utils.printSuccess("热搜任务创建成功, 正在获取中...");
-    return hot.getHotTask(tokenValue, category, taskId);
+  create(tokenValue, prepared) {
+    return hot.createHotTask(tokenValue, prepared.ctx.category);
+  },
+  getById(tokenValue, id) {
+    return hot.getHotTask(tokenValue, id);
   },
   isEmpty(results) {
     return !results || !Array.isArray(results) || results.length === 0;
@@ -81,6 +74,9 @@ runCommand({
     return results.length;
   },
   logFilename(prepared, startTime) {
+    if (prepared.ctx && prepared.ctx.resume) {
+      return `${startTime}_${prepared.request.id}_hot.json`;
+    }
     return `${startTime}_${prepared.ctx.category}_hot.json`;
   },
   stderrMessage(_prepared, _results, envelope) {

@@ -1,0 +1,9 @@
+# web-use 运行时依赖（env_setup.sh --install 会读取本文件）
+# 版本范围 = 已测试环境的下界与兼容上界；Python 3.8 建议用 C1/C2 通道，
+# 浏览器通道（playwright）建议用依赖齐全的托管解释器（见 SKILL.md「环境自检前置」）。
+requests>=2.25,<3
+lxml>=4.6,<7
+cssselect>=1.1,<2
+beautifulsoup4>=4.9,<5
+playwright>=1.48,<2
+# 可选系统凭据库：keyring>=24,<26（仅使用环境变量或本机 CDP 时无需安装）

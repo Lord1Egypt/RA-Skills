@@ -20,7 +20,7 @@ import {
   hasFlag,
   detectProject,
   runScript,
-  runShell,
+  runPm,
   httpRequest,
   isPortFree,
   resetPortCache,
@@ -62,7 +62,7 @@ if (fs.existsSync(path.join(cwd, 'node_modules'))) {
   r.ok('node_modules 已存在');
 } else if (hasFlag('install')) {
   r.info(("" + "执行 " + (project.pm) + " install ..."));
-  const install = runShell(("" + (project.pm) + " install"), { cwd, timeout: 600_000 });
+  const install = runPm(project.pm, ['install'], { cwd, timeout: 600_000 });
   if (install.ok) r.ok('依赖安装完成');
   else {
     r.fail(("" + "依赖安装失败: " + ((install.stderr || install.stdout || '').slice(0, 300))));

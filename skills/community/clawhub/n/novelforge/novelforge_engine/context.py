@@ -1,12 +1,14 @@
 """Deterministic Context Ticket construction from explicit dependency IDs."""
 
 import json
+import re
 from pathlib import Path
 
 from .blueprint import find_blueprint_file, read_blueprint_document
-from .engine import load_engine, select_cards
+from .engine import load_engine, resolve_engine_root, select_cards
 from .io import read_frontmatter, read_json, safe_id, sha256_file, write_json_atomic
 from .state import (
+    _find_chapter_body_path,
     _settlement_matches_current_inputs,
     invalidate_chapter,
     read_chapter_state,
@@ -54,18 +56,99 @@ def _read_dependency(path):
     return read_json(path)
 
 
-def _find_chapter_body_path(root, chapter):
-    root = Path(root).resolve()
-    candidates = (
-        root / "wiki" / "chapters" / (chapter + ".md"),
-        root / "wiki" / "chapters" / (chapter + ".txt"),
-        root / "chapters" / (chapter + ".md"),
-        root / "chapters" / (chapter + ".txt"),
-    )
-    for c in candidates:
-        if c.is_file():
-            return c
-    return None
+def _arc_matches(toward, arc_direction):
+    """Whether a pressure event points along the planned arc direction."""
+    if not isinstance(toward, str) or not toward.strip():
+        return False
+    if not isinstance(arc_direction, str) or not arc_direction.strip():
+        return True
+    left = toward.strip().lower()
+    right = arc_direction.strip().lower()
+    if left in right or right in left:
+        return True
+    tokens = lambda text: set(re.findall(r"[a-z0-9]+|[\u4e00-\u9fff]+", text))
+    return bool(tokens(left) & tokens(right))
+
+
+def _arc_review(meta):
+    """Compare a character's planned arc against recorded pressure/actual state."""
+    personality = meta.get("personality") if isinstance(meta.get("personality"), dict) else {}
+    arc_plan = meta.get("arc_plan") if isinstance(meta.get("arc_plan"), dict) else {}
+    arc_actual = meta.get("arc_actual") if isinstance(meta.get("arc_actual"), dict) else {}
+    arc_direction = personality.get("arc_direction") if isinstance(personality.get("arc_direction"), str) else ""
+    resistance = personality.get("resistance", 0.7)
+    if not isinstance(resistance, (int, float)) or isinstance(resistance, bool):
+        resistance = 0.7
+
+    def plan_field(key):
+        value = arc_plan.get(key)
+        if isinstance(value, str):
+            return value
+        fallback = meta.get(key)
+        return fallback if isinstance(fallback, str) else ""
+
+    plan = {
+        "goal": plan_field("goal"),
+        "turning_point": plan_field("turning_point"),
+        "cost": plan_field("cost"),
+        "ending": plan_field("ending"),
+        "arc_direction": arc_direction,
+        "chapters": [chapter for chapter in arc_plan.get("chapters", []) if isinstance(chapter, str)] if isinstance(arc_plan.get("chapters"), list) else [],
+    }
+    raw_log = personality.get("pressure_log")
+    log = [entry for entry in raw_log if isinstance(entry, dict)] if isinstance(raw_log, list) else []
+    matching = [entry for entry in log if _arc_matches(entry.get("toward"), arc_direction)]
+    pressure_total = 0.0
+    for entry in matching:
+        weight = entry.get("weight", 0)
+        if isinstance(weight, (int, float)) and not isinstance(weight, bool):
+            pressure_total += float(weight)
+    pressure_total = round(pressure_total, 6)
+    resistance_reached = pressure_total >= float(resistance)
+    actual_chapters = sorted({entry.get("chapter") for entry in log if isinstance(entry.get("chapter"), str)})
+
+    def actual_field(key):
+        value = arc_actual.get(key)
+        return value if isinstance(value, str) else ""
+
+    actual = {
+        "goal": actual_field("goal"),
+        "turning_point": actual_field("turning_point"),
+        "cost": actual_field("cost"),
+        "ending": actual_field("ending"),
+        "pressure_total": pressure_total,
+        "resistance": resistance,
+        "resistance_reached": resistance_reached,
+        "chapters": actual_chapters,
+    }
+    deviation = []
+    for field in ("goal", "turning_point", "cost", "ending"):
+        if actual[field] and plan[field] and actual[field] != plan[field]:
+            deviation.append({"field": field, "planned": plan[field], "actual": actual[field], "reason": "actual differs from plan"})
+        elif actual[field] and not plan[field]:
+            deviation.append({"field": field, "planned": "", "actual": actual[field], "reason": "unplanned actual"})
+    if resistance_reached and not actual["turning_point"]:
+        deviation.append(
+            {
+                "field": "turning_point",
+                "planned": plan["turning_point"],
+                "actual": "",
+                "reason": "resistance reached without recorded turning point",
+                "pressure_total": pressure_total,
+                "resistance": resistance,
+            }
+        )
+    overdue = []
+    if actual_chapters:
+        latest = max(actual_chapters)
+        overdue = [chapter for chapter in plan["chapters"] if chapter not in actual_chapters and chapter < latest]
+        for chapter in overdue:
+            deviation.append({"field": "chapters", "planned": chapter, "actual": None, "reason": "planned beat overdue"})
+    if plan["chapters"]:
+        unplanned = [chapter for chapter in actual_chapters if chapter not in plan["chapters"]]
+        for chapter in unplanned:
+            deviation.append({"field": "chapters", "planned": None, "actual": chapter, "reason": "beat outside planned chapters"})
+    return {"plan": plan, "actual": actual, "deviation": deviation, "has_deviation": bool(deviation)}
 
 
 def _load_dependencies(root, dependencies):
@@ -112,15 +195,12 @@ def _load_dependencies(root, dependencies):
                     raise ContextError("dependency settlement is stale: {}".format(identifier))
                 if not _settlement_matches_current_inputs(root, owner, owner_settlement, source_hash):
                     raise ContextError("dependency settlement artifact is stale: {}".format(identifier))
+            if kind in ("characters", "entities") and value.get("type") == "character":
+                value = dict(value)
+                value["_arc_review"] = _arc_review(value)
             loaded[kind].append(value)
             hashes["{}:{}".format(kind, identifier)] = sha256_file(path)
     return loaded, hashes
-
-
-def _engine_root(root, engine_id):
-    if engine_id == "jin-yong":
-        return Path(__file__).resolve().parents[1] / "engines" / engine_id
-    return Path(root) / ".novelforge" / "engines" / engine_id
 
 
 def _engine_snapshot(root, blueprint):
@@ -128,14 +208,7 @@ def _engine_snapshot(root, blueprint):
     engine_id = project.get("engine")
     if not safe_id(engine_id):
         raise ContextError("project engine is required")
-    engine_root = _engine_root(root, engine_id)
-    expected_root = (
-        Path(__file__).resolve().parents[1] / "engines" / engine_id
-        if engine_id == "jin-yong"
-        else Path(root) / ".novelforge" / "engines" / engine_id
-    ).resolve()
-    if engine_root.resolve() != expected_root:
-        raise ContextError("engine root is outside the project engine directory")
+    engine_root = resolve_engine_root(root, engine_id)
     engine = load_engine(engine_root)
     state = dict(blueprint.get("state", {}))
     state.update({"phase": blueprint.get("phase"), "scene_types": blueprint.get("scene_types", [])})
@@ -203,12 +276,18 @@ def build_context(root, chapter):
             write_json_atomic(output, existing)
             invalidate_chapter(root, chapter, "engine snapshot changed")
             raise ContextError("locked context is stale; engine changed")
+    character_arcs = {}
+    for entries in loaded.values():
+        for entry in entries:
+            if isinstance(entry, dict) and entry.get("type") == "character" and isinstance(entry.get("_arc_review"), dict):
+                character_arcs[entry.get("id")] = entry["_arc_review"]
     ticket = {
         "schema": 1,
         "chapter": chapter,
         "blueprint_hash": sha256_file(blueprint_path),
         "dependencies": dependencies,
         "payload": loaded,
+        "character_arcs": character_arcs,
         "dependency_hashes": hashes,
         "engine_snapshot": engine_snapshot,
         "status": "LOCKED",

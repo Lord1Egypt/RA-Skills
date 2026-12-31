@@ -4,11 +4,11 @@ Translating an existing model into LinkML. The output must validate cleanly and 
 to something equivalent to the input — this skill is only done when both are demonstrated.
 
 **Use an importer when there is one:** `ohi linkml from owl` for OWL ontologies and RDFS
-vocabularies, `ohi linkml from ossie` for Apache Ossie ontologies. They handle a wide range of
-real ontologies, and a hand translation will not do better, so run the importer and then make the
-small manual fixes below. If `ohi linkml --help` has no `from` commands, offer an upgrade
-([990-install.md](990-install.md)). SHACL, JSON Schema, XSD and sample data have no importer, so
-translate those by hand.
+vocabularies, `ohi linkml from ossie` for Apache Ossie ontologies, `from shacl` for SHACL shapes and
+`from neo4j-ontology` for Neo4j models. They handle a wide range of real ontologies, and a hand
+translation will not do better, so run the importer and then make the small manual fixes below. If
+`ohi linkml --help` has no `from` commands, offer an upgrade ([990-install.md](990-install.md)).
+JSON Schema, XSD and sample data have no importer, so translate those by hand.
 
 **Be honest about fidelity.** This is a translation between formalisms with genuinely different
 expressive power, not a mechanical transform. Some constructs have no LinkML equivalent, and
@@ -93,7 +93,8 @@ Round-trip with `to owl` or `to ossie`.
 
 ### SHACL shapes
 
-The closest fit, since SHACL is also closed-world and shape-centric. `sh:NodeShape` → class,
+Run `ohi linkml from shacl` first. Use this mapping to check its result, or for shapes it can't
+read. SHACL is the closest fit, since SHACL is also closed-world and shape-centric. `sh:NodeShape` → class,
 `sh:property` → attribute, `sh:path` → `slot_uri`, `sh:datatype`/`sh:class` → `range`,
 `sh:minCount ≥ 1` → `required: true`, `sh:maxCount > 1` (or absent) → `multivalued: true`,
 `sh:pattern` → `pattern`, `sh:in` → an enum, `sh:minInclusive`/`sh:maxInclusive` →
@@ -129,7 +130,7 @@ Inference from examples, so state your confidence and get it confirmed.
 
 - Union every record, don't just read the first — optional fields only reveal themselves across
   a sample.
-- A field absent from any record is `required: true`; anything else is optional.
+- A field present in every record can be `required: true`; anything else is optional.
 - Narrow types conservatively: all-integer → `integer`, ISO-8601-looking → `date`/`datetime`,
   `true`/`false` → `boolean`, otherwise `string`. One stray value collapses a column to
   `string` — prefer that over a wrong narrow type.

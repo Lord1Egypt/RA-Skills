@@ -28,5 +28,5 @@
 
 - 十二接口活动快照为 `2026-12-07`（相对11-04字节未变），完整机械目录共546个字段路径：请求340、同步响应161、异步45。
 - 十二接口与原有九个 `/v2/user/*` 接口使用独立目录和来源锁；电子合同、页面进件及 AT 管理字段不得混入用户开户 DTO。
-- 商户进件 Skill 当前共36个接口、3,532个字段路径。交易分账明细查询仍只归属 `$huifu-pay-integration`；本轮完整复查已包含其支付来源，接口归属保持不变。
-- 所有正式请求仍须使用 HTTPS、请求签名、响应验签与 `jpt-x-skill-source: hfms/1.2.1`。完整规则见 `onboarding-extension-field-contracts.md` 与 `onboarding-extension-shared-server-sdk-matrix.md`。
+- 新增的[AT 修改](merchant-at-modify.md)、[AT 商户号查询](merchant-at-mercode-query.md)、[抖音配置](merchant-douyin-config.md)和[配置查询](merchant-douyin-config-query.md)另见[渠道目录](merchant-account-complete-field-catalog.md)。商户进件 Skill 当前共40个接口、3,667个字段路径。交易分账明细查询仍只归属 `$huifu-pay-integration`。
+- 所有正式请求仍须使用 HTTPS、请求签名、响应验签与 `jpt-x-skill-source: hfms/1.3.0`。完整规则见 `onboarding-extension-field-contracts.md` 与 `onboarding-extension-shared-server-sdk-matrix.md`。

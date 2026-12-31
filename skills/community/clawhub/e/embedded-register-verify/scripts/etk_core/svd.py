@@ -33,6 +33,10 @@ _ATTR_DEFAULTS = {
 }
 _BIT_RANGE = re.compile(r"^\[\s*(\d+)\s*:\s*(\d+)\s*\]$")
 _NODE_TAGS = ("register", "cluster")
+# 2026-12-30 补（ClawScan 环境比例 concern）：SVD 文件大小与数组展开实例总数上限，
+# 防止构造输入（超大 dim / 多层嵌套 cluster）耗尽内存、卡死核验。
+MAX_SVD_BYTES = 64 * 1024 * 1024
+MAX_EXPANDED_INSTANCES = 200_000
 
 
 @dataclass
@@ -184,6 +188,7 @@ class _Builder:
         self.warnings = []
         self.instances = OrderedDict()
         self.built = {}
+        self._expanded = 0
         self.defaults = self._attrs(root, "设备", dict(_ATTR_DEFAULTS))
 
     def build(self):
@@ -379,7 +384,24 @@ class _Builder:
         except ValueError:
             self.warnings.append("%s 的 dim/dimIncrement 无法解析，已跳过" % where)
             return []
-        indices = dim_indices(count, _text(el, "dimIndex"))
+        try:
+            indices = dim_indices(count, _text(el, "dimIndex"))
+        except ValueError as exc:
+            if "上限" in str(exc):
+                raise EtkError(
+                    E_SVD_PARSE,
+                    "%s 的 dim 展开超过上限：%s" % (where, exc),
+                    hint="检查 dim / dimIndex 是否异常放大，或改用可信来源的 SVD 文件。",
+                )
+            self.warnings.append("%s 的 dim 展开被拒绝：%s，已跳过" % (where, exc))
+            return []
+        self._expanded += len(indices)
+        if self._expanded > MAX_EXPANDED_INSTANCES:
+            raise EtkError(
+                E_SVD_PARSE,
+                "SVD 数组展开实例总数超过上限 %d，拒绝继续展开" % MAX_EXPANDED_INSTANCES,
+                hint="检查 dim / dimIndex / 嵌套 cluster 是否异常放大，或改用可信来源的 SVD 文件。",
+            )
         if len(indices) != count:
             self.warnings.append("%s 的 dim=%d 与 dimIndex 展开的 %d 个不一致，按 dimIndex 展开" % (where, count, len(indices)))
         return [(name.replace("%s", idx), base + i * incr, idx) for i, idx in enumerate(indices)]
@@ -576,6 +598,15 @@ def _load_root(path):
 def load_device(path):
     """解析 SVD 文件，返回 Device。文件不可读或 XML 有误时抛出 EtkError。"""
     path = os.fspath(path)
+    try:
+        if os.path.getsize(path) > MAX_SVD_BYTES:
+            raise EtkError(
+                E_SVD_PARSE,
+                "SVD 文件过大（%d 字节，上限 %d 字节），拒绝解析" % (os.path.getsize(path), MAX_SVD_BYTES),
+                hint="确认选择的是芯片 SVD 而不是被拼接/构造的文件。",
+            )
+    except OSError:
+        pass
     try:
         root, note = _load_root(path)
     except ET.ParseError as exc:

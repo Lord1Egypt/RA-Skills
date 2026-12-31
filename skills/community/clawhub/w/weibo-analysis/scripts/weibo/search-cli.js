@@ -5,6 +5,7 @@ const utils = require("../utils/utils");
 const validator = require("../validate/keyword");
 const { assertSearchOptions } = require("../validate/search");
 const { buildHelp, parseDecimalInteger } = require("../utils/args");
+const { commonTaskFlags } = require("../utils/cliFlags");
 const { runCommand, CliFail } = require("../utils/runCommand");
 
 const SCHEMA = {
@@ -13,8 +14,7 @@ const SCHEMA = {
       alias: "-k",
       key: "keyword",
       type: "string",
-      required: true,
-      desc: "搜索关键词",
+      desc: "搜索关键词（与 --id 二选一）",
     },
     "--search-type": {
       alias: "-s",
@@ -32,18 +32,7 @@ const SCHEMA = {
       transform: parseDecimalInteger,
       desc: "搜索数量, 1-10000",
     },
-    "--save": {
-      key: "save",
-      type: "boolean",
-      default: false,
-      desc: "将完整结果写入本地日志（也可设 GUAIKEI_ENABLE_LOG=1）",
-    },
-    "--dry-run": {
-      key: "dry_run",
-      type: "boolean",
-      default: false,
-      desc: "只校验参数并打印 request，不创建任务",
-    },
+    ...commonTaskFlags(),
   },
   positionalKey: "keyword",
 };
@@ -55,12 +44,14 @@ function printHelp() {
       "node scripts/weibo/search-cli.js --keyword AI --search-type 2 --limit 10",
       'node scripts/weibo/search-cli.js -k "AI 教程" -s 5 -l 20',
       'node scripts/weibo/search-cli.js --json-args "{\\"keyword\\":\\"AI 教程\\",\\"search_type\\":1,\\"limit\\":10}"',
+      "node scripts/weibo/search-cli.js --id 00000000-0000-4000-8000-000000000000",
     ]) +
       "\n\n注意:\n" +
       "  - 关键词 1-50 个字符，不能是链接, 不含 < > \" ' &\n" +
       "  - 类型只允许 1-7。非法类型或数量直接失败，不会改成默认值后继续搜索\n" +
       "  - 数量 1-10000；包月 Token 实际最多 30，超限返回 PLAN_LIMIT\n" +
-      "  - 关键词以 - 开头时写成 --keyword=-AI，或在 -- 后面写位置参数",
+      "  - 超时后续查只用 --id <任务uuid>，不要再带关键词\n" +
+      "  - 关键词以 - 开头时写成 --keyword=-AI，或先写选项再写 -- -AI；-- 之后不能再写选项",
   );
 }
 
@@ -69,8 +60,14 @@ runCommand({
   schema: SCHEMA,
   printHelp,
   failLabel: "搜索失败",
+  createOk: "搜索任务创建成功, 正在搜索中...",
   prepare(parsed) {
     let { keyword, search_type: searchType, limit } = parsed;
+    if (keyword === undefined || String(keyword).trim() === "") {
+      throw new CliFail("INVALID_ARGS", "缺少必填参数: --keyword (-k)", 2, {
+        command: "search",
+      });
+    }
     const keywordRaw = keyword;
     utils.printInfo(`原始关键词: ${keywordRaw}`);
     keyword = validator.normalizeKeyword(keyword);
@@ -113,16 +110,12 @@ runCommand({
       ctx: { keyword, searchType, limit },
     };
   },
-  async execute(tokenValue, prepared) {
+  create(tokenValue, prepared) {
     const { keyword, searchType, limit } = prepared.ctx;
-    const taskId = await search.createSearchTask(
-      tokenValue,
-      keyword,
-      searchType,
-      limit,
-    );
-    utils.printSuccess("搜索任务创建成功, 正在搜索中...");
-    return search.getSearchTask(tokenValue, keyword, searchType, limit, taskId);
+    return search.createSearchTask(tokenValue, keyword, searchType, limit);
+  },
+  getById(tokenValue, id) {
+    return search.getSearchTask(tokenValue, id);
   },
   isEmpty(results) {
     return !results || !Array.isArray(results) || results.length === 0;
@@ -130,6 +123,9 @@ runCommand({
   emptyMessage: "没有找到匹配的微博",
   successMessage: "搜索任务完成",
   logFilename(prepared, startTime) {
+    if (prepared.ctx && prepared.ctx.resume) {
+      return `${startTime}_${prepared.request.id}_search.json`;
+    }
     const { keyword, searchType } = prepared.ctx;
     return `${startTime}_${keyword}_${searchType}_search.json`;
   },

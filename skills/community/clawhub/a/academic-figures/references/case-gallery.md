@@ -6,7 +6,7 @@
 > **回 INDEX**：SKILL.md「文件索引」。
 
 
-共 **130** 个案例（覆盖 48 种图型；随版本更新自动增长）。
+共 **140** 个案例（覆盖 48 种图型；随版本更新自动增长）。
 
 | 模板 | 图型 | 场景 | 解读（何时用 / 误用警示 / 要点） | 可运行命令 |
 |---|---|---|---|---|
@@ -140,3 +140,13 @@
 | `113-treemap-china-pop` | treemap | — | 矩形树图：中国分省常住人口 Top12（2023 公报），色=四大区域。误用警示：广东一省≈13.8% 的视觉块不等于「广东是经济占比」。要点：分组着色把空间结构压进一张图；--theme atlas 冷调更稳。 | `python3 scripts/gen_figure.py -t treemap -d templates/113-treemap-china-pop.json -o treemap_china_pop.pdf --cjk --theme atlas` |
 | `114-hexbin-tips` | hexbin | — | 六边形密度箱图：餐厅小费（seaborn tips，244 单）。误用警示：色深=箱内单数不是小费金额；空箱留白（mincnt=1）。要点：散点云过度绘制时 hexbin 才有意义，<30 点请用 scatter。 | `python3 scripts/gen_figure.py -t hexbin -d templates/114-hexbin-tips.json -o hexbin_tips.pdf --cjk` |
 | `115-hexbin-penguins` | hexbin | — | 六边形密度箱图：Palmer 企鹅（342 只），鳍肢长 vs 体重。误用警示：密度脊不区分物种——物种分层请按 species 分面散点。要点：主带+次带双密度脊是混组数据的典型形态。 | `python3 scripts/gen_figure.py -t hexbin -d templates/115-hexbin-penguins.json -o hexbin_penguins.pdf --cjk` |
+| `116-scatter-tip-female` | scatter | — | 女性顾客散点带趋势线，斜率=小费率；与男性对照读习惯差异。误用警示：密集重叠——>5 万点用内置栅格化。要点：trend 自动拟合。 | `python3 scripts/gen_figure.py -t scatter -d templates/116-scatter-tip-female.json -o scatter_tip_female.pdf --cjk` |
+| `117-box-penguins-flipper` | box | — | Gentoo 鳍肢中位数显著更长（>20mm 差）。误用警示：箱线不展示样本量。要点：datasets 键=组名。 | `python3 scripts/gen_figure.py -t box -d templates/117-box-penguins-flipper.json -o box_penguins_flipper.pdf --cjk` |
+| `118-bar-tip-per-head-day` | bar | — | 周五人均最高（1.33）、周日次之——聚合视角直答『哪天赚得多』。误用警示：均值隐藏分布。要点：show_values 直标。 | `python3 scripts/gen_figure.py -t bar -d templates/118-bar-tip-per-head-day.json -o bar_tip_day.pdf --cjk` |
+| `119-violin-penguins-gentoo-mass` | violin | — | 体重分布形态暗示性别二态——小提琴比箱线多展示密度形状。误用警示：样本 <30 轮廓不稳。要点：datasets 键=组名。 | `python3 scripts/gen_figure.py -t violin -d templates/119-violin-penguins-gentoo-mass.json -o violin_gentoo_mass.pdf --cjk` |
+| `120-hbar-tips-slots` | hbar | — | 周六晚餐一枝独秀——横条适合长时段标签。误用警示：单数≠金额。要点：show_values+按值排序。 | `python3 scripts/gen_figure.py -t hbar -d templates/120-hbar-tips-slots.json -o hbar_slots.pdf --cjk` |
+| `121-heatmap-tips-day-time` | heatmap | — | 4×2 矩阵读出『周六晚餐 87 vs 周五午餐 7』供给错配。误用警示：类别少不如分组柱。要点：annot 直标。 | `python3 scripts/gen_figure.py -t heatmap -d templates/121-heatmap-tips-day-time.json -o heatmap_day_time.pdf --cjk` |
+| `122-grouped-bar-penguins-means` | grouped_bar | — | 两指标×三物种均值对比——体重 ÷10 同轴声明必须写进图注。误用警示：量纲不同硬同轴会误导。要点：labels=物种、series=指标。 | `python3 scripts/gen_figure.py -t grouped_bar -d templates/122-grouped-bar-penguins-means.json -o grouped_penguins.pdf --cjk` |
+| `123-line-tip-cumulative` | line | — | 累计曲线斜率=瞬时小费流——放缓即淡季时段。误用警示：横轴是单序非时间。要点：cumulative 语义写进 y_label。 | `python3 scripts/gen_figure.py -t line -d templates/123-line-tip-cumulative.json -o line_tip_cum.pdf --cjk` |
+| `124-dumbbell-penguins-mass-range` | dumbbell | — | 两端=极值，Gentoo 上界远超他种。误用警示：极值对离群敏感——配箱线互补。要点：from/to 字段对。 | `python3 scripts/gen_figure.py -t dumbbell -d templates/124-dumbbell-penguins-mass-range.json -o dumbbell_mass.pdf --cjk` |
+| `125-lollipop-tip-rate-slots` | lollipop | — | 棒棒糖=横条减墨版——单值排序更干净。误用警示：小样本已过滤防噪声。要点：sort=value 默认降序。 | `python3 scripts/gen_figure.py -t lollipop -d templates/125-lollipop-tip-rate-slots.json -o lollipop_rate.pdf --cjk` |

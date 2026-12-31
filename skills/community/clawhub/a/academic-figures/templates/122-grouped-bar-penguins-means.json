@@ -1,0 +1,25 @@
+{
+ "_chart_type": "grouped_bar",
+ "_command": "python3 scripts/gen_figure.py -t grouped_bar -d templates/122-grouped-bar-penguins-means.json -o grouped_penguins.pdf --cjk --show-values",
+ "_note": "分组柱：三物种 鳍肢长均值 vs 体重均值(÷10 同轴)。",
+ "_insight": "两指标×三物种均值对比——体重 ÷10 同轴声明必须写进图注。误用警示：量纲不同硬同轴会误导。要点：labels=物种、series=指标。",
+ "labels": [
+  "Adelie",
+  "Gentoo",
+  "Chinstrap"
+ ],
+ "series": {
+  "鳍肢长均值（mm）": [
+   190.0,
+   217.2,
+   195.8
+  ],
+  "体重均值（÷10 g）": [
+   370.1,
+   507.6,
+   373.3
+  ]
+ },
+ "show_values": true,
+ "y_label": "均值"
+}

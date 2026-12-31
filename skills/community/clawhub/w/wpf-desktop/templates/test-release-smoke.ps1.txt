@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)][string]$Executable,
     [hashtable]$SmokeEnvironment = @{},
     [string]$SmokeMarker = 'xxx-smoke.txt',
-    [ValidateRange(1, 2147483647)][int]$TimeoutMilliseconds = 60000
+    [ValidateRange(1, 2147483647)][int]$TimeoutMilliseconds = 60000,
+    [switch]$NoShellTray
 )
 
 $ErrorActionPreference = 'Stop'
@@ -20,6 +21,13 @@ try {
     $environment = @{} + $SmokeEnvironment
     $environment.TEMP = $environment.TMP = $temp
     $environment.APPDATA = $environment.LOCALAPPDATA = $data
+    # Environment variables alone do not override Windows Known Folders. The app must initialize isolated services.
+    if ($NoShellTray) {
+        $environment.WPF_SMOKE_NO_TRAY = '1'
+        Write-Host 'Headless smoke: verify tray resources, not live Explorer tray registration.'
+    } elseif (!$environment.ContainsKey('WPF_SMOKE_NO_TRAY')) {
+        $environment.WPF_SMOKE_NO_TRAY = '0'
+    }
     if (-not $environment.ContainsKey('DOTNET_BUNDLE_EXTRACT_BASE_DIR')) {
         $environment.DOTNET_BUNDLE_EXTRACT_BASE_DIR = Join-Path $sandbox 'bundle'
     }

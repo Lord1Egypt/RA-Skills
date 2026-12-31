@@ -62,20 +62,19 @@ when you set them.
 
 ## 4. Non-interactive use (MCP server / CI / cron)
 
-Export the master password so the encrypted store can be unlocked without a
-prompt:
-
-```bash
-export ENDPOINT_AIOPS_MASTER_PASSWORD='your-master-password'
-```
+If the server needs to unlock `secrets.enc`, inject `ENDPOINT_AIOPS_MASTER_PASSWORD`
+at launch from a secret manager or a protected launcher. Check that the MCP
+client passes it to the server. Keep the value out of client JSON, shell
+history and logs. Restrict access to the process environment and its children.
+Client settings, legacy files and backups can contain plaintext even when
+the store is encrypted. Rotate exposed credentials and secure or remove old copies.
 
 ## Credential security
 
-- The API key is **never** written to disk in plaintext. It lives only in
+- The API key is stored in
   `~/.endpoint-aiops/secrets.enc`, encrypted with Fernet (AES-128-CBC + HMAC),
-  the key derived from your master password via scrypt. Only a per-store random
-  salt and the ciphertext are on disk (chmod 600); the master password itself is
-  never stored.
+  the key derived from your master password via scrypt. The store holds only a per-store random
+  salt and the ciphertext (chmod 600); the store does not save the master password.
 - A legacy plaintext env var `ENDPOINT_<TARGET_NAME_UPPER>_APIKEY` is still
   honoured as a fallback with a deprecation warning — migrate with
   `endpoint-aiops secret migrate` (it imports then renames the old `.env`).

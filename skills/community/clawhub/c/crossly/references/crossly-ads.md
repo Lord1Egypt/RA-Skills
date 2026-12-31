@@ -2,6 +2,8 @@
 
 # Run Sponsored Listings and Boost on Crossly
 
+> **Toolsets.** Some tools here are not in the hosted server's default list. Enable `ads` by adding `?toolsets=directory,ads` to the server URL (`https://crossly.net/mcp?toolsets=directory,ads`; `directory` is the default list, and `?toolsets=all` has everything). The local `@crossly/mcp` server already has every tool.
+
 Crossly sells two promotions on its own marketplace, and relays a third to other marketplaces:
 
 | Product | You pay | Endpoints |

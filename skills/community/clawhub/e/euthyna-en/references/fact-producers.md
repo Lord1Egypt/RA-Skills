@@ -187,6 +187,8 @@ uv run --with coverage python -m coverage json -o <output path>.json
 
 Where the coverage file comes from: if the project produces one, use it. When the project does not, **either run its tests once with the project's own tooling to produce it, or mark the criterion as "not evaluable"**.
 
+> ⚠️ **Running the audited project's tests means executing someone else's code.** Tests, build hooks and project configuration all live in the audited repository and run with **your** permissions: they can read environment variables and credentials, write to the workspace, and reach the network. This is especially dangerous when auditing a PR or an unfamiliar repository — those are exactly the files an attacker edits. If you run them, isolate first: a disposable container or sandbox, no credentials mounted, restricted network, and only a throwaway writable directory. If you cannot isolate, mark the criterion "not evaluable" and **do not run it in an environment without a boundary** — a measured coverage number is not worth your credentials.
+
 The lcov production commands (Rust targets, measured on this machine):
 
 ```powershell

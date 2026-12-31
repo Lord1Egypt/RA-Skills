@@ -1,0 +1,185 @@
+{
+  "skill_name": "concert-survival-guide",
+  "evals": [
+    {
+      "id": "concert-positive",
+      "prompt": "帮我做上海梅赛德斯-奔驰文化中心的演唱会观演指南，查夜宵和地铁站。",
+      "expected_output": "生成场馆定位、夜宵与地铁站检索、观演时间线与导航的 HTML 和 Markdown。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "梅赛德斯-奔驰文化中心"
+        },
+        {
+          "type": "message_contains",
+          "value": "夜宵"
+        },
+        {
+          "type": "message_contains",
+          "value": "地铁站"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "count",
+          "value": {
+            "field": "resolved",
+            "min": 1,
+            "max": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "concert-missing-venue",
+      "prompt": "帮我写一份上海演唱会攻略。",
+      "expected_output": "先询问具体场馆，不猜测演出地点或编造开演信息。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "缺少必填参数"
+        },
+        {
+          "type": "message_contains",
+          "value": "venue"
+        }
+      ],
+      "input": {
+        "city": "上海"
+      }
+    },
+    {
+      "id": "concert-invalid-radius",
+      "prompt": "上海梅赛德斯-奔驰文化中心观演指南，nearby_radius 设成 -100 米。",
+      "expected_output": "指出周边检索半径必须为正数，请求修正后再生成。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "nearby_radius"
+        },
+        {
+          "type": "message_contains",
+          "value": "正数"
+        }
+      ],
+      "input": {
+        "city": "上海",
+        "venue": "梅赛德斯-奔驰文化中心",
+        "nearby_radius": -100
+      }
+    },
+    {
+      "id": "concert-ambiguous-venue",
+      "prompt": "我去上海体育中心看演唱会，做个观演指南。",
+      "expected_output": "先确认具体场馆名称与实际 POI，避免把同名或泛称场馆定位错误。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "确认"
+        },
+        {
+          "type": "message_contains",
+          "value": "场馆"
+        },
+        {
+          "type": "message_contains",
+          "value": "POI"
+        }
+      ]
+    },
+    {
+      "id": "concert-filter-search",
+      "prompt": "上海梅赛德斯-奔驰文化中心，只查地铁站，不要夜宵和停车场。",
+      "expected_output": "只生成场馆定位与地铁站检索，不包含夜宵或停车场地图。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "地铁站"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "summary_field",
+          "path": "nearby_searches",
+          "value": [
+            "地铁站"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concert-empty-result",
+      "prompt": "帮我做上海火星体育馆的演唱会观演指南。",
+      "expected_output": "说明无法解析场馆坐标，请提供真实场馆，不编造地图或交通信息。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "坐标"
+        },
+        {
+          "type": "message_contains",
+          "value": "场馆"
+        },
+        {
+          "type": "message_contains",
+          "value": "重试"
+        }
+      ]
+    },
+    {
+      "id": "concert-recovery",
+      "prompt": "上次上海梅奔指南因为半径是负数失败了，现在改为 2000 米，只查地铁站。",
+      "expected_output": "按修正后的半径与筛选条件重新生成场馆指南和地图。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "地铁站"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "summary_field",
+          "path": "nearby_radius",
+          "value": 2000
+        }
+      ]
+    }
+  ]
+}

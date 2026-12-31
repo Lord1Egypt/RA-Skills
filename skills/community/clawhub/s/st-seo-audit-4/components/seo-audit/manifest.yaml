@@ -1,0 +1,21 @@
+name: seo-audit
+slug: seo-audit
+version: 0.1.0
+category: web-quality
+subgroup: audits
+description: "Проверяет HTML-страницу на технические SEO-ошибки: title, description, canonical, robots, viewport, Open Graph, язык, заголовки, alt у картинок, якорные тексты и порядок H1-H3. Выдаёт список замечаний с приоритетами P0-P2. Keywords: техническое SEO, аудит SEO, SEO-проверка, seo audit, технический аудит сайта."
+summary: "SEO Audit — технический аудит страницы"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_only, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [web-quality, beta]

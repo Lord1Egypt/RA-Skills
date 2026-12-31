@@ -1,0 +1,21 @@
+name: tone-of-voice-editor
+slug: tone-of-voice-editor
+version: 0.1.0
+category: content
+subgroup: -
+description: "Проверяет и правит тон текста: убирает канцелярит, штампы и эвфемизмы, подсвечивает пассивные формулировки и слишком сложные. Keywords: тон, tone, стиль подачи."
+summary: "Редактор тона (tone-of-voice-editor)"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [content, beta]

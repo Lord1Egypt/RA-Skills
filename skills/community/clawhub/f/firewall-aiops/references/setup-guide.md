@@ -40,24 +40,23 @@ targets:
     host: 192.0.2.1
     port: 443
     username: <opnsense-api-key>
-    verify_ssl: true      # the default; set false ONLY for self-signed lab certs
+    verify_ssl: true
   - name: edge
     platform: pfsense
     host: 192.0.2.2
     port: 443
     verify_ssl: true
-    # scheme: http        # https is the default; set http ONLY when the GUI is
-    #                     # published over plain HTTP behind a proxy terminating TLS
+    scheme: https
 ```
 
 ## 4. Master password (for non-interactive / MCP use)
 
-The encrypted store is unlocked by a master password. For the MCP server, CI, or cron,
-export it so no prompt is needed:
-
-```bash
-export FIREWALL_AIOPS_MASTER_PASSWORD='...'
-```
+If the server needs to unlock `secrets.enc`, inject `FIREWALL_AIOPS_MASTER_PASSWORD`
+at launch from a secret manager or a protected launcher. Check that the MCP
+client passes it to the server. Keep the value out of client JSON, shell
+history and logs. Restrict access to the process environment and its children.
+Client settings, legacy files and backups can contain plaintext even when
+the store is encrypted. Rotate exposed credentials and secure or remove old copies.
 
 On a TTY the CLI prompts interactively if the env var is unset.
 
@@ -73,16 +72,15 @@ query on both platforms.
 
 ## Security notes
 
-- The secret (OPNsense API secret / pfSense API key) is **never** written to disk in
-  plaintext — only the scrypt salt and Fernet ciphertext are stored (chmod 600). The
+- The secret (OPNsense API secret / pfSense API key) is encrypted in the store.
+  It contains the scrypt salt and Fernet ciphertext (chmod 600). The
   master password is never stored.
 - A legacy plaintext env var `FIREWALL_<TARGET_NAME_UPPER>_SECRET` is honoured as a
   fallback with a deprecation warning (migrate with `firewall-aiops secret migrate`).
 - The secret is presented as HTTP Basic auth (OPNsense) or an `X-API-Key` header
   (pfSense) at request time and held only in memory; secrets are never logged or echoed.
-- `verify_ssl` defaults to true; set `false` only for self-signed lab certificates.
-- `scheme` defaults to `https`; set `http` only when the GUI is published over plain
-  HTTP behind a proxy that terminates TLS for it.
+- `verify_ssl` defaults to true; trust the issuing CA for private certificates.
+- `scheme` defaults to `https`; use the verified HTTPS endpoint of the appliance or TLS proxy.
 - Every MCP tool is audited to `~/.firewall-aiops/audit.db` (relocatable via
   `FIREWALL_AIOPS_HOME`). High-risk writes (`apply_changes`, `reconfigure`, `reboot`)
   are labelled risk=high and audited; `FIREWALL_AUDIT_APPROVED_BY` +

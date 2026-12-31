@@ -112,10 +112,54 @@ def _tool_check_terms(text, pack=None):
 
 def _tool_plan(text, top=15):
     import plan as _plan
-    rows = _plan.build_queue(text, top=top)
+    rows, _sections, _meta = _plan.build_queue(text, top=top)  # v7.1.0 解包 (rows, sections, meta)
     return {"queue": rows[:top], "total": len(rows),
             "honest_note": "句级深改计划；handoff 交接单走 CLI plan.py --handoff"}
 
+
+
+# v7.1.0：MCP resources（只读包内文档，零网络/零写盘）
+RESOURCES = [
+    {"uri": "paper://calibration", "name": "calibration.md",
+     "description": "密度阈值校准证据（可复现命令与实测分布）", "mimeType": "text/markdown"},
+    {"uri": "paper://feature-status", "name": "feature_status.md",
+     "description": "逐代际能力清单", "mimeType": "text/markdown"},
+    {"uri": "paper://index", "name": "INDEX.md",
+     "description": "任务→文档路由", "mimeType": "text/markdown"},
+    {"uri": "paper://honest-boundaries", "name": "honest_boundaries.md",
+     "description": "诚实边界（先读）", "mimeType": "text/markdown"},
+]
+_RES_MAP = {x["uri"]: x["name"] for x in RESOURCES}
+
+
+def _read_resource(uri):
+    name = _RES_MAP.get(uri)
+    if not name:
+        return None
+    path = os.path.join(os.path.dirname(HERE), "references", name)
+    if not os.path.exists(path):
+        return None
+    return open(path, encoding="utf-8").read()
+
+
+_PAGE_SIZE = 20
+
+
+def _paginate(out, cursor=None):
+    """v7.1.0 长工具结果分页：按 cursor 偏移切 items，附 next_cursor；
+    保持单次响应有界（agent 消费长报告不撑爆上下文）。"""
+    for key in ("queue", "inconsistencies"):
+        if isinstance(out.get(key), list) and len(out[key]) > _PAGE_SIZE:
+            off = int(cursor or 0)
+            total = len(out[key])  # 切片前原长（用切片后长度恒判不出截断）
+            chunk = out[key][off:off + _PAGE_SIZE]
+            out[key] = chunk
+            out["page"] = {"offset": off, "size": _PAGE_SIZE, "total": total}
+            out["truncated"] = off + _PAGE_SIZE < total
+            if out["truncated"]:
+                out["next_cursor"] = off + _PAGE_SIZE
+            break
+    return out
 
 TOOLS = [
     {"name": "paper_detect",
@@ -158,7 +202,8 @@ TOOLS = [
      "description": "句级深改计划：P0 队列（top 可调）——深改执行由 agent 按指南进行",
      "inputSchema": {"type": "object", "properties": {
          "text": {"type": "string"},
-         "top": {"type": "integer", "description": "队列长度，缺省 15"}},
+         "top": {"type": "integer", "description": "队列长度，缺省 15"},
+         "cursor": {"type": "integer", "description": "分页偏移（v7.1.0）"}},
          "required": ["text"]}},
 ]
 
@@ -193,6 +238,16 @@ def _handle(req):
         return {"jsonrpc": "2.0", "id": rid, "result": {}}
     if method == "tools/list":
         return {"jsonrpc": "2.0", "id": rid, "result": {"tools": TOOLS}}
+    if method == "resources/list":
+        return {"jsonrpc": "2.0", "id": rid, "result": {"resources": RESOURCES}}
+    if method == "resources/read":
+        uri = (req.get("params") or {}).get("uri", "")
+        body = _read_resource(uri)
+        if body is None:
+            return {"jsonrpc": "2.0", "id": rid, "error": {
+                "code": -32602, "message": "未知或不可读资源: %s" % uri}}
+        return {"jsonrpc": "2.0", "id": rid, "result": {
+            "contents": [{"uri": uri, "mimeType": "text/markdown", "text": body}]}}
     if method == "tools/call":
         params = req.get("params") or {}
         name = params.get("name", "")
@@ -206,6 +261,8 @@ def _handle(req):
                     "code": -32602, "message": "%s 超上限（2MB）——请拆分后调用" % k}}
         try:
             out = _DISPATCH[name](args)
+            if name in ("paper_plan", "paper_check_terms"):
+                out = _paginate(out, args.get("cursor"))
             return {"jsonrpc": "2.0", "id": rid, "result": {
                 "content": [{"type": "text", "text": json.dumps(out, ensure_ascii=False)}]}}
         except hxt_core.CliError as e:

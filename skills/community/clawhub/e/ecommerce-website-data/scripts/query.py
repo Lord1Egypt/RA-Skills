@@ -6,42 +6,112 @@ Usage:
   python3 query.py search "pet food"
   python3 query.py search "coffee" --country CN --platform shopify
   python3 query.py search --country US --platform shopify --sort gmvLast12month
+  python3 query.py search "pet food" --estimate
   python3 query.py domain ooni.com
   python3 query.py historical ooni.com
   python3 query.py apps ooni.com
+  python3 query.py app-categories
+  python3 query.py app-list --category "email marketing"
+  python3 query.py app-list --keyword klaviyo
+  python3 query.py app-detail 1.klaviyo-email-marketing
+  python3 query.py app-history 1.klaviyo-email-marketing
   python3 query.py contacts ooni.com
+  python3 query.py usage
+  python3 query.py configure <token>
+
+Every call except `usage` spends AI credits:
+  search / app-list = 1 credit + 1 per 10 records returned;
+  domain / historical / apps / contacts / app-categories / app-detail / app-history = 1 credit.
+  The same command for the same domain or app is charged once per 24 hours; empty results are free.
 """
 
-__version__ = "1.2.18"
+__version__ = "1.4.0"
+__platform__ = "openclaw"
 
 import os
 import sys
 import json
+import math
 import argparse
 import urllib.request
 import urllib.error
 import urllib.parse
 
-TOKEN = os.environ.get("APEX_TOKEN", "")
 API_BASE = "https://api.eccompass.ai"
+TOKEN_FILE = os.path.join(os.path.expanduser("~"), ".eccompass", "token")
+EXIT_CREDITS = 2
 
 
-def api_request(method, path, body=None):
+def load_token():
+    token = os.environ.get("APEX_TOKEN", "").strip()
+    if token:
+        return token
+    try:
+        with open(TOKEN_FILE, "r") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+TOKEN = load_token()
+
+
+def print_credits(meta, headers):
+    """Print credit usage to stderr so agents can track the balance without polluting stdout."""
+    charged = remaining = reset = None
+    if isinstance(meta, dict):
+        charged = meta.get("creditsCharged")
+        remaining = meta.get("creditsRemaining")
+        reset = meta.get("resetAt")
+        if meta.get("unlimited"):
+            remaining = "unlimited"
+    if headers is not None:
+        charged = charged if charged is not None else headers.get("X-Credits-Charged")
+        remaining = remaining if remaining is not None else headers.get("X-Credits-Remaining")
+        reset = reset or headers.get("X-Credits-Reset")
+    if charged is None and remaining is None:
+        return
+    parts = [f"charged {charged if charged is not None else '?'}"]
+    if remaining is not None:
+        parts.append(f"remaining {remaining}")
+    if reset:
+        parts.append(f"resets {reset}")
+    if isinstance(meta, dict) and meta.get("deduped"):
+        parts.append("repeat lookup within 24h, not charged")
+    print(f"[credits] {' | '.join(parts)}", file=sys.stderr)
+
+
+def api_request(method, path, body=None, show_credits=True):
     url = f"{API_BASE}{path}"
     data = json.dumps(body).encode("utf-8") if body else None
     req = urllib.request.Request(url, data=data, method=method, headers={
         "APEX_TOKEN": TOKEN,
         "Content-Type": "application/json",
+        "User-Agent": f"eccompass-skill/{__version__} ({__platform__})",
+        "X-Client": __platform__,
     })
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
-            return json.loads(resp.read().decode())
+            result = json.loads(resp.read().decode())
+            if show_credits:
+                print_credits(result.get("meta") if isinstance(result, dict) else None, resp.headers)
+            return result
     except urllib.error.HTTPError as e:
         raw = e.read().decode() if e.fp else ""
         try:
             msg = json.loads(raw).get("message", raw)
         except Exception:
             msg = raw or str(e)
+        if e.code == 429:
+            retry_after = e.headers.get("Retry-After") if e.headers else None
+            print(f"Error 429: {msg}", file=sys.stderr)
+            if retry_after:
+                print(f"Rate limited: wait {retry_after} seconds before retrying once. Do not retry in a loop.",
+                      file=sys.stderr)
+            else:
+                print("Credits exhausted: stop and tell the user. Run `usage` to see the balance and reset date.",
+                      file=sys.stderr)
+            sys.exit(EXIT_CREDITS)
         print(f"Error {e.code}: {msg}", file=sys.stderr)
         sys.exit(1)
     except urllib.error.URLError as e:
@@ -97,7 +167,7 @@ def build_search_body(args):
     filters = {}
     if args.country:
         vals = [c.strip().upper() for c in args.country.split(",")]
-        filters["countryCode4"] = vals if len(vals) > 1 else vals[0]
+        filters["countryCode"] = vals if len(vals) > 1 else vals[0]
     if args.platform:
         vals = [p.strip().lower() for p in args.platform.split(",")]
         filters["platform"] = vals if len(vals) > 1 else vals[0]
@@ -137,8 +207,16 @@ def build_search_body(args):
     return body
 
 
+def estimate_search_cost(size):
+    return 1 + math.ceil(max(size, 0) / 10)
+
+
 def cmd_search(args):
     body = build_search_body(args)
+    if args.estimate:
+        print(f"Estimated cost: up to {estimate_search_cost(args.size)} credits for page {args.page} "
+              f"(size {args.size}); 0 if nothing matches. Plan limits may reduce size — run `usage` to check.")
+        return
     resp = api_request("POST", "/public/api/v1/search", body)
 
     if not resp.get("success"):
@@ -170,10 +248,10 @@ def cmd_search(args):
     print(f"{'#':<4} {'Domain':<30} {'Platform':<12} {'Country':<8} {'GMV(12m)':<12} {'Growth':<8}")
     print("-" * 78)
 
-    for i, r in enumerate(records, (page - 1) * args.size + 1):
+    for i, r in enumerate(records, (page - 1) * (data.get("size") or args.size) + 1):
         domain = r.get("domain", "N/A")
         platform = r.get("platform", "")
-        country = r.get("countryCode4", "")
+        country = r.get("countryCode", "")
         gmv = fmt_money(r.get("gmvLast12month"))
         growth = fmt_growth(r.get("growth"))
         print(f"{i:<4} {domain:<30} {platform:<12} {country:<8} {gmv:<12} {growth:<8}")
@@ -254,7 +332,7 @@ def cmd_installed_apps(args):
             print(f"     Vendor: {vendor}")
 
     if not apps:
-        print("  No installed apps found.")
+        print("  No installed apps found. An unknown domain also returns an empty list; run `domain` to confirm the store exists.")
     print()
 
 
@@ -282,10 +360,210 @@ def cmd_contacts(args):
         position = (c.get("position") or "")[:39]
         email = c.get("email") or ""
         print(f"{i:<4} {name:<25} {position:<40} {email:<30}")
+        source = c.get("sourcePage") or ""
+        if source:
+            print(f"     {source}")
 
     if not contacts:
-        print("  No LinkedIn contacts found.")
+        print("  No LinkedIn contacts found. An unknown domain also returns an empty list; run `domain` to confirm the store exists.")
     print()
+
+
+def cmd_app_categories(args):
+    resp = api_request("GET", "/public/api/v1/apps/categories")
+
+    if not resp.get("success"):
+        print(f"API error: {resp.get('message', 'Unknown error')}", file=sys.stderr)
+        sys.exit(1)
+
+    if args.json:
+        print(json.dumps(resp, indent=2, ensure_ascii=False, default=str))
+        return
+
+    categories = resp.get("data") or []
+    print(f"\nApp Categories | {resp.get('total', len(categories))} categories\n")
+    print(f"{'#':<4} {'Category':<40} {'Apps':<10}")
+    print("-" * 56)
+    for i, item in enumerate(categories, 1):
+        name = item.get("category") or ""
+        count = fmt_num(item.get("appsCount"))
+        print(f"{i:<4} {name:<40} {count:<10}")
+    if not categories:
+        print("  No categories found.")
+    print()
+
+
+def cmd_app_list(args):
+    if not args.category and not args.keyword:
+        print("Error: provide --category, --keyword, or both.", file=sys.stderr)
+        sys.exit(1)
+    if args.page < 1:
+        print("Error: --page must be >= 1.", file=sys.stderr)
+        sys.exit(1)
+    if args.size < 1:
+        print("Error: --size must be >= 1.", file=sys.stderr)
+        sys.exit(1)
+    if args.estimate:
+        print(f"Estimated cost: up to {estimate_search_cost(args.size)} credits for page {args.page} "
+              f"(size {args.size}); 0 if nothing matches. Plan limits may reduce size — run `usage` to check.")
+        return
+
+    params = {"page": args.page, "size": args.size}
+    if args.category:
+        params["category"] = args.category
+    if args.keyword:
+        params["keyword"] = args.keyword
+    query = urllib.parse.urlencode(params)
+    resp = api_request("GET", f"/public/api/v1/apps?{query}")
+
+    if not resp.get("success"):
+        print(f"API error: {resp.get('message', 'Unknown error')}", file=sys.stderr)
+        sys.exit(1)
+
+    if args.json:
+        print(json.dumps(resp, indent=2, ensure_ascii=False, default=str))
+        return
+
+    data = resp.get("data") or {}
+    records = data.get("records") or []
+    total = data.get("total", 0)
+    page = data.get("page", args.page)
+    size = data.get("size") or args.size
+    total_pages = max(1, math.ceil(total / size)) if size else 1
+
+    label_parts = []
+    if args.keyword:
+        label_parts.append(f"keyword='{args.keyword}'")
+    if args.category:
+        label_parts.append(f"category='{args.category}'")
+    print(f"\nApps: {' | '.join(label_parts)} | {total} results | page {page}/{total_pages}\n")
+    print(f"{'#':<4} {'Installs':<10} {'Platform':<10} {'Rating':<8} App")
+    print("-" * 88)
+    for i, app in enumerate(records, (page - 1) * size + 1):
+        app_id = app.get("id") or ""
+        name = app.get("name") or ""
+        installs = fmt_num(app.get("installs"))
+        platform = app.get("platform") or ""
+        rating = app.get("rating") or ""
+        print(f"{i:<4} {installs:<10} {platform:<10} {str(rating):<8} {name}")
+        print(f"     ID: {app_id}")
+        developer = app.get("developer") or ""
+        if developer:
+            print(f"     Developer: {developer}")
+    if not records:
+        print("  No apps found.")
+    print()
+
+
+def cmd_app_detail(args):
+    app_id = urllib.parse.quote(args.app_id, safe="")
+    resp = api_request("GET", f"/public/api/v1/apps/{app_id}")
+
+    if not resp.get("success"):
+        print(f"API error: {resp.get('message', 'Unknown error')}", file=sys.stderr)
+        sys.exit(1)
+
+    if args.json:
+        print(json.dumps(resp, indent=2, ensure_ascii=False, default=str))
+        return
+
+    app = resp.get("data") or {}
+    print(f"\n{'=' * 64}")
+    print(f"  App:       {app.get('name', 'N/A')}")
+    print(f"  ID:        {app.get('id', 'N/A')}")
+    print(f"  Platform:  {app.get('platform', 'N/A')}  |  State: {app.get('state', 'N/A')}")
+    print(f"  Rating:    {app.get('rating', 'N/A')}  |  Reviews: {fmt_num(app.get('reviewCount'))}")
+    print(f"  Installs:  {fmt_num(app.get('installs'))}")
+    print(f"  Developer: {app.get('developer', 'N/A')}")
+    print(f"{'=' * 64}")
+    if app.get("categories"):
+        print(f"\n  Categories: {app.get('categories')}")
+    if app.get("url"):
+        print(f"  Store URL:  {app.get('url')}")
+    desc = app.get("description") or ""
+    if desc:
+        print(f"\n  Description\n  {desc[:300]}")
+    pricing = app.get("pricingText") or app.get("pricing") or ""
+    if pricing:
+        print(f"\n  Pricing\n  {str(pricing)[:300]}")
+    print()
+
+
+def cmd_app_history(args):
+    app_id = urllib.parse.quote(args.app_id, safe="")
+    resp = api_request("GET", f"/public/api/v1/apps/{app_id}/install-history")
+
+    if not resp.get("success"):
+        print(f"API error: {resp.get('message', 'Unknown error')}", file=sys.stderr)
+        sys.exit(1)
+
+    if args.json:
+        print(json.dumps(resp, indent=2, ensure_ascii=False, default=str))
+        return
+
+    data = resp.get("data") or {}
+    records = data.get("records") or []
+    print(f"\nInstall History: {data.get('appId', args.app_id)} | {data.get('total', len(records))} months\n")
+    print(f"{'Month':<12} {'Installs':<12} {'Name'}")
+    print("-" * 48)
+    for row in records:
+        print(f"{str(row.get('weekMonth') or ''):<12} {fmt_num(row.get('installs')):<12} {row.get('name') or ''}")
+    if not records:
+        print("  No install history found.")
+    print()
+
+
+def cmd_usage(args):
+    resp = api_request("GET", "/public/api/v1/usage", show_credits=False)
+
+    if not resp.get("success"):
+        print(f"API error: {resp.get('message', 'Unknown error')}", file=sys.stderr)
+        sys.exit(1)
+
+    if args.json:
+        print(json.dumps(resp, indent=2, ensure_ascii=False, default=str))
+        return
+
+    data = resp.get("data", {})
+    credits = data.get("credits", {})
+    limits = data.get("limits", {})
+
+    print(f"\nPlan: {data.get('plan', 'N/A')}")
+    if credits.get("unlimited"):
+        print("Credits: unlimited")
+    else:
+        print(f"Credits: {credits.get('remaining')} remaining of {credits.get('limit')} "
+              f"({credits.get('used')} used, resets {credits.get('resetAt') or 'N/A'})")
+    print(f"Rate limits: {limits.get('requestsPerMinute')}/min, {limits.get('requestsPerHour')}/hour, "
+          f"{limits.get('requestsPerDay')}/day")
+    depth = limits.get("maxResultDepth")
+    print(f"Search: max {limits.get('maxPageSize')} records per page, "
+          f"{'unlimited depth' if not depth else f'first {depth} results per query'}")
+
+    print("\nCredit cost per call:")
+    for c in data.get("costs", []):
+        if str(c.get("endpoint", "")).startswith("site-"):
+            continue
+        unit = f" + {c.get('perUnitCost')} per {c.get('unitSize')} records" if c.get("perUnitCost") else ""
+        dedupe = f" (same lookup free for {c.get('dedupeHours')}h)" if c.get("dedupeHours") else ""
+        print(f"  {c.get('endpoint'):<18} {c.get('baseCost')}{unit}{dedupe}")
+    print("  usage            free")
+    print()
+
+
+def cmd_configure(args):
+    token = args.token.strip()
+    if not token:
+        print("Error: token is empty.", file=sys.stderr)
+        sys.exit(1)
+    os.makedirs(os.path.dirname(TOKEN_FILE), exist_ok=True)
+    with open(TOKEN_FILE, "w") as f:
+        f.write(token)
+    try:
+        os.chmod(TOKEN_FILE, 0o600)
+    except OSError:
+        pass
+    print(f"Token saved to {TOKEN_FILE}. The APEX_TOKEN environment variable, if set, takes precedence.")
 
 
 def cmd_domain(args):
@@ -305,7 +583,7 @@ def cmd_domain(args):
     print(f"  Domain:    {s.get('domain', 'N/A')}")
     print(f"  Brand:     {s.get('merchantName') or s.get('title') or 'N/A'}")
     print(f"  Platform:  {s.get('platform', 'N/A')}  |  Plan: {s.get('plan', 'N/A')}")
-    print(f"  Country:   {s.get('countryCode4', 'N/A')}  |  City: {s.get('city', 'N/A')}  |  State: {s.get('state', 'N/A')}")
+    print(f"  Country:   {s.get('countryCode', 'N/A')}  |  City: {s.get('city', 'N/A')}  |  State: {s.get('state', 'N/A')}")
     print(f"  Status:    {s.get('status', 'N/A')}  |  Created: {str(s.get('created', ''))[:10]}")
     print(f"  Employees: {s.get('employeeCount', 'N/A')}")
     print(f"{'=' * 64}")
@@ -394,7 +672,10 @@ def main():
     p_search.add_argument("--sort", help="Sort field (camelCase), e.g. gmvLast12month, growth")
     p_search.add_argument("--order", choices=["asc", "desc"], default="desc", help="Sort order (default: desc)")
     p_search.add_argument("--page", type=int, default=1, help="Page number (default: 1)")
-    p_search.add_argument("--size", type=int, default=20, help="Results per page (max 100, default: 20)")
+    p_search.add_argument("--size", type=int, default=10,
+                          help="Results per page (default: 10, capped by your plan). Cost: 1 credit + 1 per 10 records")
+    p_search.add_argument("--estimate", action="store_true",
+                          help="Print the maximum credit cost without calling the API")
     p_search.add_argument("--json", action="store_true", help="Output raw JSON response")
 
     p_domain = sub.add_parser("domain", help="Get full analytics for a domain")
@@ -409,11 +690,48 @@ def main():
     p_apps.add_argument("domain", help="Domain name, e.g. ooni.com")
     p_apps.add_argument("--json", action="store_true", help="Output raw JSON response")
 
+    p_app_cats = sub.add_parser("app-categories", help="List app-store categories")
+    p_app_cats.add_argument("--json", action="store_true", help="Output raw JSON response")
+
+    p_app_list = sub.add_parser("app-list", help="List or search apps by category, keyword, or both")
+    p_app_list.add_argument("--category", help="Category name from app-categories")
+    p_app_list.add_argument("--keyword", help="Full-text search on app name and description")
+    p_app_list.add_argument("--page", type=int, default=1, help="Page number (default: 1)")
+    p_app_list.add_argument("--size", type=int, default=10,
+                            help="Results per page (default: 10, capped by your plan). Cost: 1 credit + 1 per 10 records")
+    p_app_list.add_argument("--estimate", action="store_true",
+                            help="Print the maximum credit cost without calling the API")
+    p_app_list.add_argument("--json", action="store_true", help="Output raw JSON response")
+
+    p_app_detail = sub.add_parser("app-detail", help="Get app analytics for one app ID")
+    p_app_detail.add_argument("app_id", help="App ID, e.g. 1.klaviyo-email-marketing")
+    p_app_detail.add_argument("--json", action="store_true", help="Output raw JSON response")
+
+    p_app_history = sub.add_parser("app-history", help="Get monthly install history for one app")
+    p_app_history.add_argument("app_id", help="App ID, e.g. 1.klaviyo-email-marketing")
+    p_app_history.add_argument("--json", action="store_true", help="Output raw JSON response")
+
     p_contacts = sub.add_parser("contacts", help="Get LinkedIn contacts for a domain")
     p_contacts.add_argument("domain", help="Domain name, e.g. ooni.com")
     p_contacts.add_argument("--json", action="store_true", help="Output raw JSON response")
 
+    p_usage = sub.add_parser("usage", help="Show credit balance, plan limits and prices (free)")
+    p_usage.add_argument("--json", action="store_true", help="Output raw JSON response")
+
+    p_conf = sub.add_parser("configure", help="Save your APEX_TOKEN to ~/.eccompass/token")
+    p_conf.add_argument("token", help="Your APEX_TOKEN")
+
     args = parser.parse_args()
+
+    if args.cmd == "configure":
+        cmd_configure(args)
+        return
+    if args.cmd == "search" and args.estimate:
+        cmd_search(args)
+        return
+    if args.cmd == "app-list" and args.estimate:
+        cmd_app_list(args)
+        return
 
     if not TOKEN:
         print("Error: APEX_TOKEN environment variable is required.", file=sys.stderr)
@@ -421,6 +739,7 @@ def main():
         print("  1. Sign up at https://eccompass.ai", file=sys.stderr)
         print("  2. Go to Dashboard → API Access → Create Token", file=sys.stderr)
         print("  3. Run: export APEX_TOKEN='your_token_here'", file=sys.stderr)
+        print("     or:  python3 scripts/query.py configure your_token_here", file=sys.stderr)
         sys.exit(1)
 
     if args.cmd == "search":
@@ -431,8 +750,18 @@ def main():
         cmd_historical(args)
     elif args.cmd == "apps":
         cmd_installed_apps(args)
+    elif args.cmd == "app-categories":
+        cmd_app_categories(args)
+    elif args.cmd == "app-list":
+        cmd_app_list(args)
+    elif args.cmd == "app-detail":
+        cmd_app_detail(args)
+    elif args.cmd == "app-history":
+        cmd_app_history(args)
     elif args.cmd == "contacts":
         cmd_contacts(args)
+    elif args.cmd == "usage":
+        cmd_usage(args)
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ const {
   postUrlToName,
 } = require("../validate/post");
 const { buildHelp, parseDecimalInteger } = require("../utils/args");
+const { commonTaskFlags } = require("../utils/cliFlags");
 const { runCommand, CliFail } = require("../utils/runCommand");
 
 const SCHEMA = {
@@ -17,8 +18,7 @@ const SCHEMA = {
       alias: "-u",
       key: "url",
       type: "string",
-      required: true,
-      desc: "微博博主 UID 或主页链接",
+      desc: "微博博主 UID 或主页链接（与 --id 二选一）",
     },
     "--limit": {
       alias: "-l",
@@ -28,18 +28,7 @@ const SCHEMA = {
       transform: parseDecimalInteger,
       desc: "微博数量, 0-10000；0 表示只取博主资料",
     },
-    "--save": {
-      key: "save",
-      type: "boolean",
-      default: false,
-      desc: "将完整结果写入本地日志（也可设 GUAIKEI_ENABLE_LOG=1）",
-    },
-    "--dry-run": {
-      key: "dry_run",
-      type: "boolean",
-      default: false,
-      desc: "只校验参数并打印 request，不创建任务",
-    },
+    ...commonTaskFlags(),
   },
   positionalKey: "url",
 };
@@ -51,13 +40,15 @@ function printHelp() {
       'node scripts/weibo/post-cli.js --url "https://weibo.com/u/6105713761" --limit 20',
       "node scripts/weibo/post-cli.js --url 6105713761 --limit 0",
       'node scripts/weibo/post-cli.js --json-args "{\\"url\\":\\"6105713761\\",\\"limit\\":20}"',
+      "node scripts/weibo/post-cli.js --id 00000000-0000-4000-8000-000000000000",
     ]) +
       "\n\n注意:\n" +
       "  - 这是博主 UID 或主页，不是单条微博正文链接。支持纯数字 UID（至少 5 位）、weibo.com/u/{uid}、m.weibo.cn/u/{uid}、weibo.com/{uid}\n" +
       "  - 花名主页（如 weibo.com/n/...）和正文 detail/status 链接不支持\n" +
-      "  - --limit 0 只返回博主资料（user）；>0 返回微博列表（post）\n" +
+      "  - --limit 0 只返回博主资料（user）；>0 返回微博列表（post）。省略 --limit 默认 10\n" +
       "  - 数量 0-10000；包月 Token 实际最多 30，超限返回 PLAN_LIMIT\n" +
-      "  - 数量若不在允许范围内，命令会直接失败，不会改成默认值后继续",
+      "  - 数量若不在允许范围内，命令会直接失败，不会改成默认值后继续\n" +
+      "  - 超时后续查只用 --id <任务uuid>，不要再带 UID 或主页",
   );
 }
 
@@ -73,8 +64,14 @@ runCommand({
   schema: SCHEMA,
   printHelp,
   failLabel: "获取作品失败",
+  createOk: "获取作品任务创建成功, 正在查询中...",
   prepare(parsed) {
     let { url, limit } = parsed;
+    if (url === undefined || String(url).trim() === "") {
+      throw new CliFail("INVALID_ARGS", "缺少必填参数: --url (-u)", 2, {
+        command: "post",
+      });
+    }
     const urlRaw = url;
     url = parsePostUrl(url);
     if (!url) {
@@ -101,16 +98,20 @@ runCommand({
       ctx: { url, limit },
     };
   },
-  async execute(tokenValue, prepared) {
+  create(tokenValue, prepared) {
     const { url, limit } = prepared.ctx;
-    const taskId = await post.createPostTask(tokenValue, url, limit);
-    utils.printSuccess("获取作品任务创建成功, 正在查询中...");
-    return post.getPostTask(tokenValue, url, limit, taskId);
+    return post.createPostTask(tokenValue, url, limit);
+  },
+  getById(tokenValue, id) {
+    return post.getPostTask(tokenValue, id);
   },
   isEmpty: isEmptyPost,
   emptyMessage: "没有找到匹配的博主或微博",
   successMessage: "获取作品任务完成",
   logFilename(prepared, startTime) {
+    if (prepared.ctx && prepared.ctx.resume) {
+      return `${startTime}_${prepared.request.id}_post.json`;
+    }
     return `${startTime}_${postUrlToName(prepared.ctx.url)}_post.json`;
   },
   stderrMessage(_prepared, results) {

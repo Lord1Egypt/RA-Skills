@@ -148,5 +148,5 @@
     "video": "h3_i2v",
     "i2svg": "unlimited_svg"
   },
-  "purge_remote": false
+  "purge_remote": true
 }

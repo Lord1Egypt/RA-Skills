@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "xiaohongshu-pay comment request body",
+  "type": "object",
+  "required": ["skill_id", "skill_version", "action", "url", "limit", "expired_at"],
+  "properties": {
+    "skill_id": { "const": "xiaohongshu-pay" },
+    "skill_version": { "type": "string" },
+    "action": { "const": "xhs_comment" },
+    "url": { "type": "string", "minLength": 1 },
+    "limit": { "type": "integer", "minimum": 1, "maximum": 9 },
+    "expired_at": { "type": "string", "minLength": 1 }
+  },
+  "additionalProperties": false
+}

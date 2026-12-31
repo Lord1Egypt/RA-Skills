@@ -1,5 +1,18 @@
 # 快手洞察与竞品分析助手 更新日志
 
+## 2.0.0
+
+- 单次命令默认最多等待 120 秒，新增 `--max-wait`（10–900 秒）调整；到时返回 `TIMEOUT` 与任务 id，可用 `--id` 续查。轮询间隔最长 10 秒。
+- 新增热榜命令 `hot-cli.js`：`POST /api/kuaishou/hot/category` 创建，`GET /api/kuaishou/hot/info` 只按 `id` 取数。省略 `--category` 为 `default`；显式非法类目、中文别名或大小写变体直接失败。结果原样透出后端字段。热榜没有包月条数上限。
+- SKILL 路由把热榜放在最前：无关键词的热搜 / 今天什么火走 `hot-cli.js`；带具体词的「什么火」仍走搜索最多点赞。中文类目由 Agent 映射成英文键后再传。
+- 对齐热榜相关文档：调用条件含热搜；只说选题且没给方向时先问；热榜若干数值 0 仍返回；包月说明写明热榜无条数上限。
+- 大版本：Create 必须返回任务 uuid；缺失则立即失败。查询只按 `id` 取数，不再按业务字段回落。
+- 新增 `--id`：可单独续查；与业务参数互斥。`--dry-run` 只校验格式（含 uuid）。
+- stdout 信封在拿到任务 id 后回传 `request.id`。`TIMEOUT` 后续查用 `--id`。
+- 上游 12 按文案拆分：「获取失败」→ `TASK_FAILED`；「任务id错误」/「请提供…」→ `INVALID_ARGS`。无包月文案的 14 映射为 `API_ERROR`，不再误判 `PLAN_LIMIT`。搜索解析失败的 13 仍为 `API_ERROR`。
+- 文档改写时间窗：开放窗、去重窗、无 id 取数窗、CLI 等待不是同一个数；按 id 取数不走 60 分钟窗。
+- `package.json` 不再把 `main` 指向 search-cli。入口仍是 `node scripts/kuaishou/*-cli.js`。
+
 ## 1.1.6
 
 - 搜索、作品、评论三套 CLI 抽公共编排（校验 / dry-run / TOKEN / 创建轮询 / 信封）；命令文件只保留 schema 与领域钩子，对外参数与错误码不变。

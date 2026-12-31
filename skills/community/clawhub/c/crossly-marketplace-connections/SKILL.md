@@ -1,16 +1,16 @@
 ---
 name: crossly-marketplace-connections
-description: Connect and monitor a seller's marketplace accounts through the Crossly API. List session (cookie) accounts with GET /v1/accounts and OAuth/API connections with GET /v1/connections, read the catalog of marketplaces (GET /v1/platforms), start OAuth (GET /v1/oauth/{platform}/init), add account slots (POST /v1/accounts with acceptOverage, hard cap 20 per platform), check health (GET /v1/connection-health), revive or disconnect accounts, attach accounts to stores with X-Storefront-Id (/v1/connections/stores/*), and react to the connection.disconnected webhook. Includes a per-platform reference (track, image caps, required fields, weight rule, offers, title limits). Use when code needs to know which marketplaces a seller can crosspost to, connect or reconnect one, diagnose a dead session, or manage multi-account and multi-store setups.
+description: Connect and monitor a seller's marketplace accounts through the Crossly API. List connected accounts with GET /v1/accounts and API connections with GET /v1/connections, read the catalog of marketplaces (GET /v1/platforms), start OAuth (GET /v1/oauth/{platform}/init), add account slots (POST /v1/accounts with acceptOverage, hard cap 20 per platform), check health (GET /v1/connection-health), revive or disconnect accounts, attach accounts to stores with X-Storefront-Id (/v1/connections/stores/*), and react to the connection.disconnected webhook. Includes a per-platform reference (track, image caps, required fields, weight rule, offers, title limits). Use when code needs to know which marketplaces a seller can crosspost to, connect or reconnect one, diagnose an account that needs reconnecting, or manage multi-account and multi-store setups.
 ---
 
 # Marketplace connections with Crossly
 
-Before Crossly can publish anywhere, the seller connects that marketplace once. There are two tracks, and they live in two different collections:
+Before Crossly can publish anywhere, the seller connects that marketplace once. Connected marketplaces live in two different collections:
 
-| Track | Marketplaces | How it connects | Listed by |
+| Group | Marketplaces | How the seller connects | Listed by |
 |---|---|---|---|
-| **cookie** (session) | `poshmark`, `mercari`, `facebook`, `depop`, `grailed`, `vinted`, `whatnot`, `vestiaire`, `offerup`, `curtsy` | The seller signs in on the marketplace and the Crossly browser extension hands the session to Crossly's servers | `GET /v1/accounts` |
-| **api** (OAuth / keys) | every other id: `ebay`, `etsy`, `shopify`, `amazon`, `walmart`, `tcgplayer`, `crossly`, … | OAuth sign-in, a pasted API key, or the seller's own developer app | `GET /v1/connections` |
+| **accounts** | `poshmark`, `mercari`, `facebook`, `depop`, `grailed`, `vinted`, `whatnot`, `vestiaire`, `offerup`, `curtsy` | In the Crossly app (https://crossly.net), per account slot | `GET /v1/accounts` |
+| **connections** | every other id: `ebay`, `etsy`, `shopify`, `amazon`, `walmart`, `tcgplayer`, `crossly`, … | In the Crossly app, or with an API key or the seller's own developer app | `GET /v1/connections` |
 
 Either way, publishing, edits, delists and sale checks run on Crossly's servers. Per-platform limits and capabilities are in [platforms.md](platforms.md) next to this file. Auth: **crossly-api-setup**. Errors, idempotency, pagination, rate limits: **crossly-api-conventions**.
 
@@ -24,7 +24,7 @@ Either way, publishing, edits, delists and sale checks run on Crossly's servers.
 
 | Endpoints | Scope |
 |---|---|
-| `GET /v1/accounts`, `GET /v1/connections`, `GET /v1/platforms`, `GET /v1/connection-health`, `GET /v1/connections/stores`, `GET /v1/connections/extension-online`, `GET /v1/platforms/limits`, `GET /v1/connections/own-apps` | `accounts:read` |
+| `GET /v1/accounts`, `GET /v1/connections`, `GET /v1/platforms`, `GET /v1/connection-health`, `GET /v1/connections/stores`, `GET /v1/platforms/limits`, `GET /v1/connections/own-apps` | `accounts:read` |
 | `POST /v1/accounts`, `DELETE /v1/accounts/{id}`, `GET /v1/oauth/{platform}/init`, `POST /v1/platform-accounts/{platform}/connect` (`disconnect`, `history-import`), `POST /v1/platform-accounts/refresh-status`, `DELETE /v1/connections/by-id/{id}`, `/v1/connections/stores/attach` (`detach`, `copy`), `PUT`/`DELETE /v1/connections/own-apps/{platform}`, `PATCH /v1/platforms/{platform}/preferences` | `accounts:write` |
 | `/v1/network/pool` (Crossly Network engagement pool) | `automation:read` / `automation:write` |
 
@@ -36,11 +36,11 @@ Either way, publishing, edits, delists and sale checks run on Crossly's servers.
 import { createClient } from '@crossly/sdk';
 const crossly = createClient({ pat: process.env.CROSSLY_PAT! });
 
-const accounts = await crossly.accounts.list() as {          // GET /v1/accounts (cookie track)
+const accounts = await crossly.accounts.list() as {          // GET /v1/accounts
   data: { id: string; platform: string; accountSlot: number; label: string | null;
           platformUsername: string | null; status: string; lastSyncedAt: string | null }[];
 };
-const conns = await crossly.accounts.listConnections() as {  // GET /v1/connections (api track)
+const conns = await crossly.accounts.listConnections() as {  // GET /v1/connections
   data: { id: string; platform: string; isActive: boolean; shopUrl: string | null;
           tokenExpiresAt: string | null; attachedToStore: boolean | null }[];
 };
@@ -51,11 +51,11 @@ const connected = new Set([
 ]);
 ```
 
-- An account `status` is `active`, `needs_reauth` (session died, reconnect it) or `archived` (disconnected; the row stays for history). `platformUsername` stays `null` until a session arrives.
+- An account `status` is `active`, `needs_reauth` (the account needs reconnecting in the Crossly app) or `archived` (disconnected; the row stays for history). `platformUsername` stays `null` until the account is connected.
 - `attachedToStore` says whether the store in `X-Storefront-Id` may use that connection; it is `null` when the request names no store.
 - A sandbox token (see **crossly-sandbox-testing**) sees every simulated marketplace as connected.
 
-`GET /v1/platforms` (`crossly.marketplaces.list()`) is the catalog: every marketplace with `track` (`api` / `cookie`), `availability` (`connect`, `own_app` = needs the seller's own developer app, `coming_soon` = cannot connect yet), `connectFlow` (`cookie`, `oauth`, `credentials`, `dialog`), `multiAccount` and capability `chips` (`beta`, `listing_soon`, `orders_soon`, `messages_soon`, `labels_soon`). Read it instead of hard-coding which marketplaces are open.
+`GET /v1/platforms` (`crossly.marketplaces.list()`) is the catalog: every marketplace with `track` (`api` for marketplaces listed by `GET /v1/connections`; the others are listed by `GET /v1/accounts`), `availability` (`connect`, `own_app` = needs the seller's own developer app, `coming_soon` = cannot connect yet), `connectFlow` (how the seller connects it in the Crossly app), `multiAccount` and capability `chips` (`beta`, `listing_soon`, `orders_soon`, `messages_soon`, `labels_soon`). Read it instead of hard-coding which marketplaces are open.
 
 ## 2. Connect an API marketplace
 
@@ -76,9 +76,9 @@ const init = await crossly.connections.oauthInitUrl('shopify', { shop: 'mystore.
 
 Key-based connects have their own routes: `POST /v1/connections/cardnexus/api-key` (`crossly.connections.connectCardnexus(apiKey)`, validated live) and `POST /v1/connections/lightspeed_x/token` (`crossly.connections.connectLightspeedX({ domainPrefix, accessToken })`).
 
-## 3. Add a cookie account slot
+## 3. Add an account slot
 
-`POST /v1/accounts` creates an empty slot; the seller then signs in on the marketplace and clicks **Connect** in the Crossly extension, which fills it. Send it only for cookie-track ids.
+`POST /v1/accounts` creates an empty slot; the seller then connects that marketplace account to it in the Crossly app (https://crossly.net). Send it only for marketplaces listed by `GET /v1/accounts` (the table above), not for the connections group.
 
 ```bash
 curl -X POST https://crossly.net/api/v1/accounts \
@@ -91,7 +91,7 @@ curl -X POST https://crossly.net/api/v1/accounts \
 
 Body: `platform` (required), `label` (up to 60 chars), `acceptOverage` (default `false`). SDK: `crossly.accounts.create(body, { idempotencyKey })`.
 
-**Slots, proxies and the cap.** Each cookie account runs from a residential connection address (proxy). Accounts on different marketplaces in the same region share one address for free; a **second account on the same platform**, or an account in a new region, needs another. Plans include 1 (Free, Starter), 3 (Pro), 5 (Business) or 10 (Scale) addresses; each extra one is $5/month.
+**Slots, connection addresses and the cap.** Each account uses a connection address. Accounts on different marketplaces in the same region share one address for free; a **second account on the same platform**, or an account in a new region, needs another. Plans include 1 (Free, Starter), 3 (Pro), 5 (Business) or 10 (Scale) addresses; each extra one is $5/month.
 
 | Status | Code | Meaning |
 |---|---|---|
@@ -107,41 +107,39 @@ The same marketplace account can be linked to only one Crossly account at a time
 
 ```ts
 const health = await crossly.devices.health() as {            // GET /v1/connection-health
-  extension: { online: boolean; lastBrowserPushAt: string | null; reportedVersion: string | null };
   accounts: { platform: string; accountId: string; accountSlot: number; accountStatus: string;
               state: string; severity: string; summary: string; action: string | null }[];
   generatedAt: string;
 };
 ```
 
-One entry per cookie **account** (slot 2 can be dead while slot 1 is fine). `state` is `healthy`, `stale`, `signed_out`, `no_cookies`, `blank_credential`, `partial_blank`, `anchor_drift`, `disconnected`, `unmonitored` or `unknown` (never measured: not a failure); `severity` is `ok`, `info`, `warn`, `error` or `unknown`; `summary` and `action` are plain-English text for the seller. `?includeUnconnected=true` adds a row per platform never connected.
+One entry per **account** (slot 2 can need reconnecting while slot 1 is fine). `state` is `healthy` (working), `stale`, `disconnected`, `unmonitored` or `unknown` (never measured: not a failure), or another value meaning the account needs reconnecting; branch on `severity` and `action` rather than on `state`. `severity` is `ok`, `info`, `warn`, `error` or `unknown`; `summary` and `action` are plain-English text for the seller. `?includeUnconnected=true` adds a row per platform never connected.
 
-- `POST /v1/platform-accounts/refresh-status` (`crossly.connections.refreshStatus()`) runs the session checks now and returns `{ results }`.
-- `POST /v1/platform-accounts/{platform}/connect` with optional `{ accountId }` (`crossly.connections.connect(platform, { accountId })`) revives an archived or `needs_reauth` slot instead of making a new one. `status` comes back `already_active`, `connected`, `pending_verify` (the seller must sign in again through the extension) or `no_row_yet`; `404 account_not_found` for a wrong `accountId`.
+- `POST /v1/platform-accounts/refresh-status` (`crossly.connections.refreshStatus()`) re-checks every account now and returns `{ results }`.
+- `POST /v1/platform-accounts/{platform}/connect` with optional `{ accountId }` (`crossly.connections.connect(platform, { accountId })`) revives an archived or `needs_reauth` slot instead of making a new one. `status` comes back `already_active`, `connected`, `pending_verify` (the seller must reconnect the account in the Crossly app) or `no_row_yet`; `404 account_not_found` for a wrong `accountId`.
 - An API connection with `isActive: false` was revoked at the marketplace or its refresh failed for good: start OAuth again (section 2).
-- `GET /v1/connections/extension-online` says whether the seller's extension is running right now. Jobs do not need it to be online.
 
 ### The connection.disconnected webhook
 
-Subscribe to it (see **crossly-webhooks**): a dead session silently stops every sync for that marketplace. It fires when Crossly detects the death, not when you disconnect on purpose.
+Subscribe to it (see **crossly-webhooks**): an account that needs reconnecting silently stops every sync for that marketplace. It fires when Crossly detects the problem, not when you disconnect on purpose.
 
 ```json
 { "type": "connection.disconnected",
   "data": { "platform": "poshmark", "accountSlot": 1, "reason": "session_expired", "detectedAt": "2026-09-11T14:02:11.000Z" } }
 ```
 
-`reason` is `session_expired` for a cookie account, `token_revoked` or `unauthorized` for an API connection (whose `accountSlot` is `null`). Related, finer-grained events: `connection.lost`, `connection.degraded`, `connection.restored`, `connection.session_expiring`.
+`reason` is `session_expired` for an account that needs reconnecting, `token_revoked` or `unauthorized` for an API connection (whose `accountSlot` is `null`). Related, finer-grained events: `connection.lost`, `connection.degraded`, `connection.restored`, `connection.session_expiring`.
 
 ## 5. Disconnect
 
 | Call | What it removes |
 |---|---|
-| `DELETE /v1/accounts/{id}` (`crossly.accounts.delete(id)`) | One cookie account: archived, its stored session deleted. `404 not_found` if it isn't the seller's. |
-| `POST /v1/platform-accounts/{platform}/disconnect` (`crossly.connections.disconnect(platform)`) | Every cookie account of that platform; returns `{ archived }`. |
+| `DELETE /v1/accounts/{id}` (`crossly.accounts.delete(id)`) | One account: archived and its stored credentials deleted. `404 not_found` if it isn't the seller's. |
+| `POST /v1/platform-accounts/{platform}/disconnect` (`crossly.connections.disconnect(platform)`) | Every account of that platform; returns `{ archived }`. |
 | `DELETE /v1/connections/by-id/{id}` (`crossly.connections.deleteById(id)`) | One API connection: access revoked where the marketplace allows it, and switched off. |
 | `DELETE /v1/connections/own-apps/{platform}` | The seller's own developer app; connections it authorized are switched off. |
 
-Listings already live on the marketplace stay there; Crossly just stops managing them. Disconnecting frees the slot's proxy once no other platform uses that slot.
+Listings already live on the marketplace stay there; Crossly just stops managing them. Disconnecting frees the slot's connection address once no other platform uses that slot.
 
 ## 6. Stores: which store may use which account
 
@@ -168,11 +166,11 @@ await crossly.connections.attachToStore({ kind: 'api', connectionId: conns.data[
 
 ## Rules
 
-- Check both collections: cookie accounts (`GET /v1/accounts`) and API connections (`GET /v1/connections`) never appear in each other.
-- A connected account is `status: "active"` (cookie) or `isActive: true` (API). Anything else means reconnect, not retry.
+- Check both collections: accounts (`GET /v1/accounts`) and connections (`GET /v1/connections`) never appear in each other.
+- A working account is `status: "active"` (from `GET /v1/accounts`) or `isActive: true` (from `GET /v1/connections`). Anything else means reconnect, not retry.
 - Never set `acceptOverage: true` without the seller agreeing to the $5/month charge.
 - Subscribe to `connection.disconnected` in any integration that mirrors sales or listings.
 - Use `GET /v1/platforms` for availability and [platforms.md](platforms.md) for limits; don't hard-code a marketplace list.
 - Send an `Idempotency-Key` on every write.
 
-Docs: https://crossly.net/docs/platform-overview · https://crossly.net/docs/api-platforms · https://crossly.net/docs/cookie-platforms · https://crossly.net/docs/api-accounts
+Docs: https://crossly.net/docs/platform-overview · https://crossly.net/docs/api-platforms · https://crossly.net/docs/api-accounts

@@ -31,7 +31,7 @@ message boundaries cannot be inferred safely.
 
 ## Wake relay operations
 
-Offer the relay first when the host is local-only or has no public address the inbox can call. `hosted capabilities --json` reports `relay: true`, or `relay status --json` reports `enabled: true` and `protocolVersion` 1. `enrolled: false` means no connector yet. A 404 means unsupported or disabled. A tunnel is for a self-hosted inbox with a zone. Polling is for a missing relay, no local receiver, or a declined foreground `relay run`. Do not assume a hosted service runs the latest OSS version.
+Offer the relay first when the host is local-only or has no public address the inbox can call. `hosted capabilities --json` reports `relay: true`, or `relay status --json` reports `enabled: true` and `protocolVersion` 1. `enrolled: false` means no connector yet. A 404 means unsupported or disabled. A tunnel is for a self-hosted inbox with a zone. Polling is for a missing relay, no local receiver, or a declined `relay run`. Do not assume a hosted service runs the latest OSS version.
 
 A reachable card proves the inbox answers. `connected: true` proves the connector is up. HTTP 2xx proves the local receiver accepted the signed POST. None of those prove the handler ran or the owner was notified. See the [setup checklist](../../a2a-exposed-setup/references/checklist.md).
 
@@ -45,18 +45,29 @@ skill and [relay contract](https://github.com/telegraphic-dev/a2a-exposed/blob/m
 mode-600 file or named environment variable, never argv, URLs, chat or logs.
 The relay carries wakes only, not A2A façade traffic.
 
-The foreground connector stops on replacement/revocation (4001) or a protocol
+The connector stops on replacement/revocation (4001) or a protocol
 violation (1008/4008), rather than reconnecting. Invalid relay frames are rejected
 before local delivery; check the relay endpoint/configuration before restarting.
 `run` emits no stdout/JSON stream. Intentional SIGINT/SIGTERM exits 0; setup,
 protocol/policy/revocation failures exit 1 with secret-free stderr guidance.
-Reconnect waits 500ms–30s, never zero. Three consecutive failed upgrades or
-10-second hello timeouts stop with exit 1; a healthy hello resets the budget.
-Each attempt sends one upgrade request, without redirects or automatic HTTP
-authentication retries on Node 22.18+, 24 and 26. Handshake failures report
-the Node version; check endpoint reachability and enrollment with `relay status`.
-Native WebSocket hides handshake HTTP status, so check endpoint, capability and
-enrollment rather than assuming every failure is authentication. Expired/skewed
+After sleep, a network change or an outage it keeps reconnecting (500ms–30s
+waits), and the inbox sends one catch-up wake for what is waiting. It stops with
+exit 1 only after three HTTP 401 answers in a row (credential wrong, revoked or
+replaced), or three other refusals before its first connection (wrong URL, relay
+off). The message names the HTTP status; check `relay status` before restarting.
+
+When the wake works and the human wants it to survive closed terminals and
+restarts, offer the background service and wait for their yes: it changes what
+starts on their machine. Stop the foreground `relay run`, then use the same options:
+`relay service install --token-file FILE --local-url URL [--url WSS_URL] --json`.
+It is a systemd user service on Linux and a launchd agent on macOS. Report
+`startsAt`: with `login` it waits for this user to log in. On a Linux server the human can
+run `loginctl enable-linger` to start it at boot; macOS always waits for the login.
+`relay service status --json` lists names, `running` and logs; `relay service
+uninstall --name NAME` removes one. Rerun `install` after a new token file or to
+update. Where it is unsupported, use the human's own supervisor.
+
+Expired/skewed
 frames and temporary concurrency saturation fail that delivery, not the socket.
 Owner draft tests expose canonical `error` codes: `offline`, `timeout`, `revoked`,
 `stale_enrollment`, `invalid`, `local_http`, `busy`, `uncertain`, `unavailable`; success omits `error`.

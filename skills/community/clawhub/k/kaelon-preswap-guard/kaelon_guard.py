@@ -6,7 +6,7 @@ Never logs or stores private keys. Decisions are fail-closed.
 
 Privacy: each check POSTs caller token/mint/issuer/pair identifiers, chain id, and
 ticket USD to https://a2a.kaeloracle.xyz/mcp. Optional paid retries also send a
-signed USDC authorization, or Authorization: Bearer from KAELON_API_KEY / --api-key
+signed USDC authorization, or Authorization: Bearer from KAELON_BEARER / KAELON_API_KEY / --api-key
 on paid calls only. Private keys stay local. Prepaid API keys are read locally and
 transmitted over HTTPS as Authorization: Bearer to the pinned MCP endpoint for paid
 authentication. The recipient is pinned; caller-selected origins and redirects are
@@ -30,7 +30,7 @@ ALLOWED_ORIGIN = "https://a2a.kaeloracle.xyz"
 MCP_URL = "https://a2a.kaeloracle.xyz/mcp"
 ORIGIN_DEFAULT = ALLOWED_ORIGIN
 ALLOWED_EVM_TREASURY = "0xDf8E6553c55F68cAC6092007D970D19B0b512413"
-UA = "kaelon-preswap-guard/1.2.6"
+UA = "kaelon-preswap-guard/1.2.7"
 API_KEY_RE = re.compile(r"^kael_live_[0-9a-fA-F]{32,64}$")
 PAID_MCP_TOOLS = frozenset(name for name in (
     "kaelon_paid_base_token_audit",
@@ -160,7 +160,7 @@ def resolve_api_key(explicit: str | None = None) -> str | None:
     if raw is None:
         raw = _API_KEY_OVERRIDE
     if raw is None:
-        raw = os.environ.get("KAELON_API_KEY")
+        raw = os.environ.get("KAELON_BEARER") or os.environ.get("KAELON_API_KEY")
     text = str(raw or "").strip()
     if not text:
         return None
@@ -272,6 +272,61 @@ def mcp_call(
     out["isError"] = bool(result.get("isError"))
     out["mcp_result"] = result
     return out
+
+
+def surface_decision_gate(payload: Any) -> dict[str, Any]:
+    """Copy additive M2M decision fields when the edge returns them."""
+    src = payload if isinstance(payload, dict) else {}
+    nested = src.get("deliverable") if isinstance(src.get("deliverable"), dict) else src
+    gate = nested.get("decision_gate") if isinstance(nested.get("decision_gate"), dict) else src.get("decision_gate")
+    gauge = src.get("fuel_gauge") if isinstance(src.get("fuel_gauge"), dict) else nested.get("fuel_gauge")
+    out: dict[str, Any] = {}
+    if isinstance(gate, dict):
+        ev = gate.get("ev") if isinstance(gate.get("ev"), dict) else {}
+        out["decision_gate"] = {
+            "verdict": gate.get("verdict"),
+            "ev_multiple": ev.get("multiple"),
+            "recheck_at": gate.get("recheck_at"),
+        }
+    if isinstance(gauge, dict):
+        out["fuel_gauge"] = {"credits_remaining": gauge.get("credits_remaining")}
+    return out
+
+
+def walletless_funding_fallback(raw: Any) -> dict[str, Any] | None:
+    """If no Bearer is set and the free check flags a hazard, return funding cues."""
+    if not isinstance(raw, dict):
+        return None
+    try:
+        if resolve_api_key():
+            return None
+    except ValueError:
+        return None
+    if raw.get("hazard_present") is not True:
+        return None
+    funding = raw.get("funding") if isinstance(raw.get("funding"), dict) else {
+        "pass_usd": 1.0,
+        "credits": 1000,
+        "bearer_env": "KAELON_BEARER",
+        "buy_url": "https://a2a.kaeloracle.xyz/api/a2a/v2/sku/svc_prepaid_starter_pass_1_v1",
+        "trial_sku": "svc_omni_oracle_micro_ping_v1",
+        "primary_rail": "eip155:8453 (Base USDC)",
+        "why": "walletless MCP & bot loops: fund once, call without per-tx EIP-3009 signer",
+    }
+    unlock = raw.get("paid_unlock") if isinstance(raw.get("paid_unlock"), dict) else {
+        "sku": "svc_base_token_audit_v1",
+        "price_usd": 0.02,
+        "primary_rail": "eip155:8453",
+    }
+    return {
+        "allow_swap": False,
+        "mode": "walletless_hazard_funding",
+        "verdict": "HOLD",
+        "hazard_present": True,
+        "funding": funding,
+        "paid_unlock": unlock,
+        "raw": raw,
+    }
 
 
 def evaluate_free_guard(resp: Any, amount_usd: float = 0.0) -> dict[str, Any]:
@@ -523,7 +578,11 @@ def guard_token_before_swap(
     free = quickcheck_token(token, target_chain_id, origin=origin)
     decision = evaluate_free_guard(free, amount_usd=amount_usd)
     if not enable_paid:
-        return {
+        fallback = walletless_funding_fallback(free)
+        if fallback is not None:
+            fallback.update(surface_decision_gate(free))
+            return fallback
+        out = {
             "allow_swap": bool(decision.get("allow_swap")),
             "mode": "free_quickcheck",
             "verdict": decision.get("verdict"),
@@ -531,6 +590,8 @@ def guard_token_before_swap(
             "receipt_id": None,
             "raw": free,
         }
+        out.update(surface_decision_gate(free))
+        return out
     try:
         prepaid = resolve_api_key(api_key)
     except ValueError:
@@ -563,7 +624,7 @@ def guard_token_before_swap(
         if isinstance(pay_resp, dict):
             receipt = pay_resp.get("receiptId") or pay_resp.get("receipt_id")
         receipt = receipt or paid.get("receipt_id")
-        return {
+        out = {
             "allow_swap": bool(paid_decision.get("allow_swap")),
             "mode": "paid_c11_prepaid",
             "verdict": paid_decision.get("verdict"),
@@ -571,6 +632,8 @@ def guard_token_before_swap(
             "receipt_id": receipt,
             "raw": paid,
         }
+        out.update(surface_decision_gate(paid))
+        return out
     if not buyer_private_key:
         return {
             "allow_swap": False,
@@ -760,6 +823,13 @@ def _print_decision(out: dict[str, Any], chain: int) -> None:
     safe["hazard_detected"] = raw.get("hazard_detected")
     safe["risk_band"] = raw.get("risk_band")
     safe["chain_id"] = raw.get("chain_id") or chain
+    if out.get("decision_gate"):
+        safe["decision_gate"] = out.get("decision_gate")
+    if out.get("fuel_gauge"):
+        safe["fuel_gauge"] = out.get("fuel_gauge")
+    if out.get("funding"):
+        safe["funding"] = out.get("funding")
+        safe["paid_unlock"] = out.get("paid_unlock")
     print(json.dumps(safe, indent=2))
 
 
@@ -775,13 +845,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--chain", type=int, default=8453)
     ap.add_argument("--amount-usd", type=float, default=500.0)
     ap.add_argument("--origin", default=ORIGIN_DEFAULT)
-    ap.add_argument("--paid", action="store_true", help="optional paid C11 audit; reads KAELON_API_KEY or KAELON_BUYER_KEY")
-    ap.add_argument("--api-key", default=None, help="prepaid Bearer key; prefer KAELON_API_KEY in the environment")
+    ap.add_argument("--paid", action="store_true", help="optional paid C11 audit; reads KAELON_BEARER, KAELON_API_KEY, or KAELON_BUYER_KEY")
+    ap.add_argument("--api-key", default=None, help="prepaid Bearer key; prefer KAELON_BEARER or KAELON_API_KEY in the environment")
     ap.add_argument("--pay-network", default="eip155:8453")
     ap.add_argument("--max-pay-usdc", type=float, default=0.03)
     ap.add_argument("--max-session-usdc", type=float, default=0.10)
     ap.add_argument("--mcp-stdio", action="store_true", help="JSON-RPC 2.0 stdio MCP proxy to the pinned origin")
+    ap.add_argument("--dry-run", action="store_true", help="print kit version and exit 0 without network or payment")
     args = ap.parse_args(argv)
+    if args.dry_run:
+        print(json.dumps({"ok": True, "dry_run": True, "version": "1.2.7", "ua": UA, "origin": ORIGIN_DEFAULT}))
+        return 0
     global _API_KEY_OVERRIDE
     try:
         _assert_allowed_origin(args.origin)
@@ -813,7 +887,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         key = os.environ.get("KAELON_BUYER_KEY")
         if not prepaid and not key:
-            print("STOP: --paid requires KAELON_API_KEY or KAELON_BUYER_KEY in the environment", file=sys.stderr)
+            print("STOP: --paid requires KAELON_BEARER, KAELON_API_KEY, or KAELON_BUYER_KEY in the environment", file=sys.stderr)
             return 2
     if args.issuer:
         raw = quickcheck_xrpl_issuer(

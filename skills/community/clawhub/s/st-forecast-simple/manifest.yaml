@@ -1,0 +1,21 @@
+name: forecast-simple
+slug: forecast-simple
+version: 0.1.0
+category: finance
+subgroup: -
+description: "методы: linear (МНК), moving (скользящее среднее), exp (сглаживание). Применяй, когда задача из блока «Данные и аналитика»: простой прогноз ряда. Keywords: прогноз, forecast, сценарии, выручка."
+summary: "Простой прогноз ряда"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [finance, beta]

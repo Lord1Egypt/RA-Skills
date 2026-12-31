@@ -40,14 +40,19 @@ connection details go to `~/.observability-aiops/config.yaml`; the token is stor
 **encrypted** into `~/.observability-aiops/secrets.enc`. Example config (one config
 can span the whole stack):
 
+Use HTTPS listeners or a TLS gateway for remote services. Verify the certificate
+against a trusted CA and use the host and port covered by that deployment.
+Keep credentials off plaintext HTTP connections.
+
 ```yaml
 targets:
   - name: prod-prom
     platform: prometheus
     host: 10.0.0.20
-    scheme: http
+    scheme: https
+    verify_ssl: true
     port: 9090
-    alertmanager_url: http://10.0.0.20:9093   # optional; blank assumes host:9093
+    alertmanager_url: https://10.0.0.20:9093   # optional; blank assumes host:9093
   - name: prod-grafana
     platform: grafana
     host: 10.0.0.30
@@ -57,7 +62,8 @@ targets:
   - name: prod-loki
     platform: loki
     host: 10.0.0.40
-    scheme: http
+    scheme: https
+    verify_ssl: true
     port: 3100
     auth_type: bearer        # or 'basic' (secret is user:password)
     org_id: team-a           # optional; sent as X-Scope-OrgID (multi-tenant)
@@ -65,20 +71,19 @@ targets:
 
 ## 4. Non-interactive use (MCP server / CI / cron)
 
-Export the master password so the encrypted store can be unlocked without a
-prompt:
-
-```bash
-export OBSERVABILITY_AIOPS_MASTER_PASSWORD='your-master-password'
-```
+If the server needs to unlock `secrets.enc`, inject `OBSERVABILITY_AIOPS_MASTER_PASSWORD`
+at launch from a secret manager or a protected launcher. Check that the MCP
+client passes it to the server. Keep the value out of client JSON, shell
+history and logs. Restrict access to the process environment and its children.
+Client settings, legacy files and backups can contain plaintext even when
+the store is encrypted. Rotate exposed credentials and secure or remove old copies.
 
 ## Credential security
 
-- The token is **never** written to disk in plaintext. It lives only in
+- The token is stored in
   `~/.observability-aiops/secrets.enc`, encrypted with Fernet (AES-128-CBC +
-  HMAC), the key derived from your master password via scrypt. Only a per-store
-  random salt and the ciphertext are on disk (chmod 600); the master password
-  itself is never stored.
+  HMAC), the key derived from your master password via scrypt. The store holds only a per-store
+  random salt and the ciphertext (chmod 600); the store does not save the master password.
 - A legacy plaintext env var `OBSERVABILITY_<TARGET_NAME_UPPER>_TOKEN` is still
   honoured as a fallback with a deprecation warning — migrate with
   `observability-aiops secret migrate` (it imports then renames the old `.env`).

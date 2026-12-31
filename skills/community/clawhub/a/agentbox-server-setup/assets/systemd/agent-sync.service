@@ -1,0 +1,6 @@
+[Unit]
+Description=AgentBox cross-agent workspace, memory, and skills sync
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/agent-sync

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.LewisZhouCC/signallens",
+  "title": "SignalLens",
+  "description": "Verified competitor pain points, pricing cliffs, and switching triggers from public evidence.",
+  "version": "1.0.0",
+  "websiteUrl": "https://lens.lewiszhou.dev/agents",
+  "repository": {
+    "url": "https://github.com/LewisZhouCC/agent-skills",
+    "source": "github",
+    "id": "1519493665",
+    "subfolder": "skills/signallens"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://lens.lewiszhou.dev/mcp"
+    }
+  ]
+}

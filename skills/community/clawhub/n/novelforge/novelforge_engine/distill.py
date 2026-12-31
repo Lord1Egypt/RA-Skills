@@ -79,15 +79,25 @@ def _slug_prefix(engine_id: str) -> str:
     return letters if len(letters) >= 2 else "ENG"
 
 
+def _read_text_auto(path: Path) -> str:
+    raw = path.read_bytes()
+    for encoding in ("utf-8-sig", "utf-8", "gb18030"):
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("utf-8", errors="replace")
+
+
 def _read_sources(source_path: Path) -> List[Dict[str, Any]]:
     sources = []
     if source_path.is_file():
-        text = source_path.read_text(encoding="utf-8", errors="ignore")
+        text = _read_text_auto(source_path)
         sources.append({"name": source_path.name, "path": str(source_path.resolve()), "content": text})
     elif source_path.is_dir():
         for file in sorted(source_path.rglob("*")):
             if file.is_file() and file.suffix.lower() in (".txt", ".md", ".json"):
-                text = file.read_text(encoding="utf-8", errors="ignore")
+                text = _read_text_auto(file)
                 sources.append({"name": str(file.relative_to(source_path)), "path": str(file.resolve()), "content": text})
     return sources
 

@@ -1,0 +1,31 @@
+name: pdf-report-builder
+version: 0.1.0
+summary: "PDF Report — отчёт в PDF из Markdown/CSV/JSON"
+description: "Верстает PDF-отчёт из Markdown, CSV или JSON: A4, встроенный шрифт с кириллицей, заголовки, списки, таблицы, многостраничная вёрстка. Только стандартная библиотека. Keywords: pdf report, markdown to pdf, отчёт pdf, вёрстка pdf. Keywords: pdf…"
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: true
+network: false
+dry_run: true
+npm_package: "pdf-report-builder-spru"
+script: "extract.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3

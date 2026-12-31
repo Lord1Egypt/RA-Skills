@@ -34,7 +34,7 @@ identity-aiops init
 
 The wizard asks, per target, for the **platform** (`keycloak` / `authentik`),
 the **base URL** (e.g. `https://sso.example.com`), TLS verification (default
-**ON**; answer No only for self-signed lab certs), and — Keycloak only — the
+**ON**; trust the issuing CA for lab certificates), and — Keycloak only — the
 **realm** (default `master`) and the **client_id** (saved as `username`). The
 secret (client secret / API token) goes **encrypted** into
 `~/.identity-aiops/secrets.enc`; non-secret details go to
@@ -73,23 +73,29 @@ plus a cheap realm probe — the user count. Exit code 0 = healthy.
   "mcpServers": {
     "identity-aiops": {
       "command": "uvx",
-      "args": ["--from", "identity-aiops", "identity-aiops-mcp"],
-      "env": {
-        "IDENTITY_AIOPS_MASTER_PASSWORD": "<master password>",
-        "IDENTITY_AUDIT_APPROVED_BY": "<optional: attributed on audit rows>"
-      }
+      "args": [
+        "--from",
+        "identity-aiops==0.12.5",
+        "identity-aiops-mcp"
+      ]
     }
   }
 }
 ```
 
-MCP clients start the server with a minimal environment — shell-profile
-variables are NOT inherited; put everything the server needs in the `env`
-block.
+If the server needs to unlock `secrets.enc`, inject `IDENTITY_AIOPS_MASTER_PASSWORD`
+at launch from a secret manager or a protected launcher. Check that the MCP
+client passes it to the server. Keep the value out of client JSON, shell
+history and logs. Restrict access to the process environment and its children.
+Client settings, legacy files and backups can contain plaintext even when
+the store is encrypted. Rotate exposed credentials and secure or remove old copies.
+
+`IDENTITY_AUDIT_APPROVED_BY` is an optional audit annotation.
+
 
 ## 6. Security notes
 
-- Secrets: Fernet-encrypted (scrypt-derived key), chmod 600, never plaintext;
+- Secrets: Fernet-encrypted (scrypt-derived key), chmod 600, in the store;
   legacy `IDENTITY_<TARGET>_SECRET` env fallback warns and should be migrated
   (`identity-aiops secret migrate`).
 - Least privilege: scope the Keycloak service account / authentik token to the

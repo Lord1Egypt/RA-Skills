@@ -1,0 +1,30 @@
+{
+  "slug": "beijing-commute-compare",
+  "city": "北京",
+  "title": "望京新城 vs 天通苑 · 到国贸通勤对比",
+  "workplace": "国贸",
+  "mode": "bus",
+  "nearby_search": [
+    "地铁站",
+    "商超"
+  ],
+  "nearby_radius": 1500,
+  "communities": [
+    {
+      "name": "望京新城",
+      "highlights": [
+        "望京商圈",
+        "14 号线沿线",
+        "周边写字楼密集"
+      ]
+    },
+    {
+      "name": "天通苑",
+      "highlights": [
+        "5 号线沿线",
+        "社区成熟",
+        "房源多"
+      ]
+    }
+  ]
+}

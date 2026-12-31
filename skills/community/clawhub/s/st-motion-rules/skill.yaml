@@ -1,0 +1,42 @@
+name: motion-rules
+version: 0.1.0
+summary: "Motion Rules — токены и правила анимации"
+description: "Выдаёт CSS-переменные длительностей и easing-кривых плюс правила движения для hover, карточек, списков, модалок и счётчиков, с учётом. Keywords: animation tokens, motion design, css variables, easing, анимация."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: true
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим"
+  write: "нет — навык ничего не пишет на диск"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "motion_rules.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3

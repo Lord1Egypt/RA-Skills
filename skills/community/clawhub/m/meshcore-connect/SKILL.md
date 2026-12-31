@@ -24,6 +24,7 @@ What people ask for once it runs:
 - "Which repeaters are around, and who advertised today?"
 - "How noisy is the channel?" or "How is our node's battery?"
 - "Do we hear more stations than last month?" or "Since when is the noise worse?"
+- "Warn me when reception gets worse" or "Tell me when my hilltop node goes quiet"
 - "Show me a map of the mesh" or "Send me a station report with charts"
 - "Can I reach my agent by radio when the internet is down?"
 
@@ -46,6 +47,7 @@ If the plugin is already installed, these questions belong to the bundled `meshc
 - **Station stats:** who advertised in the last hour or today, which contacts are repeaters, hops to each station, and the own node's battery, uptime, noise floor, last RSSI and SNR, airtime and packet counters.
 - **Dashboard and reports:** a live dashboard in the Control UI and the OpenClaw apps, refreshed every minute, or a station report with charts (stations heard, channel traffic per hour, channel use, the bot's airtime budget) sent as an image to any chat or email.
 - **Trends over days and weeks** (plugin 2026.12.14 and newer): an optional station history shows how the mesh changes: stations heard per day, noise floor, channel load, received and damaged packets, restarts of the connection. It is off by default and saves numbers only.
+- **Radio warnings** (plugin 2026.12.16 and newer): a message to the owner's chat when the noise rises, reception drops, a node they own goes quiet or a battery runs low. Off by default, and only nodes on the user's own list are watched.
 - **Station map:** an offline map with the gateway in the centre, distance rings, bearings and colour by last advert. No map tiles, no network, for the owner only.
 
 **A good neighbour on air**
@@ -159,6 +161,7 @@ For users who log channel traffic (group log in digest mode), the plugin adds tw
 - **Channel monitor:** periodic summaries of the channel log and instant keyword alerts (`groupAlerts`, off by default, at most 6 alerts per hour) delivered to the owner's own chat by OpenClaw automations, plus a reminder to clear the log. The owner deletes what they have read with `/meshcore_log_clear` (status), `/meshcore_log_clear until <time>` or `/meshcore_log_clear all`, from a non-mesh chat. Setup is a step-by-step recipe in the bundled operate skill: run `/meshcore-operate` (on Telegram `/meshcore_operate`) and ask for the channel monitor. Turning on channel logging stores strangers' messages for up to 72 hours: the recipe asks before that and before email delivery.
 - **Station stats:** station statistics read from the own node about every 5 minutes over the existing connection (battery, uptime, noise floor, last RSSI and SNR, airtime and packet counters since boot), in `~/.openclaw/state/meshcore-node-status.json`. Read-only. Ask the agent ("which nodes have low battery?", "how busy is the channel?"); the operate skill explains what is current state and what needs a recorded history.
 - **Station history (plugin 2026.12.14 and newer):** off by default. With an explicit "yes" from the user, `openclaw config set channels.meshcore.stationHistoryDays 90 --strict-json` saves one line of numbers per hour and keeps it for that many days (up to 365). No names, ids, positions or message text, and nothing on air. The record starts empty, so a trend needs some days. Ask the agent ("how many stations did we hear per day?"). Before going back to an older plugin version, run `openclaw config unset channels.meshcore.stationHistoryDays`: older versions refuse the setting. Guide: [docs/DASHBOARDS.md](https://github.com/fintlp/openclaw-meshcore/blob/main/docs/DASHBOARDS.md), "Station history".
+- **Radio warnings (plugin 2026.12.16 and newer):** off by default. `radioAlerts` watches the noise floor, the reception and the nodes on the user's own list, and an OpenClaw automation forwards each warning to the owner's chat without calling a model. Noise and reception need `stationHistoryDays` of 14 or more. Nothing is sent on air, unless the user lets the plugin ask their own remote nodes for the battery (`askBattery`, one small request per node and day, needs a separate "yes"). Setup is a recipe in the bundled operate skill: ask the agent to "set up radio warnings". Before going back to an older plugin version, run `openclaw config unset channels.meshcore.radioAlerts`: older versions refuse the setting. Guide: [docs/RADIO-WARNINGS.md](https://github.com/fintlp/openclaw-meshcore/blob/main/docs/RADIO-WARNINGS.md).
 
 ## Maintenance & support
 

@@ -29,7 +29,6 @@ def store_dir():
     现在默认落在跑命令的目录，跟着项目走，也不往用户 home 里乱写。
     """
     return (_STORE_OVERRIDE
-            or os.environ.get("PCB_CHECK_STORE")
             or os.path.join(os.getcwd(), ".pcb_check"))
 
 
@@ -87,7 +86,20 @@ def load_items():
     return items
 
 
+_BOARD_SAFE_RE = re.compile(r"^[^\\/:*?\"<>|\x00-\x1f]{1,64}$")
+
+
+def safe_board_name(board):
+    """板名只允许作为单层文件名：禁止路径分隔符、.. 与控制字符，防路径穿越写/删。"""
+    b = str(board or "").strip()
+    if (not b or b in (".", "..") or ".." in b or "/" in b or "\\" in b
+            or not _BOARD_SAFE_RE.match(b)):
+        raise ValueError("board 名称非法（不能为空、含路径分隔符/.. 或特殊字符，防路径穿越）: %r" % (board,))
+    return b
+
+
 def load_state(board):
+    board = safe_board_name(board)
     d = store_dir()
     os.makedirs(d, exist_ok=True)
     p = os.path.join(d, board + ".json")
@@ -98,6 +110,7 @@ def load_state(board):
 
 
 def save_state(board, state):
+    board = safe_board_name(board)
     d = store_dir()
     os.makedirs(d, exist_ok=True)
     with io.open(os.path.join(d, board + ".json"), "w", encoding="utf-8") as f:
@@ -271,6 +284,7 @@ def _export_md(board, items, state, cats, fails, passed, failed, na, unchecked,
 
 
 def cmd_reset(board):
+    board = safe_board_name(board)
     p = os.path.join(store_dir(), board + ".json")
     if os.path.isfile(p):
         os.remove(p)
@@ -302,7 +316,7 @@ def cmd_profiles():
 def main():
     ap = argparse.ArgumentParser(description="PCB 布局自查打勾工具")
     ap.add_argument("--store", default=None, metavar="DIR",
-                    help="进度存档目录（默认 ./.pcb_check，也可用环境变量 PCB_CHECK_STORE）")
+                    help="进度存档目录（默认 ./.pcb_check，不读环境变量）")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r1 = sub.add_parser("run", help="交互逐项检查（--answers 可非交互）")
     r1.add_argument("--board", required=True)
@@ -324,19 +338,24 @@ def main():
     global _STORE_OVERRIDE
     if getattr(a, "store", None):
         _STORE_OVERRIDE = os.path.abspath(a.store)
-    if a.cmd == "run":
-        raw = getattr(a, "answers", None)
-        ans = [x for x in raw.split(",") if x.strip()] if raw else None
-        cmd_run(a.board, ans, getattr(a, "profile", "all"))
-    elif a.cmd == "report":
-        cmd_report(a.board, getattr(a, "export", None))
-    elif a.cmd == "reset":
-        cmd_reset(a.board)
-    elif a.cmd == "list":
-        cmd_list()
-    elif a.cmd == "profiles":
-        cmd_profiles()
+    try:
+        if a.cmd == "run":
+            raw = getattr(a, "answers", None)
+            ans = [x for x in raw.split(",") if x.strip()] if raw else None
+            cmd_run(a.board, ans, getattr(a, "profile", "all"))
+        elif a.cmd == "report":
+            cmd_report(a.board, getattr(a, "export", None))
+        elif a.cmd == "reset":
+            cmd_reset(a.board)
+        elif a.cmd == "list":
+            cmd_list()
+        elif a.cmd == "profiles":
+            cmd_profiles()
+    except ValueError as exc:
+        print("错误：%s" % exc, file=sys.stderr)
+        return 2
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

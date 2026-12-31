@@ -1,0 +1,21 @@
+name: redirect-map
+slug: redirect-map
+version: 0.1.0
+category: marketing
+subgroup: -
+description: "Проверяет дубли источников и пустые адреса. Применяй, когда настроить редиректы при переезде страниц. Keywords: редиректы, карта редиректов, 301, 302."
+summary: "Redirect Map — карта редиректов"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [marketing, beta]

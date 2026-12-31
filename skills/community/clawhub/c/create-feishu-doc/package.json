@@ -1,10 +1,10 @@
 {
   "name": "create-feishu-doc",
-  "version": "1.0.8",
-  "description": "当用户请求创建飞书文档、生成飞书文档、写入飞书文档或将内容整理到飞书文档中时，必须使用该技能。适用于任何需要生成完整文档的场景，包括但不限于：技术文档、PRD、项目计划、报告、笔记、文章、小说等。",
+  "version": "1.1.0",
+  "description": "Create and verify Feishu documents through an available Feishu connector or authenticated Feishu browser workflow.",
   "main": "scripts/create_feishu_doc.py",
   "scripts": {
-    "test": "python scripts/create_feishu_doc.py"
+    "test": "python -B -c \"import ast; ast.parse(open('scripts/create_feishu_doc.py', encoding='utf-8').read())\""
   },
   "keywords": [
     "feishu",
@@ -13,16 +13,16 @@
     "append",
     "batch"
   ],
-  "author": "PMBot",
+  "author": "tc1993",
   "license": "MIT",
   "dependencies": {},
   "repository": {
     "type": "git",
-    "url": "https://github.com/openclaw/clawhub/create-feishu-doc"
+    "url": "https://github.com/tc1993/openclawskills/tree/main/create-feishu-doc"
   },
-  "homepage": "https://clawhub.com/skills/create-feishu-doc",
+  "homepage": "https://liveme.feishu.cn/wiki/KRNTwM2uGimmOTkO5dZc4We7nzc",
   "bugs": {
-    "url": "https://github.com/openclaw/clawhub/issues"
+    "url": "https://github.com/tc1993/openclawskills/issues"
   },
   "engines": {
     "python": ">=3.6"

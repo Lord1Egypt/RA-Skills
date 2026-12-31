@@ -1,7 +1,7 @@
 ---
 name: local-deep-research
 description: Multi-cycle deep research through the user's own self-hosted LDR (Local Deep Research) web service. Use only when the user explicitly wants research run through their local LDR instance, e.g. "deep research [topic] via LDR", "run an LDR job on [topic]", "literature review using my local LDR", or "detailed cited report via local deep research". Requires a user-controlled LDR service at LDR_BASE_URL. Do NOT use for simple web lookups, quick factual questions, brief summaries, or research that does not need the local LDR service.
-version: 1.1.1
+version: 1.1.2
 homepage: https://github.com/eplt/local-deep-research-skill
 allowed-tools:
   - Bash

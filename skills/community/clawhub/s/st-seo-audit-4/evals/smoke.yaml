@@ -1,0 +1,7 @@
+skill: seo-audit-4
+version: 1.0.0
+command: python3 recipes/seo-audit-4/scripts/seo_audit_4.py --demo
+expect_exit_code: 2
+expect_no_stderr: true
+expect_runtime_seconds_max: 20
+expect_read_only: false

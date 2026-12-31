@@ -15,6 +15,8 @@ from typing import Any, Sequence
 
 __all__ = [
     "canvas_cover_aspect",
+    "check_cold_open_hollow",
+    "check_opening_immediate_repeat",
     "color_tag_args",
     "cover_crop_filter",
     "filter_script_args",
@@ -25,6 +27,8 @@ __all__ = [
     "output_color_tags",
     "parse_focus",
     "parse_fps",
+    "parse_pan",
+    "slice_pan",
     "probe_media",
     "resolve_source",
     "run_cmd",
@@ -185,6 +189,47 @@ def parse_focus(focus: Any) -> tuple[float, float] | None:
     return (max(0.0, min(1.0, fx)), max(0.0, min(1.0, fy))) if math.isfinite(fx) and math.isfinite(fy) else None
 
 
+def parse_pan(pan: Any, clip_dur: float | None = None) -> dict[str, Any] | None:
+    """Validate optional `video[].pan` (`from`/`to` `[cx,cy]`, clip-relative `start_s`/`end_s` >= 0.35s)."""
+    if pan is None:
+        return None
+    if not isinstance(pan, dict):
+        raise ValueError("pan must be an object with 'from' and 'to' [cx, cy] coordinates")
+    p_from, p_to = parse_focus(pan.get("from")), parse_focus(pan.get("to"))
+    if p_from is None or p_to is None:
+        raise ValueError("pan requires valid numeric 'from' and 'to' [cx, cy] coordinates")
+    try:
+        t0 = float(pan.get("start_s", 0.0))
+        t1 = float(clip_dur if pan.get("end_s") is None and clip_dur is not None else pan["end_s"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("pan requires numeric 'start_s' and 'end_s' (clip-relative seconds)") from exc
+    if not (math.isfinite(t0) and math.isfinite(t1)) or t0 < 0.0 or t1 <= t0:
+        raise ValueError(f"pan requires 0 <= start_s < end_s, got [{t0}, {t1}]")
+    if t1 - t0 < 0.35 - 1e-6:
+        raise ValueError(f"pan duration {t1 - t0:.3f}s is shorter than minimum 0.35s")
+    if clip_dur is not None and (t0 >= clip_dur or t1 > clip_dur + 0.15):
+        raise ValueError(f"pan window [{t0:.3f}, {t1:.3f}] exceeds clip duration {clip_dur:.3f}s")
+    return {"from": p_from, "to": p_to, "start_s": t0, "end_s": min(t1, clip_dur) if clip_dur is not None else t1}
+
+
+def slice_pan(clip: dict[str, Any], old_dur: float, t0: float, t1: float) -> None:
+    """Rebase `clip["pan"]` in place after trimming to clip-relative `[t0, t1]`; moves under 0.35s become a static `focus`."""
+    p = parse_pan(clip.get("pan"), clip_dur=old_dur)
+    if p is None or (t0 <= 1e-6 and t1 >= old_dur - 1e-6):
+        return
+
+    def at(t: float) -> list[float]:
+        u = max(0.0, min(1.0, (t - p["start_s"]) / (p["end_s"] - p["start_s"])))
+        return [round(a + (b - a) * u * u * (3 - 2 * u), 4) for a, b in zip(p["from"], p["to"])]
+
+    lo, hi = max(t0, p["start_s"]), min(t1, p["end_s"])
+    if hi - lo < 0.35:
+        del clip["pan"]
+        clip["focus"] = at((t0 + t1) / 2)
+    else:
+        clip["pan"] = {"from": at(lo), "to": at(hi), "start_s": round(lo - t0, 4), "end_s": round(hi - t0, 4)}
+
+
 def cover_crop_filter(aspect_ratio: float, focus: Any = None) -> str:
     """Crop source frame to `aspect_ratio` centering the window on normalized subject `focus` `[cx, cy]`."""
     fx, fy = parse_focus(focus) or (0.5, 0.5)
@@ -196,15 +241,88 @@ def cover_crop_filter(aspect_ratio: float, focus: Any = None) -> str:
     )
 
 
-def fit_scale_filter(tw: int, th: int, fit: str, focus: Any = None) -> str:
-    """Build ffmpeg scale+crop/pad filter for `contain` or subject-centered `cover` framing."""
+def fit_scale_filter(tw: int, th: int, fit: str, focus: Any = None, *, pan: Any = None, clip_dur: float | None = None) -> str:
+    """Build ffmpeg scale+crop/pad filter for `contain` or `cover` (static `focus` or smoothstep `pan`)."""
     if str(fit or "contain") == "cover":
+        p = parse_pan(pan, clip_dur=clip_dur)
+        if p is not None:
+            (fx0, fy0), (fx1, fy1), t0, t1 = p["from"], p["to"], p["start_s"], p["end_s"]
+            dur = max(0.35, t1 - t0)
+            u = f"clip((t-{t0:.4f})/{dur:.4f}\\,0\\,1)"
+            s = f"pow({u}\\,2)*(3-2*{u})"
+            cx = f"{fx0:.4f}" if abs(fx1 - fx0) < 1e-6 else f"({fx0:.4f}+({fx1 - fx0:.4f})*{s})"
+            cy = f"{fy0:.4f}" if abs(fy1 - fy0) < 1e-6 else f"({fy0:.4f}+({fy1 - fy0:.4f})*{s})"
+            return (
+                f"scale={tw}:{th}:force_original_aspect_ratio=increase,"
+                f"crop={tw}:{th}:min(iw-ow\\,max(0\\,iw*{cx}-ow/2)):min(ih-oh\\,max(0\\,ih*{cy}-oh/2)),setsar=1"
+            )
         fx, fy = parse_focus(focus) or (0.5, 0.5)
         return (
             f"scale={tw}:{th}:force_original_aspect_ratio=increase,"
             f"crop={tw}:{th}:min(iw-ow\\,max(0\\,iw*{fx:.3f}-ow/2)):min(ih-oh\\,max(0\\,ih*{fy:.3f}-oh/2)),setsar=1"
         )
     return f"scale={tw}:{th}:force_original_aspect_ratio=decrease,pad={tw}:{th}:(ow-iw)/2:(oh-ih)/2,setsar=1"
+
+
+def check_cold_open_hollow(spans: Sequence[dict[str, Any]], *, tol_s: float = 1.0) -> list[dict[str, Any]]:
+    """Detect when body clips `[*, a] -> [b, *]` skip the exact cold-open hook span `video[0]` `[a, b]`."""
+    if len(spans) < 3:
+        return []
+    hook = spans[0]
+    h_src, a, b = str(hook["source"]), float(hook["in"]), float(hook["out"])
+    if b - a < 0.5:
+        return []
+    hints: list[dict[str, Any]] = []
+    for i in range(1, len(spans) - 1):
+        prev, cur = spans[i], spans[i + 1]
+        if str(prev["source"]) != h_src or str(cur["source"]) != h_src:
+            continue
+        p_out, c_in = float(prev["out"]), float(cur["in"])
+        removed = min(c_in, b) - max(p_out, a)  # 钩子被正文真正剪掉的长度
+        if removed >= 0.5 * (b - a) and abs(p_out - a) <= tol_s and abs(c_in - b) <= tol_s:
+            hints.append({
+                "check": "visual_health", "code": "cold_open_body_hollow",
+                "clip_ids": [hook["id"], prev["id"], cur["id"]],
+                "hook_range": [round(a, 3), round(b, 3)], "body_gap": [round(p_out, 3), round(c_in, 3)],
+                "at_s": round(float(cur["timeline_start"]), 3),
+                "detail": f"正文 {prev['id']}→{cur['id']} 在 [{p_out:.2f}s, {c_in:.2f}s] 原位跳过冷开场钩子 {hook['id']} [{a:.2f}s, {b:.2f}s]，疑似叙事挖空",
+            })
+    return hints
+
+
+def check_opening_immediate_repeat(
+    spans: Sequence[dict[str, Any]], *, max_hook_s: float = 4.5, min_overlap_s: float = 0.4,
+) -> list[dict[str, Any]]:
+    """Flag when an opening hook (first 1-2 contiguous same-source clips <= 4.5s) overlaps >= 0.4s with the very next clip."""
+    if len(spans) < 2:
+        return []
+    candidates: list[tuple[list[dict[str, Any]], dict[str, Any]]] = []
+    if float(spans[0]["duration"]) <= max_hook_s:
+        candidates.append(([spans[0]], spans[1]))
+    if (
+        len(spans) >= 3
+        and str(spans[0]["source"]) == str(spans[1]["source"])
+        and abs(float(spans[1]["in"]) - float(spans[0]["out"])) <= 0.15
+        and float(spans[0]["duration"]) + float(spans[1]["duration"]) <= max_hook_s
+    ):
+        candidates.append(([spans[0], spans[1]], spans[2]))
+    for head, nxt in candidates:
+        src = str(head[0]["source"])
+        if str(nxt["source"]) != src:
+            continue
+        h_in = min(float(c["in"]) for c in head)
+        h_out = max(float(c["out"]) for c in head)
+        ov_s, ov_e = max(h_in, float(nxt["in"])), min(h_out, float(nxt["out"]))
+        if ov_e - ov_s >= min_overlap_s:
+            return [{
+                "check": "visual_health", "code": "opening_immediate_repeat",
+                "clip_id": nxt["id"], "clip_ids": [c["id"] for c in head] + [nxt["id"]],
+                "overlap_s": round(ov_e - ov_s, 3),
+                "source_window": [round(ov_s, 3), round(ov_e, 3)],
+                "at_s": round(float(nxt["timeline_start"]), 3),
+                "detail": f"片头钩子 {'+'.join(str(c['id']) for c in head)} 与紧接正文首镜 {nxt['id']} 同源重叠 {ov_e - ov_s:.2f}s（[{ov_s:.2f}s, {ov_e:.2f}s]），疑似 0 秒贴脸复读",
+            }]
+    return []
 
 
 def canvas_cover_aspect(timeline: dict[str, Any]) -> float | None:

@@ -2,7 +2,7 @@
 
 > 注：所有代码基于官方 OpenAI SDK（兼容豆包/DeepSeek/通义千问等所有OpenAI兼容接口），不依赖重型框架，复制即可运行，避免框架版本变动导致代码失效。需要更复杂流程时再引入LangChain/LlamaIndex。
 >
-> ⚠️ **数据外发提示**：下面示例会把提示词、用户输入、检索到的文档发送给你配置的模型服务商（可以是第三方云）。上线前必须：① 只发送完成任务所必需的内容，过滤密钥/令牌/个人信息/客户数据；② 在隐私政策或界面上明确告知用户数据会发送给哪个服务商；③ 敏感场景改用私有化部署或本地模型；④ 日志中不要落盘完整原文；检索到的文档与对话记录若需留存须脱敏并设置保留期/删除机制。
+> ⚠️ **数据外发提示**：下面示例会把提示词、用户输入、检索到的文档发送给你配置的模型服务商（可以是第三方云）。示例代码**内置外发守卫**：① 默认拒绝外发，须显式设置 `ALLOW_EXTERNAL_LLM=1`（代表已完成隐私告知与数据出域评估）才允许请求模型服务；② 发送前强制经 `sanitizeForExternal()` 脱敏（密钥/令牌/邮箱/手机号/身份证号打码），原文不会直接外发。上线前仍需：在隐私政策或界面上告知用户数据会发送给哪个服务商；敏感场景改用私有化部署或本地模型；日志不要落盘完整原文；检索文档与对话记录留存须脱敏并设置保留期/删除机制。
 
 ## 一、基础 LLM 对话接口
 
@@ -10,6 +10,44 @@
 ```typescript
 import OpenAI from 'openai';
 import { randomUUID } from 'node:crypto';
+
+// ===== 外发守卫（必须保留）=====
+// 1) 显式开启：默认关闭；只有应用属主显式设置 ALLOW_EXTERNAL_LLM=1（表示已完成隐私告知/出域评估）才允许外发
+export function assertExternalLlmAllowed(): void {
+  if (process.env.ALLOW_EXTERNAL_LLM !== '1') {
+    throw new Error('外部模型外发默认关闭：确认已完成隐私告知与数据出域评估后，显式设置 ALLOW_EXTERNAL_LLM=1 再启用');
+  }
+}
+const SECRET_PATTERNS: Array<[RegExp, string]> = [
+  [/sk-[A-Za-z0-9_-]{16,}/g, '[REDACTED_KEY]'],
+  [/AKIA[0-9A-Z]{16}/g, '[REDACTED_AWS_KEY]'],
+  [/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, '[REDACTED_JWT]'],
+  [/Bearer\s+[A-Za-z0-9._-]{12,}/gi, 'Bearer [REDACTED]'],
+  [/Basic\s+[A-Za-z0-9+/=]{12,}/gi, 'Basic [REDACTED]'],
+  [/\b(password|passwd|pwd|secret|token|api[_-]?key|apikey|authorization)\s*[:=]\s*\S+/gi, '$1=[REDACTED]'],
+  [/\b(?:\d{4}[- ]?){3}\d{4}\b/g, '[REDACTED_CARD]'],
+  [/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[REDACTED_EMAIL]'],
+  [/\b1[3-9]\d{9}\b/g, '[REDACTED_PHONE]'],
+  [/\b\d{17}[\dXx]\b/g, '[REDACTED_ID]'],
+];
+// 2) 发送前强制脱敏：在构造请求前对每条消息/检索片段执行，不信任调用方自行处理
+export function sanitizeForExternal(text: string): string {
+  return SECRET_PATTERNS.reduce((acc, [re, rep]) => acc.replace(re, rep), text);
+}
+// 递归脱敏对象/数组里的所有字符串字段（含 content 之外的结构化字段、工具调用参数/name 等），不只是 content
+export function sanitizeDeep<T>(value: T): T {
+  if (typeof value === 'string') return sanitizeForExternal(value) as unknown as T;
+  if (Array.isArray(value)) return value.map((v) => sanitizeDeep(v)) as unknown as T;
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) out[k] = sanitizeDeep(v);
+    return out as T;
+  }
+  return value;
+}
+export function sanitizeMessages<T>(messages: T[]): T[] {
+  return sanitizeDeep(messages);
+}
 
 // 初始化客户端（豆包/DeepSeek/通义都兼容OpenAI格式，改baseURL即可）
 // 凭据与端点必须配套：不要把 A 厂商的 Key 发给 B 厂商的地址
@@ -42,12 +80,14 @@ export default async function chatRoute(fastify) {
     reply.raw.write(`data: ${JSON.stringify({ requestId, type: 'start' })}\n\n`);
 
     try {
-      // 隐私提示：此请求会把输入/上下文发给外部模型服务商；先去掉密钥、个人信息与客户数据，并已告知用户。
+      // 外发前先过守卫：未显式开启则拒绝；开启后强制脱敏，原文不直接出域
+      assertExternalLlmAllowed();
+      const safeMessages = sanitizeMessages(messages);
       const stream = await client.chat.completions.create({
         model,
         messages: [
           { role: 'system', content: '你是一个专业的助手，回答准确、简洁。' },
-          ...messages,
+          ...safeMessages,
         ],
         stream: true,
         temperature: 0.3,
@@ -83,14 +123,23 @@ interface ChatOptions {
   signal?: AbortSignal;
 }
 
+const redactClient = (text: string) => text
+  .replace(/sk-[A-Za-z0-9_-]{16,}/g, '[REDACTED_KEY]')
+  .replace(/AKIA[0-9A-Z]{16}/g, '[REDACTED_AWS_KEY]')
+  .replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, '[REDACTED_JWT]')
+  .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[REDACTED_EMAIL]')
+  .replace(/\b1[3-9]\d{9}\b/g, '[REDACTED_PHONE]');
+
 export async function streamChat({ messages, onChunk, onDone, onError, signal }: ChatOptions) {
   let fullText = '';
 
   try {
+    // 发送前同样脱敏，不把明文密钥/个人信息交给任何一层（服务端仍会再脱敏一次）
+    const safeMessages = messages.map((m) => ({ ...m, content: redactClient(m.content) }));
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages }),
+      body: JSON.stringify({ messages: safeMessages }),
       signal,
     });
 
@@ -148,6 +197,8 @@ export async function streamChat({ messages, onChunk, onDone, onError, signal }:
 ## 二、最小 RAG 检索增强问答系统
 不依赖重型框架，核心流程100行代码实现，方便理解原理：
 
+> ⚠️ **托管服务隐私警示**：本节 RAG 示例会把切分后的文档片段和查询文本发送给托管 Embedding / 模型服务商（如豆包、OpenAI），示例默认拒绝外发，须显式 `ALLOW_EXTERNAL_LLM=1` 并完成隐私告知与数据出域评估；发送前强制脱敏，向量库同样要脱敏入库、设置保留期与按文档/用户删除机制。涉及敏感文档时改用私有化部署或本地模型，日志只记录脱敏片段。
+
 ```typescript
 import OpenAI from 'openai';
 const client = new OpenAI({ /* 同上 */ });
@@ -168,10 +219,11 @@ export function splitText(text: string, chunkSize = 800, overlap = 100) {
 
 // 2. 生成Embedding向量
 export async function embed(texts: string[]): Promise<number[][]> {
-  // 隐私提示：此请求会把输入/上下文发给外部模型服务商；先去掉密钥、个人信息与客户数据，并已告知用户。
+  // 外发前先过守卫并强制脱敏（入库/检索文本同样不得把密钥与个人信息发给模型服务）
+  assertExternalLlmAllowed();
   const response = await client.embeddings.create({
     model: 'doubao-embedding', // 或 text-embedding-3-small
-    input: texts,
+    input: texts.map(sanitizeForExternal),
   });
   return response.data.map(d => d.embedding);
 }
@@ -189,20 +241,35 @@ function cosineSimilarity(a: number[], b: number[]) {
 
 // 4. RAG问答类
 export class SimpleRAG {
-  private chunks: { content: string; embedding: number[] }[] = [];
+  // 每条块带 docId / createdAt，便于按文档/按用户删除与保留期清理
+  private chunks: { docId: string; content: string; embedding: number[]; createdAt: number }[] = [];
 
-  // 添加文档
-  async addDocument(text: string) {
-    const chunks = splitText(text);
-    const embeddings = await embed(chunks.map(c => c.content));
+  // 添加文档（docId 用于按用户/文档删除；ttlMs 可选，超期由 purgeExpired 清理）
+  // 注意：入库前必须脱敏/过滤密钥、个人信息与客户隐私；默认只保留业务必需的最短周期，不要无限期留存原文与向量。
+  async addDocument(text: string, docId: string = crypto.randomUUID()) {
+    // 先脱敏再切分/入库：内存与向量库都不保留原始文档文本（密钥/邮箱/手机号已打码）
+    const chunks = splitText(sanitizeForExternal(text));
+    const embeddings = await embed(chunks.map(c => sanitizeForExternal(c.content)));
+    const createdAt = Date.now();
     chunks.forEach((chunk, i) => {
-      this.chunks.push({ content: chunk.content, embedding: embeddings[i] });
+      this.chunks.push({ docId, content: chunk.content, embedding: embeddings[i], createdAt });
     });
+    return docId;
+  }
+
+  // 按文档删除（用户行使删除权时必须同步清理原文块与向量）
+  deleteDocument(docId: string) {
+    this.chunks = this.chunks.filter(c => c.docId !== docId);
+  }
+
+  // 保留期清理：超过 maxAgeMs 的块连同向量一起移除（定时任务调用）
+  purgeExpired(maxAgeMs = 30 * 24 * 3600 * 1000, now = Date.now()) {
+    this.chunks = this.chunks.filter(c => now - c.createdAt <= maxAgeMs);
   }
 
   // 检索相关片段
   async query(question: string, topK = 3) {
-    const qEmbedding = (await embed([question]))[0];
+    const qEmbedding = (await embed([sanitizeForExternal(question)]))[0];
     const results = this.chunks
       .map(chunk => ({
         content: chunk.content,
@@ -218,7 +285,9 @@ export class SimpleRAG {
     const contexts = await this.query(question, 3);
     const contextText = contexts.map((c, i) => `[${i+1}] ${c.content}`).join('\n\n');
 
-    // 隐私提示：此请求会把输入/上下文发给外部模型服务商；先去掉密钥、个人信息与客户数据，并已告知用户。
+    // 外发前先过守卫并强制脱敏：上下文与问题都先打码再发给模型服务
+    assertExternalLlmAllowed();
+    const safeContext = sanitizeForExternal(contextText);
     const response = await client.chat.completions.create({
       model: 'doubao-seed-2-1-pro',
       temperature: 0.1,
@@ -228,9 +297,9 @@ export class SimpleRAG {
           content: `根据以下上下文回答用户问题。如果上下文里没有答案，直接说"资料中未找到相关信息"，不要编造答案。回答末尾引用来源编号。
 
 上下文：
-${contextText}`,
+${safeContext}`,
         },
-        { role: 'user', content: question },
+        { role: 'user', content: sanitizeForExternal(question) },
       ],
     });
 
@@ -243,8 +312,9 @@ ${contextText}`,
 
 // 使用：
 // const rag = new SimpleRAG();
-// await rag.addDocument(你的文档内容);
+// const docId = await rag.addDocument(yourDocText, 'doc-123');
 // const result = await rag.answer('用户问题');
+// 删除与保留期：rag.deleteDocument(docId); setInterval(() => rag.purgeExpired(), 3600_000);
 ```
 
 > 注：生产环境向量存储用 PGVector/Pinecone/Chroma 替换内存存储即可，核心逻辑不变。
@@ -282,7 +352,9 @@ async function callTool(name: string, args: any) {
 
 // 带工具调用的对话循环
 export async function chatWithTools(messages: any[]) {
-  // 隐私提示：此请求会把输入/上下文发给外部模型服务商；先去掉密钥、个人信息与客户数据，并已告知用户。
+  // 外发前先过守卫并强制脱敏（工具结果同样可能含敏感数据）
+  assertExternalLlmAllowed();
+  messages = sanitizeMessages(messages);
   const response = await client.chat.completions.create({
     model: 'doubao-seed-2-1-pro',
     messages,
@@ -305,11 +377,11 @@ export async function chatWithTools(messages: any[]) {
         content: JSON.stringify(result),
       });
     }
-    // 把工具结果发给模型生成最终回答
-    // 隐私提示：此请求会把输入/上下文发给外部模型服务商；先去掉密钥、个人信息与客户数据，并已告知用户。
+    // 把工具结果发给模型生成最终回答（工具输出再次脱敏后再外发）
+    assertExternalLlmAllowed();
     const finalResponse = await client.chat.completions.create({
       model: 'doubao-seed-2-1-pro',
-      messages,
+      messages: sanitizeMessages(messages),
       tools,
     });
     return finalResponse.choices[0].message.content;

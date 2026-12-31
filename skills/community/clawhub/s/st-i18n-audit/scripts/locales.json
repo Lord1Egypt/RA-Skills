@@ -1,0 +1,18 @@
+{
+  "ru": {
+    "date_order": "DMY",
+    "decimal_sep": ",",
+    "group_sep": " ",
+    "currency": "RUB",
+    "currency_after": false,
+    "months_genitive": true
+  },
+  "en": {
+    "date_order": "MDY",
+    "decimal_sep": ".",
+    "group_sep": ",",
+    "currency": "USD",
+    "currency_after": true,
+    "months_genitive": false
+  }
+}

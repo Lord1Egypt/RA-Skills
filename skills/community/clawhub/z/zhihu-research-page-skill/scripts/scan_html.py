@@ -29,7 +29,7 @@ BLOCK_TAGS = {'p', 'table', 'div', 'h2', 'h3', 'h4', 'h5', 'h6',
 
 # ─── 检查 A：<code> 开闭数量 ──────────────────────────────────────────
 def check_code_balance(html, filepath):
-    opens = len(re.findall(r'<\s*code[^>]*>', html, re.I))
+    opens = len(re.findall(r'<\s*code\b[^>]*>', html, re.I))
     closes = len(re.findall(r'</\s*code\s*>', html, re.I))
     if opens != closes:
         return [(filepath, 'A.code_balance',
@@ -41,7 +41,7 @@ def check_code_balance(html, filepath):
 def check_block_in_code(html, filepath):
     issues = []
     # 用简单方式：找每个 <code>...</code> 区间
-    pattern = re.compile(r'<\s*code[^>]*>(.*?)</\s*code\s*>', re.S | re.I)
+    pattern = re.compile(r'<\s*code\b[^>]*>(.*?)</\s*code\s*>', re.S | re.I)
     for match in pattern.finditer(html):
         inner = match.group(1)
         for tag in BLOCK_TAGS:
@@ -71,7 +71,7 @@ def check_suspicious_close(html, filepath):
 def check_code_strong_cross(html, filepath):
     issues = []
     # <code><strong>...</code></strong> 或 <strong><code>...</strong></code> 交叉
-    if re.search(r'<\s*code[^>]*>\s*<\s*strong[^>]*>.*?</\s*code\s*>.*?</\s*strong\s*>', html, re.S | re.I):
+    if (re.search(r'<\s*code\b[^>]*>\s*<\s*strong\b[^>]*>.*?</\s*code\s*>.*?</\s*strong\s*>', html, re.S | re.I) or re.search(r'<\s*strong\b[^>]*>\s*<\s*code\b[^>]*>.*?</\s*strong\s*>.*?</\s*code\s*>', html, re.S | re.I)):
         issues.append((filepath, 'D.cross_nest',
                        '检测到 <code> 与 <strong> 交叉嵌套，可能导致字体异常'))
     return issues
@@ -81,7 +81,8 @@ def scan(drafts, verbose=True):
     all_issues = []
     stats = {'scanned': 0, 'clean': 0}
     for fp in drafts:
-        if not os.path.exists(fp):
+        if not os.path.isfile(fp):
+            all_issues.append((fp, "E.missing", f"文件缺失: {fp}"))
             continue
         stats['scanned'] += 1
         html = open(fp, encoding='utf-8', errors='ignore').read()
@@ -126,8 +127,8 @@ def main():
     drafts = sorted(set(drafts))
 
     if not drafts:
-        print("[提示] 未找到 _draft_*.html 文件，跳过扫描")
-        return 0
+        print("[FAIL] 未找到 _draft_*.html 文件")
+        return 1
 
     if args.fix:
         print("[TODO] 自动修复模式尚未实现，请手工修复上述问题后重新运行")

@@ -37,4 +37,8 @@ These are texts for people and can be reworded; the decision field is the `verdi
 
 ## Checking the signature
 
-`GET https://safetocall.xyz/v1/verify?message=<signature.message>&signature=<signature.signature>` checks the signature. `POST https://safetocall.xyz/v1/verify` with the whole answer as the body also checks that the body was not edited (`"signature is genuine but the answer body was modified"`). `GET /v1/signer` returns the service address. All three are free.
+`POST https://safetocall.xyz/v1/verify` with the whole answer as the body checks the signature and that the body was not edited (`"signature is genuine but the answer body was modified"`). `GET /v1/signer` returns the service address. Both are free.
+
+Before acting on an answer, look at `signed_at` in `signature.message`: use an answer that was signed at most 10 minutes
+ago, for the chain and address you asked about. An older, changed or unsigned answer is no answer: ask again. A `stop` counts
+in any case.

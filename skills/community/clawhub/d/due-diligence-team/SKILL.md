@@ -2,7 +2,7 @@
 
 Assembles a company or project dossier from public sources with every claim traced to its evidence.
 
-Version 1.0.0 · 4 roles · fingerprint `63c090fa6c00a1f0`
+Version 1.0.0 · 4 roles · fingerprint `bbabeb806fcec3db`
 
 ## Roles
 

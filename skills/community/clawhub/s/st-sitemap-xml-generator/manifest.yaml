@@ -1,0 +1,21 @@
+name: sitemap-xml-generator
+slug: sitemap-xml-generator
+version: 0.1.0
+category: marketing
+subgroup: -
+description: "Читает <title> и meta description каждой страницы. Применяй, когда собрать sitemap.xml для сайта. Keywords: sitemap.xml, карта сайта, seo."
+summary: "Sitemap Gen — карта сайта"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [marketing, beta]

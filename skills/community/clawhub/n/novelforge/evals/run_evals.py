@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Runner script for novel evals adhering to skill-creator schema."""
+"""Deterministic Python API smoke-eval runner for NovelForge.
+
+Note: This script exercises engine APIs directly rather than running an LLM
+agent end-to-end with the skill loaded. Use agent-harness runs (e.g.
+``novelforge-workspace/iteration-1/eval-*-*``) to measure actual LLM behavior.
+"""
 
 from __future__ import annotations
 

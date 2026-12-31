@@ -1,0 +1,51 @@
+name: forecast-simple
+version: 0.1.0
+summary: "Простой прогноз ряда"
+description: "методы: linear (МНК), moving (скользящее среднее), exp (сглаживание). Применяй, когда задача из блока «Данные и аналитика»: простой прогноз ряда. Keywords: прогноз, forecast, сценарии, выручка."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "forecast_simple.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "методы: linear (МНК), moving (скользящее среднее), exp (сглаживание)"
+  - "доверительный интервал для линейного тренда"
+  - "MAPE на отложенной выборке (последние две точки)"
+  - "вывод в JSON и запись в файл"
+triggers:
+  - "задача из блока «Данные и аналитика»: простой прогноз ряда;"
+  - "вход — локальный файл, сеть и API-ключи не нужны;"
+  - "нужно понятное объяснение и код выхода, а не «магия» без отчёта."

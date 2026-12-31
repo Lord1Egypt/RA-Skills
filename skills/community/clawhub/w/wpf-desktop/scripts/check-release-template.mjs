@@ -5,6 +5,86 @@ const script = step => String(step?.run ?? '').replace(/^\s*#.*$/gm, '').replace
 const action = (job, name) => job.steps.find(step => step.uses?.startsWith(name + '@'));
 const needs = (job, name) => [job.needs].flat().includes(name);
 
+// Parse the template's single invocation without evaluating workflow text.
+const targets = ['x64', 'x64-needs-dotnet10', 'arm64', 'arm64-needs-dotnet10'];
+const common = {appname: 'value', tag: 'value', ziptargets: 'list', expectedproductversion: 'value'};
+const packageParams = {...common, publishroot: 'value', installer: 'value', outputdirectory: 'value',
+  requiredfiles: 'list', nativelibraries: 'list', smokeenvironment: 'table', smokemarker: 'value',
+  smoke: 'switch', requiresigning: 'switch'};
+const publishParams = {...common, phase: 'value', commit: 'value', assetdirectory: 'value',
+  releaseid: 'value', expectedlatesttag: 'value', makelatest: 'switch', stablechannel: 'switch'};
+
+function releaseArguments(step, phase, issues) {
+  const packaging = phase === 'package';
+  const schema = packaging ? packageParams : publishParams;
+  const line = script(step).trim();
+  const path = /^\.[\w./-]*\/(package|publish)-release\.ps1(?=[ \t])/.exec(line);
+  const fail = message => { issues.push(phase + ': ' + message); return null; };
+  if (!path || path[1] !== (packaging ? 'package' : 'publish')) return fail('expected release script invocation');
+  const args = new Map();
+  const parameter = /[ \t]+-([a-z][\w-]*)(?=[: \t]|$)/iy;
+  const value = /[ \t]*(?:"([^"\r\n]*)"|'([^'\r\n]*)'|\((\$env:\w+)\)|([\w.:/-]+|\$(?:env:\w+|PWD)(?:\/[\w./-]+)?))(?=[ \t,]|$)/iy;
+  const comma = /[ \t]*,/y;
+  const signing = /:[ \t]*\(\$env:REQUIRE_SIGNING[ \t]+-eq[ \t]+'true'\)(?=[ \t]|$)/y;
+  const table = /[ \t]*@\{[^{}\r\n]*\}(?=[ \t]|$)/y;
+  let pos = path[0].length;
+  while (pos < line.length) {
+    // A hash starts a comment only at a token boundary, outside quoted values.
+    if (/^[ \t]+#[^\r\n]*$/.test(line.slice(pos))) break;
+    parameter.lastIndex = pos;
+    const raw = parameter.exec(line)?.[1];
+    if (!raw) return fail('unexpected text after release arguments');
+    const key = raw.toLowerCase();
+    if (!Object.hasOwn(schema, key)) return fail('unexpected parameter -' + raw);
+    if (args.has(key)) return fail('duplicate parameter -' + raw);
+    pos = parameter.lastIndex;
+    if (schema[key] === 'switch') {
+      if (key === 'requiresigning') {
+        signing.lastIndex = pos;
+        if (!signing.test(line)) return fail('expected configured -RequireSigning expression');
+        pos = signing.lastIndex;
+      } else if (line[pos] === ':') {
+        return fail(key === 'smoke' ? 'require unpacked smoke' : 'unexpected switch override -' + raw);
+      }
+      args.set(key, true);
+      continue;
+    }
+    if (line[pos] === ':') pos++;
+    if (schema[key] === 'table') {
+      table.lastIndex = pos;
+      if (!table.test(line)) return fail('expected inline hashtable for -' + raw);
+      args.set(key, true);
+      pos = table.lastIndex;
+      continue;
+    }
+    const items = [];
+    do {
+      value.lastIndex = pos;
+      const match = value.exec(line);
+      if (!match || match[2]?.includes('$') || match[4]?.startsWith('-'))
+        return fail('invalid or missing value for -' + raw);
+      const item = match[1] ?? match[2] ?? match[3] ?? match[4];
+      items.push(item.replace(/^\$env:/i, '$env:'));
+      pos = value.lastIndex;
+      comma.lastIndex = pos;
+      if (schema[key] !== 'list' || !comma.test(line)) break;
+      pos = comma.lastIndex;
+    } while (true);
+    args.set(key, schema[key] === 'list' ? items : items[0]);
+  }
+  return args;
+}
+
+function releaseAssets(value, powershell = false) {
+  if (typeof value !== 'string') return false;
+  // PowerShell variables are case-insensitive. Linux path components are not.
+  if (value.startsWith('/')) return false;
+  if (powershell && /^\$pwd\//i.test(value)) value = value.slice(5);
+  else if (powershell && value.startsWith('$env:GITHUB_WORKSPACE/')) value = value.slice('$env:GITHUB_WORKSPACE/'.length);
+  else value = value.replace(/^\$\{\{\s*github\.workspace\s*\}\}\//, '');
+  return value.split('/').filter(part => part && part !== '.').join('/') === 'release-assets';
+}
+
 export function checkReleaseTemplate(workflow) {
   const jobs = workflow?.jobs;
   const issues = [];
@@ -30,7 +110,7 @@ export function checkReleaseTemplate(workflow) {
     if (id === 'release') require(permissions?.contents === 'write', 'release: contents write required');
     else require(permissions === 'read-all' || (permissions && typeof permissions === 'object' &&
       Object.entries(permissions).every(([key,value]) => ['read','none'].includes(value) ||
-        (id === 'build-release' && key === 'id-token' && value === 'write'))), id + ': require read-only permissions outside publication');
+        (id === 'build-release' && ['id-token','attestations'].includes(key) && value === 'write'))), id + ': require read-only permissions outside publication');
   }
   for (const job of [test, build, arm]) {
     const sdk = action(job, 'actions/setup-dotnet');
@@ -66,7 +146,7 @@ export function checkReleaseTemplate(workflow) {
     /^\s*dotnet publish [^\n]* -p:Version=\$v(?:\s|$)/m.test(script(profiles)), 'publish: inject tag version');
   const installed = build.steps.find(step => /-File "\.\/test-installed-release\.ps1"/.test(script(step)));
   gate(installed, 'installed smoke');
-  require(/-ExecutableName\s+(?:"[^"]+"|\S+)(?:\s+-SettingsRelativePath\s+(?:"[^"]+"|\S+))?\s+-ExpectedHash\b/.test(script(installed)),
+  require(/-ExecutableName\s+(?:"[^"]+"|\S+)(?:\s+-SettingsRelativePath\s+(?:"[^"]+"|\S+))?(?:\s+-NoShellTray)?\s+-ExpectedHash\b/.test(script(installed)),
     'installed smoke: specify executable and settings location');
   require(/\.ExitCode\)\s*\{\s*throw/.test(script(installed)), 'installed smoke: propagate failure');
   const native = arm.steps.find(step => /test-release-smoke\.ps1 -Executable/.test(script(step)));
@@ -90,6 +170,15 @@ export function checkReleaseTemplate(workflow) {
   const installer = build.steps.find(step => step.id === 'installer');
   const pack = build.steps.find(step => step.id === 'package');
   const upload = action(build, 'actions/upload-artifact');
+  const provenance = action(build, 'actions/attest-build-provenance');
+  gate(provenance, 'build-release: provenance',
+    "github.event.repository.visibility == 'public' || vars.WPF_ATTEST_PRIVATE == 'true'");
+  for (const permission of ['id-token', 'attestations']) {
+    require(build.permissions?.[permission] === 'write', `build-release: provenance requires ${permission}: write`);
+  }
+  require(provenance?.with?.['subject-checksums'] === 'SHA256SUMS.txt' &&
+    build.steps.indexOf(provenance) > build.steps.indexOf(pack) && build.steps.indexOf(provenance) < build.steps.indexOf(upload),
+    'build-release: attest final checksums before upload');
   gate(app, 'build-release: application signing', signing);
   gate(installer, 'build-release: installer');
   gate(setup, 'build-release: installer signing', signing + " && steps.installer.outputs.asset != ''");
@@ -100,8 +189,11 @@ export function checkReleaseTemplate(workflow) {
   const order = [profiles, app, installer, setup, installed, pack, upload].map(step => build.steps.indexOf(step));
   require(signs.length === 2 && order.every((index, i) => index >= 0 && (!i || index > order[i - 1])),
     'build-release: sign apps, build installer, sign installer, package, then upload');
-  const name = script(pack).match(/\/package-release\.ps1\s+-AppName\s+(?:"([^"]+)"|'([^']+)'|(\S+))/)?.slice(1).find(Boolean);
-  require(name && /-RequireSigning:\(\$env:REQUIRE_SIGNING -eq 'true'\)/.test(script(pack)) &&
+  const packaged = releaseArguments(pack, 'package', issues);
+  const name = packaged?.get('appname');
+  if (!packaged) return issues;
+  require(packaged.get('publishroot')?.trim(), 'package: require -PublishRoot');
+  require(packaged.has('requiresigning') &&
     pack.env?.REQUIRE_SIGNING === '${{ ' + signing + ' }}', 'package: pass configured -RequireSigning to package-release.ps1');
   const paths = String(app?.with?.files ?? '').replaceAll('\\', '/').split(/\r?\n/);
   for (const arch of ['x64', 'arm64']) {
@@ -111,7 +203,7 @@ export function checkReleaseTemplate(workflow) {
     }
   }
   const asset = '${{ steps.installer.outputs.asset }}';
-  require(setup?.with?.files?.endsWith(asset) && pack?.env?.INSTALLER === asset,
+  require(setup?.with?.files?.endsWith(asset) && pack?.env?.INSTALLER === asset && packaged.get('installer') === '$env:INSTALLER',
     'package: sign and package the same installer');
   require(upload?.id === 'artifact' && upload.with?.path === '${{ steps.package.outputs.files }}' &&
     upload.with?.['if-no-files-found'] === 'error' && build.outputs?.['artifact-id'] === '${{ steps.artifact.outputs.artifact-id }}',
@@ -132,25 +224,33 @@ export function checkReleaseTemplate(workflow) {
   const draft = action(release, 'softprops/action-gh-release');
   const index = release.steps.indexOf(draft);
   const guard = release.steps[index - 1], publish = release.steps[index + 1];
-  const targets = '-ZipTargets x64,x64-needs-dotnet10,arm64,arm64-needs-dotnet10';
-  for (const step of [pack, guard, publish]) {
-    const command = script(step);
-    require(!/-PortableOnly\b/i.test(command) && (!/-ZipTargets\b/i.test(command) || command.includes(targets + ' ')) &&
-      command.includes('-AppName ' + name + ' -Tag $env:TAG'),
-      'release: package names and targets must agree');
+  const before = releaseArguments(guard, 'Guard', issues), after = releaseArguments(publish, 'Publish', issues);
+  const phases = [before, after];
+  require(releaseAssets(action(release, 'actions/download-artifact')?.with?.path),
+    'release: download artifacts into release-assets to match -AssetDirectory');
+  for (const [phase, args] of [['package', packaged], ['Guard', before], ['Publish', after]]) {
+    if (!args) continue;
+    const requested = args.get('ziptargets') ?? targets;
+    require(name && args.get('appname') === name && args.get('tag') === '$env:TAG' &&
+      requested.length === targets.length && targets.every((target, i) => requested[i] === target),
+      phase + ': package names and targets must agree; check -ZipTargets');
+    if (phase !== 'package') require(releaseAssets(args.get('assetdirectory'), true),
+      phase + ' requires -AssetDirectory pointing to release-assets');
   }
-  require(!/-Smoke\s*:/i.test(script(pack)), 'package: require unpacked smoke');
-  require([guard,publish].every(step => !/-StableChannel\s*:/i.test(script(step)) &&
-    script(step).includes('-MakeLatest -Commit $env:SOURCE_COMMIT')),
+  require(phases.every(args => args?.has('makelatest') && args.get('commit') === '$env:SOURCE_COMMIT'),
     'release: require stable version and verified commit');
   gate(guard, 'release: guard');
   gate(draft, 'release: draft');
   gate(publish, 'release: publish');
-  require(/\/publish-release\.ps1 -Phase Guard\b/.test(script(guard)) &&
-    /\/publish-release\.ps1 -Phase Publish\b/.test(script(publish)) &&
+  require(before?.get('phase') === 'Guard' && after?.get('phase') === 'Publish' &&
+    after.get('releaseid') === '$env:RELEASE_ID' &&
     draft?.id === 'upload' && publish.env?.RELEASE_ID === '${{ steps.upload.outputs.id }}',
     'release: guard before draft and publish the verified draft ID');
   const options = draft?.with;
+  // The Actions runner uppercases input names and replaces spaces with underscores.
+  const inputs = Object.keys(options ?? {}).map(key => key.replaceAll(' ', '_').toUpperCase());
+  require(['BODY', 'BODY_PATH', 'APPEND_BODY', 'GENERATE_RELEASE_NOTES'].every(key => !inputs.includes(key)) &&
+    publish?.env?.WPF_RELEASE_NOTES_PREFIX?.trim?.(), 'release: preserve draft body and supply fallback notes only at publication');
   require(release.env?.SOURCE_COMMIT === commit && options?.target_commitish === '${{ env.SOURCE_COMMIT }}' &&
     options.tag_name === '${{ env.TAG }}' && options.prerelease === false &&
     options.files === 'release-assets/*' && options.draft === true && options.overwrite_files === false &&

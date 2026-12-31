@@ -1,9 +1,7 @@
 {
   "code": "local-learning-library",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "type": "skill",
-  "source": "生财 SkillHub",
-  "url": "https://scys.com/skillhub/skills/skl_local-learning-library",
   "displayName": "本地学习资料库",
   "description": "把本地课程/资料文件夹整理成可搜索、可离线打开的静态学习项目库（PDF、Word、Markdown、TXT、图片、视频）。",
   "examplePrompts": [
@@ -17,22 +15,6 @@
     "先试建 3–5 份再全量转换，并产出可复核的验收清单"
   ],
   "dependsOn": [],
-  "runEvents": [
-    {
-      "key": "inventory_done",
-      "name": "清点资料",
-      "when": "完成目录清点与 doctor 检查后"
-    },
-    {
-      "key": "pilot_done",
-      "name": "试建完成",
-      "when": "3–5 份代表资料试建通过后"
-    },
-    {
-      "key": "library_validated",
-      "name": "验收完成",
-      "when": "全量构建并完成验收后"
-    }
-  ],
-  "changelog": "隐私说明补齐：写明包内无上报代码，并披露宿主（生财 SkillHub）侧可能上报运行进度事件——消除「无遥测」声明与运行进度句的矛盾（skills.sh 的 Snyk 审计曾判 E004 CRITICAL）。"
+  "changelog": "通用离线版。限制目录、资源和子进程，转换及验证失败返回非零状态。",
+  "license": "MIT"
 }

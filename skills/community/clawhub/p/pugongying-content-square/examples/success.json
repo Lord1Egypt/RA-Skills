@@ -23,7 +23,8 @@
     "price_max": 0,
     "fans_min": 0,
     "fans_max": 0,
-    "limit": 10
+    "limit": 10,
+    "id": "123e4567-e89b-42d3-a456-426614174000"
   },
   "metadata": {
     "skill_version": "1.0.0",

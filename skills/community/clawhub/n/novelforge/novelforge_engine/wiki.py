@@ -87,10 +87,7 @@ def _scan_wiki_files(root):
                 parts = Path(rel).parts
                 if any(not safe_id(part) and not (part.endswith(".md") and safe_id(part[:-3])) for part in parts):
                     continue
-                try:
-                    metadata, body = read_frontmatter(path)
-                except Exception:
-                    metadata, body = {}, ""
+                metadata, body = read_frontmatter(path)
                 entries.append((rel, path, metadata, body))
                 seen.add(rel)
 
@@ -109,10 +106,7 @@ def _scan_wiki_files(root):
             parts = Path(rel).parts
             if any(not safe_id(part) and not (part.endswith(".md") and safe_id(part[:-3])) for part in parts):
                 continue
-            try:
-                metadata, body = read_frontmatter(path)
-            except Exception:
-                metadata, body = {}, ""
+            metadata, body = read_frontmatter(path)
             entries.append((rel, path, metadata, body))
             seen.add(rel)
 
@@ -121,10 +115,7 @@ def _scan_wiki_files(root):
         if outline_path.is_file():
             rel = str(outline_path.relative_to(root))
             if rel not in seen:
-                try:
-                    meta, body = read_frontmatter(outline_path)
-                except Exception:
-                    meta, body = {}, ""
+                meta, body = read_frontmatter(outline_path)
                 entries.append((rel, outline_path, meta, body))
                 seen.add(rel)
             break
@@ -148,6 +139,7 @@ def rebuild_wiki(root):
     items = []
     factions = []
     hooks = []
+    relations = []
     timeline = []
     others = []
 
@@ -176,6 +168,8 @@ def rebuild_wiki(root):
             factions.append((stem, link_title))
         elif norm_rel.startswith("hooks/"):
             hooks.append((stem, link_title))
+        elif norm_rel.startswith("relations/"):
+            relations.append((stem, link_title))
         elif norm_rel.startswith("timeline/"):
             timeline.append((stem, link_title))
         elif norm_rel != "outline.md":
@@ -227,6 +221,12 @@ def rebuild_wiki(root):
     if hooks:
         sections.append("## 伏笔与线索 (Hooks)\n")
         for stem, name in hooks:
+            sections.append(f"- [[{stem}]] - {name}")
+        sections.append("")
+
+    if relations:
+        sections.append("## 关系与立场 (Relations)\n")
+        for stem, name in relations:
             sections.append(f"- [[{stem}]] - {name}")
         sections.append("")
 
@@ -330,9 +330,7 @@ def validate_wiki(root):
             if path.name == "index.md":
                 continue
             try:
-                rel = str(path.relative_to(root))
-                if rel in files:
-                    actual_files.add(rel)
+                actual_files.add(str(path.relative_to(root)))
             except ValueError:
                 pass
 

@@ -3,64 +3,9 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 16,
   "count": 16,
-  "product_count": 259
+  "product_count": 261
  },
  "products": [
-  {
-   "id": "稳得利理财险-303",
-   "name": "稳得利理财险",
-   "company": "平安产险",
-   "type": "储蓄险",
-   "subtype": "理财险",
-   "premium_per_10k": 1154,
-   "min_coverage": 20,
-   "max_coverage": 50,
-   "coverage_period": "至80周岁",
-   "waiting_period": "无",
-   "key_benefits": [
-    "of the Company and listen to relevant working reports",
-    {
-     "__openclaw_product_text_chunks_v1__": [
-      "to understand the implementation of relevant policies and defects existed therein and to provide opinions and recommenda",
-      "tions to the Board accordingly"
-     ]
-    },
-    "(p) to advise the Board on the appointment or dismissal of the Company’s Financial Director",
-    "(q) to be responsible for conducting the performance evaluation of the Company’s directors",
-    {
-     "__openclaw_product_text_chunks_v1__": [
-      "(r) to exercise other duties and powers of the supervisory committee as stipulated in the Company Law as [...] financial",
-      " reporting opinions contained in them"
-     ]
-    },
-    "to disclose financial information in financial accounting reports and regular reports",
-    {
-     "__openclaw_product_text_chunks_v1__": [
-      "and the internal control evaluation reports. [...] to any matters that have been raised by the Company’s Chief Financi",
-      "al Officer (CFO) or auditors"
-     ]
-    },
-    "(f) to review the Company’s financial controls",
-    "internal control and risk management systems and the following arrangements: employees of the Company can",
-    "in confidence",
-    "raise concerns about possible improprieties in financial reporting",
-    {
-     "__openclaw_product_text_chunks_v1__": [
-      "internal control or other matters. The Committee should ensure that proper arrangements are in place for fair and indepe",
-      "ndent investigation of these matters and for"
-     ]
-    }
-   ],
-   "notes": "平安产险出品，理财险",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 80,
-   "coverage_period_duration_unit": "to_age",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
   {
    "id": "金穗宝储蓄险-820",
    "name": "金穗宝储蓄险",
@@ -4686,6 +4631,30 @@
    "is_active": true,
    "id": "gen-b6040943b382",
    "validity_status": "信息缺失"
+  },
+  {
+   "name": "好医保2026版",
+   "company": "中国人保健康",
+   "type": "医疗险",
+   "is_active": true,
+   "validity_status": "信息缺失",
+   "id": "gen-3371db1b5748"
+  },
+  {
+   "name": "中国人保金医保3号少儿中高端医疗险（0免赔）",
+   "company": "中国人保健康",
+   "type": "医疗险",
+   "is_active": true,
+   "validity_status": "信息缺失",
+   "id": "gen-f52e21781e09"
+  },
+  {
+   "name": "增多多10号（分红型）",
+   "company": "富德生命人寿",
+   "type": "寿险",
+   "is_active": true,
+   "validity_status": "信息缺失",
+   "id": "gen-775b96531a27"
   }
  ]
 }

@@ -92,13 +92,13 @@
 | `port-check.mjs` | 端口占用与结束进程 | `--kill` `--names` `--strict` |
 | `env-template.mjs` | .env → .env.example / 校验 | `--check` `--in` `--out` |
 | `init-project.mjs` | 生成缺失的基础配置文件（只创建不覆盖，拒绝跟随符号链接） | `--dry-run` |
-| `install-hooks.mjs` | 安装 Git pre-commit（doctor --changed） | `--full` `--uninstall` `--force` `--dry-run` |
+| `install-hooks.mjs` | 预览/安装 Git pre-commit（默认只预览，`--install` 才写入） | `--install` `--full` `--uninstall` `--force` `--dry-run` |
 
 ## 八、测试与自检（改脚本后必跑）
 
 | 脚本 | 作用 |
 |---|---|
-| `scripts/selftest.mjs` | 行为自测（199 条断言） |
+| `scripts/selftest.mjs` | 行为自测（216 条断言） |
 | `tests/mutation_test.mjs` | 变异测试（159 项；源码变异在临时副本上进行，真实源码不动） |
 
 ## 通用参数（所有脚本）

@@ -189,8 +189,13 @@ Workday specifics:
   written. Verified by re-reading the form; Submit has not yet been
   exercised live.
 - **`workday_get_absence_request`** — the absence (time off) requests awaiting
-  your review, or with `request` (the employee's name, or the inbox `uri` /
-  `detailsUri`) one of them: `dates` (type, amount, unit), `total`,
+  your review; with `category: "archive"` the ones already handled (an empty
+  default list does not mean a request does not exist), and `includeStatus: true`
+  to add each one's status, one page read each for the first 25; or with
+  `request` (the employee's name, or the inbox `uri` / `detailsUri`) one of
+  them, handled or not. When an employee has several, add `effective`
+  (YYYY-MM-DD) to either absence tool. One request gives `status`, `dates`
+  (type, amount, unit), `total`,
   `balances` when shown, `previousRequests`, `processHistory`, `awaitingYou`,
   and the `actions` the page offers, each `supported` or with `why` not.
   `unparsedRows` carries the request's rows when they could not all be typed.
@@ -218,7 +223,8 @@ prompt reports say what they ask for, and permission-gated ones land in
 - **`workday_get_benefits`** — your current benefit elections: each plan
   (medical, dental, vision, HSA/FSA, life, 401k…) with coverage level, start
   dates, covered dependents, beneficiaries, and what you and the company pay
-  per pay period, plus the totals. `show: "dependents" | "beneficiaries" |
+  per pay period, plus the totals. Elections that start later are listed apart
+  in `futureElections`, with their own totals. `show: "dependents" | "beneficiaries" |
   "history"` reads those views instead. Found by label in the Benefits folder
   of your own Workday task catalog.
 - **`workday_get_benefit_enrollment`** — an open benefit event from your

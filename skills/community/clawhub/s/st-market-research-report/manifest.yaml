@@ -1,0 +1,21 @@
+name: market-research-report
+slug: market-research-report
+version: 0.1.0
+category: ops
+subgroup: -
+description: "Собирает рыночное досье и сводит его в отчёт с источником по каждой строке: структура, таблица источников, ключевые факты, расчёты, риски. Применяй, когда нужен один документ по рынку: от выгрузок конкурентов до выводов и рекомендаций. Keywords: market research, market report, research brief, due diligence, рынок, ресёрч, отчёт, сводка."
+summary: "Market Research Report — рыночное досье и итоговый отчёт"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [ops, beta]

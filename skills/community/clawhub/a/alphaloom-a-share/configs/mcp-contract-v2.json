@@ -1,0 +1,1529 @@
+{
+  "contractVersion": "2026-12-30",
+  "skillVersion": "2.1.0",
+  "endpoint": "https://alphaloom.yhspark.cn/api/mcp",
+  "serverVersion": "0.1.0",
+  "profiles": {
+    "all": [
+      "market_overview",
+      "limit_up_ladder",
+      "limit_pool",
+      "stock_quote",
+      "stock_search",
+      "watchlist_list",
+      "watchlist_upsert",
+      "dragon_tiger_list",
+      "data_source_status",
+      "limit_up_seal",
+      "daily_replay_upsert",
+      "theme_cycle_matrix",
+      "stock_limit_up_gene",
+      "stock_anomaly_check",
+      "stock_hot_rank",
+      "financial_telegraph",
+      "ai_market_brief",
+      "objective_analysis",
+      "sector_capital_flow",
+      "sentiment_radar",
+      "auction_monitor",
+      "limit_up_calendar",
+      "get_hot_money_profile",
+      "next_day_plan_list",
+      "next_day_plan_upsert",
+      "auction_expectation_diff",
+      "board_pattern_research",
+      "sector_rotation_matrix",
+      "trend_streak_ladder",
+      "alert_rule_upsert",
+      "theme_attribution",
+      "stock_event_brief",
+      "list_tools_catalog",
+      "describe_tool"
+    ],
+    "intraday": [
+      "market_overview",
+      "limit_up_ladder",
+      "limit_pool",
+      "stock_quote",
+      "stock_search",
+      "limit_up_seal",
+      "stock_anomaly_check",
+      "financial_telegraph",
+      "sector_capital_flow",
+      "auction_monitor"
+    ],
+    "review": [
+      "market_overview",
+      "limit_up_ladder",
+      "limit_pool",
+      "dragon_tiger_list",
+      "limit_up_seal",
+      "daily_replay_upsert",
+      "theme_cycle_matrix",
+      "objective_analysis",
+      "sector_capital_flow",
+      "sentiment_radar",
+      "next_day_plan_upsert",
+      "sector_rotation_matrix",
+      "theme_attribution"
+    ],
+    "lite": [
+      "market_overview",
+      "limit_up_ladder",
+      "stock_quote",
+      "sector_capital_flow",
+      "list_tools_catalog",
+      "describe_tool"
+    ]
+  },
+  "tools": [
+    {
+      "name": "market_overview",
+      "category": "市场与情绪",
+      "profiles": [
+        "intraday",
+        "review",
+        "lite"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "交易日 YYYY-MM-DD，默认最近交易日"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "all",
+              "limit_stats",
+              "promotion"
+            ],
+            "description": "返回粒度：all 全景（默认）、limit_stats 涨跌停统计、promotion 封板与晋级率"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "limit_up_ladder",
+      "category": "涨停生态",
+      "profiles": [
+        "intraday",
+        "review",
+        "lite"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "交易日 YYYY-MM-DD，默认最近交易日"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 15,
+            "description": "交易日数量 1-15（日），默认 1；>1 时返回横向多日对比"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "limit_pool",
+      "category": "涨停生态",
+      "profiles": [
+        "intraday",
+        "review"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "zt",
+              "zb",
+              "dt"
+            ],
+            "description": "池类型：zt 涨停（默认）、zb 炸板、dt 跌停"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "交易日 YYYY-MM-DD，默认最近交易日"
+          },
+          "minBoards": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "最低连板数（板，仅 zt 生效）"
+          },
+          "maxBoards": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "最高连板数（板，仅 zt 生效）"
+          },
+          "maxTurnover": {
+            "type": "number",
+            "minimum": 0,
+            "description": "换手率上限（%）"
+          },
+          "minAmount": {
+            "type": "number",
+            "minimum": 0,
+            "description": "成交额下限（元）"
+          },
+          "industry": {
+            "type": "string",
+            "minLength": 1,
+            "description": "所属行业或活跃主线题材"
+          },
+          "q": {
+            "type": "string",
+            "minLength": 1,
+            "description": "代码/名称/题材关键词"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "stock_quote",
+      "category": "个股行情",
+      "profiles": [
+        "intraday",
+        "lite"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^(?:(?:SH|SZ|BJ)\\.?|\\d{6})(?:\\d{6}|\\.(?:SH|SZ|BJ))?$",
+            "description": "股票代码，如 600519 或 000001.SZ"
+          },
+          "klineLimit": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 240,
+            "description": "可选前复权日K线根数 5-240（日）；省略仅返回最新报价"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "stock_search",
+      "category": "个股行情",
+      "profiles": [
+        "intraday"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "minLength": 1,
+            "description": "搜索关键词（代码/简称/拼音）"
+          }
+        },
+        "required": [
+          "q"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "watchlist_list",
+      "category": "自选股管理",
+      "profiles": [],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "可选分组 ID，省略返回全部分组"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "watchlist_upsert",
+      "category": "自选股管理",
+      "profiles": [],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "stockCode": {
+            "type": "string",
+            "pattern": "^(?:(?:SH|SZ|BJ)\\.?|\\d{6})(?:\\d{6}|\\.(?:SH|SZ|BJ))?$",
+            "description": "股票代码，如 600519 或 000001.SZ"
+          },
+          "stockName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "股票名称"
+          },
+          "groupName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "分组名称，默认“默认自选”"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "自选备注逻辑"
+          }
+        },
+        "required": [
+          "stockCode",
+          "stockName"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "dragon_tiger_list",
+      "category": "资金与龙虎榜",
+      "profiles": [
+        "review"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "交易日 YYYY-MM-DD，默认最近交易日"
+          },
+          "view": {
+            "type": "string",
+            "enum": [
+              "board",
+              "seat_map",
+              "feedback"
+            ],
+            "description": "视图：board 个股榜（默认）、seat_map 游资席位图谱、feedback 昨榜今验"
+          },
+          "rangeDays": {
+            "type": "number",
+            "enum": [
+              1,
+              3
+            ],
+            "description": "统计窗口：1 或 3（日），默认 1（仅 view=board 生效）"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "data_source_status",
+      "category": "系统观测",
+      "profiles": [],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "limit_up_seal",
+      "category": "涨停生态",
+      "profiles": [
+        "intraday",
+        "review"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "交易日 YYYY-MM-DD，默认最近交易日"
+          },
+          "view": {
+            "type": "string",
+            "enum": [
+              "heatmap",
+              "timeline"
+            ],
+            "description": "视图：heatmap 封单热力排序（默认）、timeline 盘口封板时间轴与首封真龙"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "daily_replay_upsert",
+      "category": "复盘管理",
+      "profiles": [
+        "review"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tradeDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "复盘日期 YYYY-MM-DD"
+          },
+          "sentimentPhase": {
+            "type": "string",
+            "enum": [
+              "freezing",
+              "repair",
+              "ferment",
+              "climax",
+              "divergence",
+              "ebb"
+            ],
+            "description": "情绪周期阶段"
+          },
+          "mainThemes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "主线题材列表"
+          },
+          "secondaryThemes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "次主线题材列表"
+          },
+          "leaderStock": {
+            "type": "string",
+            "description": "市场总龙头"
+          },
+          "marketSignals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "description": "客观盘面观察信号（最多 5 项）"
+          },
+          "tierLeaders": {
+            "type": "object",
+            "properties": {
+              "marketLeader": {
+                "type": "string",
+                "default": ""
+              },
+              "themeLeaders": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 3,
+                "default": []
+              },
+              "coreMidCaps": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 3,
+                "default": []
+              },
+              "followers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 3,
+                "default": []
+              }
+            },
+            "additionalProperties": false,
+            "description": "四类梯队角色槽位"
+          },
+          "notes": {
+            "type": "string",
+            "description": "复盘笔记"
+          }
+        },
+        "required": [
+          "tradeDate",
+          "sentimentPhase"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "theme_cycle_matrix",
+      "category": "市场与情绪",
+      "profiles": [
+        "review"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 25,
+            "description": "交易日窗口 3-25（日），默认 10"
+          },
+          "topThemes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "题材条数上限 1-20（个），默认 8"
+          },
+          "endDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "截止交易日 YYYY-MM-DD，默认最近交易日"
+          },
+          "caliber": {
+            "type": "string",
+            "enum": [
+              "active_theme",
+              "industry"
+            ],
+            "description": "统计口径：active_theme（默认）或 industry"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "stock_limit_up_gene",
+      "category": "个股分析",
+      "profiles": [],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^(?:(?:SH|SZ|BJ)\\.?|\\d{6})(?:\\d{6}|\\.(?:SH|SZ|BJ))?$",
+            "description": "股票代码，如 600519 或 000001.SZ"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 360,
+            "description": "回溯交易日数 30-360（日），默认 180"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "stock_anomaly_check",
+      "category": "风控预警",
+      "profiles": [
+        "intraday"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^(?:(?:SH|SZ|BJ)\\.?|\\d{6})(?:\\d{6}|\\.(?:SH|SZ|BJ))?$",
+            "description": "股票代码，如 600519 或 000001.SZ"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "stock_hot_rank",
+      "category": "市场与情绪",
+      "profiles": [],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "financial_telegraph",
+      "category": "财经资讯",
+      "profiles": [
+        "intraday"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "all",
+              "eastmoney",
+              "10jqka"
+            ],
+            "description": "资讯来源，默认 all"
+          },
+          "q": {
+            "type": "string",
+            "minLength": 1,
+            "description": "关键词筛选"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 80,
+            "description": "返回条数 10-80（条），默认 40"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "ai_market_brief",
+      "category": "AI 研究",
+      "profiles": [],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "workflow": {
+            "type": "string",
+            "enum": [
+              "daily_brief",
+              "stock_diagnosis",
+              "theme_diagnosis",
+              "sentiment_thermometer",
+              "hot_capital_battle",
+              "high_board_review",
+              "trade_coach",
+              "custom"
+            ],
+            "description": "工作流枚举，默认 daily_brief"
+          },
+          "stockCode": {
+            "type": "string",
+            "pattern": "^(?:(?:SH|SZ|BJ)\\.?|\\d{6})(?:\\d{6}|\\.(?:SH|SZ|BJ))?$",
+            "description": "股票代码，如 600519 或 000001.SZ"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "description": "自定义关注问题（涉荐股表述会自动合规改写）"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "objective_analysis",
+      "category": "AI 研究",
+      "profiles": [
+        "review"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "targetType": {
+            "type": "string",
+            "enum": [
+              "stock",
+              "theme",
+              "market",
+              "journal"
+            ],
+            "description": "分析对象：stock | theme | market | journal"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^(?:(?:SH|SZ|BJ)\\.?|\\d{6})(?:\\d{6}|\\.(?:SH|SZ|BJ))?$",
+            "description": "targetType=stock 时必填，6 位股票代码"
+          },
+          "theme": {
+            "type": "string",
+            "minLength": 1,
+            "description": "targetType=theme 时可选，题材名称或关键词"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "交易日 YYYY-MM-DD，默认最近交易日"
+          }
+        },
+        "required": [
+          "targetType"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "sector_capital_flow",
+      "category": "资金与龙虎榜",
+      "profiles": [
+        "intraday",
+        "review",
+        "lite"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "industry",
+              "concept",
+              "active_theme"
+            ],
+            "description": "分类：industry（默认）、concept 或 active_theme"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "交易日 YYYY-MM-DD，默认最近交易日"
+          },
+          "sortBy": {
+            "type": "string",
+            "enum": [
+              "mainNetInflow",
+              "mainNetInflowRatio",
+              "changePct",
+              "amount"
+            ],
+            "description": "排序字段，默认 mainNetInflow"
+          },
+          "sectorCode": {
+            "type": "string",
+            "pattern": "^BK\\d{3,6}$",
+            "description": "可选东财板块代码（如 BK0447），传入时下钻该板块成分股"
+          },
+          "sectorName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "可选板块名称（成分股下钻模式）"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 100,
+            "description": "返回条数 5-100（条），默认 30（下钻上限 80）"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "sentiment_radar",
+      "category": "市场与情绪",
+      "profiles": [
+        "review"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "交易日 YYYY-MM-DD，默认最近交易日"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "auction_monitor",
+      "category": "市场与情绪",
+      "profiles": [
+        "intraday"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "交易日 YYYY-MM-DD，默认最近交易日"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "limit_up_calendar",
+      "category": "市场与情绪",
+      "profiles": [],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "description": "自然月份 YYYY-MM，默认当前交易月"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "get_hot_money_profile",
+      "category": "资金与龙虎榜",
+      "profiles": [],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "actorName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "指定游资/席位名（如 陈小群）；省略返回画像排行"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 90,
+            "description": "回溯交易日窗口 10-90（日），默认 60"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "all",
+              "hot_money",
+              "institution",
+              "northbound",
+              "quant",
+              "retail_hub",
+              "broker"
+            ],
+            "description": "资金角色筛选（排行模式生效），默认 all"
+          },
+          "sortBy": {
+            "type": "string",
+            "enum": [
+              "avgNextOpenPct",
+              "nextHighOpenRate",
+              "buyCount",
+              "totalBuyAmount"
+            ],
+            "description": "排序维度（排行模式生效），默认 avgNextOpenPct"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "next_day_plan_list",
+      "category": "复盘管理",
+      "profiles": [],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "targetDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "目标交易日 YYYY-MM-DD，默认下一交易日"
+          },
+          "sourceDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "复盘来源交易日 YYYY-MM-DD（未传 targetDate 时推算下一交易日）"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "next_day_plan_upsert",
+      "category": "复盘管理",
+      "profiles": [
+        "review"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "stockCode": {
+            "type": "string",
+            "pattern": "^\\d{6}$",
+            "description": "6 位 A 股代码"
+          },
+          "stockName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "股票名称"
+          },
+          "sourceDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "复盘来源日 YYYY-MM-DD，默认最近交易日"
+          },
+          "targetDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "目标执行日 YYYY-MM-DD，默认 sourceDate 下一交易日"
+          },
+          "industry": {
+            "type": "string",
+            "description": "所属行业"
+          },
+          "concepts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "description": "关联题材概念（最多 8 个）"
+          },
+          "prevBoardCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30,
+            "description": "昨日连板高度（板），默认 0"
+          },
+          "roleTag": {
+            "type": "string",
+            "enum": [
+              "leader",
+              "relay",
+              "weak_to_strong",
+              "low_suck",
+              "watch"
+            ],
+            "description": "角色标签，默认 relay"
+          },
+          "priority": {
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "description": "优先级 1-3（1 最高），默认 1"
+          },
+          "expectedOpenMin": {
+            "type": "number",
+            "minimum": -20,
+            "maximum": 20,
+            "description": "预期开盘涨幅下限（%），默认 1"
+          },
+          "expectedOpenMax": {
+            "type": "number",
+            "minimum": -20,
+            "maximum": 20,
+            "description": "预期开盘涨幅上限（%），默认 5"
+          },
+          "expectedMinAmount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "最低竞价成交额门槛（万元）"
+          },
+          "expectedMinUnmatchedAmount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "最低买盘未匹配量门槛（万元）"
+          },
+          "triggerCondition": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "触发执行条件"
+          },
+          "abortCondition": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "放弃观察条件"
+          }
+        },
+        "required": [
+          "stockCode",
+          "stockName"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "auction_expectation_diff",
+      "category": "市场与情绪",
+      "profiles": [],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "targetDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "目标执行交易日 YYYY-MM-DD，默认当日/最近交易日"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "board_pattern_research",
+      "category": "个股分析",
+      "profiles": [],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^(?:(?:SH|SZ|BJ)\\.?|\\d{6})(?:\\d{6}|\\.(?:SH|SZ|BJ))?$",
+            "description": "股票代码，如 600519 或 000001.SZ"
+          },
+          "cutoffDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "截止交易日 YYYY-MM-DD，默认最近交易日"
+          },
+          "lookbackDays": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 540,
+            "description": "历史回溯天数 30-540（日），默认 240"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "v1",
+              "v2"
+            ],
+            "description": "v1 同板高路径（默认），v2 允许板位 ±1"
+          },
+          "topN": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 50,
+            "description": "相似历史案例上限 5-50（条），默认 20"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "sector_rotation_matrix",
+      "category": "资金与龙虎榜",
+      "profiles": [
+        "review"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "industry",
+              "concept"
+            ],
+            "description": "板块类别：industry（默认）或 concept"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "交易日 YYYY-MM-DD，默认最近交易日"
+          },
+          "windowDays": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 240,
+            "description": "水位分位回溯窗口 5-240（日），默认 120"
+          },
+          "momentumDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "短期动量周期 1-20（日），默认 5"
+          },
+          "positionThreshold": {
+            "type": "number",
+            "minimum": 20,
+            "maximum": 80,
+            "description": "高低水位分界阈值（%），默认 40"
+          },
+          "onlyWithLimitUp": {
+            "type": "boolean",
+            "description": "是否仅看当日含涨停股的板块"
+          },
+          "minCoolDays": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120,
+            "description": "最小老底冷却天数（日）"
+          },
+          "quadrant": {
+            "type": "string",
+            "enum": [
+              "all",
+              "low_start",
+              "high_continue",
+              "high_diverge",
+              "low_dormant"
+            ],
+            "description": "按象限筛选，默认 all"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "trend_streak_ladder",
+      "category": "涨停生态",
+      "profiles": [],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "交易日 YYYY-MM-DD，默认最近交易日"
+          },
+          "minDays": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 10,
+            "description": "最小连续收阳天数 3-10（日），默认 3"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "alert_rule_upsert",
+      "category": "风控预警",
+      "profiles": [],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "规则名称"
+          },
+          "ruleType": {
+            "type": "string",
+            "enum": [
+              "price_above",
+              "price_below",
+              "change_pct_above",
+              "change_pct_below",
+              "anomaly_risk",
+              "sentiment_extreme",
+              "plan_auction_trigger",
+              "intraday_monitor"
+            ],
+            "description": "预警规则类型"
+          },
+          "stockCode": {
+            "type": "string",
+            "pattern": "^(?:(?:SH|SZ|BJ)\\.?|\\d{6})(?:\\d{6}|\\.(?:SH|SZ|BJ))?$",
+            "description": "目标股票代码（个股类规则必填）"
+          },
+          "threshold": {
+            "type": "number",
+            "description": "触发阈值（元 / % / 家）"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "in_app",
+              "wecom",
+              "feishu",
+              "dingtalk",
+              "telegram",
+              "webhook"
+            ],
+            "description": "通知通道，默认 in_app"
+          }
+        },
+        "required": [
+          "name",
+          "ruleType"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "theme_attribution",
+      "category": "市场与情绪",
+      "profiles": [
+        "review"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tradeDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "交易日 YYYY-MM-DD，默认最近交易日"
+          },
+          "themeCode": {
+            "type": "string",
+            "minLength": 1,
+            "description": "题材代码"
+          },
+          "themeName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "题材名称关键词"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "返回条数上限 1-50（条），默认 10"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "stock_event_brief",
+      "category": "个股分析",
+      "profiles": [],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "事件唯一标识 event_id"
+          },
+          "tsCode": {
+            "type": "string",
+            "pattern": "^(?:(?:SH|SZ|BJ)\\.?|\\d{6})(?:\\d{6}|\\.(?:SH|SZ|BJ))?$",
+            "description": "股票代码，如 301611.SZ 或 301611"
+          },
+          "eventDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "事件日期 YYYY-MM-DD"
+          },
+          "eventType": {
+            "type": "string",
+            "enum": [
+              "ma_resume",
+              "earnings",
+              "stake_unlock",
+              "contract_policy",
+              "regulatory_risk"
+            ],
+            "description": "事件类型枚举"
+          },
+          "includeHistoricalNotices": {
+            "type": "boolean",
+            "description": "是否联动检索既往并购/业绩承诺/增减持公告，默认 true"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "返回条数上限 1-50（条），默认 10"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "list_tools_catalog",
+      "category": "工具发现",
+      "profiles": [
+        "lite"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "description": "模块分类筛选（子串匹配）"
+          },
+          "keyword": {
+            "type": "string",
+            "minLength": 1,
+            "description": "工具名或摘要关键词筛选"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "describe_tool",
+      "category": "工具发现",
+      "profiles": [
+        "lite"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tool_name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "要查询契约详情的完整工具名"
+          }
+        },
+        "required": [
+          "tool_name"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    }
+  ]
+}

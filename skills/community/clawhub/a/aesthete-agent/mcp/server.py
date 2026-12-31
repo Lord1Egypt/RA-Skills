@@ -65,7 +65,7 @@ def _mcp_version():
 
 
 def palette_match_impl(brief: str, limit: int = 6, no_flags: bool = False) -> str:
-    """Rank the 118-palette evidence library for a natural-language brief.
+    """Rank the 119-palette evidence library for a natural-language brief.
     Auto-detects register, applies learned preference penalties, sorts by endorsement tiers."""
     args = ["match", "--brief", brief, "--limit", str(limit)]
     if no_flags:

@@ -1,6 +1,6 @@
 # Model Selection
 
-Default behavior: omit `models` and let mumo select the panel. mumo's defaults evolve as model quality and pricing change. Hardcoded model strategy in the skill will go stale.
+Default behavior: omit `models` and let mumo select the panel. It picks two models. If the user wants three and doesn't name them, set `panel_size` to 3 (mumo Free panels are limited to 2). mumo's defaults evolve as model quality and pricing change. Hardcoded model strategy in the skill will go stale.
 
 ## Family names
 

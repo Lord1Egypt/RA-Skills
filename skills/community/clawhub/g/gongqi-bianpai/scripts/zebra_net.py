@@ -218,7 +218,7 @@ def render(tasks, tc, cfg, start=None, groups=True, legend=True,
     o.append(f'<text x="{ML:.1f}" y="71" font-size="9" fill="#666">{esc(sub)}</text>')
     o.append(
         f'<text x="{W - MR:.1f}" y="34" font-size="9" fill="#666" text-anchor="end">'
-        "编制依据：施工管理手册 2024 版《施工管理手册》3.4.3　JGJ/T 121</text>"
+        "编制依据：企业工期管理制度3.4.3　JGJ/T 121</text>"
     )
     o.append(
         f'<text x="{W - MR:.1f}" y="50" font-size="9" fill="#666" text-anchor="end">'

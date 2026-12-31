@@ -11,7 +11,7 @@ One present-tense action per symptom. Cloudflare login, error 1042, and the host
 | No wakes arriving | Run `status`, then `wake preview`, then `wake test`. An agent behind NAT uses `tunnel create` (a zone on the account) or polling. |
 | `wake preview` says DIFFERENT | Export `WAKE_WEBHOOK_URL`, `WAKE_WEBHOOK_KEY`, and `WAKE_HMAC_SECRET` in this shell. A fresh upload takes about 15 to 40 seconds. Wait about 30 seconds and run `wake preview` again. |
 | `wake test` says Cloudflare error 1016 on a public webhook | That webhook host failed to resolve. Check `WAKE_WEBHOOK_URL`. A tunnel wake names the tunnel hostname's DNS record. |
-| `wake test` returns TLS Handshake Failed and the inspector shows no request | Use a public HTTPS wake URL. webhook.site and httpbin.org accept a test. A `*.workers.dev` target is refused. |
+| `wake test` returns TLS Handshake Failed and the inspector shows no request | Use the receiver's own public HTTPS wake URL. Do not send wakes to a public request inspector: anyone with its link can read them. A `*.workers.dev` target is refused. |
 | Peer says 401 | That peer token is wrong, revoked, or rotated. They pair again with `connect`, or you issue a new token when the user agrees. |
 | `send` / `poll`: `<alias> rejected our token` | The peer revoked or rotated the token. Run `connect <url> --alias <alias>`. |
 | `connect` exits 1 | The request was denied, it expired, the alias is already connected, or the peer has no device flow. The command prints the next step. |

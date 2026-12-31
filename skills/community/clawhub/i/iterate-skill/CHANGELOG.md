@@ -5,6 +5,58 @@
 
 ---
 
+## [3.27.0] — 2026-12-31
+
+minor：新增 `iterate template apply <name>`——把内置模板直接落地到项目（或任意
+`--out` 路径），补齐"能 `template list` 看到模板却只能手动复制"的断链。同轮
+review-bugbot 全面复审确认 11 处缺陷并全部修复，每一项均附可复现回归测试。
+测试套件 2188 → 2240。
+
+### 新增功能
+- **`iterate template apply <name>`**（+43 回归）：`list` 显示每个模板的默认目标
+  路径与 `--json` 的 `default_target`；默认目标为 `ci-workflow.yml` →
+  `.github/workflows/iterate.yml`，其余模板 → `.iterate/templates/<name>`。
+  支持 `--out PATH`、`--force`、`--dry-run`、`--json` 与别名；目标内容已一致
+  时幂等返回 `unchanged`（exit 0）；目标存在且内容不同时默认拒绝覆盖（exit 1，
+  `--force` 才覆盖）；目标为目录、模板缺失、未知模板、项目目录缺失均给出明确
+  错误与稳定退出码；`-p/--project` 指定项目根。
+
+### 修复
+- **`load_onboarding_config` 空/纯注释配置返回 `{}`**（+1 回归）：与
+  `load_config_strict` / `config set` / `doctor --fix` 对齐，只有缺失/不可读/
+  非映射/损坏文件才返回 `None`，避免调用方把"存在但为空"误判为损坏而拒绝写入。
+- **`portable` 循环 YAML 别名防护**（+6 回归）：`build_bundle` /
+  `validate_bundle` / `flatten_leaves` / `strip_fingerprints` 对自引用映射给出
+  明确 `BundleError`/错误信息而非 `RecursionError`；`_load_current_config` 将
+  损坏的循环配置视作不可用（`{}`）。
+- **`doctor` schema 校验不再因损坏 schema 崩溃**（+1 回归）：`jsonschema`
+  在构造器之外（如 `iter_errors` 阶段）抛出的异常统一视作 schema 不可用
+  （`None`），doctor 其余检查继续运行。
+- **`doctor` 缺失 `ITERATE.md` 报告准确**（+1 回归）：区分文件缺失（提示运行
+  `iterate onboard`）、非 UTF-8 与其他 `OSError`，不再把缺失误报为"存在但无法
+  按 UTF-8 读取"。
+- **`--json` 判定不再把选项值当作 JSON 请求**（+3 回归）：新增
+  `_collect_value_options` 与 parser-aware `_json_requested`，跳过 `--out` /
+  `-p` 等选项的取值与 `--` 终止符后的位置参数；`--j/--js/--jso` 缩写与
+  `--json=...` 仍正确识别，用法错误不再伪造 JSON 文档。
+- **`trend record` 上报真实存储条数**（+1 回归）：在 `append_snapshot` 裁剪
+  历史（`MAX_ENTRIES`）或丢弃损坏行后重新读取，`count` 与 "snapshot #N" 不再
+  随记录次数无限增长。
+- **`personalize clear` 在 `BaseException` 下回滚配置**（+1 回归）：写入
+  `ITERATE.md` 时遇 `KeyboardInterrupt` 等也会恢复 `iterate.config.yaml`，
+  避免两文件不一致。
+- **`wizard` 保留维度过滤到规范集合**（+1 回归）：重新 onboarding 读取已有
+  维度时丢弃未知/非字符串项，不再把非法配置原样回写；全部无效时回退
+  `CANONICAL_DIMENSIONS`。
+- **`scripts/install.py` 配置写入/回滚失败优雅报错**（+3 回归）：
+  `save_config` 写入失败与验证失败后的回滚失败均输出可操作错误并返回 1，
+  不再抛裸 traceback 或谎称"已回滚"。
+- **`scripts/publish_qoder.py` 版本名与 zip 路径安全**（+6 回归）：拒绝
+  空值/`..`/路径分隔符/空白版本名（CLI 返回 1 且不产出文件）；zip 成员名
+  强制 `/` 分隔符，Windows 下不再生成非法成员名。
+
+---
+
 ## [3.26.0] — 2026-12-26
 
 minor：新增 `iterate report --format junit`——把同一份 doctor 检查结果输出为

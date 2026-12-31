@@ -1,7 +1,7 @@
 ---
 displayName: 嵌入式OTA升级工具包
 name: embedded-ota-toolkit
-version: 1.3.2
+version: 1.3.4
 allowed-tools: Read, Write, Bash, Glob, Grep
 description: "Anti-brick toolkit for MCU firmware upgrades: 15-rule IAP/OTA code audit (VTOR, interrupts, CRC, watchdog) with paste-ready fixes, plus CRC helpers, partition planning with compile-time overflow check, image packaging and verification, and an HTML report."
 license: MIT-0

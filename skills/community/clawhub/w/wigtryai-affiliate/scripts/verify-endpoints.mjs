@@ -22,7 +22,10 @@ async function checkJson(path, headers = {}) {
 async function main() {
   const program = await checkJson("/api/v1/affiliate/program");
   const campaigns = await checkJson("/api/v1/affiliate/campaigns?channel=blog");
+  const channels = await checkJson("/api/v1/affiliate/channels");
   const styles = await checkJson("/api/v1/styles?q=bob&limit=2");
+  const skillIndex = await checkJson("/.well-known/agent-skills/index.json");
+  const oauthMeta = await checkJson("/.well-known/oauth-authorization-server");
 
   console.log("Program OK:", {
     commission_rate: program.commission_rate,
@@ -38,6 +41,14 @@ async function main() {
     })),
   });
   console.log("Campaign ideas available:", campaigns.items?.length ?? 0);
+  console.log("Verified outlets available:", channels.items?.length ?? 0);
+  console.log(
+    "Discovery & OAuth OK:",
+    {
+      skills: (skillIndex.skills ?? []).map((s) => s.name),
+      oauth_issuer: oauthMeta.issuer,
+    },
+  );
   console.log(
     "Sample style_ids:",
     (styles.items ?? []).map((item) => ({ id: item.id, name: item.name })),

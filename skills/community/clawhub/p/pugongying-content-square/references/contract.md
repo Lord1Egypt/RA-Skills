@@ -1,9 +1,21 @@
 # 输出信封
 
 - stdout：统一 JSON（`status` / `error_code` / `message` / `timestamp` / `request` / `metadata` / `results` / 可选 `cost`），见 `assets/output_envelope.schema.json`。
+- `request.command`：`content-square` | `blogger-search` | `blogger-filters`。
 - `status`：`success` | `empty` | `error` | `dry_run` | `doctor`。
-- `results`：`success` 为笔记数组；`empty` / `error` / `dry_run` 为 `null`；`doctor` 为 `[{ ok, checks }]`。
-- `status=empty` + `NO_MATCH` 退出码 0（含上游 `data` 为 `null`/`undefined` 的空结果归一化）。
+- `results`：
+  - `content-square` 成功为笔记数组；
+  - `blogger-search` 成功为博主数组（按 `user_id` 去重保序）；
+  - `blogger-filters` 成功为分组字典数组（每项含 `dict_key`、`target_field`、`cli_flag` 与展开后的 `items` 或 `--raw` 原始树）；
+  - `empty` / `error` / `dry_run` 为 `null`；
+  - `doctor` 为 `[{ ok, checks }]`。`checks.token.verified` 固定为 `false`，表示只校验了 TOKEN 格式，未验证有效性、余额或接口权限。
+- `status=empty` + `NO_MATCH` 退出码 0（含服务端 `data` 为 `null`/`undefined` 或空数组/空对象的归一化）；开启 `--save` 或 `GUAIKEI_ENABLE_LOG=1` 时同样落盘。
+- `error_code` 是 schema 列出的稳定码，或 `HTTP_<三位状态码>`（如 `HTTP_404`）。`HTTP_*` 表示这一类动态码。未登记的内部错误码归为 `UNKNOWN`。
 - 退出码分层（0/1/2/3）与完整 `error_code` 表：`references/errors.md`。
+- 日志只写 stderr。解析结果时只取 stdout，不要用 `2>&1` 合并。stderr 不是交互终端时不输出横幅和颜色码，`--dry-run` 也不输出 INFO 日志。
 - `--version` 只打印纯文本版本号，不走本信封；`--help` 仅写 stderr。
-- Create 返回任务 uuid；查询只传该 `id`。
+- `--version` / `--doctor` 须单独使用；与其它参数（含 `--json-args` / `--dry-run`）混用 → `INVALID_ARGS`。
+- 异步任务（内容广场 / 找博主）Create 返回任务 uuid；查询只传该 `id`。筛选字典为同步 GET，不创建任务、无 `cost`。
+- 内容广场 / 找博主创建成功后，信封 `request.id` 为任务 uuid。`--id` 续查跳过创建，成功、空结果和错误信封的 `request` 都只有 `{ command, id }`，不回传原业务参数；与业务参数混用 → `INVALID_ARGS`。
+- `--max-wait`：本次命令等待上限，10–900 秒，默认 120，从命令开始计时。轮询间隔 2、4、8 秒，之后每 10 秒一次；临近截止会再查一次，进行中的查询到点中止，返回 `TIMEOUT` 与 `request.id`（首次创建任务超时的样例见 `examples/timeout-resume.json`）。创建请求不按该上限截断，以免丢失任务 id，单次最长 20 秒；剩余预算不足一次完整请求时不再重试创建。因此 `--max-wait` 小于 20 时，总耗时最多约 20 秒。
+- 后端处理中开放窗随条数变化，默认条数约 4 分钟；过期后查询返回 `API_ERROR`（「获取失败」）。

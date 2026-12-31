@@ -1,11 +1,15 @@
 ---
 name: posttu
-description: "Unified social media API, scheduler, unified inbox, social listening, and workflow automation skill for Posttu (717 MCP tools & @posttu/sdk across 18+ channels including OnlyFans, Fansly, Fanvue, X, Instagram, TikTok, LinkedIn, and YouTube). Use this skill when the user wants to: (1) List connected channels, finalize media, or draft, schedule, update, delete, bulk-upload, approve, or reject social media posts, (2) View calendar schedules or manage and attach custom workspace tags, (3) Inspect, read, pin, prioritize, archive, moderate, or reply to direct messages, Mass DMs, comments, and mentions in the unified inbox or track social listening keywords and sentiment, (4) Create, configure, publish, activate, test, or monitor automation workflows and integration pieces."
+description: "Use Posttu for social media scheduling, calendar, channels, uploads, drafts, tags, approvals, unified inbox, Mass DMs, comments, listening, workflows and webhooks. Use Clipper to find recordings and podcast episodes, inspect transcripts and scenes, estimate credits, edit and render private videos, review translations, prepare drafts, compare published clips and propose recurring clipping rules. Supports MCP, REST and @posttu/sdk across platforms including X, LinkedIn, Instagram, TikTok, YouTube, OnlyFans, Fansly and Fanvue."
 ---
 
 # Posttu Workspace Unified Skill
 
-This central gateway teaches the agent how to operate the Posttu **social media API** workspace across **18+ platforms** via **717 MCP tools** (`https://posttu.com/api/v1/mcp`, supporting MCP `2026-07-28` and `2025-11-25` Streamable HTTP), direct **HTTP REST API endpoints** (`https://posttu.com/api/v1/*`), and the first-party **TypeScript SDK (`@posttu/sdk`)** and CLI (`@posttu/cli`). Full docs: [docs.posttu.com](https://docs.posttu.com/mcp-server).
+Use [Full MCP](https://docs.posttu.com/mcp-server) at `https://posttu.com/api/v1/mcp` for up to **763 tools** or [Simple MCP](https://docs.posttu.com/mcp-simple) at `https://posttu.com/api/v1/mcp/simple` for up to **80 tools**. Both support Streamable HTTP with MCP `2026-07-28` and `2025-11-25`. Call `tools/list` and follow `nextCursor` for the current connection. REST clients use `https://posttu.com/api/v1`, `@posttu/sdk` or `@posttu/cli`.
+
+## Clipper recordings and private drafts
+
+Read [clipper.md](references/clipper.md) for all 46 Full and 28 Simple Clipper tools, 47 REST actions and their grants. Request `clipper:read` explicitly. Wildcards and `mcp:full` leave Clipper disabled. Only request content access when needed. Use the exact approved credit maximum for generation. Keep one `idempotencyKey` per write, recover lost receipts with `find_clipper_operation`, and confirm the reviewed destinations and copy before saving unscheduled drafts.
 
 ## Verify publication before sending again
 

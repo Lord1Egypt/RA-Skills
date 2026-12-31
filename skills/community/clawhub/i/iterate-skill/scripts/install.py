@@ -2849,6 +2849,31 @@ def init_config(target: Path, source: Path) -> int:
     return 0
 
 
+def _restore_project_config(project_path: Path, previous_text: str | None) -> bool:
+    """Undo a config edit after validation failed.
+
+    Restores the exact previous bytes atomically, or removes the file when it
+    did not exist before. Returns False (after a clean diagnostic) when the
+    restore itself fails, so callers can report the revert accurately instead
+    of crashing with a traceback or claiming the changes were reverted.
+    """
+    try:
+        if previous_text is not None:
+            _atomic_write_text(project_path, previous_text)
+        elif project_path.exists():
+            project_path.unlink()
+    except (OSError, ValueError) as exc:
+        _error(
+            f"Could not restore {project_path} after validation failed: {exc}"
+        )
+        _hint(
+            "The config may contain the rejected changes; fix it manually or "
+            "restore it from a backup."
+        )
+        return False
+    return True
+
+
 def list_config(target: Path) -> int:
     """Print the current project-level config."""
     project_path = target / "iterate.config.yaml"
@@ -2902,17 +2927,22 @@ def set_config_values(target: Path, source: Path, set_pairs: list[list[str]]) ->
                 _error(f"{exc}")
                 return 1
 
-    save_config(project_path, config)
+    try:
+        save_config(project_path, config)
+    except (OSError, ValueError) as exc:
+        _error(f"Cannot write {project_path}: {exc}")
+        _hint("Check file permissions and free disk space, then retry.")
+        return 1
 
     errors = _validate_project_config(target, source)
     if errors:
-        _error(f"Validation failed for {project_path}; changes have been reverted.")
+        reverted = _restore_project_config(project_path, previous_text)
+        if reverted:
+            _error(f"Validation failed for {project_path}; changes have been reverted.")
+        else:
+            _error(f"Validation failed for {project_path}.")
         for error in errors:
             _hint(f"- {error}")
-        if previous_text is not None:
-            _atomic_write_text(project_path, previous_text)
-        else:
-            project_path.unlink()
         return 1
 
     _success(f"Updated project config: {project_path}")
@@ -3126,17 +3156,22 @@ def interactive_config(
         input_func=input_func,
     )
 
-    save_config(project_path, config)
+    try:
+        save_config(project_path, config)
+    except (OSError, ValueError) as exc:
+        _error(f"Cannot write {project_path}: {exc}")
+        _hint("Check file permissions and free disk space, then retry.")
+        return 1
 
     errors = _validate_project_config(target, source)
     if errors:
-        _error(f"Validation failed for {project_path}; changes have been reverted.")
+        reverted = _restore_project_config(project_path, previous_text)
+        if reverted:
+            _error(f"Validation failed for {project_path}; changes have been reverted.")
+        else:
+            _error(f"Validation failed for {project_path}.")
         for error in errors:
             _hint(f"- {error}")
-        if previous_text is not None:
-            _atomic_write_text(project_path, previous_text)
-        else:
-            project_path.unlink()
         return 1
 
     _success(f"Configuration saved: {project_path}")

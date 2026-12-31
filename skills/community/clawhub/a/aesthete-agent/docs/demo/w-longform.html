@@ -39,6 +39,7 @@ section{padding-block:clamp(24px,3.5vw,44px);border-top:1px solid var(--line)}
 .btn:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
 table{width:100%;border-collapse:collapse}
+.tbl{overflow-x:auto}
 th{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
   text-align:left;padding:8px 6px;border-bottom:1px solid var(--ink)}
 td{font-size:13px;line-height:1.6;padding:12px 6px;border-bottom:1px solid var(--line-soft);color:var(--muted)}
@@ -126,6 +127,29 @@ label input,label select{display:block;width:100%;min-height:44px;margin-top:6px
   label{grid-column:1/-1}
   h1{font-size:clamp(40px,13vw,64px)}
 }
+
+/* ---- 手机专门版式(0.72):重排,不缩小 ---- */
+@media (max-width:600px){
+  .hero-art img{min-height:0;aspect-ratio:4/5}
+  .hero-copy{padding:22px 0 6px}
+  h1{font-size:clamp(36px,11vw,56px)}
+  .plates{display:flex;flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;
+    margin-inline:-18px;padding:0 18px 10px}
+  .p1,.p2,.p3{flex:0 0 78vw;grid-column:auto;scroll-snap-align:start}
+  .p1 img,.p2 img,.p3 img{height:64vw}
+  .tbl{overflow:visible}
+  .tbl table{display:block}
+  .tbl thead{display:none}
+  .tbl tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+  .tbl td{display:grid;grid-template-columns:5.5em 1fr;gap:10px;border:0;padding:3px 0;color:var(--ink)}
+  .tbl td::before{content:attr(data-label);font:500 12px/1.7 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)}
+  .tbl td.num{font-variant-numeric:tabular-nums}
+  .btn{width:100%}
+  .stickybar .btn{width:auto}
+  .cols{columns:1}
+  .essay .side{border-left:2px solid var(--accent);padding-left:12px}
+  .logos{grid-template-columns:repeat(2,1fr)}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 
@@ -137,7 +161,7 @@ h1{{letter-spacing:-.01em}}
 <a class="skip" href="#main">跳到主内容</a>
 <main id="main"><header class="hero noart"><div class="hero-copy"><p class="kicker">Longform / Essay</p><h1>慢下来，读一页</h1>
 <p class="dek">一篇关于“留白”的长文：从北斋的雪线，到现代页面的边距。读完大约十二分钟。</p><div class="hmeta"></div></div></header><section id="lead"><div class="wrap"><div class="shead"><h2>留白不是空的</h2></div><div class="essay"><div class="body"><p>留白不是没有画，是让画有地方呼吸。北斋画雪，不画雪，只画被雪压低的屋檐和一条断掉的线。</p><p>页面也一样。真正的边距不是剩下的空间，是被决定不放东西的地方。你删掉一个卡片，读者才看见标题。</p><p>所以慢读不是排版风格，是阅读契约：作者承诺不抢你的注意力，读者承诺多停三秒。</p><blockquote class="pull">「留白不是没有画，是让画有地方呼吸。」</blockquote></div><aside class="side">长文 / 2026
-约 1,800 字 · 12 分钟</aside></div></div></section><section id="body"><div class="wrap"><div class="shead"><h2>三条边距</h2></div><div class="cols"><p>第一条是物理边距：正文不超过 34em，长行会让眼睛找不到下一行的开头。</p><p>第二条是信息边距：一屏只给一个强调，第二个强调等于没有强调。</p><p>第三条是时间边距：段落之间留一次呼吸，读者才有机会不同意你。</p><p>三条都做到，页面才开始像一张纸，而不是一个容器。</p><p>第四条是声音：页面不该同时说话；一屏一个声部，读完再进入下一段。</p></div></div></section><section id="chronology"><div class="wrap"><div class="shead"><h2>年表</h2><p class="dek">留白观念的四次转向。</p></div><table><thead><tr><th>年份</th><th>事件</th><th>关键词</th></tr></thead><tbody><tr><td class="num">1831</td><td>北斋《富岳三十六景》</td><td>雪线与负形</td></tr><tr><td class="num">1958</td><td>瑞士网格进入杂志</td><td>非对称留白</td></tr><tr><td class="num">2010</td><td>响应式排版</td><td>行长与断点</td></tr><tr><td class="num">2026</td><td>动态视口单位</td><td>安全区与呼吸</td></tr></tbody></table></div></section></main>
+约 1,800 字 · 12 分钟</aside></div></div></section><section id="body"><div class="wrap"><div class="shead"><h2>三条边距</h2></div><div class="cols"><p>第一条是物理边距：正文不超过 34em，长行会让眼睛找不到下一行的开头。</p><p>第二条是信息边距：一屏只给一个强调，第二个强调等于没有强调。</p><p>第三条是时间边距：段落之间留一次呼吸，读者才有机会不同意你。</p><p>三条都做到，页面才开始像一张纸，而不是一个容器。</p><p>第四条是声音：页面不该同时说话；一屏一个声部，读完再进入下一段。</p></div></div></section><section id="chronology"><div class="wrap"><div class="shead"><h2>年表</h2><p class="dek">留白观念的四次转向。</p></div><div class="tbl"><table><thead><tr><th>年份</th><th>事件</th><th>关键词</th></tr></thead><tbody><tr><td class="num" data-label="年份">1831</td><td data-label="事件">北斋《富岳三十六景》</td><td data-label="关键词">雪线与负形</td></tr><tr><td class="num" data-label="年份">1958</td><td data-label="事件">瑞士网格进入杂志</td><td data-label="关键词">非对称留白</td></tr><tr><td class="num" data-label="年份">2010</td><td data-label="事件">响应式排版</td><td data-label="关键词">行长与断点</td></tr><tr><td class="num" data-label="年份">2026</td><td data-label="事件">动态视口单位</td><td data-label="关键词">安全区与呼吸</td></tr></tbody></table></div></div></section></main>
 
 <footer class="wrap" style="padding-block:26px;border-top:1px solid var(--line);font:400 12px/1.7 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)">LONGFORM / 慢读 · 2026 · 演示文本</footer>
 <dialog id="lb"><img id="li" alt="" width="1200" height="900"><div class="dcap"><span id="lc"></span><button onclick="document.getElementById('lb').close()">关闭</button></div></dialog>

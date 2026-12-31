@@ -45,6 +45,8 @@ The MCP server supports **dual-era stateless Streamable HTTP**:
 ### Scoped Tool Visibility & Pagination
 `tools/list` automatically filters tools to those permitted by the token's granted scopes and supports cursor pagination (`cursor` / `nextCursor`, 100 tools per page).
 
+For [Clipper](clipper.md), select the matching endpoint in [Connect agent](https://posttu.com/dashboard/clipper?agents=simple) and grant `clipper:read` explicitly. The initial OAuth scope list and wildcard grants leave Clipper disabled. Request only the permissions needed for the task. Use `GET /api/v1/clipper/capabilities` on REST and `tools/list` on MCP. Clipper MCP responses expose success fields directly in `result.structuredContent`.
+
 ---
 
 ## REST Response & Error Format

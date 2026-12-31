@@ -511,6 +511,14 @@ def record(
             return 0
 
         path = append_snapshot(project_root, snapshot)
+        # Report the count actually stored: append_snapshot trims history to
+        # MAX_ENTRIES and drops unreadable/corrupt lines, so len(entries)+1
+        # overstates the real snapshot number once history is full.
+        try:
+            stored_entries, _stored_skipped = load_entries(project_root)
+            stored_count = len(stored_entries)
+        except OSError:
+            stored_count = len(entries) + 1
         payload = {
             "ok": True,
             "command": "trend record",
@@ -519,13 +527,13 @@ def record(
             "history_file": str(path),
             "entry": snapshot,
             "previous": previous,
-            "count": len(entries) + 1,
+            "count": stored_count,
         }
         if json_output:
             print(json.dumps(payload, ensure_ascii=False, indent=2, default=str))
         else:
             tui.success(
-                f"Recorded snapshot #{len(entries) + 1} "
+                f"Recorded snapshot #{stored_count} "
                 f"(health: {snapshot['health']}) → {path}"
             )
         return 0

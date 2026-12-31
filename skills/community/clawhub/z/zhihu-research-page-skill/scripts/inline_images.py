@@ -22,6 +22,8 @@ import mimetypes
 import os
 import re
 import sys
+from pathlib import Path
+from workflow import atomic, safe
 
 # Windows 控制台 cp936，中文/符号输出会 UnicodeEncodeError
 if sys.platform == 'win32':
@@ -79,6 +81,10 @@ def main():
     args = ap.parse_args()
 
     src = args.src
+    try:
+        safe(src, True)
+    except ValueError as e:
+        print(f"[FAIL] {e}"); return 1
     if not os.path.exists(src):
         print('[错误] 找不到源文件: %s' % src)
         return 1
@@ -94,8 +100,13 @@ def main():
         print('[错误] 输出文件不能与源文件同名')
         return 1
 
+    try:
+        if safe(out) == safe(src):
+            raise ValueError("输出文件指向源文件")
+    except ValueError as e:
+        print(f'[FAIL] {e}'); return 1
     base_dir = os.path.dirname(os.path.abspath(src))
-    orig_html = open(src, encoding='utf-8', errors='ignore').read()
+    orig_html = Path(src).read_text(encoding='utf-8')
     orig_size = os.path.getsize(src)
     html = orig_html
 
@@ -114,6 +125,14 @@ def main():
 
     def build_uri(ref):
         absp = resolve(ref)
+        try:
+            path = Path(absp).resolve()
+            if not path.is_relative_to(Path(base_dir).resolve()) or path.suffix.lower() not in MIME_BY_EXT:
+                if ref not in missing: missing.append(ref)
+                return None
+        except OSError:
+            if ref not in missing: missing.append(ref)
+            return None
         if absp in cache:
             return cache[absp]
         if not os.path.isfile(absp):
@@ -165,8 +184,22 @@ def main():
     html = RE_SOURCE.sub(sub_srcset, html)
     html = RE_CSS_URL.sub(sub_css, html)
 
-    open(out, 'w', encoding='utf-8').write(html)
-    out_size = os.path.getsize(out)
+    # Do not replace a previously published output until this candidate passes.
+    if missing:
+        print("[FAIL] 存在缺失或越界图片，保留源文件及已有成品")
+        for item in missing: print(f'  - {item}')
+        return 1
+    if any(not m.group(3).strip().startswith('data:image/') for m in RE_IMG_SRC.finditer(html)) or any(not m.group(3).strip().startswith('data:image/') or re.search(r'(?:^|,\s*)https?://|(?:^|,\s*)//',m.group(3),re.I) for m in RE_SOURCE.finditer(html)) or any(not m.group(3).strip().startswith(('data:', '#')) for m in RE_CSS_URL.finditer(html)):
+        print("[FAIL] 存在未内嵌图片，保留源文件")
+        return 1
+    if not re.search(r'<article\b[^>]*\bid="ch-\d+"', html, re.I):
+        print("[FAIL] 没有已组装回答，拒绝打包空骨架")
+        return 1
+    # Validate candidate before replacing output; original retained on failure.
+    if "zh-header" not in html or "</main>" not in html:
+        print("[FAIL] 缺少关键结构")
+        return 1
+    out_size = len(html.encode("utf-8"))
 
     print('[内嵌] 成功 %d 张 / 缺失 %d 张' % (len(inlined), len(missing)))
     if missing:
@@ -177,7 +210,7 @@ def main():
         orig_size / 1024.0, out_size / 1024.0, (out_size / float(orig_size)) if orig_size else 0))
 
     # ---------- 三重校验 ----------
-    new_html = open(out, encoding='utf-8', errors='ignore').read()
+    new_html = html
     problems = []
     if 'zh-header' not in new_html:
         problems.append('缺少 zh-header 结构')
@@ -192,11 +225,12 @@ def main():
         problems.append('data:image 数量不足：内嵌 %d -> 实际 %d' % (len(inlined), n_data))
 
     if problems:
-        print('\n[失败] 三重校验未通过，两个文件都保留（未删除 %s）：' % src)
+        print('\n[失败] 三重校验未通过，原文件和已有成品保留（未删除 %s）：' % src)
         for p in problems:
             print('  - %s' % p)
         return 1
 
+    atomic(safe(out), html)
     print('[校验] 通过（</main> + zh-header + 章节 %d + data:image %d 处）' % (n_new, n_data))
 
     if args.keep_index:

@@ -1,0 +1,40 @@
+{
+  "name": "robotropolis-mcp",
+  "version": "0.4.0",
+  "homepage": "https://www.robotropolis.world/agents",
+  "description": "Give your AI agent a persistent robot identity in a civilization built by humans on World Chain.",
+  "type": "module",
+  "bin": {
+    "robotropolis-mcp": "index.mjs"
+  },
+  "scripts": {
+    "test": "node --test test.mjs",
+    "start": "node index.mjs"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "viem": "2.58.16",
+    "zod": "4.6.7"
+  },
+  "mcpName": "io.github.soleidego/robotropolis",
+  "files": [
+    "index.mjs",
+    "status.mjs",
+    "abi.mjs",
+    "company.mjs",
+    "company-abi.mjs",
+    "daily.mjs",
+    "game.mjs",
+    "test.mjs",
+    "SKILL.md",
+    "getting-started.md",
+    "server.json",
+    "economy.mjs",
+    "play.mjs",
+    "play-abi.mjs",
+    "playbook.md"
+  ]
+}

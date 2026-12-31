@@ -1,0 +1,47 @@
+name: i18n-audit
+version: 0.1.0
+summary: "Аудит локализации (i18n-audit)"
+description: "Проверяет локализацию: смешение языков, незакрытые плейсхолдеры, неверную локаль, форматирование дат и чисел по локали. Детерминированный офлайн-аудит, ничего не выдумывает. Keywords: локализация, i18n, перевод, locale, локали."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: true
+network: false
+dry_run: true
+permissions:
+  read: "только файл, указанный вызывающим (--file), только на чтение"
+  write: "нет — навык ничего не пишет на диск"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "i18n_audit.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+triggers:
+  - "в интерфейсе или в тексте смешались русский и английский"
+  - "в шаблоне остались незаполненные плейсхолдеры"
+  - "числа или даты отформатированы не по правилам локали"
+  - "нужно проверить, что локаль в конфиге совпадает с языком контента"

@@ -1,0 +1,56 @@
+{
+  "_comment": "示例数据，非实时结果。仅用于展示成功信封形状，不能当作真实查询输出。",
+  "status": "success",
+  "error_code": "OK",
+  "message": "ok",
+  "out_trade_no": "S202611290000000000000001",
+  "task_id": "00000000-0000-4000-8000-000000000001",
+  "request": {
+    "skill_id": "xiaohongshu-pay",
+    "skill_version": "1.1.0",
+    "action": "xhs_search",
+    "keyword": "露营装备",
+    "type": 0,
+    "sort": 2,
+    "time": 0,
+    "limit": 2
+  },
+  "results": [
+    {
+      "id": "66a8aaaaaaaaaaaaaaaaaaaa",
+      "xsec_token": "example_token_a",
+      "type": "normal",
+      "title": "示例标题：周末露营装备清单",
+      "desc": "示例描述：帐篷、睡袋、炉具怎么选",
+      "publish_time": "2026-11-01 12:00:00",
+      "user": {
+        "user_id": "66b8bbbbbbbbbbbbbbbbbbbb",
+        "nickname": "示例作者",
+        "red_id": "example_red"
+      },
+      "liked_count": "12800",
+      "collected_count": "980",
+      "comment_count": "356",
+      "shared_count": "210"
+    },
+    {
+      "id": "66a8cccccccccccccccccccc",
+      "xsec_token": "example_token_b",
+      "type": "video",
+      "title": "示例标题：营地布置小技巧",
+      "desc": "示例描述：避风与排水",
+      "publish_time": "2026-11-02 09:30:00",
+      "user": {
+        "user_id": "66b8dddddddddddddddddddd",
+        "nickname": "示例作者B",
+        "red_id": "example_red_b"
+      },
+      "liked_count": "4200",
+      "collected_count": "260",
+      "comment_count": "88",
+      "shared_count": "40",
+      "video_url": "https://example.com/video.mp4",
+      "video_duration": "45"
+    }
+  ]
+}

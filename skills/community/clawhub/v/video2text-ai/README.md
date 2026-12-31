@@ -2,7 +2,7 @@
 
 丢进一个 mp4，拿回一份能直接用的文案。支持视频转文字、文案提取、总结、改写、金句和翻译。
 
-**维护状态**：持续更新中，当前版本 `1.1.2`，[更新日志](references/changelog.md)。安全与隐私见 [SECURITY.md](SECURITY.md)。发布前跑 `npm run check`；无 TOKEN 时可先 `--dry-run`，样例见 [examples/](examples/)，FAQ 见 [references/faq.md](references/faq.md)。
+**维护状态**：持续更新中，当前版本 `1.1.3`，[更新日志](references/changelog.md)。安全与隐私见 [SECURITY.md](SECURITY.md)。发布前跑 `npm run check`；无 TOKEN 时可先 `--dry-run`，样例见 [examples/](examples/)，FAQ 见 [references/faq.md](references/faq.md)。
 
 ## 效果对比（示例）
 

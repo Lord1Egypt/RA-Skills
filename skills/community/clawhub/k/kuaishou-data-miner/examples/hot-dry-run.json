@@ -1,0 +1,17 @@
+{
+  "_comment": "示例数据，非实时结果。热榜省略 --category 时 request.category 为 default。",
+  "status": "dry_run",
+  "error_code": "DRY_RUN_OK",
+  "message": "ok",
+  "timestamp": "2026/12/24 15:00:00",
+  "request": {
+    "command": "hot",
+    "category": "default"
+  },
+  "metadata": {
+    "skill_version": "2.0.0",
+    "runtime_version": "22.x",
+    "execution_time": 12
+  },
+  "results": null
+}

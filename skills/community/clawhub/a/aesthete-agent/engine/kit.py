@@ -116,6 +116,7 @@ section{{padding-block:{t['pad']};border-top:1px solid var(--line)}}
 .btn:hover{{background:var(--ink);border-color:var(--ink);color:var(--bg)}}
 .btn.ghost{{background:transparent;color:var(--ink);border-color:var(--line)}}
 table{{width:100%;border-collapse:collapse}}
+.tbl{{overflow-x:auto}}
 th{{font:500 12px/1 {t['mono']};letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
   text-align:left;padding:8px 6px;border-bottom:1px solid var(--ink)}}
 td{{font-size:13px;line-height:1.6;padding:12px 6px;border-bottom:1px solid var(--line-soft);color:var(--muted)}}
@@ -203,6 +204,29 @@ label input,label select{{display:block;width:100%;min-height:44px;margin-top:6p
   label{{grid-column:1/-1}}
   h1{{font-size:clamp(40px,13vw,64px)}}
 }}
+
+/* ---- 手机专门版式(0.72):重排,不缩小 ---- */
+@media (max-width:600px){{
+  .hero-art img{{min-height:0;aspect-ratio:4/5}}
+  .hero-copy{{padding:22px 0 6px}}
+  h1{{font-size:clamp(36px,11vw,56px)}}
+  .plates{{display:flex;flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;
+    margin-inline:-18px;padding:0 18px 10px}}
+  .p1,.p2,.p3{{flex:0 0 78vw;grid-column:auto;scroll-snap-align:start}}
+  .p1 img,.p2 img,.p3 img{{height:64vw}}
+  .tbl{{overflow:visible}}
+  .tbl table{{display:block}}
+  .tbl thead{{display:none}}
+  .tbl tr{{display:block;padding:10px 0;border-bottom:1px solid var(--line)}}
+  .tbl td{{display:grid;grid-template-columns:5.5em 1fr;gap:10px;border:0;padding:3px 0;color:var(--ink)}}
+  .tbl td::before{{content:attr(data-label);font:500 12px/1.7 {t['mono']};color:var(--muted)}}
+  .tbl td.num{{font-variant-numeric:tabular-nums}}
+  .btn{{width:100%}}
+  .stickybar .btn{{width:auto}}
+  .cols{{columns:1}}
+  .essay .side{{border-left:2px solid var(--accent);padding-left:12px}}
+  .logos{{grid-template-columns:repeat(2,1fr)}}
+}}
 @media (prefers-reduced-motion:reduce){{*,*::before,*::after{{animation:none!important;transition:none!important}}}}
 {extra}
 {EXTRA.get(world.key, "")}
@@ -240,10 +264,13 @@ def plates(items):
 def table(head, rows, caption=""):
     h = "".join(f"<th>{esc(x)}</th>" for x in head)
     body = "".join("<tr>" + "".join(
-        f'<td class="num">{esc(c)}</td>' if j == 0 else f"<td>{esc(c)}</td>"
+        f'<td class="num" data-label="{esc(head[j] if j < len(head) else "")}">{esc(c)}</td>'
+        if j == 0 else
+        f'<td data-label="{esc(head[j] if j < len(head) else "")}">{esc(c)}</td>'
         for j, c in enumerate(r)) + "</tr>" for r in rows)
     cap = f"<caption>{esc(caption)}</caption>" if caption else ""
-    return f"<table>{cap}<thead><tr>{h}</tr></thead><tbody>{body}</tbody></table>"
+    return (f'<div class="tbl"><table>{cap}<thead><tr>{h}</tr></thead>'
+            f"<tbody>{body}</tbody></table></div>")
 
 
 def essay(paras, quote="", side=""):

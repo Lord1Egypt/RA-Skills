@@ -123,7 +123,7 @@ Title limits the forms enforce: eBay, Poshmark, Mercari, Depop 80; Grailed 70; F
 | `GET /v1/taxonomy/{platform}/categories/{id}/aspects` | `listings:read` | `crossly.taxonomy.aspects(platform, id)` |
 | `GET /v1/taxonomy/{platform}/suggest?q=` | `listings:read` | `crossly.taxonomy.suggest(platform, q)` |
 
-The canonical aspects carry `required` and `cardinality` from the eBay category the concept maps to, `freeText` (any text) or known `values`, and `marketplaces` (each marketplace's attribute name). The marketplace taxonomy routes are live for eBay and Etsy and served from harvested trees for the cookie platforms (Etsy `suggest` returns an empty list: browse its tree). A marketplace that cannot be reached answers `502 taxonomy_fetch_failed`.
+The canonical aspects carry `required` and `cardinality` from the eBay category the concept maps to, `freeText` (any text) or known `values`, and `marketplaces` (each marketplace's attribute name). The marketplace taxonomy routes are live for eBay and Etsy and served from stored category trees for Poshmark, Mercari, Depop and similar marketplaces (Etsy `suggest` returns an empty list: browse its tree). A marketplace that cannot be reached answers `502 taxonomy_fetch_failed`.
 
 To pin a marketplace's own category instead of the mapped one, put its key in `overrides`: `ebay.categoryId`, `etsy.taxonomyId`, `vinted.catalogId`, `depop.productType` and so on. Once any category key is set for a platform, `categoryId` no longer fills that platform.
 

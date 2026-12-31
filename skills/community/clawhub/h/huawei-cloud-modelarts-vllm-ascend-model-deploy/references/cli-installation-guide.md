@@ -134,8 +134,8 @@ hcloud --help
 # 测试认证（列出 OBS 桶）
 hcloud obs ls
 
-# 测试 ModelArts 服务（列出工作空间）
-hcloud ModelArts ListWorkspaces --cli-region=cn-north-4 --project_id=<PROJECT_ID>
+# 测试认证（列出 ECS 服务器）
+hcloud ECS NovaListServers --cli-region=cn-north-4 --project_id=<PROJECT_ID>
 ```
 
 ---

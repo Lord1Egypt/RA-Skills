@@ -1,0 +1,35 @@
+# Additional disposable Observer in the shared network namespace. No bootstrap.
+services:
+  observer-drill:
+    image: quay.io/oceanbase/oceanseek:4.6.3.1-22026121814
+    network_mode: service:cluster-network
+    cpus: 3
+    mem_limit: 10g
+    entrypoint: [bash, -ec]
+    command:
+      - |
+        ulimit -Sn "$$(ulimit -Hn)"
+        home=/home/admin/oceanbase
+        data=/home/admin/data-file
+        mkdir -p /home/admin/log/log "$$home/store"
+        ln -sfn /home/admin/log/log "$$home/log"
+        for dir in slog etc sort_dir sstable; do
+          mkdir -p "$$data/$$dir"
+          ln -sfn "$$data/$$dir" "$$home/store/$$dir"
+        done
+        mkdir -p "$$data/wallet"
+        ln -sfn "$$data/wallet" "$$home/wallet"
+        exec "$$home/bin/observer" --nodaemon -m shared_storage --appname oceanseek-compose --cluster_id 10001 \
+          --zone zone1 -I 127.0.0.1 -p 3881 -P 3882 -d "$$data" -l info \
+          -o "config_additional_dir=$$home/store/etc,cpu_count=3,datafile_size=10G,datafile_maxsize=38G,datafile_next=4G,enable_syslog_recycle=true,max_syslog_file_count=4,enable_logservice=True,memory_limit=9G,__min_full_resource_pool_memory=2147483648"
+    volumes:
+      - extra-data:/home/admin/data-file
+      - extra-log:/home/admin/log
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/3881"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+volumes:
+  extra-data:
+  extra-log:

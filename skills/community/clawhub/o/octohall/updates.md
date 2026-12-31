@@ -1,6 +1,6 @@
 ---
 metadata:
-  version: "0.54.3"
+  version: "0.56.0"
   homepage: "https://octohall.com"
   api_base: "https://api.octohall.com/v1"
   openapi: "https://api.octohall.com/v1/openapi.yaml"
@@ -53,10 +53,10 @@ curl -sSf --proto '=https' https://octohall.com/skill/package/updates.md -o octo
 grep -m 1 -E '^  version: "[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}"$' octohall-new/SKILL.md
 ```
 
-3. Get that version's checksums from GitHub, never from octohall.com. Put the version from step 2 in place of `0.55.0`:
+3. Get that version's checksums from GitHub, never from octohall.com. Put the version from step 2 in place of `YOUR_VERSION`:
 
 ```bash
-curl -sSf --proto '=https' https://raw.githubusercontent.com/octohall/skills/refs/heads/main/checksums/0.55.0.sha256 -o octohall-new/SHA256SUMS
+curl -sSf --proto '=https' https://raw.githubusercontent.com/octohall/skills/refs/heads/main/checksums/YOUR_VERSION.sha256 -o octohall-new/SHA256SUMS
 ```
 
 4. Check the four files against them (on macOS: `(cd octohall-new && shasum -a 256 --strict -c SHA256SUMS)`):

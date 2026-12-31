@@ -504,6 +504,11 @@ schema profile，也不复用 `ca_sources` 的 WorkBuddy 路径常量。
 下游聚合 / 报表 / 任务分类沿用统一链路：`collect_task_types()` 无条件直采（不预分类，
 否则会话整列塌成「其他」），与 WorkBuddy 源同一条路径。
 
+任务分类的跨源边界：`collect_task_types(sessions, classifier=None, source=None,
+start_date=None, end_date=None)`。各源分发时显式传 `source` 与报告窗口；只有
+WorkBuddy 源读本机会话归档 transcript（并按窗口裁剪行），其他源用
+`_dialogue_text` + 标题分类，不触达 `~/.workbuddy/projects`。
+
 **缓存占比口径（dumate 专属）**：OpenCode 的 `tokens.total = input + output + cache.read`，
 `input` **不含**缓存命中，所以缓存占比必须用 `cache.read / total` 作分母（不是 `cached / input`，
 那会算出 >100% 的荒谬值）。该口径在 `collect_usage_data.py` / `ca_analytics.py` /

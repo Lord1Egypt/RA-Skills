@@ -4,7 +4,7 @@
 
 - Node.js 16.14.0+，Windows / Linux / macOS；必需环境变量 `GUAIKEI_API_TOKEN`（16–256 位字母、数字、下划线或连字符）。
 - 发布前自检：`npm run check`（= `validate`：版本三处一致 + 语法检查 + `node:test`）。
-- 只想核对参数：加 `--dry-run`（不上传、不创建解析任务）。看版本：`--version`。装好后自检：`--doctor`（查 Node / TOKEN 格式 / HTTPS，不建任务）。
+- 只想核对参数：加 `--dry-run`（不上传、不创建解析任务）。看版本：`--version`。装好后自检：`--doctor`（查 Node / TOKEN 格式 / HTTPS，不建任务；`checks.token.verified` 固定为 `false`，通过不代表 TOKEN 有效或余额、次数充足）。`--version` 与 `--doctor` 只能单独使用，与其它参数混用时以退出码 1 报错。
 - 样例（示例数据，非实时）：仓库 `examples/`；安全边界见 [SECURITY.md](../SECURITY.md)。
 
 ### 配置 TOKEN
@@ -23,7 +23,7 @@ node scripts/video2text/index.js --file "/path/to/video.mp4" --dry-run
 node scripts/video2text/index.js --file "https://example.com/a.mp4" --prompt "总结要点" --dry-run
 ```
 
-`--dry-run` / `--doctor` 的 stdout 为 JSON 信封；正式转写成功时 stdout 仍为纯文案。
+`--dry-run` / `--doctor` 的 stdout 为 JSON 信封；正式转写成功时 stdout 仍为纯文案。`--dry-run` 校验通过时不写 stderr，参数警告放在 `metadata.warnings`。
 
 ## 能力边界速查
 

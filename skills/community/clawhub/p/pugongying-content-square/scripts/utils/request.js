@@ -1,7 +1,7 @@
 const https = require("https");
 const querystring = require("querystring");
 const constants = require("../config/constants");
-const { withRetry } = require("./retry");
+const { withRetry, currentDeadline } = require("./retry");
 const {
   SkillError,
   ApiError,
@@ -13,8 +13,9 @@ const { mapBackendApiError } = require("./backendCodes");
 const utils = require("./utils");
 const { skillName } = require("./name");
 
-async function request(options, data = null) {
-  return new Promise((resolve, reject) => {
+async function request(options, data = null, deadline) {
+  let hardTimer;
+  const pending = new Promise((resolve, reject) => {
     let timedOut = false;
     let settled = false;
     const finish = (fn, value) => {
@@ -35,30 +36,9 @@ async function request(options, data = null) {
         res.on("end", () => {
           if (timedOut || settled) return;
           if (res.statusCode === 200) {
+            let jsonBody;
             try {
-              const jsonBody = JSON.parse(body);
-              if (typeof jsonBody.errcode !== "number") {
-                finish(
-                  reject,
-                  new ApiError("API_ERROR", "接口响应缺少有效的 errcode", true),
-                );
-              } else if (jsonBody.errcode === 0) {
-                finish(resolve, jsonBody);
-              } else if (
-                jsonBody.errcode === 401 ||
-                jsonBody.errcode === 403
-              ) {
-                const e = new AuthError(
-                  "GUAIKEI_API_TOKEN 无效，请检查环境变量或联系客服",
-                );
-                e.noRetry = true;
-                finish(reject, e);
-              } else {
-                finish(
-                  reject,
-                  mapBackendApiError(jsonBody.errcode, jsonBody.errmsg),
-                );
-              }
+              jsonBody = JSON.parse(body);
             } catch (parseError) {
               // HTTP 200 但非 JSON（网关/HTML 错误页等）属稳定故障，勿当瞬时网络问题重试 create
               finish(
@@ -68,6 +48,34 @@ async function request(options, data = null) {
                   `响应解析失败: ${parseError.message}`,
                   true,
                 ),
+              );
+              return;
+            }
+            if (
+              !jsonBody ||
+              typeof jsonBody !== "object" ||
+              Array.isArray(jsonBody) ||
+              typeof jsonBody.errcode !== "number"
+            ) {
+              finish(
+                reject,
+                new ApiError("API_ERROR", "接口响应缺少有效的 errcode", true),
+              );
+            } else if (jsonBody.errcode === 0) {
+              finish(resolve, jsonBody);
+            } else if (
+              jsonBody.errcode === 401 ||
+              jsonBody.errcode === 403
+            ) {
+              const e = new AuthError(
+                "GUAIKEI_API_TOKEN 无效，请检查环境变量或联系客服",
+              );
+              e.noRetry = true;
+              finish(reject, e);
+            } else {
+              finish(
+                reject,
+                mapBackendApiError(jsonBody.errcode, jsonBody.errmsg),
               );
             }
           } else if (res.statusCode === 401 || res.statusCode === 403) {
@@ -146,9 +154,31 @@ async function request(options, data = null) {
       reject(new TimeoutError(`请求超时 (${constants.REQUEST_TIMEOUT}ms)`));
     });
 
+    // socket timeout 只算空闲时间；这里按墙钟限制单次请求和等待预算
+    const now = Date.now();
+    const requestEnd = now + constants.REQUEST_TIMEOUT;
+    const budgetFirst = deadline !== undefined && deadline < requestEnd;
+    hardTimer = setTimeout(
+      () => {
+        if (settled) return;
+        timedOut = true;
+        settled = true;
+        req.destroy();
+        if (budgetFirst) {
+          const e = new TimeoutError("等待时间已用尽");
+          e.deadlineHit = true;
+          reject(e);
+        } else {
+          reject(new TimeoutError(`请求超时 (${constants.REQUEST_TIMEOUT}ms)`));
+        }
+      },
+      Math.max(0, (budgetFirst ? deadline : requestEnd) - now),
+    );
+
     if (data) req.write(data);
     req.end();
   });
+  return pending.finally(() => clearTimeout(hardTimer));
 }
 
 async function postJson(path, params, data, token) {
@@ -179,7 +209,7 @@ async function postJson(path, params, data, token) {
   return await request(options, jsonData);
 }
 
-async function getJson(path, params, token) {
+async function getJson(path, params, token, deadline) {
   if (!path || typeof path !== "string") {
     throw new SkillError("PATH_INVALID", "path 必须是非空字符串", true);
   }
@@ -196,7 +226,7 @@ async function getJson(path, params, token) {
     method: "GET",
     headers: { "Accept-Encoding": "identity", TOKEN: token },
   };
-  return await request(options);
+  return await request(options, null, deadline);
 }
 
 /**
@@ -221,20 +251,28 @@ async function requestApi(
   maxAttempts,
   actionName,
 ) {
-  return await withRetry(
-    async () => {
-      if (method === "POST") {
-        return await postJson(path, params, data, token);
-      }
-      return await getJson(path, params, token);
-    },
-    maxAttempts,
-    (attempt, err) => {
-      utils.printError(
-        `【${actionName}重试】 ${attempt + 1}/${maxAttempts} 次 - ${err.message}`,
-      );
-    },
-  );
+  try {
+    return await withRetry(
+      async () => {
+        if (method === "POST") {
+          return await postJson(path, params, data, token);
+        }
+        return await getJson(path, params, token);
+      },
+      maxAttempts,
+      (attempt, err) => {
+        utils.printError(
+          `【${actionName}重试】 ${attempt + 1}/${maxAttempts} 次 - ${err.message}`,
+        );
+      },
+    );
+  } catch (error) {
+    // Create / 同步 GET 不走 classifyPollError；errcode 1 重试耗尽后收口为 TIMEOUT，避免信封透出 "1"
+    if (error && String(error.code) === "1") {
+      throw new SkillError("TIMEOUT", "任务仍在处理中, 请稍后重试", true);
+    }
+    throw error;
+  }
 }
 
 /**
@@ -260,9 +298,21 @@ function sleep(ms) {
 }
 
 /**
- * 轮询任务结果。次数使用 QUERY_MAX_ATTEMPTS。
- * 两次查询之间的等待从 RETRY_INTERVAL 起按 2、4、8 秒翻倍，单次最长 60 秒。
- * 次数用尽仍是「处理中」时抛出 TIMEOUT，不把未完成当成空结果。
+ * 第 attempt 次查询后的等待时长。
+ * @param {number} attempt
+ * @returns {number}
+ */
+function pollDelay(attempt) {
+  return Math.min(
+    constants.RETRY_INTERVAL * 2 ** attempt,
+    constants.POLL_INTERVAL_MAX,
+  );
+}
+
+/**
+ * 轮询任务结果。截止时间取本次命令的等待预算（--max-wait）。
+ * 两次查询之间从 RETRY_INTERVAL 起按 2、4、8 秒翻倍，单次最长 POLL_INTERVAL_MAX。
+ * 预算用尽仍是「处理中」时抛出 TIMEOUT，不把未完成当成空结果。
  * @param {string} path
  * @param {object} params 查询参数；有任务 id 时应为 `{ id }`（业务字段由调用方决定是否省略）
  * @param {string} token
@@ -270,28 +320,41 @@ function sleep(ms) {
  * @returns {Promise<object>}
  */
 async function pollTaskResult(path, params, token, actionName) {
-  const maxAttempts = constants.QUERY_MAX_ATTEMPTS;
+  const deadline =
+    currentDeadline() ?? Date.now() + constants.MAX_WAIT_DEFAULT * 1000;
   let lastError;
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+  for (let attempt = 0; Date.now() < deadline; attempt++) {
     try {
-      return await getJson(path, params, token);
+      return await getJson(path, params, token, deadline);
     } catch (error) {
+      if (error && error.deadlineHit) {
+        // 被预算截断的请求不覆盖上一次真实结果
+        lastError = lastError || error;
+        break;
+      }
       lastError = error;
       const kind = classifyPollError(error);
       if (kind === "fail") throw error;
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       if (kind === "pending") {
         utils.printInfo(
-          `【${actionName}】处理中 ${attempt + 1}/${maxAttempts}`,
+          `【${actionName}】处理中 第 ${attempt + 1} 次, 剩余 ${left} 秒`,
         );
       } else {
         utils.printError(
-          `【${actionName}重试】 ${attempt + 1}/${maxAttempts} 次 - ${error.message}`,
+          `【${actionName}重试】 第 ${attempt + 1} 次, 剩余 ${left} 秒 - ${error.message}`,
         );
       }
-      if (attempt < maxAttempts - 1) {
-        const delay = Math.min(constants.RETRY_INTERVAL * 2 ** attempt, 60000);
+      const delay = pollDelay(attempt);
+      const remaining = deadline - Date.now();
+      if (delay < remaining) {
         await sleep(delay);
+        continue;
       }
+      // 预算将尽：留 1 秒做最后一次查询
+      const finalDelay = remaining - 1000;
+      if (finalDelay < 1000) break;
+      await sleep(finalDelay);
     }
   }
   if (classifyPollError(lastError) === "pending") {
@@ -308,4 +371,5 @@ module.exports = {
   requestApi,
   pollTaskResult,
   classifyPollError,
+  pollDelay,
 };

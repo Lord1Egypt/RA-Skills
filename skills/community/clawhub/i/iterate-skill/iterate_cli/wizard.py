@@ -580,15 +580,17 @@ def _load_existing_onboarding_data(project_root: Path) -> OnboardingData | None:
 
         raw_dimensions = config.get("dimensions")
         # Normalize: coerce non-string list elements to strings, drop empty and
-        # YAML-null entries, drop duplicates, and fall back to the canonical
-        # set when nothing survives. A scalar/non-list hand edit (`dimensions:
-        # "correctness"`) must not be iterated character-by-character, and an
-        # all-empty list must not be persisted — doctor treats both as errors,
-        # so a wizard that re-persisted either would keep flagging a config it
-        # had just "loaded" (same class of defect as the goal/max_rounds
-        # normalization below). Mirrors refresh._build_refresh_data, which has
-        # no ScanResult available here and therefore falls back to the
-        # canonical defaults instead of scan suggestions.
+        # YAML-null entries, drop duplicates, keep only canonical dimension
+        # names, and fall back to the canonical set when nothing survives. A
+        # scalar/non-list hand edit (`dimensions: "correctness"`) must not be
+        # iterated character-by-character, an unknown name (e.g. a typo or
+        # `[1, 2]`) must not be persisted, and an all-empty list must not
+        # either — doctor/schema treat all of those as errors, so a wizard
+        # that re-persisted them would keep flagging a config it had just
+        # "loaded" (same class of defect as the goal/max_rounds normalization
+        # below). Mirrors refresh._build_refresh_data, which filters to
+        # CANONICAL_DIMENSIONS and has no ScanResult available here so falls
+        # back to the canonical defaults instead of scan suggestions.
         from iterate_cli.dimension_sets import CANONICAL_DIMENSIONS
 
         dimensions: list[str] = []
@@ -597,7 +599,7 @@ def _load_existing_onboarding_data(project_root: Path) -> OnboardingData | None:
                 if raw is None:
                     continue
                 text = str(raw).strip()
-                if not text or text in dimensions:
+                if text not in CANONICAL_DIMENSIONS or text in dimensions:
                     continue
                 dimensions.append(text)
         if not dimensions:

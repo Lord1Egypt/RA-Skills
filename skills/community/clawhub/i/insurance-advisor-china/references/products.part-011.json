@@ -3,44 +3,9 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 11,
   "count": 16,
-  "product_count": 179
+  "product_count": 178
  },
  "products": [
-  {
-   "id": "NEW_1330",
-   "name": "京东安联祥宁定期疾病保险",
-   "company": "京东安联财产保险",
-   "type": "重疾险",
-   "subtype": "定期重疾",
-   "premium_per_10k": 155,
-   "min_coverage": 5,
-   "max_coverage": 100,
-   "coverage_period": "至70周岁",
-   "waiting_period": "180天",
-   "key_benefits": [
-    "120种重疾保障",
-    "60种轻症保障"
-   ],
-   "notes": "多次赔付重疾险，保障更充分",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "20年",
-   "payment_choices": [
-    "趸交",
-    "3年",
-    "5年",
-    "10年",
-    "15年",
-    "20年"
-   ],
-   "highlights": "120种重疾保障、60种轻症保障",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 70,
-   "coverage_period_duration_unit": "to_age",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
   {
    "id": "NEW_1331",
    "name": "建信寿祥宁终身寿险",

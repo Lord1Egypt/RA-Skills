@@ -1,0 +1,20 @@
+{
+  "name": "oceanseek",
+  "version": "0.1.1",
+  "description": "Deploy and operate OceanSeek with Docker Compose, Helm, or OCP",
+  "files": [
+    "SKILL.md",
+    "README.md",
+    "LICENSE",
+    "agents/",
+    "assets/",
+    "references/",
+    "scripts/"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/oceanbase/oceanbase-skills.git",
+    "directory": "skills/oceanseek"
+  },
+  "license": "MIT-0"
+}

@@ -1,0 +1,21 @@
+name: tam-sam-som-calculator
+slug: tam-sam-som-calculator
+version: 0.1.0
+category: content
+subgroup: -
+description: "TAM по числу клиентов, среднему чеку и частоте покупок. Применяй, когда оценить объём рынка: TAM, SAM, SOM в деньгах и штуках. Keywords: объём рынка, tam, sam, som."
+summary: "Market Sizing — оценка объёма рынка"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [content, beta]

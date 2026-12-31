@@ -224,14 +224,18 @@ def _schema_violations(config: dict[str, Any]) -> list[str] | None:
     violations: list[str] = []
     try:
         validator = Draft202012Validator(schema)
-    except ValueError:
-        # Schema is structurally invalid (e.g. malformed ``$ref`` / type
-        # constraint). Skipping schema validation is safer than crashing the
-        # whole doctor run on a broken schema file.
+        for error in validator.iter_errors(config):
+            path = "/".join(str(part) for part in error.path) or "<root>"
+            violations.append(f"{path}: {error.message}")
+    except Exception:  # noqa: BLE001 - jsonschema raises broken-schema errors lazily
+        # Schema is structurally invalid (e.g. malformed ``$ref`` / unknown
+        # type constraint). Some of those errors (UnknownType, unresolved
+        # $ref) only surface from ``iter_errors``, not the constructor, which
+        # is why the whole validate pass is guarded. Skipping schema
+        # validation is safer than crashing the whole doctor run on a broken
+        # schema file; callers already distinguish ``None`` (unavailable) from
+        # an empty list (valid).
         return None
-    for error in validator.iter_errors(config):
-        path = "/".join(str(part) for part in error.path) or "<root>"
-        violations.append(f"{path}: {error.message}")
     return violations
 
 
@@ -1319,7 +1323,17 @@ def _check_iterate_md_markers(report: DoctorReport, project_root: Path) -> None:
     iterate_md_path = project_root / ITERATE_MD
     try:
         content = iterate_md_path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as exc:
+    except FileNotFoundError:
+        # Missing ITERATE.md is not an "exists but could not be read as UTF-8"
+        # problem; say what is actually wrong and how to fix it.
+        _warn(
+            report,
+            "iterate.md.markers",
+            "ITERATE.md is missing.",
+            "Run `iterate onboard` to create it.",
+        )
+        return
+    except UnicodeDecodeError as exc:
         # Unreadable/non-UTF-8 ITERATE.md must not vanish from the report:
         # silently returning produced "onboarding ✓ + 0 marker findings" —
         # a fake-complete healthy report for a file doctor could not read.
@@ -1328,6 +1342,14 @@ def _check_iterate_md_markers(report: DoctorReport, project_root: Path) -> None:
             "iterate.md.markers",
             "ITERATE.md exists but could not be read as UTF-8.",
             f"{exc}. Re-save the file as UTF-8, then re-run `iterate doctor`.",
+        )
+        return
+    except OSError as exc:
+        _warn(
+            report,
+            "iterate.md.markers",
+            "ITERATE.md exists but could not be read.",
+            f"{exc}. Check the file's permissions, then re-run `iterate doctor`.",
         )
         return
     if not has_valid_user_owned_markers(content):

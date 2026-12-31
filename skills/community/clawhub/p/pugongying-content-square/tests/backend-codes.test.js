@@ -40,9 +40,11 @@ describe("mapBackendApiError", () => {
     assert.equal(e.noRetry, false);
   });
 
-  it("unknown codes become API_ERROR", () => {
+  it("unknown codes and db errcode 16 become API_ERROR", () => {
     const e = mapBackendApiError(99, "奇怪错误");
     assert.equal(e.code, "API_ERROR");
     assert.match(e.message, /errcode=99/);
+    const e16 = mapBackendApiError(16, "db error");
+    assert.equal(e16.code, "API_ERROR");
   });
 });

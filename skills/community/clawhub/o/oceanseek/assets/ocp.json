@@ -1,0 +1,41 @@
+{
+  "url": "http://127.0.0.1:8080",
+  "user": "admin",
+  "run_user": "admin",
+  "build": "4.6.0-20261204123521",
+  "storage": {"name": "example_store", "endpoint": "https://s3.example.org", "region": "us-east-1"},
+  "zones": [
+    {"name": "zone1", "ip": "192.0.2.11", "observer": true},
+    {"name": "zone2", "ip": "192.0.2.12", "observer": true},
+    {"name": "zone3", "ip": "192.0.2.13", "observer": false}
+  ],
+  "logservice": {
+    "name": "example_ls",
+    "version": "1.3.3-152026112014",
+    "object_path": "example-log/ls01",
+    "install_path": "/home/admin/logservice",
+    "local_path": "/data/log/logservice",
+    "parameters": {"memory_limit": "4G", "log_disk_size": "9G"}
+  },
+  "oceanseek": {
+    "cgroup_enabled": false,
+    "name": "example_seek",
+    "version": "4.6.3.0-482026112114",
+    "object_path": "example-data/db01",
+    "install_path": "/home/admin/oceanbase",
+    "local_path": "/data/1/oseek/data",
+    "parameters": {
+      "memory_limit": "12G",
+      "datafile_size": "10G",
+      "syslog_level": "WARN",
+      "internal_sql_execute_timeout": "180s",
+      "rpc_timeout": "10s"
+    }
+  },
+  "sha256": {
+    "oblogservice-ce": "10aa5be04031a91ed644e1ec78d0ff2d12c860de9bad5269819331f8883a990a",
+    "oceanseek": "51c5c7d609a9855042f78840dfa810493bde766fdab298cbed53d398d1eed125",
+    "oceanseek-libs": "c55819c1dc5ac3793e44279d543e0a246064342b6c1c4c39d06f0d5976309d35",
+    "oceanseek-utils": "82fcdec037395ff123c5358475cc93f65c71b2aa322ec9340aaf09dd2982ab5b"
+  }
+}

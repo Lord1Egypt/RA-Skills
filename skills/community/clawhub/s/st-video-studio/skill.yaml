@@ -1,0 +1,42 @@
+name: video-studio
+version: 0.1.0
+summary: "Видео-студия"
+description: "Vertical video studio: builds a storyboard, shot list and a vertical MP4 from a brief plus asset files, locally with ffmpeg. Remote text compression is opt-in only (SPRU_SQUEEZE_URL). Keywords: reels, shorts, vertical video, storyboard, shot list."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: false
+permissions:
+  read: "только текст, переданный вызывающим, и файлы по путям из --tz/--file"
+  write: "только рабочие файлы ролика и отчёты QC по путям из --out/--file (путь задаёт вызывающий); чужие файлы не создаются и не изменяются"
+  network: "по умолчанию сетевых вызовов нет; удалённое сжатие включается только если оператор явно задал переменную окружения SPRU_SQUEEZE_URL"
+  delete: false
+  exec: true
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "video_studio.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3

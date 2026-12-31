@@ -1,0 +1,21 @@
+name: meeting-notes-summarizer
+slug: meeting-notes-summarizer
+version: 0.1.0
+category: content
+subgroup: -
+description: "Meeting notes, transcript and action items from a Russian meeting. Применяй, когда прислали запись или расшифровку встречи, созвона, планёрки, совещания. Keywords: meeting notes, minutes, transcript, action items, decisions."
+summary: "Конспекты встреч RU"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [content, beta]

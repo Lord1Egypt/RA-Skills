@@ -9,7 +9,10 @@
 
 | 版本 | 日期 | 首条要点 |
 |---|---|---|
-| **v9.2.0（当前）** | 2026-12-27 | 图型批 2：第 47 号 `treemap` 矩形树图（squarified 布局+group/value 双着色+实测宽度自适应直标）与第 48 号 `hexbin` 六边形密度箱图（分箱计数+色条）；模板 ×4 真实公开数据，案例 126→130 |
+| **v9.5.0（当前）** | 2026-12-28 | 画廊扩容：案例 130→140（+10 真实公开数据模板：tips/penguins×十图型）+文档终态（self-audit 双旗标进 SKILL_ZH 能力表） |
+| v9.4.0 | 2026-12-27 | 渲染工艺：path.simplify 提速（rcParams，顶点坍缩矢量体积降）+散点栅格化阈值参数化（默认 50K 不变）；TestV90400 5 项含确定性契约 |
+| v9.3.0 | 2026-12-27 | 视觉自审管线：五镜机械闸（墨迹/出格/互压/对比/交付分辨率测量）hardcode 进保存路径，`--self-audit-report`/`--self-audit-fail`；判据=评审实锤 AF-2/4/5 |
+| v9.2.0 | 2026-12-27 | 图型批 2：第 47 号 `treemap` 矩形树图（squarified 布局+group/value 双着色+实测宽度自适应直标）与第 48 号 `hexbin` 六边形密度箱图（分箱计数+色条）；模板 ×4 真实公开数据，案例 126→130 |
 | v9.1.0 | 2026-12-27 | 排版工艺 v2：measure_text_width 实测文字宽度（替代硬编码系数）；atelier stacked 图例外置；--consistent-colors 碰撞限定语补文档；840 测试 |
 | v9.0.0 | 2026-12-27 | 主题系统 v3·aesthete 语域族：+4 主题（editorial 出版编辑/gallery 画廊冷调/product 产品 ledger/deep-pine 暗底 Pine），总 12→16 套；全部过灰度+CVD 双闸（灰度 6.4-6.9、CVD 10.5-14.9）；暗底 deep-pine 自带 ink/hairline/grid craft 键控；838 测试 |
 | v8.9.0 | 2026-12-27 | 第 46 号图型 `dendrogram` 层次聚类树（scipy linkage：Ward/average/complete/single × 多度量，orientation top/left/right/bottom，color_threshold 颜色分簇，预计算 linkage_matrix 入口）；TestV80600 扩 1 项 dendrogram 渲染；835 测试 |
@@ -126,31 +129,32 @@
 
 ## 最近版本详情 Recent Details
 
-## 9.2.0 — 2026-12-27
 
-**图型批 2（47/48 号）**：
+## 9.5.0 — 2026-12-28
 
-- **`treemap` 矩形树图（47 号）**：squarified 布局（Bruls 算法内实现，面积∝数值）；`items` 或 `labels`+`values[/groups]`；`color_mode=group`（主题分组着色）|`value`（单色相 OKLCH 渐变+色条）；格子内直标名称+数值+占比（`measure_text_width` 实测宽度自适应字号/小格免字 `label_min_area`）；条目 ≤200 护栏。
-- **`hexbin` 六边形密度箱图（48 号）**：x/y 点云六边形分箱计数；`gridsize`（5~120）/`mincnt`/`cmap`/`extent`/`colorbar`；≥30 点与 20 万点内存双护栏；发丝网格垫底。
-- 模板 ×4 全真实公开数据：世界人口 Top12（UN WPP 2023）/中国分省人口（2023 公报）/餐厅小费（seaborn tips 244 单）/Palmer 企鹅（342 只）。
-- 模板/案例 126→130、真实公开数据案例 66→70；`--list-types` 48 canonical。
-- 测试：TestV90200 新增 7 项（注册锁/双模板渲染/双护栏/value 模式/**value 渐变单调闸**）；**847 测试**（合并 9.1.0 后）。
+**画廊扩容与文档终态**：
 
-## 9.1.0 — 2026-12-27
+- **案例 130→140**：+10 模板全真实公开数据（seaborn tips 244 单×6 视角、Palmer penguins 342 只×4 图型），覆盖 scatter/box/bar/violin/hbar/heatmap/grouped_bar/line/dumbbell/lollipop 十图型。
+- **文档终态**：`--self-audit-report/--self-audit-fail` 双旗标进 SKILL_ZH 能力表；changelog-full「最近三版」指针刷至 9.4.0/9.3.0/9.2.0。
+- 顺带修：changelog 索引行 TestV90400「6 项」→5 项（计数笔误）。
+- 测试：计数锁级联 130→140（模板/案例/镜像/画廊行）；**858 测试**（画廊为内容版，无新增闸类）。
 
-**排版工艺 v2**：
 
-- **atelier stacked 图例外置**：atelier 默认主题下 stacked_bar 图例自动右上外置——`legend_place`（af_shared）用 `measure_text_width` 实测最长图例文字宽度（数据坐标）收右边距让出外置带，并跳过 tight_layout 防重排压回轴内；对象级硬闸=图例 window_extent 与 axes 相交为空；其余图型/主题 `loc='best'` 原行为。
-- **`measure_text_width`**（af_shared）：matplotlib renderer 实测文字宽度（替代硬编码系数），返回数据坐标宽度；图例外置宽度计算为其首个真实消费路径。
-- **`--consistent-colors` 限定语**：SKILL 参数表补「碰撞组内按占用顺延」说明。
-- 顺带收口 8.9.0 评审账：dendrogram 叶字号令牌（apply_base_style 尊重 `_af_keep_tick_labelsize`）+ 横向往树距离轴标题 + 模板 110/111 数据去重 + SKILL 计数对账（45→46/41→46）。
-- 测试：TestV90100 新增 4 项（外置对象级硬闸/atelier-atlas 流水线烟测/实测宽度单测/--no-legend）；**840 测试**。
+## 9.4.0 — 2026-12-27
 
-## 9.0.0 — 2026-12-27
+**渲染工艺**：
 
-**主题系统 v3·aesthete 语域族（major）**：
+- **path.simplify 提速**：rcParams 模块级开启（simplify=True+threshold=0.9 视觉无损档）——线图顶点坍缩、矢量体积下降；PNG 同输入同字节（确定性契约锁入测试）。
+- **散点栅格化阈值参数化**：`raster_threshold`（默认 50000=v7.8.0 A10 行为不变）——大点数散点低阈值提前栅格化（数据层栅格、轴/文字保矢量）。
+- 期刊字体嵌入 Type42（AF53 既有）回归锁保持。
+- 测试：TestV90400 新增 5 项（rcParams/阈值参数化/默认回归/字型锁/确定性）；**858 测试**。
 
-- **+4 主题**（12→16 套）：editorial（暖纸出版编辑，暖沙/深蓝/绿/橙）/ gallery（画廊冷调，深青/海沫/茶色）/ product（产品 ledger，暖冷混合）/ deep-pine（暗底森林 Pine，自带暗底 ink/hairline/grid craft 键控）。
-- 全部过灰度+CVD 双闸（灰度 ΔL* 6.4-6.9、CVD deutan/protan ≥10.5）。
-- deep-pine 为首个暗底主题——暗底面积浅填充/发丝轴/墨阶文字全部反转适配。
-- 测试：TestV80600 +4 项（四主题色闸+暗底键控检查）；**838 测试**。
+
+## 9.3.0 — 2026-12-27
+
+**视觉自审管线（af_selfaudit.py）**：
+
+- **五镜机械闸 hardcode 进保存路径**：边界墨迹（20px@交付dpi 墨迹扫描）/文本出格（bbox⊆画布）/文字互压（两两 bbox 相交>35% 小方，同锚点豁免）/对比度（WCAG gamma 展开 <3:1）/测量一致性——判据全部来自 9.1.0/9.2.0 评审实锤（AF-2/AF-4/AF-5）。
+- **交付分辨率测量**（AF-5）：全部量测在交付 dpi 下 draw（hinting 非线性盲区消除）；只读不改 artist（同输入同报告，确定性契约）。
+- **旗标**：`--self-audit-report PATH`（JSON 报告落盘）/ `--self-audit-fail`（违例→exit 7；默认只报不拦）。
+- 测试：TestV90300 新增 6 项（干净零违例/fail 退出码/对比度与出格对象级捕获/报告确定性/CLI 接线）；**853 测试**。

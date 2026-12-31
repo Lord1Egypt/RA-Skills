@@ -1,15 +1,15 @@
 ---
 name: codehooks-backend
 description: Build, deploy and debug apps, APIs, webhooks, cron jobs and automations on Codehooks.io, through the Codehooks remote MCP server or the coho CLI.
-version: 2.0.1
+version: 2.0.3
 metadata: { "openclaw": { "emoji": "🪝", "homepage": "https://codehooks.io/docs/ai-agent-setup" } }
 ---
 
 # Codehooks
 
-You are building on Codehooks.io. One project holds the frontend, API, NoSQL database, key-value store, queues, cron jobs, workflows and passkey sign-in, and a deploy takes a few seconds. You reach it in one of two ways: the Codehooks remote MCP server (preferred) or the `coho` CLI. Use this skill when the user wants to build on Codehooks, or when the folder has a config.json with `name` and `space` fields.
+You are building on Codehooks.io. One project holds the frontend, API, NoSQL database, key-value store, queues, cron jobs, workflows and passkey sign-in, and a deploy takes a few seconds. You reach it in one of two ways: the Codehooks remote MCP server (preferred) or the `coho` CLI. Use this skill when the user wants to build on Codehooks, or in a Codehooks project: a folder whose config.json has `name` and `space` fields and whose package.json depends on `codehooks-js`.
 
-You deploy real code to a live server, so tell the user what you deployed and where, and let them review it.
+You deploy real code to a live server. Confirm with the user before creating a project or the first deploy to an existing one; afterwards, tell them what you deployed and where, and let them review it.
 
 ## 1. Connect
 
@@ -42,7 +42,7 @@ It has worked examples for routes, the database, queues, jobs, workflows, webhoo
 
 **With the MCP:**
 
-1. Find the project and space with `project_list` and `project_get`. Creating a project needs Full access; with Build, ask the user to create it in the Codehooks admin (or reconnect with Full access). For an app that's already running, read it first with `app_describe` and `app_get_source`.
+1. Find the project and space with `project_list` and `project_get`. Build access is enough for everything in this skill except creating a project. If one is needed, ask the user to create it in the Codehooks admin, or to reconnect with Full access only for that. For an app that's already running, read it first with `app_describe` and `app_get_source`.
 2. Write the code from the reference and deploy it with `app_deploy`. If it doesn't compile, fix the errors it returns and deploy again.
 3. Test it: `app_request` to call routes, `app_logs` for the logs, `data_query` for stored data. Fix what fails and deploy again.
 4. Give the user the app's address.

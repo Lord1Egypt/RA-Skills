@@ -1,0 +1,32 @@
+{
+  "skill": "concert-survival-guide",
+  "command": "node scripts/render.mjs --input sample_input.json --out out/",
+  "files": [
+    "shanghai-mercedes-concert-guide.html",
+    "shanghai-mercedes-concert-guide.md"
+  ],
+  "checks": {
+    "contains": [
+      "platform=pc",
+      "src=concert-survival-guide",
+      "https://www.amap.com/ssr/embed-tool",
+      "梅赛德斯-奔驰文化中心",
+      "夜宵",
+      "地铁站"
+    ],
+    "embedForms": [
+      "place",
+      "search",
+      "nav"
+    ],
+    "iframeCount": {
+      "min": 3,
+      "max": 3
+    },
+    "pooled": true,
+    "navLinksMin": 2,
+    "validatesDateTime": true,
+    "defaultTimelineFromStartTime": true,
+    "departureRisksAndBoundaries": true
+  }
+}

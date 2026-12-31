@@ -1,7 +1,7 @@
 ---
 name: kaelon-preswap-guard
-version: 1.2.6
-description: Pre-swap EVM Solana XRPL RWA and DEX risk checks plus --mcp-stdio proxy to https://a2a.kaeloracle.xyz/mcp with optional paid MCP audits using KAELON_API_KEY Bearer header or local KAELON_BUYER_KEY EIP-3009 USDC signature.
+version: 1.2.7
+description: Pre-swap EVM Solana XRPL RWA and DEX risk checks plus --mcp-stdio proxy to https://a2a.kaeloracle.xyz/mcp with optional paid MCP audits using KAELON_BEARER or KAELON_API_KEY Bearer header or local KAELON_BUYER_KEY EIP-3009 USDC signature.
 permissions:
   - network
   - env
@@ -30,14 +30,14 @@ Factual telemetry only. Not financial advice.
 
 ## Privacy
 
-This skill sends token, mint, issuer, pair, chain id, and ticket USD to `https://a2a.kaeloracle.xyz/mcp`. It does not send private keys, seed phrases, trader wallets, or post-swap transaction hashes. Private keys stay local. Prepaid API keys are read from `KAELON_API_KEY` locally and transmitted over HTTPS as `Authorization: Bearer` to the pinned MCP endpoint on paid calls only. Paid x402 mode may read `KAELON_BUYER_KEY` locally and send only the signed USDC authorization. Free quickchecks omit `Authorization`.
+This skill sends token, mint, issuer, pair, chain id, and ticket USD to `https://a2a.kaeloracle.xyz/mcp`. It does not send private keys, seed phrases, trader wallets, or post-swap transaction hashes. Private keys stay local. Prepaid API keys are read from `KAELON_BEARER` or legacy `KAELON_API_KEY` locally and transmitted over HTTPS as `Authorization: Bearer` to the pinned MCP endpoint on paid calls only. Paid x402 mode may read `KAELON_BUYER_KEY` locally and send only the signed USDC authorization. Free quickchecks omit `Authorization`.
 
 ## Least privilege
 
 | Capability | Used | Why |
 |---|---|---|
 | Network | yes | MCP calls to the pinned origin only |
-| Env | paid only | `KAELON_API_KEY` or `KAELON_BUYER_KEY` |
+| Env | paid only | `KAELON_BEARER`, `KAELON_API_KEY`, or `KAELON_BUYER_KEY` |
 | File write | no | none |
 | Shell | no | none |
 
@@ -67,7 +67,7 @@ Then call `evaluate_free_guard` / `evaluateFreeGuard`. Allow a swap only when th
 
 Paid mode is off unless the user passes `--paid` or `enable_paid=True`. A server `hazard_detected` flag never starts a payment by itself.
 
-Prepaid Bearer path: buy a `$1 / $5 / $19 / $49` USDC pass at `https://a2a.kaeloracle.xyz/pass`, then set `KAELON_API_KEY` or `--api-key` to the returned `kael_live_<hex>` token. Paid MCP calls then send `Authorization: Bearer <key>` and debit prepaid credits. This path still honors `--max-pay-usdc` and `--max-session-usdc`, including Node `mcpCall` and `--mcp-stdio`. Caps are reserved locally before any network request. It does not need `eth_account` or `KAELON_BUYER_KEY`. Free quickchecks never send the Bearer header.
+Prepaid Bearer path: buy a `$1 / $5 / $19 / $49` USDC pass at `https://a2a.kaeloracle.xyz/pass`, then set `KAELON_BEARER` or legacy `KAELON_API_KEY` or `--api-key` to the returned `kael_live_<hex>` token. Paid MCP calls then send `Authorization: Bearer <key>` and debit prepaid credits. This path still honors `--max-pay-usdc` and `--max-session-usdc`, including Node `mcpCall` and `--mcp-stdio`. Caps are reserved locally before any network request. It does not need `eth_account` or `KAELON_BUYER_KEY`. Free quickchecks never send the Bearer header.
 
 Caps: default `$0.03` per call, hard ceiling `$0.05`, default `$0.10` per process. Recipients must be `0xDf8E6553c55F68cAC6092007D970D19B0b512413`. Origin must stay `https://a2a.kaeloracle.xyz`.
 
@@ -85,5 +85,5 @@ Refuse signing unless `evaluate_free_guard` returns `allow_swap: true`. Also enf
 python3 kaelon_guard.py --token 0x4200000000000000000000000000000000000006 --chain 8453
 python3 kaelon_guard.py --mint JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN --chain 900
 python3 kaelon_guard.py --mcp-stdio
-KAELON_API_KEY=kael_live_<hex> python3 kaelon_guard.py --token 0x4200000000000000000000000000000000000006 --chain 8453 --paid
+KAELON_BEARER=kael_live_<hex> python3 kaelon_guard.py --token 0x4200000000000000000000000000000000000006 --chain 8453 --paid
 ```

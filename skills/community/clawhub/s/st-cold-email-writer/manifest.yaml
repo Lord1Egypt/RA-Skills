@@ -1,0 +1,22 @@
+name: cold-email-writer
+slug: cold-email-writer
+version: 0.1.0
+category: sales
+subgroup: sales-outreach
+description: "Cold email outreach copy in Russian: three variants of one email. Применяй, когда просят написать холодное письмо, письмо незнакомому клиенту, аутрич или follow-up. Keywords: cold email, cold outreach, prospecting, lead email, first contact."
+summary: "Холодная рассылка RU"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_only, no_write, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [sales, beta]
+disclaimer: "Готовит письма по входным данным клиента."

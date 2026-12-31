@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 from .blueprint import find_blueprint_file, read_blueprint_document, validate_blueprint_document
-from .engine import load_engine
+from .engine import load_engine, resolve_engine_root
 from .io import append_jsonl, file_lock, read_json, safe_id, sha256_file, write_json_atomic
 from .state import (
     STATES,
@@ -30,9 +30,7 @@ _REQUIRED_DIRECTORIES = set(_REQUIRED_PATHS) - {".novelforge/state/project.json"
 
 
 def _engine_root(root, engine_id):
-    if engine_id == "jin-yong":
-        return Path(__file__).resolve().parents[1] / "engines" / engine_id
-    return Path(root) / ".novelforge" / "engines" / engine_id
+    return resolve_engine_root(root, engine_id)
 
 
 def verify_project(root):

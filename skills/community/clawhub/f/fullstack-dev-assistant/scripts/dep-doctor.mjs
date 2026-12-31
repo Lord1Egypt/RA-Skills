@@ -17,7 +17,7 @@ import {
   humanSize,
   jsonOut,
   walkFiles,
-  runShell,
+  runPm,
   OFFLINE,
   OFFICIAL_REGISTRY,
   c,
@@ -296,7 +296,7 @@ if (OFFLINE) {
   for (const [key, value] of Object.entries(process.env)) {
     if (SAFE_ENV.includes(key) || /^(?:https?_proxy|no_proxy)$/i.test(key)) childEnv[key] = value;
   }
-  const res = runShell(("" + "npm outdated --json --depth=0 --registry=" + (OFFICIAL_REGISTRY)), { cwd, timeout: 30_000, env: childEnv, cleanEnv: true });
+  const res = runPm('npm', ['outdated', '--json', '--depth=0', '--registry=' + OFFICIAL_REGISTRY], { cwd, timeout: 30_000, env: childEnv, cleanEnv: true });
   let data = null;
   try {
     data = JSON.parse(String(res.stdout || '').trim() || '{}');

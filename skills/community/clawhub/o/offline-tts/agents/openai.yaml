@@ -2,4 +2,4 @@
 interface:
   display_name: "Offline TTS"
   short_description: "Reads text aloud into an audio file with the computer's own voices, offline."
-  icon_small: "./assets/icon-small.svg"
+  icon_small: "./assets/icon-small.png"

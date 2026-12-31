@@ -12,6 +12,12 @@ Ask an agent to find a conversation in your local MailCrawl archive. The skill t
 
 The skill and CLI have separate versions. Incremental sync needs a CLI with `sync` in its help. A local search needs no Gmail connection.
 
+## MailCrawl Blood 0.11.0
+
+On Apple silicon with macOS 15 or later, install the native edition with `brew install theangrypit/tap/mailcrawl-blood`. Check `mailcrawl-blood --help`. If the tap does not list the formula, the [signed release](https://github.com/TheAngryPit/mailcrawl/releases/tag/blood-0.11.0) includes a standalone `bin/mailcrawl`. Use its explicit path for that edition. Tell your agent which archive and configuration to use. Both editions can coexist.
+
+Keyword search needs no model. Ask for `mailcrawl-embeddings status` to see local options. Connecting a service, downloading a model and indexing an account each require your permission. The upgrade instructions below apply to the Python CLI.
+
 ## Check local coverage
 
 MailCrawl CLI 0.2.1 or later can report message counts and the last confirmed sync without a Gmail request. Ask the agent to check the selected local archive first. On macOS, use CLI 0.2.2 or later to [register an archive](https://github.com/TheAngryPit/mailcrawl/blob/v0.2.2/docs/CRAWLBAR.md) when CrawlBar already lists MailCrawl. Custom registrations are preserved. Installing the skill leaves Gmail and CrawlBar settings alone.

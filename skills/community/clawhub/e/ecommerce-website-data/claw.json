@@ -1,7 +1,7 @@
 {
   "name": "ecommerce-website-data",
-  "version": "1.2.18",
-  "description": "The most comprehensive ecommerce store database — search and analyze 10M+ ecommerce websites and Shopify stores. Get ecommerce data including revenue (GMV), traffic, tech stack, installed apps, social media followers, and decision-maker contacts. Covers Shopify, WooCommerce, Wix, BigCommerce, and more. Perfect for ecommerce competitor analysis, store research, and lead generation.",
+  "version": "1.4.0",
+  "description": "The most comprehensive ecommerce store database — search and analyze 10M+ ecommerce websites and Shopify stores. Get ecommerce data including revenue (GMV), traffic, tech stack, installed apps, app marketplace analytics, social media followers, and decision-maker contacts. Covers Shopify, WooCommerce, Wix, BigCommerce, and more. Perfect for ecommerce competitor analysis, store research, and lead generation.",
   "author": "eccompass.ai",
   "license": "Proprietary",
   "permissions": [

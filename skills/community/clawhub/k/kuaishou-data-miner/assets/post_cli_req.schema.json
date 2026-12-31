@@ -2,13 +2,23 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
     "title": "快手博主作品 - 命令行入参",
-    "description": "获取博主信息或作品列表。limit 为 0 时只取博主信息和互动数据。非法排序或越界数量会直接失败。",
-    "required": ["url"],
+    "description": "获取博主信息或作品列表。业务参数与 id 二选一。limit 为 0 时只取博主信息和互动数据。非法排序或越界数量会直接失败。",
     "properties": {
         "url": {
             "type": "string",
             "maxLength": 255,
-            "description": "博主主页 https://www.kuaishou.com/profile/{id}，或纯数字 user_id。不接受裸的 3x 视频 id，也不接受 v.kuaishou.com"
+            "description": "博主主页 https://www.kuaishou.com/profile/{id}，或纯数字 user_id。不接受裸的 3x 视频 id，也不接受 v.kuaishou.com。首次调用必填；仅传 id 续查时可省略"
+        },
+        "id": {
+            "type": "string",
+            "description": "续查已创建任务的 36 位 uuid。与 url 等业务参数互斥"
+        },
+        "max_wait": {
+            "type": "integer",
+            "description": "本次命令最长等待秒数。到时仍未完成则返回 TIMEOUT 与任务 id",
+            "minimum": 10,
+            "maximum": 900,
+            "default": 120
         },
         "sort": {
             "type": "number",
@@ -24,5 +34,17 @@
             "default": 10
         }
     },
-    "additionalProperties": false
+    "additionalProperties": false,
+    "oneOf": [
+        {
+            "required": [
+                "url"
+            ]
+        },
+        {
+            "required": [
+                "id"
+            ]
+        }
+    ]
 }

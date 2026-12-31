@@ -1,0 +1,31 @@
+{
+  "skill": "house-hunting-commute",
+  "command": "node scripts/render.mjs --input sample_input.json --out out/",
+  "files": [
+    "beijing-commute-compare.html",
+    "beijing-commute-compare.md"
+  ],
+  "checks": {
+    "contains": [
+      "platform=pc",
+      "src=house-hunting-commute",
+      "https://www.amap.com/ssr/embed-tool",
+      "望京新城",
+      "天通苑",
+      "国贸",
+      "地铁站",
+      "商超",
+      "localStorage",
+      "data-judge"
+    ],
+    "embedForms": [
+      "dir",
+      "search"
+    ],
+    "iframeCount": {
+      "min": 6,
+      "max": 6
+    },
+    "pooled": true
+  }
+}

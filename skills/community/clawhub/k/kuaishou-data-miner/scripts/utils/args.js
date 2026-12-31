@@ -2,6 +2,35 @@
  * 通用 CLI 参数解析器
  */
 
+/** 不进入业务 schema 的元参数。 */
+const META_FLAGS = {
+  help: ["--help", "-h"],
+  version: ["--version", "-V"],
+  doctor: ["--doctor"],
+  jsonArgs: ["--json-args"],
+};
+
+/** 须在 parseArgs 之前单独处理的元参数。 */
+const EARLY_FLAGS = [...META_FLAGS.version, ...META_FLAGS.doctor];
+
+/**
+ * 取 `--flag=value` 中的 flag 名。
+ * @param {string} arg
+ * @returns {string}
+ */
+function flagName(arg) {
+  const eq = arg.indexOf("=");
+  return eq > 0 ? arg.slice(0, eq) : arg;
+}
+
+function isHelpFlag(name) {
+  return META_FLAGS.help.some((flag) => sameFlag(name, flag));
+}
+
+function isJsonArgsFlag(name) {
+  return META_FLAGS.jsonArgs.includes(name);
+}
+
 function isNumberToken(value) {
   return /^-?\d+(\.\d+)?$/.test(value);
 }
@@ -133,25 +162,16 @@ function applySchemaFromObject(obj, schema) {
  * @returns {{ raw: string } | null}
  */
 function extractJsonArgsPayload(args) {
-  let hasJsonArgs = false;
-  for (const arg of args) {
-    const name = arg.indexOf("=") > 0 ? arg.slice(0, arg.indexOf("=")) : arg;
-    if (name === "--json-args") {
-      hasJsonArgs = true;
-      break;
-    }
-  }
-  if (!hasJsonArgs) return null;
+  if (!args.some((arg) => isJsonArgsFlag(flagName(arg)))) return null;
 
   let raw;
   let seen = false;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     const eq = arg.indexOf("=");
-    const name = eq > 0 ? arg.slice(0, eq) : arg;
     const inline = eq > 0 ? arg.slice(eq + 1) : undefined;
 
-    if (name !== "--json-args") {
+    if (!isJsonArgsFlag(flagName(arg))) {
       throw new Error(
         "--json-args 不可与其它参数混用；请把全部业务字段放进 JSON，或改用传统 flag",
       );
@@ -224,7 +244,7 @@ function parseArgs(args, schema) {
       continue;
     }
 
-    if (!noMoreFlags && (arg === "--help" || arg === "-h" || arg === "-H")) {
+    if (!noMoreFlags && isHelpFlag(arg)) {
       result._help = true;
       return result;
     }
@@ -328,16 +348,20 @@ function buildHelp(schema, usage, examples = []) {
     const defHint = def.default !== undefined ? ` (默认 ${def.default})` : "";
     lines.push(`  ${flag}\t${alias}\t${placeholder}\t${def.desc}${defHint}`);
   }
-  lines.push("  --help\t-h\t\t显示帮助信息");
-  lines.push("  --version\t-V\t\t打印技能版本（stdout）后退出");
+  lines.push(`  ${META_FLAGS.help[0]}\t${META_FLAGS.help[1]}\t\t显示帮助信息`);
   lines.push(
-    "  --doctor\t\t\t检查 Node / TOKEN 格式 / HTTPS 连通（不创建计费任务）",
+    `  ${META_FLAGS.version[0]}\t${META_FLAGS.version[1]}\t\t打印技能版本（stdout）后退出（须单独使用）`,
   );
   lines.push(
-    "  --dry-run\t\t\t只校验参数并打印 request 信封，不创建任务、不消耗额度",
+    `  ${META_FLAGS.doctor[0]}\t\t\t检查 Node / TOKEN 格式 / 查询接口 HTTPS（不创建计费任务，不验证 TOKEN 有效性；须单独使用）`,
   );
+  if (!schema.flags["--dry-run"]) {
+    lines.push(
+      "  --dry-run\t\t\t只校验参数并打印 request 信封，不创建任务、不消耗额度",
+    );
+  }
   lines.push(
-    "  --json-args\t\t<json>\t一次性传入全部参数的 JSON 对象（与其它 flag 互斥；键名用 keyword/url/sort 等，不用 --keyword）",
+    `  ${META_FLAGS.jsonArgs[0]}\t\t<json>\t一次性传入全部参数的 JSON 对象（与其它 flag 互斥；键名用 keyword/url/category/sort 等，不用 --keyword）`,
   );
   if (examples.length > 0) {
     lines.push("\r\n示例:");
@@ -347,6 +371,12 @@ function buildHelp(schema, usage, examples = []) {
 }
 
 module.exports = {
+  META_FLAGS,
+  EARLY_FLAGS,
+  flagName,
+  sameFlag,
+  isHelpFlag,
+  isJsonArgsFlag,
   parseArgs,
   parseCliArgs,
   applySchemaFromObject,

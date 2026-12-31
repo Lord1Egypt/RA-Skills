@@ -1,9 +1,9 @@
 ---
 displayName: 元器件选型替代与低功耗预算核对
 name: hw-part-selection
-version: 1.0.0
-allowed-tools: Read, Bash, Glob, Grep
-description: Checks component substitutes by package, pin-to-function mapping (catches BJT C/E pin swaps), unit-converted directional parameters, stock and lifecycle, material change warnings, plus duty-cycle current and battery lifetime budgets including static resistor pull-up/divider branches.
+version: 1.0.1
+allowed-tools: Read, Bash, Glob, Grep, Write
+description: Checks component substitutes by package, pin-to-function mapping (catches BJT C/E pin swaps), unit-converted directional parameters, stock and lifecycle, material change warnings, plus procurement-batch traceability and consistency checks (lotId/dateCode span, dielectric mix, material and copper-roughness spread) with a four-dimension comparison report, and duty-cycle current and battery lifetime budgets including static resistor pull-up/divider branches.
 examples_en:
   - Can I directly swap these two SOT-23 transistors with the same package
   - The part I want has zero stock - how do I verify a substitute

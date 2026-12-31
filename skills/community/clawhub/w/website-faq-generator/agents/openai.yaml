@@ -1,0 +1,4 @@
+interface:
+  display_name: "Website FAQ Generator"
+  short_description: "Build a source-backed FAQ with HTML, Markdown and JSON-LD"
+  default_prompt: "Use $website-faq-generator to create a local FAQ using only my approved documentation."

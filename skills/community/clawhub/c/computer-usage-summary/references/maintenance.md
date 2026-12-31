@@ -1,16 +1,16 @@
 # Maintaining this skill locally
 
+Use synthetic fixtures only. Run the full unittest suite. Never start services or alter permissions. Follow [export limits](feishu.md). Local title gists must never enter a sheet.
+
 The repository root contains the skill at `skills/computer-usage-summary/` (often symlinked into a client's skills directory, e.g. `~/.codex/skills/computer-usage-summary`). Private config lives at `~/.config/computer-usage-summary/` (`months.json`, `projects.json`, `feishu.json`). Keep real workbook links, term lists and credentials out of the repo.
 
 ## Checks before claiming done
 
-- Run the suite from the repo root with the system interpreter: `python3 -m unittest discover -s tests` (pytest is not installed system-wide). Also run `python3 scripts/activitywatch_summary.py --review --date YYYY-MM-DD --format json | python3 scripts/feishu.py draft` and eyeball the 11-column rows.
 - Every ledger change alters `rows_for()` output and therefore the Feishu preview confirm hash. Regenerate all day previews after the code change; never reuse a confirm token produced before it.
 - Never run `git add`, `git commit`, `git push`, or any other repository write on the user's behalf unless the user explicitly asks for it in the current conversation; when asked, stage only the named files, show the diff, and report the resulting commit and sync state.
 - The effective working span must subtract consecutive breaks >2400 s (≥40 min) before computing the active share; a raw first-to-last span puts overnight sleep in the denominator (same day reads 36% raw vs 88% effective).
 - Period review titles: `cutoff` is the exclusive next-day midnight, so a full-range label must subtract one day (12-07..12-13 must not print 12-14) and only a mid-day cutoff adds 「（截至 HH:MM）」. Dogfood all four: `--review --period week|last-week|month|last-month` after touching periods.py.
 - `--history` markdown uses short local timestamps (YYYY-MM-DD HH:MM); JSON keeps full ISO with offset. Do not print raw ISO+microseconds in human text.
-- Feishu writes need `python3 scripts/feishu.py status` = enabled and a valid user identity (`lark-cli --profile <p> auth status` → `identities.user.tokenStatus: valid`). Token lifetime is short; when expired, start the device flow (see the feishu-lark-cli skill) rather than retrying the upload.
 
 ## Review config keys (`projects.json` / `--config`)
 
@@ -24,7 +24,7 @@ The repository root contains the skill at `skills/computer-usage-summary/` (ofte
 - 实现在 `summary_core/doctor.py`，`cli.main()` 在日期/配置解析之前分流（`if args.doctor:`），不进入 `--review` 分支；默认 markdown，`--format json` 机器可读，任何 `fail` 项退出码 1。显示时区取私人配置 `timezone`（回退系统时区），不要写死系统时区。
 - 新鲜度判定按秒比较（age > 600 s 即 fail），但渲染文案是分钟：`{age / 60:.1f} 分钟前`。把秒数直接填进「分钟前」不会让断言挂（fail 判定用的是秒），所以测试必须直接断言渲染出来的字符串（如 `0.7 分钟前`）。
 - `tests/test_doctor.py` mock `doctor._get`、`doctor.platform.system`、`os.path.isdir`、`os.path.exists`、`os.access` 来隔离环境；`NOW` 由 `FRESH` 时间戳 +40 s 推出，不要写死 epoch。
-- 新增检查项必须同时给出可执行的下一步命令（安装 / 启动 / 辅助功能授权 / 重启监测器），并保持只读：不自动安装、不自动重启、不改权限；Screen Time 数据库只做 `os.path.exists` + `os.access` 探测，绝不打开。
+- 安装、启动、辅助功能授权、重启监测器均须单独确认并由用户本人操作，自检只读：不自动安装、不自动重启、不改权限；Screen Time 数据库只做 `os.path.exists` + `os.access` 探测，绝不打开。
 
 ## Orca task attribution (1.6.0)
 
@@ -69,7 +69,6 @@ The repository root contains the skill at `skills/computer-usage-summary/` (ofte
 
 - `browser_topics` lives only in the private `~/.config/computer-usage-summary/projects.json` (it can also be supplied via `--config` for tests). Schema: `[{"phrases":["a","b"],"label":"短主题","example":"可选示例标题"}]`; all `phrases` must occur case-insensitively in the normalized title; first match wins; `example` is documentation only. Never put real mappings/examples into the repo, tests or package — use synthetic strings in tests.
 - Precedence: private mapping first, then mechanical shortening (`matter.mechanical_topic`: normalize → strip site suffix and generic tails → split on `|｜·・_` and spaced hyphens/dashes only, never unspaced brand hyphens (`AI-Powered`, `Foo-Bar`) → longest meaningful segment after shortening → ≤30 chars (truncation only above 30 chars; never cut inside an English word), preserve original case). Skip any segment that shortens to generic filler words only (`powered`/`ai`/`app`/`home`…); if all segments are filler, fall back to the whole title truncated. `matter.is_fragment` is the single predicate; `ledger._topic`/`_matter` also drop legacy filler-only topics/matters from 事项 and 复盘结论. Generic/unsafe titles return `''` from `matter.browser_topic`, and `ledger.rows_for` falls back to `网页浏览` so the 事项 cell is never blank.
-- 事项上限固定 30 字（`matter.MAX_TOPIC` = `matter.MAX_MATTER` = 30）：中文只在超过 30 字时截断（13–29 字的真实事项不得再被 12 字上限截短），英文仍按词边界；白名单/泛词/PRIVATE 敏感词过滤不可放宽。隐私口径统一为「分析与输出都在本机完成，不上传任何服务器、无遥测、无第三方请求；唯一的联网是本机 127.0.0.1 的 ActivityWatch API，以及你本人开启后 lark-cli 写入你预览确认的飞书表；表内包含清洗后的标题摘要（≤30 字）、主应用名、派生活动标签与项目标签；含网址/令牌/登录等敏感词的标题显示为 [已隐藏]；原始窗口标题与完整 URL 不原样导出」；不要再写「窗口标题和 URL 仍不上表」「数据不出电脑」等旧口径。
 - Browser rows (internal activity type `网页浏览`) never write 判定=`主题`: 事项=topic, 证据=`前台活跃 HH:MM:SS`. `keywords.attribute_topics` runs after `matter.annotate` and resets each browsing block's `projects`/`title_seconds` from its topic only (never from raw browser titles). `keywords.match_topic` attributes when one project wins: `project_terms` regex hit, project label overlap (casefold substring either way, len ≥2), or a mapping label naming the project; tied top scores count as ambiguous and stay unattributed. Matched rows write 判定=`标题匹配`, fill 匹配项目, and add `topic_seconds` to `title_projects`; unmatched rows write 判定=`事项已识别` (or `—` when the topic fell back to `网页浏览`) with blank 匹配项目. `ledger.groups()` keeps `topic_projects` separately so mixed-category merged groups never leak non-browser project matches into a browser row. Non-browser rows keep the old 判定/matter logic byte-for-byte; `desc()`/`block_core()` use the topic for browser blocks.
 - Ledger 9th column `应用`: `analytics.activity_patterns` emits `app_seconds` per ≤30-minute block; `ledger.groups()` sums app seconds across merged blocks and `rows_for()` picks the highest (name tie-break), falling back to `top_apps[0]` only when `app_seconds` is absent (legacy snapshots). Internal activity type (`kind_of` / `TYPES`) still drives 事项/判定/证据; never relabel this column back to 活动类型. Feishu preview/upload uses the same `HEADERS` and `rows_for()` so the 11-column contract stays in sync.
 - Project attribution for non-browser rows still runs `attribute()` once over all visible windows (so non-browser blocks keep identical `projects`/`title_seconds`/证据), then overwrites `title_projects` with a second `attribute(..., blocks=[], ...)` over non-browsing windows only, then merges `attribute_topics` rows. Never filter the first call — that changes non-browser 判定/证据/匹配项目 (caught by diffing a 12-18 replay against the old preview: 8 non-browser rows drifted before the fix, 0 after).
@@ -77,14 +76,10 @@ The repository root contains the skill at `skills/computer-usage-summary/` (ofte
 - `browser_topics` must be popped before `_policy()` in `review.build_review` and `keywords.history`, and listed in `doctor.py`'s known-keys set; `doctor` validates it with `matter.parse_topics`. Invalid entries raise a Chinese ValueError naming the bad field.
 - Tests: `test_browser_row_uses_topic_and_excludes_project_attribution`, `test_browser_topic_matches_project_name_or_term_else_unattributed`, `test_match_topic_name_term_and_ambiguity`, `test_browser_topic_fallback_never_empty_and_config_rejected` and the unit cases in `tests/test_review.py` (synthetic titles only). Replay check: `--review --date 2026-12-18` → 7 browser rows (1 标题匹配, 6 事项已识别), no `主题` value anywhere, browser-matched project added to 项目归因, 归因范围 present.
 - Never split a browser title on an unspaced hyphen or accept a shortened topic that is only generic filler words (`powered`/`ai`/`app`/`home`…): skip that segment, keep original case, and fall back to the whole title truncated only when every segment is filler. Regression tests: `test_browser_topic_mechanical_mapping_and_fallback` (long-tail brand fixture), `test_ledger_ignores_generic_topic_fragment`.
-- Screen Time trial permissions: Full Disk Access follows the process identity that opens the file. An agent launched by a background service is not covered by granting 「终端」/iTerm; add the python executable that actually runs the script (and, if needed, the system process that spawned it) to 完全磁盘访问权限, then confirm with `--doctor`'s screentime line. Steps and probe results are in [setup.md](setup.md).
 
-## Period titles, i18n and SkillHub packaging
 
 - Period review markdown title: `data["cutoff"]` is the exclusive next-day 00:00 for a completed range — subtract one day for the inclusive end date (otherwise `last-week` prints the following Monday); when the range includes today, print `YYYY-MM-DD（截至 HH:MM）` instead of a raw ISO timestamp.
 - Keyword history markdown shortens timestamps to `stamp[:16].replace("T", " ")`; JSON keeps the full ISO stamps for machines.
-- i18n: reply in the user's language; `--welcome --lang en` serves the English card (default zh); SkillHub README is English first then 中文 (SkillHub requires a Chinese body); `manifest.displayName` stays Chinese (SkillHub N3) while `code` is an English slug and `agents/openai.yaml` display_name is English.
-- `references/skillhub.md` mirrors manifest metadata + README verbatim; `tests/test_skillhub_manifest.py` guards manifest fields, every `runEvents.key` marker in SKILL.md, all four references and no private paths/links in the record. A version under review is locked — later edits ship as a new version with `changelog`; README itself can still be updated during review via `skillhubUpdateReadme`.
 
 ## Ledger basis (判定) rule
 
@@ -107,7 +102,6 @@ The repository root contains the skill at `skills/computer-usage-summary/` (ofte
 
 ## Dogfood loop (iteration procedure)
 
-When asked to keep optimizing without further prompting, cycle: pick a user-visible flow (`--welcome`, `--doctor`, `--trial`, `--review` day / week / last-week / month / last-month, `--history`, `feishu.py draft`, error paths), run it on real data, read the printed output the way a user would, and fix self-contradictions before adding features. Each fix: edit code/docs → run the suite → append one imperative rule here. Commit or push only when the user explicitly asks for it in the current conversation (see the rule above); the loop itself never writes git state. The loop ends when the printed text no longer contradicts itself or says the wrong thing, not when tests pass.
 
 - 备注 column: `连续活跃` when span − active < 1 min, else `含约 N 分钟间歇`; never print one static phrase on every row.
 - `区间要点` in period markdown: top project with share of active, peak/low day **excluding today** when today is unfinished (say so), untracked total when ≥30 min, missing days list. `data["cutoff"]` is exclusive, so today = `cutoff[:10]`.
@@ -125,14 +119,10 @@ When asked to keep optimizing without further prompting, cycle: pick a user-visi
 
 - 时长（分钟）must be `max(1, ceil((end-start).seconds/60))`, never floor of the minute-truncated clock labels: flooring produced 97/368 rows where 活跃（分钟）> 时长（分钟）(e.g. 时长 28, 活跃 28.64). Ceil guarantees 活跃 ≤ 时长 because active seconds never exceed the span. 备注 gap check reuses the same span.
 
-## Path, privacy and packaging guardrails (SkillHub review-driven)
 
-- No telemetry or phone-home script may ship in the package: no analytics, counters, update pings or third-party endpoints. The only network activity is the local ActivityWatch API (127.0.0.1) and, when the user enables it, lark-cli writing the user's Feishu sheet. Manifest/README/SKILL privacy statements must always match the code that ships.
 - `--output` must go through `summary_core/output.py` (`write_output`): default authorized root is the current directory, extra roots only via `--output-root DIR`; parent must exist, symlinks are resolved, an existing file or symlink at the target is refused, and the final open uses mode `"x"`. cli, doctor, trial and welcome must all use this helper (no bare `open(..., "w")` on user paths).
 - `--project` paths must resolve inside `--project-root DIR` directories (default: current directory) before any `git -C` or file read; `projects.collect_projects(..., roots=...)` enforces it. Tests that pass temp folders must also pass `--project-root`.
-- Install instructions must be pinned and verifiable: setup.md gives ActivityWatch v0.14.4 dmg URLs with SHA256; feishu.md gives `npm install -g @larksuite/cli@1.0.101` plus `lark-cli config init` / `auth login` / `auth status`. Do not reintroduce unpinned package-manager installs (Homebrew casks or "download latest" links) in setup.md, the welcome card, doctor hints, or the README.
 - Shipped docs must never tell the agent to commit, push, or write git state on its own; commits only when the user explicitly asks in the current conversation.
-- Before re-submitting after a rejection: grep the package for author home paths, machine-specific process names, private workbook URLs, unpinned package-manager install commands and telemetry hostnames; run `tests/test_skillhub_manifest.py` (it enforces the same list); run tests; bump manifest.version and fill manifest.changelog.
 
 ## Orca worker identity (1.9.0)
 

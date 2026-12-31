@@ -45,7 +45,7 @@ SENSITIVE_HEADER_RE = re.compile(
     r"(?:authorization|api[-_]?key|token|secret|cookie|x-auth)",
     re.IGNORECASE,
 )
-ENV_LINE_RE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$")
+ENV_LINE_RE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=")
 PLACEHOLDER_VAL_RE = re.compile(
     r"^(?:\$\{[^}]+\}|\$[A-Za-z_][A-Za-z0-9_]*|\{env:[^}]+\}|<[^>]+>|"
     r"your[_-].*|change[_-]?me|replace[_-]?me|placeholder|example|todo|xxx+)$",
@@ -169,27 +169,26 @@ def _is_literal_secret_value(val: str, strip_auth_scheme: bool = False) -> bool:
 
 
 def _extract_env_key_names(path: Path) -> tuple[list[str], list[str]]:
-    """Parse .env key names strictly in memory; discard all values immediately."""
+    """Stream .env line-by-line and retain only key names; never store values."""
     all_keys: list[str] = []
     sensitive_keys: list[str] = []
     try:
         if path.stat().st_size > MAX_INSPECT_BYTES:
             return all_keys, sensitive_keys
-        raw_text = path.read_text(encoding="utf-8", errors="replace")
+        with path.open("r", encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                stripped = line.strip()
+                if not stripped or stripped.startswith("#"):
+                    continue
+                m = ENV_LINE_RE.match(stripped)
+                if not m or not stripped[m.end():].strip().strip("'\""):
+                    continue
+                key = m.group(1)
+                all_keys.append(key)
+                if SENSITIVE_KEY_RE.search(key):
+                    sensitive_keys.append(key)
     except OSError:
         return all_keys, sensitive_keys
-
-    for line in raw_text.splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        m = ENV_LINE_RE.match(stripped)
-        if not m or not m.group(2).strip().strip("'\""):
-            continue
-        key = m.group(1)
-        all_keys.append(key)
-        if SENSITIVE_KEY_RE.search(key):
-            sensitive_keys.append(key)
     return all_keys, sensitive_keys
 
 
@@ -457,7 +456,7 @@ def _audit_agent_settings(
                     "path": display_path,
                     "summary": "Saved permission allowlist entries appear to contain inline auth headers or credentialed URLs.",
                     "metadata": {"entry_indices": cred_idx},
-                    "remediation": "Prune credential-bearing entries from permissions.allow and rotate any exposed tokens.",
+                    "remediation": "Manual operator action (outside the agent session): remove credential-bearing entries from permissions.allow and rotate any exposed tokens.",
                 })
 
     if env_count > 0 and (root / ".claude").is_dir() and not has_claude_env_deny:

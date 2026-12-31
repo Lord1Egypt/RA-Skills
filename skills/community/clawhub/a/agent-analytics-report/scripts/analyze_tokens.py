@@ -22,7 +22,7 @@ from pathlib import Path
 
 # 与同目录 ca_* 模块共享导入路径：实时采集分支调用主采集链，
 # 不再单独持有 WorkBuddy 采集器引用。
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.append(str(Path(__file__).resolve().parent))
 
 TZ = timezone(timedelta(hours=8))
 
@@ -161,8 +161,24 @@ def generate_token_report(data, output_path=None):
     lines.append(f"> **分析周期**：{meta.get('start_date', '')} 至 {meta.get('end_date', '')}")
     lines.append(f"> **生成时间**：{fmt_generated_at()}")
     lines.append("")
-    lines.append("> **口径说明**：「实际消耗（计费等效）」= 原始总量 − 缓存命中×0.9。缓存命中 token 按约 1/10 计价，"
-                 "从总量中剔除折扣差额后即为真正消耗的 token，避免重复上下文被按全价虚高。")
+    lines.append("> **口径说明**：「实际消耗（计费等效）」= 原始总量 − 缓存命中×0.9，是按缓存折扣折算的"
+                 "**计费等效估算值**（非实测账单消费量）。缓存命中 token 按约 1/10 计价，"
+                 "从总量中剔除折扣差额后得到等效计费量，避免重复上下文被按全价虚高。")
+    _src = str((meta or {}).get("source") or "")
+    _est = (
+        _src == "qwenwork"
+        or bool((meta or {}).get("tokens_estimated"))
+        or any(bool(t.get("_tokens_estimated")) for t in (data.get("traces") or []))
+    )
+    if _est:
+        lines.append("")
+        lines.append("> ⚠️ **估算数据警告**：本数据源的 token 为字符估算、金额为按公开直连单价计算的"
+                     " **API 等价估值**，不是实测消耗、也不是订阅账单真值，不可用于对账；"
+                     "真实消耗请以官方账单为准。")
+    _inc = (meta or {}).get("incomplete_data_warning")
+    if _inc:
+        lines.append("")
+        lines.append(f"> ⚠️ **数据完整性警告**：{_inc}")
     lines.append("")
 
     # 概览统计
@@ -182,7 +198,6 @@ def generate_token_report(data, output_path=None):
     # 缓存效率
     total_input = summary.get("total_input_tokens", 0)
     total_cached = summary.get("total_cached_tokens", 0)
-    _src = str((data.get("meta") or {}).get("source") or "")
     _denom = summary.get("total_tokens", 0) if _src == "dumate" else total_input
     cache_rate = (total_cached / _denom * 100) if _denom > 0 else 0
     lines.append(f"**缓存效率**：{cache_rate:.1f}%（节省了 {format_number(total_cached)} 输入 token）")

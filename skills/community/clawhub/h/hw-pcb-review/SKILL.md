@@ -1,9 +1,9 @@
 ---
 displayName: PCB 布局自查
 name: hw-pcb-review
-version: 1.3.1
-allowed-tools: Read, Bash, Glob, Grep
-description: "A 55-item, 10-category layout-stage checklist: decoupling, return path and ground plane, crystal and clocks, high-speed impedance, EMC/ESD, thermal, connectors and assembly."
+version: 1.3.2
+allowed-tools: Read, Bash, Glob, Grep, Write
+description: "An 85-item, 13-category layout-stage checklist: decoupling, return path and ground plane, crystal and clocks, high-speed impedance, EMC/ESD, thermal, connectors, LEDs, assembly, RF and antenna, plus routing geometry, fabrication outputs and panelization/assemblability. Each item carries a severity level and a typical failure."
 license: MIT-0
 examples_en:
   - The board fails EMC, what should I check in layout
@@ -84,8 +84,7 @@ python scripts/pcb_check.py list                                     # 列出全
 python scripts/pcb_check.py profiles                                 # 列出 6 个板型裁剪档
 ```
 
-- **进度存在哪**：默认 `./.pcb_check/<板名>.json`（跟着当前项目走）。要换位置用 `--store <目录>`（放在子命令前）
-  或环境变量 `PCB_CHECK_STORE`。2026-12-01 前版本硬写 `~/.pcb_check`，用户既不知道也没法迁移，已改。
+- **进度存在哪**：默认 `./.pcb_check/<板名>.json`（跟着当前项目走）。要换位置用 `--store <目录>`（放在子命令前）；不读环境变量。板名会做安全校验（禁止路径分隔符、`..` 与控制字符，防路径穿越）。2026-12-01 前版本硬写 `~/.pcb_check`，用户既不知道也没法迁移，已改。
 - **非交互模式**：`--answers "y,n,na,s"` 按顺序对应未查项，答案用尽就保存退出，不会卡住等待输入；
   AI 辅助场景用这个，一次给一段答案串即可。
 

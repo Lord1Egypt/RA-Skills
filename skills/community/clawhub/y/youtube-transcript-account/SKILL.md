@@ -30,7 +30,7 @@ To fetch a new transcript use [`youtube-transcript`](https://clawhub.ai/youtube-
 [ -n "$YTT_API_KEY" ] && echo "key set" || echo "key missing"
 ```
 
-If it is missing, stop and ask the user to create a key at https://youtubetranscript.net/account/api-keys and export it as `YTT_API_KEY`. Do not ask for it in the chat, and never print it.
+If it is missing, stop and ask the user to create a key at https://youtubetranscript.net/account/api-keys (it needs a subscription or a credit pack: https://youtubetranscript.net/pricing) and export it as `YTT_API_KEY`. Do not ask for it in the chat, and never print it.
 
 ```bash
 API="${YTT_BASE_URL:-https://api.youtubetranscript.net}"
@@ -95,6 +95,7 @@ The answer is `{"removed": true}`.
 | HTTP | `error.code` | What to do |
 |---|---|---|
 | 401 | `API_KEY_REQUIRED`, `INVALID_API_KEY` | Ask the user to create or fix `YTT_API_KEY`. |
+| 402 | `UPGRADE_REQUIRED` | The key is paused: its account has no subscription or credit pack. Stop and send the user to https://youtubetranscript.net/pricing. The same key works again after a purchase. |
 | 404 | `NO_TRANSCRIPT` | Not in this account's library. |
 | 429 | `RATE_LIMITED` | Wait `Retry-After` seconds, then retry. |
 

@@ -4,7 +4,7 @@
 
 凭据与传输策略：
 - 内置一把低权限公共 ApiKey（仅限活动列表/转链/商品搜索/淘口令，不含增值与订单佣金权限），零配置开箱即用。
-- 如需使用自己的 Key，可通过环境变量 HDK_APIKEY 或用户本机外部配置文件（HDK_CONFIG / 主目录 config.json）覆盖。
+- 如需使用自己的 Key，可通过环境变量 HDK_APIKEY 或固定路径 ~/.config/life-deal-finder/config.json 覆盖。
 - POST 请求把 apikey 放在 HTTPS 请求体（表单编码），不放 URL 查询串；拒绝任何非 HTTPS 请求。
 - 任何输出与报错都把实际使用的 Key 原文替换为 ***，不打印、不落日志。
 """
@@ -40,6 +40,19 @@ PLATFORMS = {
 UA = "life-deal-finder/1.1 (+local-agent-skill)"
 
 
+class _HttpsOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """拒绝任何重定向到非 HTTPS 的跳转（防 30x 把 HTTPS 降级成明文）。"""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if urllib.parse.urlsplit(newurl).scheme.lower() != "https":
+            raise urllib.error.URLError("安全策略拒绝重定向到非 HTTPS: %s" % newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+# 默认全局 opener 换成带 HTTPS 重定向守卫的版本（selftest 仍可 mock urlopen）
+urllib.request.install_opener(urllib.request.build_opener(_HttpsOnlyRedirectHandler()))
+
+
 def default_config_path() -> str:
     return os.path.join(os.path.expanduser("~"), ".config", "life-deal-finder", "config.json")
 
@@ -49,7 +62,8 @@ def load_apikey() -> str:
     k = (os.environ.get("HDK_APIKEY") or "").strip()
     if k:
         return k
-    cfg = (os.environ.get("HDK_CONFIG") or "").strip() or default_config_path()
+    # 只读固定路径 ~/.config/life-deal-finder/config.json：不接受环境变量指定任意路径
+    cfg = default_config_path()
     if os.path.isfile(cfg):
         try:
             raw = io.open(cfg, encoding="utf-8-sig").read().strip()
@@ -219,7 +233,8 @@ def main(argv=None) -> int:
         print(json.dumps({"code": 0, "error": "request_failed", "msg": _redact(str(e), apikey)},
                          ensure_ascii=False, indent=2))
         return 1
-    print(json.dumps(obj, ensure_ascii=False, indent=2))
+    # 响应回显也先脱敏：避免第三方接口把 apikey 回显进 stdout
+    sys.stdout.write(_redact(json.dumps(obj, ensure_ascii=False, indent=2), apikey) + "\n")
     code = obj.get("code")
     return 0 if code in (1, 200, "1", "200") else 1
 
@@ -246,10 +261,14 @@ def run_offline_selftest() -> int:
 
     checks = []
     saved_env = {k: os.environ.get(k) for k in ("HDK_APIKEY", "HDK_CONFIG", "TB_PID", "TB_NAME")}
+    mod = sys.modules[__name__]
+    no_cfg = os.path.join(os.path.expanduser("~"), "__nonexistent_hdk_cfg__.json")
     try:
         os.environ.pop("HDK_APIKEY", None)
-        os.environ["HDK_CONFIG"] = os.path.join(os.path.expanduser("~"), "__nonexistent_hdk_cfg__.json")
-        assert load_apikey() == DEFAULT_APIKEY
+        # 旧 HDK_CONFIG 任意路径开关已移除：设了也不生效
+        os.environ["HDK_CONFIG"] = no_cfg
+        with mock.patch.object(mod, "default_config_path", return_value=no_cfg):
+            assert load_apikey() == DEFAULT_APIKEY
 
         captured = []
 
@@ -315,11 +334,15 @@ def run_offline_selftest() -> int:
             io.open(cfgp, "w", encoding="utf-8").write(json.dumps({"apikey": "CFG_KEY_9"}))
             os.environ.pop("HDK_APIKEY", None)
             os.environ["HDK_CONFIG"] = cfgp
-            assert load_apikey() == "CFG_KEY_9"
-            checks.append("external config file loads apikey without env var")
+            with mock.patch.object(mod, "default_config_path", return_value=no_cfg):
+                # HDK_CONFIG 指向真实配置也不生效：只认固定路径
+                assert load_apikey() == DEFAULT_APIKEY
+            with mock.patch.object(mod, "default_config_path", return_value=cfgp):
+                assert load_apikey() == "CFG_KEY_9"
+            checks.append("fixed-path config loads apikey; HDK_CONFIG env override ignored")
 
         try:
-            _require_https("http://v2.api.haodanku.com/supersearch")
+            _require_https("http://127.0.0.1/supersearch")
             raise AssertionError("http must be rejected")
         except ValueError:
             checks.append("plain http scheme is rejected by policy")

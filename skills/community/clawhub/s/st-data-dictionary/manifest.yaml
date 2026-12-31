@@ -1,0 +1,21 @@
+name: data-dictionary
+slug: data-dictionary
+version: 0.1.0
+category: data
+subgroup: -
+description: "определение типа колонки: int, float, money, date, bool, text. Применяй, когда задача из блока «Данные и аналитика»: словарь данных. Keywords: словарь данных, описание полей, схема."
+summary: "Словарь данных"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [data, beta]

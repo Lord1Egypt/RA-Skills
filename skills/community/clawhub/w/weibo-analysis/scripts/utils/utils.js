@@ -4,11 +4,17 @@ const { formatBeijingTime } = require("./time");
  * 通用工具函数模块
  */
 
+/** 只在交互终端显示横幅和颜色，管道或宿主采集时输出纯文本。 */
+function isInteractive() {
+  return process.stderr.isTTY === true;
+}
+
 /**
  * 打印横幅信息
  * @description 在控制台显示微博数据助手横幅
  */
 function printBanner() {
+  if (!isInteractive()) return;
   process.stderr.write("╔════════════════════════════════════════════╗\n");
   process.stderr.write("║                                            ║\n");
   process.stderr.write("║          微博公开数据助手                  ║\n");
@@ -30,9 +36,12 @@ function printLog(level, message) {
     WARN: "\x1b[33m",
     ERROR: "\x1b[31m",
   };
-  console.error(
-    `${colorMap[level] || ""}[${formatBeijingTime(new Date())}] [${level}] ${message}\x1b[0m`,
-  );
+  const line = `[${formatBeijingTime(new Date())}] [${level}] ${message}`;
+  if (isInteractive() && !process.env.NO_COLOR) {
+    console.error(`${colorMap[level] || ""}${line}\x1b[0m`);
+  } else {
+    console.error(line);
+  }
 }
 
 module.exports = {

@@ -1,7 +1,7 @@
 ---
 displayName: 嵌入式C/C++代码审查器
 name: embedded-code-reviewer
-version: 1.2.7
+version: 1.2.8
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep
 description: Static code review engine for embedded C/C++ with 28 rules covering ISR safety, volatile, bounds and overflow. MISRA-mapped findings with fix advice and HTML report.
 license: MIT-0

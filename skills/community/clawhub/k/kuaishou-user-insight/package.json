@@ -1,6 +1,6 @@
 {
   "name": "kuaishou-user-insight",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "description": "快手用户需求洞察与产品机会分析技能，适用于基于快手公开数据的新产品开发、营销策划、品类切入前的市场分析；适用于基于数据分析的洞察到创业落地框架：用户画像识别、情绪动机挖掘、洞察转机会、创业落地；帮你快速理解目标用户、挖掘情绪动机、把洞察转成可落地的产品机会。",
   "keywords": [
     "快手",
@@ -26,6 +26,25 @@
   "scripts": {
     "search": "node scripts/kuaishou/search-cli.js",
     "post": "node scripts/kuaishou/post-cli.js",
-    "comment": "node scripts/kuaishou/comment-cli.js"
-  }
+    "comment": "node scripts/kuaishou/comment-cli.js",
+    "test": "node --test tests/args.test.js tests/backendCodes.test.js tests/cli-gates.test.js",
+    "check-version": "node scripts/check-version.js",
+    "validate": "node scripts/pack-validate.js",
+    "check": "node scripts/pack-validate.js"
+  },
+  "engines": {
+    "node": ">=16.14.0"
+  },
+  "files": [
+    "scripts",
+    "assets",
+    "references",
+    "examples",
+    "tests",
+    "SKILL.md",
+    "readme.md",
+    "LICENSE",
+    "SECURITY.md",
+    "package.json"
+  ]
 }

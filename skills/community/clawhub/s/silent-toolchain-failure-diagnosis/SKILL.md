@@ -2,9 +2,9 @@
 displayName: 工具链静默失败诊断
 license: MIT-0
 name: silent-toolchain-failure-diagnosis
-version: 1.1.3
+version: 1.1.4
 description: "Diagnose silent toolchain failures before blaming the environment: distinguish real failures from exit-0 no-ops, stale cache hits and wrappers that swallow errors."
-allowed-tools: Read, Glob, Grep
+allowed-tools: Read, Glob, Grep, Bash, Write, Edit
 examples_en:
   - Build reports success but the board still runs the old firmware
   - The bin size does not match the map, as if a section is missing
@@ -65,8 +65,8 @@ examples_en:
 
 诊断完必须做两件事，否则下次还会踩：
 
-1. **把修复固化进项目脚本**（而不是只在本机临时跑通）。例：让项目里的测试入口脚本自己处理 PATH，`Makefile` 加 `MINGW_BIN ?=` 变量。
-2. **把坑写进项目文档**：现象 → 真因 → 诊断法 → 修法。README 加一节「Windows 上的 gcc 坑」。
+1. **经用户确认后把修复固化进项目脚本**（而不是只在本机临时跑通；动手改项目的脚本/`Makefile`/文档前，先说明要改哪个文件、改什么，并取得用户明确同意，不静默改写）。例：让项目里的测试入口脚本自己处理 PATH，`Makefile` 加 `MINGW_BIN ?=` 变量。
+2. **把坑写进项目文档**（同样先说明并取得用户同意，或只给出建议补丁由用户决定是否写入）：现象 → 真因 → 诊断法 → 修法。README 加一节「Windows 上的 gcc 坑」。
 
 落盘用这个骨架，四段缺一段就算没诊断完：
 

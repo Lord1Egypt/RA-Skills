@@ -720,9 +720,10 @@ def gen_scatter(data, ax, theme, cjk_fp, **kwargs):
     y_data = np.array(data.get("y", data.get("ys", [])))
     groups = data.get("groups", data.get("colors", None))
 
-    _raster = len(x_data) > 50000  # v7.8.0 A10：>50K 点数据层栅格化（轴/文字保矢量）
+    _raster_thr = int(kwargs.get("raster_threshold", 50000))  # v9.4.0：阈值参数化（默认 50K 不变）
+    _raster = len(x_data) > _raster_thr  # v7.8.0 A10：超阈值数据层栅格化（轴/文字保矢量）
     if _raster:
-        print("[rasterized] 数据点 >50K——散点数据层已栅格化（坐标轴/文字保持矢量，"
+        print(f"[rasterized] 数据点 >{_raster_thr}——散点数据层已栅格化（坐标轴/文字保持矢量，"
               "控制 PDF/SVG 体积；与 cluster_heatmap --downsample 互补：一个改渲染层一个改数据）",
               file=sys.stderr)
     if groups is None:

@@ -1,0 +1,52 @@
+name: pivot
+version: 0.1.0
+summary: "Сводная таблица из CSV"
+description: "агрегации: sum, count, avg, min, max. Применяй, когда задача из блока «Данные и аналитика»: сводная таблица из csv. Keywords: сводная таблица, pivot, excel, агрегация."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: true
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим"
+  write: "нет — навык ничего не пишет на диск"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "pivot_lite.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "агрегации: sum, count, avg, min, max"
+  - "строки и столбцы задаются любыми колонками CSV"
+  - "итоги по строкам, по столбцам и общий итог"
+  - "top-N строк по итогу"
+  - "вывод в JSON"
+triggers:
+  - "задача из блока «Данные и аналитика»: сводная таблица из csv;"
+  - "вход — локальный файл, сеть и API-ключи не нужны;"
+  - "нужно понятное объяснение и код выхода, а не «магия» без отчёта."

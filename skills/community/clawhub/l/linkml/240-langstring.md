@@ -21,6 +21,7 @@ Generators accept both forms:
 - TypeScript: `string | Record<string, string>`.
 - Pydantic: `str | Annotated[dict[str, str], Field(min_length=1)]`.
 - Java: `Object`, which holds a `String` or a `Map<String, String>`.
+- Kotlin: `JsonElement`, which holds a string or an object of strings.
 - Rust: `LocalizedText`, an enum of a `String` and a `BTreeMap<String, String>`.
 - RDFS: `rdfs:range rdf:PlainLiteral`, as for OWL.
 - GraphQL: a custom scalar, `Langstring`, as GraphQL has no unions of scalars.

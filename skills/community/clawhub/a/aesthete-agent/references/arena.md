@@ -60,3 +60,27 @@ python engine/arena.py report
 - 一致率是争议探测器,不是正确率;最终裁决仍归用户。
 - 竞技场只比较“哪個更好”,不解释原因;原因由 L2 的区域分类与人工评审补。
 - 不要用模型代替用户投票来“补数据”——那会把校准变成自证。
+
+
+## 校准闭环(0.74)
+
+```bash
+# 建对后生成投票板(静态 HTML,可放公网/手机打开)
+python engine/arena.py --db arena.json board --out docs/demo/arena.html --base "."
+
+# 用户在板上投票 → 导出 arena-votes.json → 回灌
+python engine/arena.py --db arena.json import arena-votes.json
+
+# 校准报告:每位评委与多数意见的一致率 + 争议最大的 pair
+python engine/arena.py --db arena.json calibration
+```
+
+投票板把票存在浏览器 localStorage,不上传;导出的 JSON 只有 `{rater, votes:[{pair, choice}]}`,
+不含页面内容。`calibration` 输出:
+
+- `raters[]`:每位评委的 `agree / votes / rate`(与多数意见一致的比例);
+- `controversial[]`:按一致率升序的 pair——最先值得复看的争议对;
+- `agreement`:全局两两一致率。
+
+读法:某位评委 rate 长期偏低,不是“他错”,而是他的口味与多数不同——这恰恰是需要保留的
+信号;争议大的 pair 说明两个方向都成立,应拆成两种世界而不是二选一。

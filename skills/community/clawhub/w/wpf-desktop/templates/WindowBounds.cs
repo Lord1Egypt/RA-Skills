@@ -65,8 +65,8 @@ internal static class WindowBounds
 
         double width = Math.Clamp(bounds.Width, minWidth, work.Width);
         double height = Math.Clamp(bounds.Height, minHeight, work.Height);
-        double left = Math.Clamp(bounds.Left, work.Left, work.Right - width);
-        double top = Math.Clamp(bounds.Top, work.Top, work.Bottom - height);
+        double left = Math.Clamp(bounds.Left, work.Left, work.Left + (work.Width - width));
+        double top = Math.Clamp(bounds.Top, work.Top, work.Top + (work.Height - height));
         return new Rect(left, top, width, height);
     }
 

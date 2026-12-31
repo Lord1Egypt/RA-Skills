@@ -56,7 +56,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      id-token: write               # Azure signing OIDC when configured
+      id-token: write               # Azure signing OIDC when configured; build provenance
+      attestations: write
     outputs:
       signing: ${{ steps.package.outputs.signing }}
       commit: ${{ steps.source.outputs.commit }}
@@ -182,7 +183,7 @@ jobs:
             if ($LASTEXITCODE) { throw 'Could not grant the test account read access' }
             $credential = [pscredential]::new("$env:COMPUTERNAME\$name", $password)
             $log = Join-Path $env:RUNNER_TEMP 'installer-smoke'
-            $arguments = '-NoProfile -NonInteractive -File "./test-installed-release.ps1" -Installer "./setup.exe" -ExecutableName "Xxx.exe" -SettingsRelativePath "Xxx/settings.json" -ExpectedHash ' + $expected
+            $arguments = '-NoProfile -NonInteractive -File "./test-installed-release.ps1" -Installer "./setup.exe" -ExecutableName "Xxx.exe" -SettingsRelativePath "Xxx/settings.json" -NoShellTray -ExpectedHash ' + $expected
             $test = Start-Process (Get-Command pwsh).Source -Credential $credential -LoadUserProfile -WorkingDirectory $stage -ArgumentList $arguments -WindowStyle Hidden -RedirectStandardOutput "$log.out" -RedirectStandardError "$log.err" -Wait -PassThru
             Get-Content "$log.out","$log.err"
             if ($test.ExitCode) { throw "Standard-user installer smoke exited $($test.ExitCode)" }
@@ -197,6 +198,10 @@ jobs:
           ./tools/package-release.ps1 -AppName Xxx -Tag $env:TAG -ZipTargets x64,x64-needs-dotnet10,arm64,arm64-needs-dotnet10 -PublishRoot src/Xxx.App/bin/Release -Installer $env:INSTALLER -Smoke -RequireSigning:($env:REQUIRE_SIGNING -eq 'true')
           # Set -NativeLibraries for in-process DLLs and -RequiredFiles for resources; configure app-specific
           # -SmokeEnvironment switches to disable shell hooks and redirect custom data paths.
+      - uses: actions/attest-build-provenance@v4
+        if: github.event.repository.visibility == 'public' || vars.WPF_ATTEST_PRIVATE == 'true'
+        with:
+          subject-checksums: SHA256SUMS.txt
       - uses: actions/upload-artifact@v7
         id: artifact
         with:
@@ -237,7 +242,7 @@ jobs:
             if ($checksums -cnotcontains "$hash  $zip") { throw "Checksum mismatch: $zip" }
             $app = Join-Path $env:RUNNER_TEMP ("wpf-arm64-" + [guid]::NewGuid())
             Expand-Archive -LiteralPath $zip -DestinationPath $app
-            ../tools/test-release-smoke.ps1 -Executable (Join-Path $app 'Xxx.exe') -TimeoutMilliseconds 90000
+            ../tools/test-release-smoke.ps1 -Executable (Join-Path $app 'Xxx.exe') -TimeoutMilliseconds 90000 -NoShellTray
             Write-Host "PASS native ARM64 smoke: $zip (SHA256: $hash)"
           }
 
@@ -278,7 +283,11 @@ jobs:
           overwrite_files: false
           fail_on_unmatched_files: true
           files: release-assets/*
-          body: |
+      - name: Verify the draft, publish and read back
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.upload.outputs.id }}
+          WPF_RELEASE_NOTES_PREFIX: |
             **Which package? / 下载哪个？**
 
             - `…-setup.exe` — Installer, when included in this edition; no admin rights required, desktop shortcut & clean uninstallation. / 提供安装包的版本可选它，支持快捷方式与卸载。
@@ -288,10 +297,5 @@ jobs:
 
             Verify / 校验：`sha256sum -c SHA256SUMS.txt`
             Signing / 签名：${{ needs.build-release.outputs.signing }}
-          generate_release_notes: true
-      - name: Verify the draft, publish and read back
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_ID: ${{ steps.upload.outputs.id }}
         shell: pwsh
         run: ./tools/publish-release.ps1 -Phase Publish -AppName Xxx -Tag $env:TAG -ZipTargets x64,x64-needs-dotnet10,arm64,arm64-needs-dotnet10 -StableChannel -MakeLatest -Commit $env:SOURCE_COMMIT -AssetDirectory release-assets -ReleaseId $env:RELEASE_ID

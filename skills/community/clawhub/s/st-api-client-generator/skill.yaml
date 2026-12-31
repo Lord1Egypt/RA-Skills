@@ -1,0 +1,53 @@
+name: api-client-generator
+version: 0.1.0
+summary: "API Client Gen — генератор клиента"
+description: "Читает OpenAPI 3 в JSON и собирает операции с параметрами. Применяй, когда получить клиент по готовой спецификации. Keywords: openapi, клиент api, python, эндпоинты."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+generates_network_code: true
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "api_client_gen.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "Читает OpenAPI 3 в JSON и собирает операции с параметрами"
+  - "Переводит имена операций в snake_case для имён методов"
+  - "Печатает список эндпоинтов без генерации кода"
+  - "Создаёт модуль или пакет с клиентом на urllib.request"
+  - "Код генерируется без внешних зависимостей"
+triggers:
+  - "получить клиент по готовой спецификации"
+  - "посмотреть список эндпоинтов API"
+  - "заменить рукописный HTTP-клиент"

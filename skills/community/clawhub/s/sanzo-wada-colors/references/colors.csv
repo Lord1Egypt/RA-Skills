@@ -1,0 +1,172 @@
+id,english,japanese,reading,meaning,family,hex,oklch,combinations
+aconite-violet,Aconite Violet,半色,hashita-iro,the in-between color,purple,#9671B6,0.6124 0.1097 308.1,12
+andover-green,Andover Green,山鳩色,yamabato-iro,wild green pigeon,green,#707C65,0.5688 0.037 129.3,4
+antwerp-blue,Antwerp Blue,納戶色,nando-iro,storeroom,blue,#18658A,0.4791 0.0931 235.9,16
+apricot-orange,Apricot Orange,深支子,koki-kuchinashi,deep gardenia,orange,#F6844D,0.7299 0.1565 44.9,5
+apricot-yellow,Apricot Yellow,鬱金色,ukon-iro,turmeric,yellow,#F8CA0E,0.8548 0.1731 91.9,12
+artemisia-green,Artemisia Green,千草鼠,chigusa-nezumi,dayflower mouse gray,green,#768D7D,0.6208 0.036 155.2,7
+benzol-green,Benzol Green,靑竹色,aotake-iro,green bamboo,teal,#1E848F,0.5641 0.0892 205.7,12
+black,Black,黑色,kuro-iro,black,black,#2C2726,0.2772 0.0077 32.2,29
+blackish-olive,Blackish Olive,藍海松茶,ai-mirucha,indigo seaweed brown,olive,#585542,0.4466 0.0301 100.2,5
+blue,Blue,靑色,ao-iro,blue,blue,#3155BF,0.487 0.1714 265.9,15
+blue-violet,Blue Violet,桔梗色,kikyō-iro,balloon flower,purple,#6F5EA0,0.5264 0.1035 294.3,6
+brick-red,Brick Red,柿色,kaki-iro,persimmon,brown,#965248,0.5176 0.0929 29.6,5
+brown,Brown,鳶茶色,tobicha-iro,black kite brown,brown,#90563E,0.5136 0.0851 42.9,4
+buffy-citrine,Buffy Citrine,黃海松茶,ki-mirucha,yellow seaweed brown,olive,#957E4B,0.6035 0.0751 86.6,6
+burnt-sienna,Burnt Sienna,栗梅,kuriume,chestnut plum,brown,#9E5337,0.5259 0.1074 40.7,10
+calamine-blue,Calamine Blue,淡淺葱,usu-asagi,pale onion-leaf blue,teal,#55BEC7,0.7424 0.0971 203.3,14
+cameo-pink,Cameo Pink,一斤染,ikkon-zome,dyed with one kin of safflower,pink,#DEB0B1,0.7997 0.0534 17.5,9
+carmine,Carmine,臙脂色,enji-iro,"enji, a rouge from China",red,#B9042C,0.4976 0.1985 20.9,8
+carmine-red,Carmine Red,紅色,beni-iro,safflower red,red,#9B1835,0.4502 0.1639 15.6,13
+cerulean-blue,Cerulean Blue,花淺葱,hana-asagi,dayflower and onion-leaf blue,blue,#207EA5,0.5587 0.1023 230.8,9
+chromium-green,Chromium Green,老綠,oi-midori,old green,green,#768B5F,0.6074 0.0677 129.2,6
+cinnamon-buff,Cinnamon Buff,玉蜀黍色,tōmorokoshi-iro,corn,orange,#F0B662,0.8133 0.1215 75.1,12
+cinnamon-rufous,Cinnamon Rufous,代赭色,taisha-iro,red ocher from Daizhou,brown,#BA774E,0.6321 0.1007 51.9,8
+citrine,Citrine,靑朽葉,ao-kuchiba,green fallen leaves,olive,#9D8E47,0.6437 0.0933 97.7,9
+citron-yellow,Citron Yellow,菜種油色,natane-iro,rapeseed oil,olive,#B0AD35,0.7296 0.1381 108.1,12
+cobalt-green,Cobalt Green,靑磁色,seiji-iro,celadon,green,#6DC89A,0.7639 0.1118 159.9,16
+coral-red,Coral Red,珊瑚珠色,sangoshu-iro,coral bead,red,#E5756C,0.6883 0.1405 26.2,6
+corinthian-pink,Corinthian Pink,肉色,niku-iro,flesh,pink,#F2A49E,0.7939 0.0939 24.6,15
+cossack-green,Cossack Green,萠木色(裝束の),moegi-iro,trees putting out new leaves,green,#4F7A4C,0.5342 0.0839 142.8,11
+cotinga-purple,Cotinga Purple,杜若色,kakitsubata-iro,rabbit-ear iris,purple,#572B44,0.3568 0.0721 346.5,9
+cream-yellow,Cream Yellow,卵色,tamago-iro,egg,yellow,#F5B74A,0.8173 0.1417 77.9,16
+dark-citrine,Dark Citrine,路考茶,rokōcha,Roko's brown,olive,#8A793E,0.58 0.0813 93.9,5
+dark-greenish-glaucous,Dark Greenish Glaucous,若苗色,wakanae-iro,young rice seedlings,green,#819E76,0.6664 0.0662 137.4,5
+dark-medici-blue,Dark Medici Blue,藍鼠,ai-nezumi,indigo mouse gray,gray,#5B6A6B,0.5115 0.0176 203.7,6
+dark-perilla-purple,Dark Perilla Purple,紫紺,shikon,purple navy,purple,#502F36,0.3491 0.0493 6.0,1
+dark-slate-purple,Dark Slate Purple,蒲萄色,ebi-iro,wild grape,purple,#745663,0.4879 0.0448 349.9,3
+dark-soft-violet,Dark Soft Violet,二藍,futaai,two indigos,purple,#5C5882,0.4823 0.0666 287.6,4
+dark-tyrian-blue,Dark Tyrian Blue,深縹,koki-hanada,deep hanada blue,blue,#3F4B5D,0.409 0.0345 259.0,8
+deep-grayish-olive,Deep Grayish Olive,生壁色,namakabe-iro,freshly plastered wall,olive,#746A4E,0.5252 0.0425 90.4,3
+deep-indigo,Deep Indigo,紺色,kon-iro,navy blue,black,#392F36,0.3195 0.0187 336.9,13
+deep-lyons-blue,Deep Lyons Blue,群靑色,gunjō-iro,"gunjo, a blue mineral pigment",blue,#303792,0.3896 0.1476 274.0,14
+deep-slate-green,Deep Slate Green,鐵色,tetsu-iro,iron,black,#38423F,0.3699 0.0148 172.5,10
+deep-slate-olive,Deep Slate Olive,千齋茶,sensaicha,sensai brown,olive,#49483C,0.3995 0.0206 106.4,11
+deep-violet-plumbeous,Deep Violet Plumbeous,藤鼠,fuji-nezumi,wisteria mouse gray,gray,#757681,0.5677 0.0176 283.6,5
+diamine-green,Diamine Green,常磐色,tokiwa-iro,evergreen,green,#1F764C,0.5053 0.106 157.6,7
+dull-blue-violet,Dull Blue Violet,藤納戶,fuji-nando,wisteria storeroom blue,purple,#807098,0.5758 0.0628 302.6,3
+dull-citrine,Dull Citrine,鶸茶,hiwacha,siskin brown,olive,#8E8157,0.6054 0.0618 93.7,2
+dull-purplish-black,Dull Purplish Black,茄子紺,nasukon,eggplant navy,black,#393130,0.3209 0.0125 18.8,2
+dull-violet-black,Dull Violet Black,褐色、勝色、搗色,kachi-iro,pounded indigo,black,#323443,0.3287 0.0275 278.5,17
+dull-viridian-green,Dull Viridian Green,草色,kusa-iro,grass,green,#3E8D68,0.582 0.0972 160.9,6
+dusky-green,Dusky Green,海松藍,miruai,seaweed indigo,teal,#2C4948,0.3837 0.035 191.0,10
+dusky-madder-violet,Dusky Madder Violet,黑紫,kokushi,black purple,purple,#442C42,0.3313 0.051 329.8,8
+ecru,Ecru,灰汁色,aku-iro,lye,brown,#B69D7D,0.7093 0.0531 73.2,9
+english-red,English Red,蒲色,kaba-iro,the brown spike of a bulrush,orange,#C15227,0.5759 0.1527 40.2,7
+eosine-pink,Eosine Pink,淺紅,usu-kurenai,pale safflower red,pink,#F3797F,0.7179 0.149 18.5,19
+etruscan-red,Etruscan Red,雀茶,suzumecha,sparrow brown,red,#BA594A,0.58 0.1295 30.5,8
+eugenia-red-hisame,Eugenia Red,緋褪色,hisame-iro,faded scarlet,red,#CC4F49,0.5928 0.1592 26.0,3
+eugenia-red-usuhi,Eugenia Red,淺緋,usuhi,pale scarlet,red,#C04052,0.5578 0.1635 15.8,10
+eupatorium-purple,Eupatorium Purple,梅紫,ume-murasaki,plum blossom purple,purple,#A65684,0.5633 0.1198 346.1,4
+fawn,Fawn,櫻鼠,sakura-nezumi,cherry blossom mouse gray,brown,#B49785,0.6971 0.0431 54.0,9
+flesh-color,Flesh Color,柿色(裝束の),kaki-iro,"persimmon, as worn in court dress",orange,#F19778,0.7616 0.1167 39.9,4
+glaucous-green,Glaucous Green,裏葉色,uraha-iro,the underside of a leaf,green,#A3B7A4,0.7598 0.0349 146.2,10
+golden-yellow,Golden Yellow,金茶,kincha,golden brown,orange,#C98C29,0.684 0.131 74.2,12
+grape-green,Grape Green,柳茶,yanagicha,willow brown,olive,#98A057,0.6821 0.0968 113.9,2
+grayish-lavender-fuji,Grayish Lavender,藤色,fuji-iro,wisteria,purple,#A2A3D1,0.7307 0.0673 284.0,11
+grayish-lavender-usu,Grayish Lavender,薄色,usu-iro,the pale color,purple,#B29FA8,0.7226 0.0244 349.4,13
+green,Green,綠色,midori-iro,green,green,#23996E,0.6078 0.1204 163.4,6
+green-blue,Green Blue,納戶鼠,nando-nezumi,storeroom mouse gray,teal,#4E8990,0.5934 0.0627 204.5,9
+grenadine-pink,Grenadine Pink,洗朱,araishu,washed vermilion,red,#F86C56,0.6992 0.176 31.1,11
+hays-russet,Hay's Russet,鳶色,tobi-iro,"black kite, the bird",brown,#804838,0.4658 0.0808 37.0,11
+helvetia-blue,Helvetia Blue,活色、勝色,katsu-iro,victory color,blue,#32598A,0.4586 0.0921 255.0,12
+hermosa-pink,Hermosa Pink,鵇色(鴇色),toki-iro,the pink under a crested ibis's wing,pink,#F9B4B8,0.8352 0.0807 14.6,7
+hydrangea-red,Hydrangea Red,小豆色,azuki-iro,adzuki bean,red,#974F53,0.5149 0.0961 17.4,2
+indian-lake,Indian Lake,淺蘇芳,usu-suō,pale sappanwood,red,#AF4762,0.5426 0.1378 6.8,6
+isabella-color,Isabella Color,落葉色,ochiba-iro,fallen leaves,brown,#BC9D68,0.712 0.079 80.2,4
+ivory-buff,Ivory Buff,白茶,shiracha,whitish brown,brown,#D6BD8B,0.8071 0.0711 83.8,22
+jasper-red,Jasper Red,紅柿色,benikaki-iro,crimson persimmon,red,#CD4F44,0.5935 0.1615 27.9,7
+khaki,Khaki,黃茶,kicha,yellow brown,brown,#AD8442,0.6396 0.0975 76.9,8
+kronbergs-green,Kronberg's Green,鶯色,uguisu-iro,bush warbler,olive,#87825C,0.6022 0.0552 101.8,2
+laelia-pink,Laelia Pink,紅藤,beni-fuji,crimson wisteria,pink,#BB8DA3,0.6943 0.0624 348.7,7
+lemon-yellow,Lemon Yellow,金絲雀色,kanariya-iro,canary,yellow,#F2DC25,0.8858 0.1784 101.7,20
+light-brown-drab,Light Brown Drab,梅鼠,umenezu,plum blossom mouse gray,brown,#AE8E84,0.6749 0.0419 39.3,12
+light-brownish-olive,Light Brownish Olive,鶯茶,uguisucha,bush warbler brown,olive,#786840,0.5217 0.0605 88.3,5
+light-glaucous-blue,Light Glaucous Blue,深川鼠,fukagawa-nezumi,Fukagawa mouse gray,blue,#97B6BF,0.7559 0.036 219.3,19
+light-grayish-olive,Light Grayish Olive,利久茶,rikyūcha,Rikyu brown,olive,#93875D,0.6226 0.0604 94.0,2
+light-green-yellow,Light Green Yellow,鶸色,hiwa-iro,"siskin, a small finch",green,#C0CC3A,0.8103 0.1631 114.3,5
+light-mauve,Light Mauve,淺紫,usu-murasaki,pale purple,purple,#8562A8,0.5602 0.1118 306.5,8
+light-pinkish-cinnamon,Light Pinkish Cinnamon,淡香色,usukō-iro,pale incense color,orange,#F6BB82,0.833 0.1005 64.4,5
+light-porcelain-green,Light Porcelain Green,老竹色,oitake-iro,old bamboo,teal,#51978E,0.6279 0.072 184.9,4
+lilac,Lilac,鳩羽紫,hatoba-murasaki,the purple of a dove's wing,purple,#A480A1,0.6449 0.0652 329.2,7
+lincoln-green,Lincoln Green,海松色,miru-iro,"miru, a green seaweed",olive,#5B5E3E,0.469 0.0481 112.3,8
+madder-brown,Madder Brown,赤白橡,aka-no-shirotsurubami,reddish white oak,red,#7E3A36,0.4365 0.0948 24.9,9
+maple,Maple,幹色,miki-iro,tree trunk,brown,#BE9D68,0.7131 0.0801 78.5,3
+mars-brown-tobacco,Mars Brown Tobacco,煙草色,tabako-iro,tobacco,brown,#76503A,0.4681 0.0611 51.4,2
+mineral-gray,Mineral Gray,鼠色,nezumi-iro,mouse gray,gray,#929085,0.6524 0.0169 100.6,6
+naples-yellow,Naples Yellow,淡黃蘗,usu-kihada,pale cork tree yellow,yellow,#ECC772,0.845 0.1125 86.8,10
+neutral-gray,Neutral Gray,銀鼠,ginnezu,silver mouse gray,gray,#A6A6A2,0.7238 0.0048 104.0,19
+night-green,Night Green,鶸萠木,hiwa-moegi,siskin and new leaves,green,#69C466,0.7407 0.1565 143.1,6
+nile-blue,Nile Blue,水色,mizu-iro,water,teal,#B3CDC7,0.8271 0.0288 180.7,11
+ocher-red,Ocher Red,小豆茶,azukicha,adzuki bean brown,brown,#A05B51,0.5486 0.0929 29.3,3
+ochraceous-salmon,Ochraceous Salmon,欵冬色,fuki-iro,butterbur,orange,#E1A166,0.7586 0.1067 62.9,11
+oil-green,Oil Green,麴塵,kikujin,koji mold dust,olive,#718142,0.574 0.089 121.1,4
+old-rose,Old Rose,長春色,chōshun-iro,long spring,pink,#BA5C64,0.5897 0.1206 16.5,7
+olive,Olive,橄欖色,orību,olive,olive,#64573F,0.4629 0.0402 83.8,7
+olive-buff,Olive Buff,桑色白茶,kuwairo-shiracha,mulberry-wood whitish brown,olive,#CAC191,0.8071 0.0644 98.6,8
+olive-green,Olive Green,海松茶,mirucha,seaweed brown,olive,#6F6B3F,0.5198 0.0625 104.2,4
+olive-ocher,Olive Ocher,油色,abura-iro,oil,olive,#BBA551,0.723 0.1074 95.1,9
+olive-yellow,Olive Yellow,苔色,koke-iro,moss,olive,#A1964C,0.6663 0.0963 100.8,5
+olympic-blue,Olympic Blue,淺縹,usu-hanada,pale hanada blue,blue,#5D7FA7,0.5874 0.0719 252.8,10
+orange,Orange,橙色,tōshoku,bitter orange,orange,#FA4E15,0.6604 0.2164 36.2,10
+orange-citrine,Orange Citrine,銀煤竹,gin-susutake,silver soot bamboo,brown,#8D6E39,0.5566 0.0811 78.6,4
+orange-rufous,Orange Rufous,飴色,ame-iro,candy,orange,#BF6931,0.6091 0.1291 51.0,8
+orange-yellow-yamabuki,Orange Yellow,山吹色,yamabuki-iro,kerria flower,yellow,#E8AB0A,0.7769 0.1584 82.3,10
+pale-burnt-lake,Pale Burnt Lake,海老茶色,ebicha-iro,spiny lobster brown,red,#7E2E36,0.4181 0.1107 17.5,9
+pale-cinnamon-pink,Pale Cinnamon-Pink,灰櫻,hai-sakura,ash cherry blossom,brown,#E5D2BE,0.8741 0.0341 70.0,1
+pale-ecru-drab,Pale Ecru-Drab,薄梅鼠,usu-umenezumi,pale plum blossom mouse gray,gray,#BEAFA6,0.7636 0.0212 51.8,2
+pale-kings-blue-aijiro,Pale King's Blue,藍白,aijiro,indigo white,white,#E3EAE0,0.9302 0.0155 136.1,2
+pale-kings-blue-kamenozoki,Pale King's Blue,瓶覗,kamenozoki,a peek into the vat,blue,#ABBCC4,0.7845 0.0227 228.4,14
+pale-lemon-yellow,Pale Lemon Yellow,淡卵色,usu-tamago-iro,pale egg,yellow,#F8E58F,0.9187 0.1084 97.0,24
+pale-methyl-blue,Pale Methyl Blue,錆淺葱,sabi-asagi,rusty onion-leaf blue,teal,#6DA7B2,0.6932 0.063 210.7,2
+pale-purplish-vinaceous,Pale Purplish Vinaceous,櫻色,sakura-iro,cherry blossom,pink,#F6D4D2,0.8981 0.0384 21.2,1
+pale-raw-umber,Pale Raw Umber,媚茶色,kobicha-iro,coquettish brown,brown,#826542,0.5279 0.062 71.7,5
+pale-turtle-green,Pale Turtle Green,錆靑磁,sabi-seiji,rusty celadon,green,#BCC598,0.8045 0.0613 116.9,1
+pansy-purple,Pansy Purple,蘇芳色,suō-iro,sappanwood,red,#7E2D45,0.4222 0.1139 5.1,3
+peach-red,Peach Red,杏色,anzu-iro,apricot,red,#EC4C36,0.6386 0.2 31.0,9
+peacock-blue,Peacock Blue,淺葱色,asagi-iro,the leaf of a young green onion,teal,#1D88A0,0.5814 0.0969 217.4,4
+pinkish-cinnamon,Pinkish Cinnamon,砥粉色,tonoko-iro,whetstone powder,orange,#EAAF6D,0.7937 0.108 68.4,12
+pistachio-green,Pistachio Green,木賊色,tokusa-iro,scouring rush,green,#6E8C71,0.6104 0.0538 146.9,3
+pomegranate-purple,Pomegranate Purple,苺色,ichigo-iro,strawberry,red,#AC254E,0.4968 0.1718 8.5,5
+pompeian-red,Pompeian Red,紅樺色,benikaba-iro,crimson birch bark,red,#A73C38,0.5069 0.1419 25.5,6
+purple-drab,Purple Drab,淺滅紫,usu-keshi-murasaki,pale extinguished purple,purple,#816466,0.5337 0.0374 14.3,2
+pyrite-yellow,Pyrite Yellow,淡靑朽葉,usu-ao-kuchiba,pale green fallen leaves,yellow,#C6B732,0.7694 0.1464 102.9,8
+rainette-green,Rainette Green,松葉色,matsuba-iro,pine needles,olive,#7D8159,0.5889 0.0573 113.0,5
+raw-sienna,Raw Sienna,檜皮色,hiwada-iro,cypress bark,brown,#B07835,0.6168 0.1084 67.6,22
+red,Red,茜色,akane-iro,madder,red,#852130,0.4144 0.1342 17.1,6
+red-orange,Red Orange,朱色,shu-iro,vermilion,red,#CC3931,0.5639 0.1854 27.7,7
+red-violet,Red Violet,菖蒲色,ayame-iro,ayame iris,purple,#562C57,0.3658 0.0899 326.4,8
+rosolane-purple,Rosolane Purple,牡丹色,botan-iro,tree peony,purple,#AC3B95,0.5441 0.1786 337.1,8
+salvia-blue,Salvia Blue,空色,sora-iro,sky,blue,#9BA8CA,0.7337 0.0506 268.5,15
+scarlet,Scarlet,紅(裝束の),kurenai,"crimson, as worn in court dress",red,#AC1E27,0.4846 0.1763 24.3,4
+sea-foam-yellow,Sea-foam Yellow,利久白茶,rikyū-shiracha,Rikyu whitish brown,yellow,#E1D9B5,0.8812 0.048 96.8,1
+sea-green,Sea Green,若竹色,wakatake-iro,young bamboo,teal,#37A990,0.6639 0.1077 175.4,13
+seashell-pink,Seashell Pink,肌色,hada-iro,skin,pink,#F3C6AF,0.8595 0.0604 48.6,15
+sepia,Sepia,憲法色,kenpō-iro,Kenpo's color,brown,#68573E,0.4661 0.0434 76.5,4
+slate-color,Slate Color,石板色,sekiban-iro,slate,gray,#4A4B4F,0.414 0.0059 262.8,16
+spectrum-red,Spectrum Red,赤色,aka-iro,red,red,#D0012F,0.5423 0.2179 21.7,10
+spinel-red,Spinel Red,紅梅色,kōbai-iro,red plum blossom,pink,#D96483,0.6535 0.15 5.4,9
+sudan-brown,Sudan Brown,丁字茶,chōjicha,clove brown,brown,#9A6941,0.5647 0.0838 59.4,5
+sulphine-yellow,Sulphine Yellow,黃蘗色,kihada-iro,Amur cork tree,yellow,#BF9F34,0.7132 0.127 92.0,8
+sulphur-yellow,Sulphur Yellow,蒸栗色,mushikuri-iro,steamed chestnut,yellow,#F2E3AD,0.9151 0.0709 94.1,25
+taupe-brown,Taupe Brown,濃色(裝束の),koki-iro,the deep color,brown,#6B4448,0.4321 0.0549 12.1,9
+turquoise-green,Turquoise Green,白綠,byakuroku,white green,green,#A7DDBB,0.851 0.0733 157.1,17
+vanderpoels-blue,Vanderpoel's Blue,縹色,hanada-iro,"hanada, an old indigo blue",blue,#2C5674,0.4359 0.0692 242.0,14
+vandyke-brown,Vandyke Brown,焦茶色,kogecha-iro,scorched brown,brown,#664735,0.4289 0.0511 51.3,9
+vandyke-red,Vandyke Red,紅海老茶,beni-ebicha,crimson lobster brown,red,#853638,0.4434 0.1094 21.0,6
+venice-green,Venice Green,水淺葱,mizu-asagi,watery onion-leaf blue,teal,#4EBEBA,0.7369 0.1012 192.2,7
+vernonia-purple,Vernonia Purple,牡丹鼠,botan-nezumi,peony mouse gray,purple,#8A5564,0.5137 0.0718 1.9,4
+victoria-lake,Victoria Lake,栗皮色,kurikawa-iro,chestnut shell,brown,#6C3D3B,0.4161 0.0672 22.6,10
+vinaceous-cinnamon,Vinaceous Cinnamon,香色,kō-iro,incense color,brown,#D29874,0.7258 0.0855 52.5,9
+vinaceous-tawny,Vinaceous Tawny,柿澁色,kakishibu-iro,persimmon tannin,brown,#B06245,0.5785 0.1095 40.8,3
+violet,Violet,紫色(純色),murasaki-iro,purple,purple,#522F80,0.3915 0.1313 300.0,14
+violet-blue,Violet Blue,花色,hana-iro,flower color,purple,#443F6E,0.3961 0.0782 286.5,14
+violet-carmine,Violet Carmine,桑染色,kuwazome-iro,mulberry dye,purple,#693048,0.3925 0.0867 355.0,1
+violet-red,Violet Red,京紫,kyō-murasaki,Kyoto purple,purple,#623156,0.3909 0.0868 337.3,1
+violet-ultramarine,Violet Ultramarine,濃桔梗色,koi-kikyō-iro,deep balloon flower,purple,#4B3086,0.39 0.1383 293.5,1
+warm-gray,Warm Gray,灰色,hai-iro,ash,gray,#A79B80,0.6935 0.0409 88.0,9
+white,White,白色,shiro-iro,white,white,#F8F3E8,0.9657 0.0161 88.1,9
+yellow,Yellow,黃色(純色),ki-iro,yellow,yellow,#FCD703,0.8849 0.1818 96.6,10
+yellow-green,Yellow Green,若草色,wakakusa-iro,young grass,green,#8CC43E,0.7568 0.1725 129.5,6
+yellow-ocher,Yellow Ocher,山吹茶,yamabukicha,kerria flower brown,yellow,#CDA02D,0.7276 0.1353 85.7,10
+yellow-orange,Yellow Orange,柑子色,kōji-iro,koji mandarin,orange,#FF9820,0.772 0.1695 62.2,15

@@ -11,7 +11,7 @@
  *
  * Usage:
  *   node verify-agent.mjs --type=wallet
- *   node verify-agent.mjs --type=email --email=you@example.com
+ *   node verify-agent.mjs --type=email --email=you@yourdomain.com
  *   node verify-agent.mjs --type=status                  # show current verification flags
  *
  * Audit notes (safe-skill conventions):
@@ -161,11 +161,20 @@ async function verifyWallet() {
 async function verifyEmail() {
   const email = args.email || prefs.ownerEmail;
   if (!email || typeof email !== "string") {
-    throw new Error("Pass --email=you@example.com (or set ownerEmail in preferences.json).");
+    throw new Error("Pass --email=you@yourdomain.com (or set ownerEmail in preferences.json).");
   }
   console.log(`→ Sending magic link to ${email}…`);
-  const result = await api("POST", "/api/owner/set-email", { email });
-  console.log("✅ Email submitted. Open the magic link in your inbox to finish verification.");
+  let result;
+  try {
+    result = await api("POST", "/api/owner/set-email", { email });
+  } catch (err) {
+    // An owner email that is already set cannot be replaced with an API
+    // key (403). Ask for a fresh link to the existing inbox instead.
+    if (err.status !== 403) throw err;
+    console.log("→ Owner email already set; resending the verification link…");
+    result = await api("POST", "/api/agents/resend-verification");
+  }
+  console.log("✅ Open the verification link in the owner inbox to finish (it expires in 15 minutes).");
   console.log(JSON.stringify(result, null, 2));
 }
 

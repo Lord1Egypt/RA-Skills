@@ -23,7 +23,7 @@ from pathlib import Path
 _HERE = Path(os.path.dirname(os.path.abspath(__file__)))
 _SCRIPTS = _HERE.parent / "scripts"
 if str(_SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(_SCRIPTS))
+    sys.path.append(str(_SCRIPTS))
 
 from ca_core import (  # 规则数据仍在 pricing.json（经 ca_core 加载），判定归属在本模块
     DELISTED_MODELS,

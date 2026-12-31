@@ -1,0 +1,21 @@
+name: motion-rules
+slug: motion-rules
+version: 0.1.0
+category: marketing
+subgroup: -
+description: "Выдаёт CSS-переменные длительностей и easing-кривых плюс правила движения для hover, карточек, списков, модалок и счётчиков, с учётом. Keywords: animation tokens, motion design, css variables, easing, анимация."
+summary: "Motion Rules — токены и правила анимации"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_only, no_write, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [marketing, beta]

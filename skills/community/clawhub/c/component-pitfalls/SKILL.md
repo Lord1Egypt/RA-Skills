@@ -1,7 +1,7 @@
 ---
 displayName: 元器件选型避坑指南
 name: component-pitfalls
-version: 1.1.3
+version: 1.1.4
 description: Component selection pitfalls and verifiable criteria for MCU, power, LDO, MOS and sensors, each with datasheet citations.
 license: MIT-0
 allowed-tools: Read, Bash, Glob, Grep

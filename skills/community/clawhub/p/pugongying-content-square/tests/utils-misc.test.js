@@ -6,6 +6,7 @@ const constants = require("../scripts/config/constants");
 const { parseCliArgs } = require("../scripts/utils/args");
 const { passesNodeEngine } = require("../scripts/utils/cliGates");
 const { beijingDateStr, formatBeijingTime } = require("../scripts/utils/time");
+const { keepObjectItems } = require("../scripts/utils/results");
 const pkg = require("../package.json");
 
 describe("constants / version", () => {
@@ -134,5 +135,24 @@ describe("beijingDateStr", () => {
     const d = new Date("2024-01-01T23:30:00.000Z");
     assert.equal(beijingDateStr(d), "2024-01-02");
     assert.match(formatBeijingTime(d), /^2024\/1\/2 /);
+  });
+});
+
+describe("keepObjectItems", () => {
+  it("drops null / string / number / array elements, keeps plain objects", () => {
+    const kept = { note_id: "n1" };
+    assert.deepEqual(
+      keepObjectItems([kept, null, "x", 1, ["a"], { user_id: "u1" }]),
+      [kept, { user_id: "u1" }],
+    );
+  });
+
+  it("returns empty array when every element is non-object", () => {
+    assert.deepEqual(keepObjectItems([null, "x", []]), []);
+  });
+
+  it("leaves non-array input unchanged", () => {
+    assert.equal(keepObjectItems(null), null);
+    assert.equal(keepObjectItems("raw"), "raw");
   });
 });

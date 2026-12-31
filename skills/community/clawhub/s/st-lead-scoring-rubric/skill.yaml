@@ -1,0 +1,52 @@
+name: lead-scoring-rubric
+version: 0.1.0
+summary: "Lead Score — оценка лидов"
+description: "Определяет уровень лида: горячий от 70, тёплый от 40. Применяй, когда понять, кого звать первым. Keywords: лиды, скоринг лидов, приоритет заявок, горячие лиды."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "lead_score.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "Шесть правил начисления с весами: бюджет, объект, контакт, полнота, свежесть, источник"
+  - "Определяет уровень лида: горячий от 70, тёплый от 40"
+  - "Ранжирует лидов по убыванию балла"
+  - "Показывает разбор: за какое правило сколько баллов начислено"
+  - "Код выхода 2, если есть горячие лиды, которыми надо заняться"
+triggers:
+  - "понять, кого звать первым"
+  - "отсортировать входящие заявки"
+  - "объяснить, почему лид получил такой балл"

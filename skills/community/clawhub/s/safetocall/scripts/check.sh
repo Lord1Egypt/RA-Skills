@@ -6,6 +6,7 @@
 # A 200 answer whose verdict is not no_flags_found|caution|stop, or whose not_checked list is missing or
 # empty, is malformed (schema safetocall/v0.2): a MALFORMED line is printed and the exit code is 3.
 # Optional env: SAFETOCALL_API_KEY=stc_free_... (free key, 100 checks a day) or a pack key.
+# This script does not check the signature: the last line says so, with the time the answer was signed.
 # Paid per call: use any x402 client with a per-call ceiling instead.
 set -eu
 
@@ -62,5 +63,11 @@ if [ "$status" = "200" ]; then
   if ! printf '%s' "$flat" | grep -Eq '"not_checked"[[:space:]]*:[[:space:]]*\[[[:space:]]*"'; then
     echo "MALFORMED: not_checked missing or empty; treat as caution or worse"
     exit 3
+  fi
+  signed_at="$(printf '%s' "$flat" | sed -n 's/.*\\"signed_at\\"[[:space:]]*:[[:space:]]*\\"\([0-9TZ:.+-]*\)\\".*/\1/p')"
+  if [ -n "$signed_at" ]; then
+    echo "SIGNATURE NOT CHECKED: the answer says it was signed at $signed_at (now: $(date -u +%Y-%m-%dT%H:%M:%SZ)). Ask again if that is more than 10 minutes ago. To check it: POST the answer to https://safetocall.xyz/v1/verify"
+  else
+    echo "SIGNATURE NOT CHECKED: this answer carries no readable signature; do not treat it as signed"
   fi
 fi

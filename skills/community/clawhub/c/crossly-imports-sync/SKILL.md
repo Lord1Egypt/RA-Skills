@@ -62,7 +62,7 @@ Body:
 
 Every `/v1` import runs in `both` mode (inventory items **and** linked listings) and pulls active listings only. Inventory-only, listings-only, sold-and-delisted history and the date or price filters are dashboard options.
 
-The job: `status` (`queued`, `running`, `completed`, `failed`), `totalCount` (set once the fetch completes), `importedCount` (grows while it runs), `skippedCount`, `errorCount`, `lastError`, `startedAt`, `finishedAt`. Problems found while running (an expired marketplace session, say) end as `failed` with `lastError` naming the next step. `GET /v1/imports` lists the 50 most recent jobs, newest first, as `{ data, pagination }`.
+The job: `status` (`queued`, `running`, `completed`, `failed`), `totalCount` (set once the fetch completes), `importedCount` (grows while it runs), `skippedCount`, `errorCount`, `lastError`, `startedAt`, `finishedAt`. Problems found while running (a marketplace account that needs reconnecting, say) end as `failed` with `lastError` naming the next step. `GET /v1/imports` lists the 50 most recent jobs, newest first, as `{ data, pagination }`.
 
 Poll every 5-10 seconds. There is no import-finished webhook.
 

@@ -38,6 +38,33 @@ class CliTests(unittest.TestCase):
             (root / "blueprints" / "v01-c01.json").write_text(json.dumps(blueprint), encoding="utf-8")
             self.assertEqual(main(["blueprint", "validate", str(root), "v01-c01"]), 1)
 
+    def test_markdown_artifacts_are_script_applied(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            chapter = "v01-c01"
+            (root / "blueprints").mkdir(parents=True)
+            (root / "blueprints" / f"{chapter}.md").write_text(
+                f"---\nid: {chapter}\nphase: scene\ndependencies: {{}}\n---\n", encoding="utf-8")
+            self.assertEqual(main(["pipeline", "advance", str(root), chapter]), 0)
+            (root / "chapters" / f"{chapter}.md").write_text("正文草稿。\n", encoding="utf-8")
+            self.assertEqual(main(["pipeline", "advance", str(root), chapter]), 0)
+            (root / "reviews").mkdir()
+            text_review = root / "reviews" / f"{chapter}-text.md"
+            text_review.write_text("---\nresult: PASS\nchecks: []\n---\n", encoding="utf-8")
+            self.assertEqual(main(["review", "apply", str(root), str(text_review)]), 0)
+            engine_review = root / "reviews" / f"{chapter}-engine.md"
+            engine_review.write_text("---\nresult: PASS\nchecks: []\n---\n", encoding="utf-8")
+            self.assertEqual(main(["review", "apply", str(root), str(engine_review)]), 0)
+            (root / "settlements").mkdir()
+            settlement = root / "settlements" / f"{chapter}.md"
+            settlement.write_text("---\nfacts: []\n---\n", encoding="utf-8")
+            self.assertEqual(main(["settlement", "apply", str(root), str(settlement)]), 0)
+            state = json.loads((root / ".novelforge" / "state" / "chapters" / f"{chapter}.json").read_text(encoding="utf-8"))
+            self.assertEqual(state["status"], "SETTLED")
+            review_json = json.loads((root / ".novelforge" / "reviews" / f"{chapter}-text.json").read_text(encoding="utf-8"))
+            self.assertEqual(review_json["kind"], "text")
+            self.assertEqual(len(review_json["source_hash"]), 64)
+
     def test_engine_install_does_not_run_style_detector(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -211,6 +238,24 @@ class CliTests(unittest.TestCase):
                 json.dumps({"chapter": "v01-c01", "status": "DRAFTED", "version": 1}), encoding="utf-8"
             )
             self.assertEqual(main(["project", "verify", str(root)]), 1)
+
+    def test_wiki_groups_relations_and_detects_unmanifested_legacy_file(self):
+        from novelforge_engine.wiki import rebuild_wiki, validate_wiki
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(main(["project", "init", str(root)]), 0)
+            (root / "relations" / "ally.md").write_text("---\nid: ally\nname: 盟友关系\n---\n# 盟友关系\n", encoding="utf-8")
+            rebuild_wiki(root)
+            index_text = (root / "index.md").read_text(encoding="utf-8")
+            self.assertIn("## 关系与立场 (Relations)", index_text)
+            self.assertIn("[[relations/ally]]", index_text)
+            self.assertNotIn("## 其他设定 (Entities)", index_text)
+
+            (root / "wiki").mkdir()
+            (root / "wiki" / "sneaky.md").write_text("# sneaky\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                validate_wiki(root)
 
 
 if __name__ == "__main__":

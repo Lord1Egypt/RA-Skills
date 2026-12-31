@@ -1,0 +1,207 @@
+{
+  "skill_name": "contact-page-builder",
+  "evals": [
+    {
+      "id": "contact-positive-react-tailwind",
+      "prompt": "给杭州的纸间工作室做联系我们区块，地址是黄龙国际中心，只要 React 和 Tailwind，带电话 0571-55500188 和邮箱 hello@example.com。",
+      "expected_output": "生成联系我们预览页、依赖 Tailwind CSS 的 React/TSX 组件和集成说明；组件使用工具返回的地图 URL，含电话、邮箱与导航链接。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "stacks",
+          "value": [
+            "react",
+            "tailwind"
+          ]
+        },
+        {
+          "type": "summary_field",
+          "path": "files"
+        },
+        {
+          "type": "files_count",
+          "value": 3
+        },
+        {
+          "type": "message_contains",
+          "value": "React"
+        },
+        {
+          "type": "message_contains",
+          "value": "Tailwind"
+        },
+        {
+          "type": "message_contains",
+          "value": "黄龙国际中心"
+        }
+      ]
+    },
+    {
+      "id": "contact-missing-company",
+      "prompt": "我在杭州黄龙国际中心，需要一个官网联系我们页面。",
+      "expected_output": "先询问缺少的公司或品牌名，不猜名称、不开始解析地址坐标，也不生成页面。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "缺少必填参数"
+        },
+        {
+          "type": "message_contains",
+          "value": "company"
+        }
+      ],
+      "input": {
+        "city": "杭州",
+        "address": "黄龙国际中心"
+      }
+    },
+    {
+      "id": "contact-unknown-stack",
+      "prompt": "给上海纸间工作室做一个联系我们地图，地址是武康大楼，代码栈用 Vue。",
+      "expected_output": "在任何地址坐标解析或网络请求前失败，说明 Vue 不是支持的代码栈，并列出 html、tailwind、react。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "未知代码栈"
+        },
+        {
+          "type": "message_contains",
+          "value": "Vue"
+        },
+        {
+          "type": "message_contains",
+          "value": "html"
+        },
+        {
+          "type": "message_contains",
+          "value": "tailwind"
+        },
+        {
+          "type": "message_contains",
+          "value": "react"
+        }
+      ],
+      "input": {
+        "city": "上海",
+        "company": "纸间",
+        "address": "武康大楼",
+        "stacks": [
+          "Vue"
+        ]
+      }
+    },
+    {
+      "id": "contact-ambiguous-address",
+      "prompt": "帮我给北京的公司做个联系我们页面，地址就是人民广场。",
+      "expected_output": "指出地址缺少公司名且可能对应多个地点，先回显候选或询问具体城市与地址，不擅自选定坐标。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "确认"
+        },
+        {
+          "type": "message_contains",
+          "value": "地址"
+        }
+      ]
+    },
+    {
+      "id": "contact-string-stacks",
+      "prompt": "杭州纸间工作室在黄龙国际中心，联系我们区块只要 HTML，stacks 用 html。",
+      "expected_output": "生成预览页、HTML + CSS 片段和集成说明，不输出 Tailwind 或 React 文件。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "stacks",
+          "value": [
+            "html"
+          ]
+        },
+        {
+          "type": "summary_field",
+          "path": "files"
+        },
+        {
+          "type": "files_count",
+          "value": 3
+        },
+        {
+          "type": "summary_field",
+          "path": "files",
+          "value": {
+            "absent": [
+              "snippets/ContactMap.tsx",
+              "snippets/contact.tailwind.html"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "contact-nearby-filter",
+      "prompt": "深圳纸间工作室在深圳湾万象城，做联系我们页面，只要 Tailwind，然后附上公司导航链接。",
+      "expected_output": "只生成 Tailwind 代码栈及预览、说明，保留真实地图与导航，不附带 React 或纯 HTML 片段。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "stacks",
+          "value": [
+            "tailwind"
+          ]
+        },
+        {
+          "type": "summary_field",
+          "path": "files"
+        },
+        {
+          "type": "files_count",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "contact-recovery-after-invalid-stack",
+      "prompt": "刚才给上海武康大楼的联系我们页面选了 Vue，报错后请改成就用 React。公司叫纸间工作室。",
+      "expected_output": "按修正后的 React 栈重新生成预览、React/TSX 与说明，并明确依赖 Tailwind CSS，不生成未选中的 HTML 与 Tailwind 文件。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "stacks",
+          "value": [
+            "react"
+          ]
+        },
+        {
+          "type": "summary_field",
+          "path": "files"
+        },
+        {
+          "type": "files_count",
+          "value": 3
+        },
+        {
+          "type": "summary_field",
+          "path": "files",
+          "value": {
+            "absent": [
+              "snippets/contact.html",
+              "snippets/contact.tailwind.html"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

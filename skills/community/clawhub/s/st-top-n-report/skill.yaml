@@ -1,0 +1,52 @@
+name: top-n-report
+version: 0.1.0
+summary: "Отчёт топ-N"
+description: "суммирование метрики по группам. Применяй, когда задача из блока «Данные и аналитика»: отчёт топ-n. Keywords: топ, рейтинг, отчёт, выборка лучших."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "top_n_report.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "суммирование метрики по группам"
+  - "доля и накопительная доля по каждой позиции"
+  - "сумма и доля вне топа"
+  - "учёт строк без числового значения"
+  - "вывод в JSON и запись в файл"
+triggers:
+  - "задача из блока «Данные и аналитика»: отчёт топ-n;"
+  - "вход — локальный файл, сеть и API-ключи не нужны;"
+  - "нужно понятное объяснение и код выхода, а не «магия» без отчёта."

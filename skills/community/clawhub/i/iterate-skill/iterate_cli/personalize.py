@@ -1508,11 +1508,14 @@ def clear_personalization(project_root: Path) -> tuple[Path, Path]:
     if iterate_md_content is not None:
         try:
             atomic_write(iterate_md_path, iterate_md_content)
-        except OSError:
-            # Roll back config so the two files stay consistent.
+        except BaseException:
+            # Roll back config so the two files stay consistent. Catch
+            # BaseException (not just OSError): a KeyboardInterrupt/Ctrl-C
+            # between the two writes would otherwise leave config cleared
+            # while ITERATE.md still carries the user's personalization.
             try:
                 atomic_write(config_path, old_config)
-            except OSError as rollback_exc:
+            except BaseException as rollback_exc:  # noqa: BLE001 - report any rollback failure
                 tui.error(
                     f"Failed to roll back {config_path} after ITERATE.md write "
                     f"error: {rollback_exc}. Two files may be inconsistent.",

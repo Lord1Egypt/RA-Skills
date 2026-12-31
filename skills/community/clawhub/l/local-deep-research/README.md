@@ -108,36 +108,24 @@ See **SKILL.md** for input/output schemas and orchestration patterns.
 
 ---
 
-## Project layout
+## Project layout (published bundle)
 
 ```
-local-deep-research-skill/
+local-deep-research/
 ├── README.md           # This file
 ├── SKILL.md            # OpenClaw skill instructions (entry point)
 ├── env.example         # Example env vars (no secrets)
 ├── references/
 │   ├── api.md          # LDR API reference
 │   └── examples.md     # Usage examples
-├── scripts/
-│   └── ldr-research.sh # CLI for start/status/result/poll/cancel/list
-└── tests/              # Dev-only suite in the source repo; intentionally not part of the published bundle
+└── scripts/
+    └── ldr-research.sh # CLI for start/status/result/poll/cancel/list
 ```
 
-From the source repo, run the test suite before publishing (it spawns local mock servers only; see the `tests/` directory in the repo):
-
-```bash
-./tests/run_tests.sh   # 36 assertions: e2e both API generations, guards, curl isolation
-```
-
-Publish from an ephemeral staging dir built straight from git, so nothing
-untracked ships in the bundle. `mktemp -d` creates a fresh private directory
-(each run gets its own; no cleanup command is needed):
-
-```bash
-STAGE=$(mktemp -d)
-git archive HEAD README.md SKILL.md LICENSE env.example references scripts | tar -x -C "$STAGE"
-npx clawhub@latest publish "$STAGE" --slug local-deep-research --name "Local Deep Research" --version <next> --tags latest
-```
+The [source repository](https://github.com/eplt/local-deep-research-skill)
+additionally contains the development test suite and the maintainer
+documentation (`CONTRIBUTING.md`); those are intentionally excluded from the
+published bundle.
 
 ---
 
@@ -154,13 +142,11 @@ npx clawhub@latest publish "$STAGE" --slug local-deep-research --name "Local Dee
 
 ---
 
-## Publishing (ClawHub / GitHub)
+## Publishing & development workflow
 
-- **ClawHub:** From the skill root, run  
-  `clawhub publish <staged-clean-copy> --slug local-deep-research --name "Local Deep Research" --version 1.1.0 --tags latest`  
-  (Publish from a clean checkout or `git archive` extract — ClawHub bundles every file in the folder it is given; `.clawignore` directory rules are not honored by the CLI.)
-  (Requires `clawhub login` first.)
-- **GitHub:** Ensure `.gitignore` is in place so secrets are never committed. Clone or fork the repo as usual.
+Maintainers: see `CONTRIBUTING.md` in the
+[source repository](https://github.com/eplt/local-deep-research-skill) for the
+test suite and the ClawHub publishing procedure.
 
 ## License
 

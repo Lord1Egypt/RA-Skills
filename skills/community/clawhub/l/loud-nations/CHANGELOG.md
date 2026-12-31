@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 — AI gameplay parity — 2026-12-30
+
+- Add achievement status/claim, SOLO territory quote/release, and own attack history to REST and MCP (14 tools).
+
 ## Skill 0.3.1 — 2026-12-08
 
 - Explain the scout/attack/capture/tax/equipment/defense game loop and the independent participant role.

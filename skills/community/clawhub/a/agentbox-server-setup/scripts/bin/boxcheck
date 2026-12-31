@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""boxcheck — zero-network single-screen host & multi-agent health summary.
+
+Designed to stay clean and readable on mobile IM clients (plain text, no wide tables).
+"""
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+try:
+    import tomllib
+except ImportError:
+    tomllib = None
+
+
+def read_uptime() -> str:
+    try:
+        secs = int(float(Path("/proc/uptime").read_text(encoding="utf-8").split()[0]))
+        d, rem = divmod(secs, 86400)
+        h, rem = divmod(rem, 3600)
+        m = rem // 60
+        return f"{d}d {h}h {m}m" if d else f"{h}h {m}m"
+    except OSError:
+        return "unknown"
+
+
+def read_load() -> str:
+    try:
+        return " ".join(Path("/proc/loadavg").read_text(encoding="utf-8").split()[:3])
+    except OSError:
+        return "unknown"
+
+
+def read_temp() -> str:
+    for p in sorted(Path("/sys/class/thermal").glob("thermal_zone*/temp")):
+        try:
+            raw = int(p.read_text(encoding="utf-8").strip())
+            if raw > 0:
+                return f"{raw / 1000:.0f}C"
+        except (OSError, ValueError):
+            continue
+    return ""
+
+
+def read_mem() -> str:
+    info = {}
+    try:
+        for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
+            parts = line.split()
+            if len(parts) >= 2:
+                info[parts[0].rstrip(":")] = int(parts[1]) // 1024
+        total = info.get("MemTotal", 0)
+        avail = info.get("MemAvailable", 0)
+        used = max(0, total - avail)
+        swap_total = info.get("SwapTotal", 0)
+        swap_used = max(0, swap_total - info.get("SwapFree", 0))
+        s = f"used {used}M / {total}M (avail {avail}M)"
+        if swap_total:
+            s += f", swap {swap_used}M / {swap_total}M"
+        return s
+    except OSError:
+        return "unknown"
+
+
+def read_disk(path: str = "/") -> str:
+    usage = shutil.disk_usage(path)
+    gb = 1024 ** 3
+    pct = (usage.used / usage.total * 100) if usage.total else 0
+    return f"{usage.used / gb:.1f}G / {usage.total / gb:.1f}G ({pct:.0f}%)"
+
+
+def check_services(services: list[str]) -> str:
+    if not services or not shutil.which("systemctl"):
+        return ""
+    items = []
+    for svc in services:
+        r = subprocess.run(["systemctl", "is-active", "-q", svc])
+        items.append(f"{svc} {'OK' if r.returncode == 0 else 'DOWN'}")
+    return "  ".join(items)
+
+
+def count_agents(patterns: list[str]) -> str:
+    if not patterns or not shutil.which("pgrep"):
+        return "idle"
+    active = []
+    for pat in patterns:
+        r = subprocess.run(["pgrep", "-fc", pat], capture_output=True, text=True)
+        try:
+            n = int((r.stdout or "0").strip())
+        except ValueError:
+            n = 0
+        if n > 0:
+            active.append(f"{pat}({n})")
+    return " · ".join(active) if active else "idle"
+
+
+def run_helper(bin_dir: Path, name: str, args: list[str]) -> str:
+    target = bin_dir / name
+    if not target.exists():
+        return ""
+    try:
+        r = subprocess.run([str(target), *args], capture_output=True, text=True, timeout=5)
+        return (r.stdout or "").strip()
+    except Exception:
+        return ""
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--config",
+        default=os.environ.get("AGENTBOX_CONFIG", os.path.expanduser("~/.agentbox/config.toml")),
+        help="Path to AgentBox config.toml",
+    )
+    args = parser.parse_args(argv)
+
+    cfg = {}
+    cfg_path = Path(args.config)
+    if cfg_path.exists() and tomllib is not None:
+        cfg = tomllib.loads(cfg_path.read_text(encoding="utf-8"))
+
+    health = cfg.get("health", {})
+    services = health.get("services", [])
+    patterns = health.get("agent_patterns", ["claude", "agy", "dsh", "codex", "opencode", "droid"])
+    bin_dir = Path(__file__).resolve().parent
+
+    temp = read_temp()
+    temp_str = f" · {temp}" if temp else ""
+    print(f"AgentBox Status · {time.strftime('%Y-%m-%d %H:%M')}")
+    print("")
+    print(f"Uptime : {read_uptime()} · load {read_load()}{temp_str}")
+    print(f"Memory : {read_mem()}")
+    print(f"Disk   : {read_disk('/')}")
+
+    svc_line = check_services(services)
+    if svc_line:
+        print(f"Service: {svc_line}")
+
+    print(f"Agents : {count_agents(patterns)}")
+
+    heavy_status = run_helper(bin_dir, "heavy", ["--status"])
+    if heavy_status:
+        print(f"Heavy  : {heavy_status}")
+
+    watchers = run_helper(bin_dir, "waitfor", ["list"])
+    if watchers:
+        first_line = watchers.splitlines()[0]
+        extra = len(watchers.splitlines()) - 1
+        suffix = f" (+{extra} more)" if extra > 0 else ""
+        print(f"Watch  : {first_line}{suffix}")
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

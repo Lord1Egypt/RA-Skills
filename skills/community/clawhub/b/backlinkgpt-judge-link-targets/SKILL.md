@@ -2,8 +2,8 @@
 name: judge-link-targets
 description: Use when the user asks BacklinkGPT to judge or review prospect pages or link sellers, or to pick who to contact at a site, and in the BacklinkGPT onboarding or daily routine before pitches are written. General questions about a page, a domain or a link offer that do not involve BacklinkGPT do not qualify. Judges the page, not the domain (the visibility rule, AI citations and their persistence, code gates, spam, language, duplicates, value times win odds), with read_page, get_site_metrics and list_site_keywords or your own data, records keep or drop with create_prospect and batch_set_prospect_verdicts, and picks and verifies one contact with find_contacts and verify_emails. BacklinkGPT never judges on its own, so every verdict is the agent's.
 metadata:
-  version: "3.2.6"
-  updated: "2026-12-29"
+  version: "3.2.7"
+  updated: "2026-12-30"
 ---
 
 # Judge link targets
@@ -28,7 +28,7 @@ The link sits on one page, and only that page's audience and visibility count. A
 
 So: visible pages go first; invisible pages may get a free pitch only to fill an idle send slot, and never money or a swap (a swap costs one of the user's own followed links). Vendor page traffic runs far below real clicks, so state visibility ("ranks for 12 keywords"), not a visit count, when you argue a page's value. A brand-new guest post, podcast episode or interview has no page yet: judge it on the domain, and a show also on how recent its episodes are and whether earlier guests got a link.
 
-**AI citations.** A page AI answers cite is visible whatever its search traffic, and it is worth most when it is cited on prompts where the brand is rarely named. Persistence matters more than totals: cited on at least 4 of the last 9 days counts; one or two days, or nothing in the last week, is unproven or fading. "Best X" lists with a slot near the top carry AI value; in-article mentions and sponsored profiles rarely get cited, so judge those on search value alone. Details: `ai-visibility`.
+**AI citations.** A page AI answers cite is visible whatever its search traffic, and it is worth most when it is cited on prompts where the brand is rarely named. Persistence matters more than totals. On prompts that run daily, cited on at least 4 of the last 9 days counts; one or two days, or nothing in the last week, is unproven or fading. On weekly prompts, two of the last four runs count; one is unproven. "Best X" lists with a slot near the top carry AI value; in-article mentions and sponsored profiles rarely get cited, so judge those on search value alone. Details: `ai-visibility`.
 
 ## Order: cheapest first
 

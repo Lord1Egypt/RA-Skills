@@ -1,0 +1,47 @@
+name: a11y-audit
+version: 0.1.0
+summary: "Аудит доступности (a11y-audit)"
+description: "Проверяет доступность разметки: alt у картинок, label у полей, контраст по эталонной паре, порядок заголовков, фокус, тач-таргеты 44 px. Детерминированный офлайн-аудит, ничего не выдумывает. Keywords: доступность, a11y, alt, label, контраст, WCAG."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: true
+network: false
+dry_run: true
+permissions:
+  read: "только файл, указанный вызывающим (--file), только на чтение"
+  write: "нет — навык ничего не пишет на диск"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "a11y_audit.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+triggers:
+  - "в вёрстке нет alt у картинок"
+  - "поля формы без подписи"
+  - "нужно проверить контраст цветов по эталонной паре"
+  - "заголовки идут с пропуском уровней или без фокуса"

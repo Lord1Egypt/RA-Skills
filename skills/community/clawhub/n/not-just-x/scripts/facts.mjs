@@ -25,7 +25,7 @@ const QUALIFIER = {
   slowest: "slowest|worst case|worst-case|paling lambat|terlambat|terlama",
   only: "only|just|merely|as little as|hanya|cuma|cuman",
   "more than": "over|more than|at least|above|exceeding|no fewer than|>|≥|>=|lebih dari|di atas|sedikitnya|setidaknya|paling sedikit|minimal|melebihi",
-  "less than": "under|less than|fewer than|below|up to|at most|almost|nearly|<|≤|<=|kurang dari|di bawah|hampir|paling banyak|maksimal|hingga",
+  "less than": "under|less than|fewer than|below|up to|at most|almost|nearly|maximum|max|highest|<|≤|<=|kurang dari|di bawah|hampir|paling banyak|maksimal|hingga",
 };
 const QUALIFIER_CJK = {
   about: "大约|约",
@@ -34,7 +34,7 @@ const QUALIFIER_CJK = {
   slowest: "最慢",
   only: "只需",
   "more than": "至少|最少|不低于|不少于",
-  "less than": "最多|至多|不超过|不高于",
+  "less than": "最多|至多|最高|不超过|不高于",
 };
 // Markers can matter without a digit next to them ("about a dozen", "apply at least once", "must", "建议").
 // Each group keeps synonyms together, so swapping "about" for "around" does not look like a change.
@@ -46,12 +46,12 @@ const MARKERS = {
   only: { kind: "qualifier", re: /(?<![\p{L}\p{N}-])(?:only|just|merely|as little as|hanya|cuma|cuman)(?![\p{L}\p{N}-])|只需/giu },
   exact: { kind: "qualifier", re: /(?<![\p{L}\p{N}-])(?:exactly|exact|precisely|persis|tepatnya)(?![\p{L}\p{N}-])|恰好|正好/giu },
   lower: { kind: "qualifier", re: /(?<![\p{L}\p{N}-])(?:at least|at minimum|no fewer than|minimal|minimum|lebih dari|di atas|sedikitnya|setidaknya|paling sedikit|melebihi)(?![\p{L}\p{N}-])|至少|最少|不低于|不少于/giu },
-  upper: { kind: "qualifier", re: /(?<![\p{L}\p{N}-])(?:at most|no more than|up to|maximum|maximal|maksimal|hingga|paling banyak)(?![\p{L}\p{N}-])|最多|至多|不超过|不高于/giu },
+  upper: { kind: "qualifier", re: /(?<![\p{L}\p{N}-])(?:at most|no more than|up to|maximum|maximal|highest|maksimal|hingga|paling banyak)(?![\p{L}\p{N}-])|最多|至多|最高|不超过|不高于/giu },
   obligation: { kind: "modality", re: /(?<![\p{L}\p{N}-])(?:must|shall|required|mandatory|have to|has to|had to|need to|needs to|wajib|harus|mesti|diwajibkan)(?![\p{L}\p{N}-])|必须|务必/giu },
   recommendation: { kind: "modality", re: /(?<![\p{L}\p{N}-])(?:should|recommended|recommend|advisable|advised|disarankan|sebaiknya|seharusnya|dianjurkan)(?![\p{L}\p{N}-])|建议|应该|应当/giu },
 };
 const QUALIFIER_GROUPS = ["about", "average", "fastest", "slowest", "only", "exact", "lower", "upper"];
-const DATE_WORDS = /(?<![\p{L}\p{N}])(?:January|February|March|April|May(?![ \t]+(?:I|we|you|he|she|it|they|there|this|that|be|have|need|want|seem|sound|look|feel|become)\b)|June|July|August|September|October|November|December|Januari|Februari|Maret|Mei|Juni|Juli|Agustus|Oktober|Desember|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu)(?![\p{L}\p{N}])|(?:上|下|这|本)?(?:星期|周|礼拜)[一二三四五六日天]/gu;
+const DATE_WORDS = /(?<![\p{L}\p{N}])(?:January|February|March|April|May(?![ \t]+(?:I|we|you|he|she|it|they|there|this|that|be|have|need|want|seem|sound|look|feel|become)\b)|June|July|August|September|October|November|December|Januari|Februari|Maret|Mei|Juni|Juli|Agustus|Oktober|Desember|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu)(?![\p{L}\p{N}])|(?:上|下|这|本)?(?:星期|周|礼拜)[一二三四五六日天]|(?:(?:\d{4})\s*年\s*)?\d{1,2}\s*月(?:\s*\d{1,2}\s*[日号號])?/gu;
 const CERTAINTY = {
   hedge: "may|might|could|can(?! be seen)|possibly|perhaps|probably|likely|unlikely|appears?|seems?|suggests?|suggested|indicates?|estimated|reportedly|allegedly|suspected|tends?|preliminary|mungkin|barangkali|bisa jadi|kemungkinan|diduga|diperkirakan|cenderung|tampaknya|sepertinya|kelihatannya|berpotensi|(?<!(?:diharapkan|berharap|harapan|semoga|agar|supaya)[^.!?\\n]{0,80})dapat(?! di(?:ketahui|lihat|simpulkan|katakan))|konon|disebut-sebut|mengindikasikan",
   absolute: "always|never|proves?|proven|guarantees?|guaranteed|certainly|definitely|undoubtedly|clearly shows|every|all|none|selalu|pasti|terbukti|membuktikan|menjamin|dijamin|jelas menunjukkan|semua|seluruh|setiap",
@@ -59,6 +59,15 @@ const CERTAINTY = {
   link: "associated with|association|correlat\\w+|linked to|related to|coincid\\w+|berkorelasi|korelasi|berkaitan|terkait|berhubungan|bersamaan dengan",
   role: "led(?! (?:to|by|nowhere))|leading the|managed(?! to)|headed|directed|oversaw|supervised|spearheaded|memimpin|mengelola|mengepalai|membawahi|mengomandoi|bertanggung jawab atas",
   negation: "not|no|never|without|cannot|\\w+n['’]t|neither|nor|tidak|bukan|belum|tanpa|nggak|enggak|gak|tak|jangan",
+};
+// Chinese has no spaces between words, so word-boundary regexes miss markers inside a sentence.
+const CJK_CERTAINTY = {
+  hedge: /可能|也许|或许|似乎|看起来|初步|估计|推测|倾向于/g,
+  absolute: /一定|肯定|必然|绝对|显然|证明|保证|所有|全部|每个|从不|永远|绝不/g,
+  cause: /导致|造成|引起|因为|由于|使得/g,
+  link: /相关|关联|有关|伴随/g,
+  role: /负责|领导|管理|带领|主持/g,
+  negation: /没有|不是|不会|不能|不要|不用|不得|未曾|并未|无法|并非|禁止|避免|缺乏|缺少|没(?!有|错)|不(?!过|错|少|断|仅|只|但|论|管|光|久|同|如|妨|愧)|未(?!来|必)|无(?!论|数|比|尽)|非(?!常|凡)/g,
 };
 
 // "1.250,5", "1,250.5" and "1250.5" all become 1250.5
@@ -139,7 +148,10 @@ export function extract(source) {
   }
   for (const m of body.matchAll(/(?<![\p{L}\p{N}])(?:\p{Lu}{2,}[\p{L}\p{N}]*(?:-\p{N}+)?|\p{L}+\p{Ll}\p{Lu}[\p{L}\p{N}]*)(?![\p{L}])/gu)) names.add(m[0]);
   out.name = [...names];
-  out.certainty = Object.fromEntries(Object.entries(CERTAINTY).map(([k, list]) => [k, (state.text.match(anyOf(list)) ?? []).map((w) => w.toLowerCase())]));
+  out.certainty = Object.fromEntries(Object.entries(CERTAINTY).map(([k, list]) => [k, [
+    ...(state.text.match(anyOf(list)) ?? []).map((w) => w.toLowerCase()),
+    ...(CJK_CERTAINTY[k] ? [...state.text.matchAll(CJK_CERTAINTY[k])].map((m) => m[0].toLowerCase()) : []),
+  ]]));
   return out;
 }
 

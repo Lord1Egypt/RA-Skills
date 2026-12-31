@@ -22,15 +22,27 @@ All endpoints return:
 }
 ```
 
-Error response:
+Authentication failures (HTTP 401 / 403) use this body:
 
 ```json
 {
   "success": false,
-  "code": 400,
-  "message": "Domain not found"
+  "code": 401,
+  "message": "Invalid Access Token"
 }
 ```
+
+Other errors (HTTP 400, 500, and 429) use this body. There is no `success` field. Read `message`, and treat any non-200 response as a failure rather than an empty result.
+
+```json
+{
+  "status": 400,
+  "timestamp": 1710000000000,
+  "message": "Domain not found: ooni.com"
+}
+```
+
+HTTP 429 is either a rate limit (`Retry-After` header is set) or credits exhausted (no `Retry-After`).
 
 ---
 
@@ -55,7 +67,7 @@ Content-Type: application/json
 | `sortField` | string | No | Field name to sort by (camelCase) |
 | `sortOrder` | string | No | `asc` or `desc` (default: desc) |
 | `page` | int | No | Page number, starts from 1 (default: 1) |
-| `size` | int | No | Results per page, max 100 (default: 20) |
+| `size` | int | No | Results per page (default: 10). Capped by the plan `maxPageSize`; `page × size` may not exceed the plan `maxResultDepth` (see `GET /public/api/v1/usage`). Cost: 1 credit + 1 per 10 records returned |
 
 ### All Available Fields
 
@@ -65,8 +77,7 @@ All fields below can be used in `filters`, `ranges` (numeric only), or `exists`.
 
 | Field | Description |
 |-------|-------------|
-| `countryCode4` | Primary country code (US, CN, GB, etc.) — **most commonly used** |
-| `countryCode` | Country code (alternative) |
+| `countryCode` | Country code to filter on (US, CN, GB, etc.) |
 | `countryCode2` | 2-letter country code |
 | `countryCode3` | 3-letter country code |
 | `region` | Continent (Europe, Africa, Asia, Americas, Oceania) |
@@ -214,14 +225,14 @@ Single-value filter:
 {
   "keyword": "coffee",
   "filters": {
-    "countryCode4": "CN",
+    "countryCode": "CN",
     "platform": "shopify"
   },
   "ranges": { "gmvLast12month": { "min": 100000 } },
   "sortField": "gmvLast12month",
   "sortOrder": "desc",
   "page": 1,
-  "size": 20
+  "size": 10
 }
 ```
 
@@ -264,7 +275,7 @@ Exists filter (field must be present):
 | `title` | string | Website title |
 | `description` | string | Website description |
 | `categories` | string | Product categories |
-| `countryCode4` | string | Country code (US / CN / GB, etc.) |
+| `countryCode` | string | Country code (US / CN / GB, etc.) |
 | `platform` | string | E-commerce platform (shopify / woocommerce, etc.) |
 | `estimatedMonthlySales` | long | Estimated monthly GMV (USD) |
 | `gmv2023` | long | 2023 GMV (USD) |
@@ -288,7 +299,7 @@ Exists filter (field must be present):
         "title": "Example Coffee Shop",
         "description": "Premium coffee beans...",
         "categories": "Food & Drink",
-        "countryCode4": "CN",
+        "countryCode": "CN",
         "platform": "shopify",
         "estimatedMonthlySales": 500000,
         "gmv2023": 4500000,
@@ -301,7 +312,7 @@ Exists filter (field must be present):
     ],
     "total": 8,
     "page": 1,
-    "size": 20,
+    "size": 10,
     "totalPages": 1
   }
 }
@@ -339,8 +350,7 @@ APEX_TOKEN: <your_token>
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `countryCode4` | string | Primary country code (US / CN / GB) |
-| `countryCode` | string | Country code |
+| `countryCode` | string | Country code (US / CN / GB) |
 | `city` | string | City |
 | `state` | string | State / province |
 | `region` | string | Region |
@@ -487,7 +497,7 @@ APEX_TOKEN: <your_token>
 
 ### Response
 
-`data` is an array of installed app objects. `total` is the count.
+`data` is an array of installed app objects. `total` is the count. An empty list is also returned when the domain is not in this dataset; confirm with `GET /domain/{domain}` before concluding the store has no apps.
 
 ### Fields in Each App
 
@@ -514,7 +524,127 @@ APEX_TOKEN: <your_token>
 
 ---
 
-## 5. LinkedIn Contacts — `GET https://api.eccompass.ai/public/api/v1/contacts/{domain}`
+## 5. App Categories — `GET https://api.eccompass.ai/public/api/v1/apps/categories`
+
+### Request
+
+```
+GET https://api.eccompass.ai/public/api/v1/apps/categories
+APEX_TOKEN: <your_token>
+```
+
+### Response
+
+`data` is an array of `{ category, appsCount }`. `total` is the number of categories.
+
+---
+
+## 6. List or Search Apps — `GET https://api.eccompass.ai/public/api/v1/apps`
+
+### Request
+
+```
+GET https://api.eccompass.ai/public/api/v1/apps?category=email%20marketing&page=1&size=10
+GET https://api.eccompass.ai/public/api/v1/apps?keyword=klaviyo&page=1&size=10
+GET https://api.eccompass.ai/public/api/v1/apps?category=email%20marketing&keyword=klaviyo&page=1&size=10
+APEX_TOKEN: <your_token>
+```
+
+| Param | Type | Required | Description |
+|-------|------|----------|-------------|
+| `category` | string | One of category/keyword | Category name from `/apps/categories` |
+| `keyword` | string | One of category/keyword | Full-text search on name and description. Each word needs 3+ characters |
+| `page` | int | No | Page number, starts at 1 (default: 1). Values below 1 return HTTP 400 |
+| `size` | int | No | Results per page (default: 10). Values below 1 return HTTP 400. Capped by the plan `maxPageSize`; `page × size` may not exceed `maxResultDepth`. Cost: 1 credit + 1 per 10 records returned |
+
+When both `category` and `keyword` are sent, the keyword search is limited to that category.
+
+### `data` Structure
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `records` | array | App list |
+| `total` | int | Total matching apps |
+| `page` | int | Current page |
+| `size` | int | Page size after plan cap |
+
+### Fields in Each Record
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | string | App ID for detail and history calls |
+| `name` | string | App name |
+| `installs` | int | Install count |
+| `platform` | string | Platform (shopify, etc.) |
+| `developer` | string | Vendor / developer name |
+| `url` | string | App store listing URL |
+| `description` | string | Short description |
+| `rating` | string | Average rating |
+| `reviewCount` | int | Number of reviews |
+| `categories` | string | Category JSON array |
+| `pricingText` | string | Pricing summary |
+
+---
+
+## 7. App Detail — `GET https://api.eccompass.ai/public/api/v1/apps/{appId}`
+
+### Request
+
+```
+GET https://api.eccompass.ai/public/api/v1/apps/1.klaviyo-email-marketing
+APEX_TOKEN: <your_token>
+```
+
+URL-encode the app ID. Unknown IDs return HTTP 404.
+
+### Fields in `data`
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | string | App ID |
+| `name` | string | App name |
+| `url` | string | App store listing URL |
+| `developer` | string | Vendor name |
+| `developerUrl` | string | Vendor profile URL |
+| `developerEmail` | string | Vendor email |
+| `developerWebsite` | string | Vendor website |
+| `developerAddress` | string | Vendor address |
+| `categories` | string | Category list |
+| `description` | string | Short description |
+| `descriptionFull` | string | Full description |
+| `pricing` / `pricingText` | string | Pricing plans |
+| `reviewCount` | int | Number of reviews |
+| `rating` | string | Average rating |
+| `installs` | int | Install count |
+| `platform` | string | Platform |
+| `state` | string | Listing state |
+| `appCreatedAt` | string | App creation time |
+| `updatedAt` | string | Last update time |
+
+---
+
+## 8. App Install History — `GET https://api.eccompass.ai/public/api/v1/apps/{appId}/install-history`
+
+### Request
+
+```
+GET https://api.eccompass.ai/public/api/v1/apps/1.klaviyo-email-marketing/install-history
+APEX_TOKEN: <your_token>
+```
+
+### `data` Structure
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `appId` | string | App ID |
+| `records` | array | Monthly points, oldest first |
+| `total` | int | Number of months |
+
+Each record: `weekMonth` (string), `name` (string), `installs` (int).
+
+---
+
+## 9. LinkedIn Contacts — `GET https://api.eccompass.ai/public/api/v1/contacts/{domain}`
 
 ### Request
 
@@ -528,7 +658,7 @@ APEX_TOKEN: <your_token>
 | Field | Type | Description |
 |-------|------|-------------|
 | `domain` | string | Domain name |
-| `contacts` | array | List of LinkedIn contacts |
+| `contacts` | array | List of LinkedIn contacts. Empty when the company has no contacts and also when the domain is unknown; confirm with `GET /domain/{domain}` first |
 | `total` | int | Number of contacts |
 
 ### Fields in Each Contact
@@ -549,7 +679,7 @@ APEX_TOKEN: <your_token>
 
 `shopify` / `woocommerce` / `magento` / `bigcommerce` / `wix` / `squarespace` / `shopline` / `shoplazza` / `custom`
 
-## Common Country Codes (countryCode4)
+## Common Country Codes (countryCode)
 
 | Code | Country |
 |------|---------|

@@ -1,0 +1,21 @@
+name: quote-calc
+slug: quote-calc
+version: 0.1.0
+category: sales
+subgroup: -
+description: "Читает прайс и заказ из JSON, заказ принимается и текстом «код: количество». Применяй, когда посчитать КП по прайсу за минуту. Keywords: расчёт цены, смета, калькулятор цены."
+summary: "Quote Calc — смета по прайсу"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [sales, beta]

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "xuanbai-slide": {
+      "type": "streamable-http",
+      "url": "https://xuanbaislide.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${XUANBAI_API_KEY}"
+      }
+    }
+  }
+}

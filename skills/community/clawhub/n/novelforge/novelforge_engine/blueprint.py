@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from .io import parse_frontmatter, read_frontmatter, read_json, safe_id
+from .io import read_frontmatter, read_json, safe_id, write_frontmatter_atomic, write_json_atomic
 from .state import read_chapter_state, transition_chapter
 
 
@@ -93,3 +93,59 @@ def validate_blueprint(root, chapter):
     elif state["status"] != "BLUEPRINT_VALID":
         raise BlueprintError("blueprint cannot be validated from {}".format(state["status"]))
     return blueprint
+
+
+def write_blueprint_document(path, blueprint):
+    """Persist a blueprint atomically, preserving markdown body text."""
+    path = Path(path)
+    if path.suffix == ".md":
+        _meta, body = read_frontmatter(path) if path.is_file() else ({}, "")
+        write_frontmatter_atomic(path, blueprint, body)
+    else:
+        write_json_atomic(path, blueprint)
+
+
+def diff_blueprints(old, new):
+    """Return a JSON-serializable, deterministic difference between blueprints."""
+    old = old if isinstance(old, dict) else {}
+    new = new if isinstance(new, dict) else {}
+    changed_fields = {}
+    dependency_added = {}
+    dependency_removed = {}
+    for key in sorted(set(old) | set(new)):
+        if key == "dependencies":
+            continue
+        if old.get(key) != new.get(key):
+            changed_fields[key] = {"before": old.get(key), "after": new.get(key)}
+    old_deps = old.get("dependencies") if isinstance(old.get("dependencies"), dict) else {}
+    new_deps = new.get("dependencies") if isinstance(new.get("dependencies"), dict) else {}
+    for kind in sorted(set(old_deps) | set(new_deps)):
+        old_ids = old_deps.get(kind) if isinstance(old_deps.get(kind), list) else []
+        new_ids = new_deps.get(kind) if isinstance(new_deps.get(kind), list) else []
+        added = [item for item in new_ids if item not in old_ids]
+        removed = [item for item in old_ids if item not in new_ids]
+        if added:
+            dependency_added[kind] = added
+        if removed:
+            dependency_removed[kind] = removed
+    if old_deps != new_deps and not dependency_added and not dependency_removed:
+        # Structural difference (for example reordering) still counts as a change.
+        changed_fields["dependencies"] = {"before": old_deps, "after": new_deps}
+    scene_changes = {"added": [], "removed": [], "changed": []}
+    old_scenes = old.get("scenes") if isinstance(old.get("scenes"), list) else []
+    new_scenes = new.get("scenes") if isinstance(new.get("scenes"), list) else []
+    old_by_id = {scene.get("id"): scene for scene in old_scenes if isinstance(scene, dict) and scene.get("id")}
+    new_by_id = {scene.get("id"): scene for scene in new_scenes if isinstance(scene, dict) and scene.get("id")}
+    scene_changes["added"] = sorted(scene_id for scene_id in new_by_id if scene_id not in old_by_id)
+    scene_changes["removed"] = sorted(scene_id for scene_id in old_by_id if scene_id not in new_by_id)
+    scene_changes["changed"] = sorted(
+        scene_id for scene_id in new_by_id if scene_id in old_by_id and old_by_id[scene_id] != new_by_id[scene_id]
+    )
+    has_scene_changes = any(scene_changes[key] for key in scene_changes)
+    empty = not changed_fields and not dependency_added and not dependency_removed and not has_scene_changes
+    return {
+        "changed_fields": changed_fields,
+        "dependencies": {"added": dependency_added, "removed": dependency_removed},
+        "scenes": scene_changes if has_scene_changes else {"added": [], "removed": [], "changed": []},
+        "changed": not empty,
+    }

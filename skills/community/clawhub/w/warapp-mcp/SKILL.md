@@ -986,10 +986,13 @@ Results that carry third-party text say so up front. Names, messages, titles, de
   partner has said yes. An attack on a fogged territory a promise names counts as breaking it; under a
   promise over all of a player's territories an attack into the fog is unchecked (a warning). A `propose`,
   `accept` or `notice` goes where the partner reads it — privately to that player, or to the whole game —
-  and is refused privately to anyone else or on the team channel: a truce never changes unseen. Each is checked against this turn's plan
-  (made in the call, or the orders already submitted through this server) and the ledger; a refusal
-  says which commitment the plan does not carry — then change the promise (or the orders: submit the
-  attack first), never the wording to hide it. Once the message is `confirmed` or `accepted` the
+  and is refused privately to anyone else or on the team channel: a truce never changes unseen. Each is checked against this turn's orders
+  and the ledger: the orders already submitted through this server, else the `orders` passed with the message, else
+  the default plan made in the call (with the stored `warapp_record_intel`). To send a pact before the turn is
+  committed, pass the turn you mean to submit as `orders` (the list `warapp_submit_turn` takes): nothing is
+  submitted, so submit those same orders once the message is sent. Orders already in are what is checked, whatever
+  `orders` says: withdraw them first to promise otherwise. A refusal
+  says which commitment the orders do not carry — then change the promise or the orders, never the wording to hide it. Once the message is `confirmed` or `accepted` the
   commitments are recorded as the user's (a proposal, an acceptance or a notice also records the
   agreement — no separate `warapp_record_agreement` call); `unconfirmed` or `unknown` records nothing:
   check `warapp_get_chat` and record by hand. The planner never reads them: `warapp_plan_turn` warns when

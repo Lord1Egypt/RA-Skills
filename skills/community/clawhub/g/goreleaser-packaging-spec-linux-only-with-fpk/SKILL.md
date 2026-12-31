@@ -6,7 +6,7 @@ slug: goreleaser-packaging-spec-linux-only-with-fpk
 
 displayName: GoReleaser 打包规范（仅 Linux，含 fpk）
 
-version: '1.6.6'
+version: '1.6.7'
 
 summary: 面向 Golang 项目、仅覆盖 Linux 并包含 fpk 格式的 GoReleaser 产物命名、版本与校验规格。
 
@@ -116,7 +116,7 @@ description_en: "Linux-only variant that also covers fpk (fnOS) naming, versioni
 | rpm         | `1.2.3.rc.1` | `GORELEASER_LINUX_RPM_VERSION`    | `1.2.3~rc.1`   | Version 里的 `-` 是 NEVRA 分隔符，原生禁止；nfpm 自动把 `-` 转 `~`                                                                    |
 | apk         | `1.2.3_rc1`  | `GORELEASER_LINUX_APK_VERSION`    | 由 nfpm 生成   | apk 版本串的 `_` 后缀只认字母词 + 数字，写不下 `rc.1`；`-` 更是原生禁止，故单独一条规则                                               |
 | pkg.tar.zst | `1.2.3rc1`   | `GORELEASER_LINUX_PACMAN_VERSION` | `1:1.2.3rc.1`  | pkgver 禁止 `-`；nfpm 在 epoch 为空时会丢弃预发布段，故 `overrides.archlinux` 固定 `epoch: '1'`，预发布段保留且 vercmp 判定低于正式版 |
-| fpk         | `1.2.3.rc.1` | `GORELEASER_LINUX_FPK_VERSION`    | `1.2.3-300001` | fnpack 只接受 `x.y.z[-整数]`，manifest 换算见 §3.3                                                                                   |
+| fpk         | `1.2.3.rc.1` | `GORELEASER_LINUX_FPK_VERSION`    | `1.2.3-300001` | fnpack 只接受 `x.y.z[-整数]`，manifest 换算见 §3.3                                                                                    |
 
 - 文件名里一律不出现 `~`（便于下载、比对、排错）；`~` 只出现在 deb / rpm 的包内字段。
 - 任何格式都不允许在配置或脚本里另写一套 `replace` / `tr` 规则，文件名版本只从 §3.4 的变量取。
@@ -212,7 +212,7 @@ GORELEASER_ENV = GORELEASER_CURRENT_TAG='$(GORELEASER_CURRENT_TAG)' RAW_VERSION=
 | 主程序 rpm         | RHEL / Fedora / openSUSE 系 | `<APP>-<RpmVersion>-linux-{amd64,arm64}.rpm`            | RpmVersion    | `nfpms` 的 rpm 格式，与 deb 同一条目、文件名用 `overrides` |
 | 主程序 apk         | Alpine Linux 系             | `<APP>-<ApkVersion>-linux-{amd64,arm64}.apk`            | ApkVersion    | `nfpms` 的 apk 格式，与 deb 同一条目、文件名用 `overrides` |
 | 主程序 pkg.tar.zst | Arch Linux 系               | `<APP>-<PacmanVersion>-linux-{amd64,arm64}.pkg.tar.zst` | PacmanVersion | `nfpms` 的 archlinux 格式，与 deb 同一条目                 |
-| 主程序 fpk         | fnOS 系                     | `<APP>-<FpkVersion>-linux-{amd64,arm64}.fpk`            | FpkVersion    | `fnpack`，见 §5                                           |
+| 主程序 fpk         | fnOS 系                     | `<APP>-<FpkVersion>-linux-{amd64,arm64}.fpk`            | FpkVersion    | `fnpack`，见 §5                                            |
 
 - 表中 `DebVersion` / `RpmVersion` / `ApkVersion` / `PacmanVersion` / `FpkVersion` 即 §3.4 的 `GORELEASER_LINUX_DEB_VERSION` / `GORELEASER_LINUX_RPM_VERSION` / `GORELEASER_LINUX_APK_VERSION` / `GORELEASER_LINUX_PACMAN_VERSION` / `GORELEASER_LINUX_FPK_VERSION`。
 - deb / rpm 的包内版本由 nfpm 把 tag 的 `-` 转成 `~`（`1.2.3-rc.1` → `1.2.3~rc.1-1`），与文件名不字面相同；pkg.tar.zst（`.PKGINFO`）的 pkgver 带固定 epoch：`1:1.2.3rc.1-1`（epoch `1` + semver 主版本 + 预发布段，pkgrel 固定 `1`），预发布段保留、vercmp 判定低于正式版 `1:1.2.3-1`，字面与文件名不同；fpk（manifest）用 §3.3 的整数分段版本。

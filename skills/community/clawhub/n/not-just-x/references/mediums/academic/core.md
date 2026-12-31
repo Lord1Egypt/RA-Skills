@@ -53,7 +53,11 @@ Keep the topic sentence and the quantifier: "rata-rata", "sekitar", "hampir sepa
 save words. In formal English avoid sentence-initial "But" or "So" (use "However" or "At the same time") and generic closing sentences
 ("behaviour change is multifaceted", "further research is needed") unless the draft concludes that. A method or design detail is not a finding:
 do not turn "Year 12 students led the sessions" into a claim about student leadership unless the draft says so. In formal Indonesian academic prose,
-keep the formal verb ("memperoleh" rather than "mendapat") and keep "rata-rata" before a mean.
+keep the formal verb ("memperoleh" rather than "mendapat") and keep "rata-rata" before a mean. Write "dalam penelitian ini" rather than "pada
+penelitian ini" when that is the idiom; keep "disarankan" as a recommendation instead of upgrading to "perlu dilakukan", and keep "tidak
+menunjukkan hubungan" rather than strengthening it to "tidak berhubungan". Replace "X merupakan faktor yang perlu diperhatikan" with "Karena itu,
+X perlu diperhatikan ...". Do not add a framing phrase such as "In this study" if the draft starts the sentence with "We measured". Keep one
+connector per sentence in results prose too: split a "but ... so ..." chain instead of packing three claims.
 
 If the reporting guideline for the design (CONSORT, PRISMA, STROBE, others at equator-network.org) asks for something the text lacks, or you
 see a limitation, put it to the author as a question. Do not write it into the text.

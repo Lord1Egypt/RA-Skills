@@ -1,0 +1,53 @@
+name: seo-audit
+version: 0.1.0
+summary: "SEO Audit — технический аудит страницы"
+description: "Проверяет HTML-страницу на технические SEO-ошибки: title, description, canonical, robots, viewport, Open Graph, язык, заголовки, alt у картинок, якорные тексты и порядок H1-H3. Выдаёт список замечаний с приоритетами P0-P2. Keywords: техническое SEO, аудит SEO, SEO-проверка, seo audit, технический аудит сайта."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только файл, указанный вызывающим (--file), только на чтение"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "seo_audit.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "`--file FILE` — HTML-файл для проверки;"
+  - "`--out FILE` — сохранить Markdown-отчёт;"
+  - "`--json` — вывод в JSON;"
+  - "`--demo` — офлайн-пример;"
+  - "`--self-test` — самопроверка."
+triggers:
+  - "проверить HTML-страницу до публикации: есть ли title, description, canonical, viewport, alt;"
+  - "найти технические SEO-ошибки с приоритетом: что чинить первым;"
+  - "проверить порядок заголовков H1-H3, Open Graph и язык страницы;"
+  - "прогнать страницу как вход рецепта «SEO-аудит за 4 шага»."

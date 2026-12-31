@@ -1,7 +1,7 @@
 ---
 name: useapi-dreamina
 description: Make Seedance 2.5 AI videos in Dreamina (CapCut) by ByteDance on your own Dreamina plan, through the useapi.net Dreamina API, a third-party paid API not affiliated with ByteDance or CapCut. Text-to-video and image-to-video from a photo, a start and end frame or reference images, video and audio (real faces accepted on Seedance 2.5), 4 to 30 seconds, 480p, 720p, 1080p or 4K, 16:9, 9:16 and other ratios, plus cheap 480p drafts finished in 1080p or 4K. Saves the .mp4. Use when the user asks for a Seedance, Seedance 2.5, Seedance 2.0, Dreamina or CapCut AI video, clip, ad or short. Needs bash, curl, jq and USEAPI_TOKEN.
-version: 1.0.6
+version: 1.0.7
 permissions:
   - "shell: runs the bundled bash scripts, which call curl and jq over HTTPS to api.useapi.net and the result links it returns"
 homepage: https://useapi.net/docs/api-dreamina-v1?utm_source=clawhub.ai&utm_medium=skill&utm_campaign=clawhub-dreamina
@@ -113,7 +113,7 @@ Dreamina's credits per second of video (as of December 13, 2026, Seedance 2.5 Fl
 | Seedance 2.5 Draft, 480p | 13 | 17 |
 | Seedance 2.5 Flash, 480p / 720p | 11 / 24 | 15 / 34 |
 
-Example: 5 seconds of Seedance 2.5 at 480p on a US account is 85 credits. Every Seedance 2.5 reference video adds its length to the billed seconds. Tell the user the credit cost before generating anything over 10 s or above 480p. Every model and rate: https://useapi.net/docs/start-here/setup-dreamina#cost-calculator
+Example: 5 seconds of Seedance 2.5 at 480p on a US account is 85 credits. Every reference video adds its length to the billed seconds, on every model that takes one. Tell the user the credit cost before generating anything over 10 s or above 480p. Every model and rate: https://useapi.net/docs/start-here/setup-dreamina#cost-calculator
 
 ## Step by step (for more control)
 

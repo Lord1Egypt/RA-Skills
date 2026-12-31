@@ -1,0 +1,4 @@
+interface:
+  display_name: "OceanSeek"
+  short_description: "通过 OCP、Compose 或 Helm 部署 OceanSeek 并验证读写与运行状态"
+  default_prompt: "使用 $oceanseek 检查我的目标环境，按指定发布源部署或维护 OceanSeek，并保存版本与配置记录。"

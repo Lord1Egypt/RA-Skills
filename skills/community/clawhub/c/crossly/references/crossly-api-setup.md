@@ -101,7 +101,7 @@ Issuer `https://crossly.net/atlas`; discovery at `https://crossly.net/atlas/.wel
 3. Refresh with `grant_type=refresh_token`. Refresh tokens rotate: always store the new one, and never refresh the same token from two processes.
 4. Revoke at `https://crossly.net/atlas/oauth2/revoke`.
 
-Register apps under Settings → API & webhooks → OAuth apps. Registration, consent, review, per-app webhooks and app-managed listings are in the **crossly-oauth-apps** skill.
+Register apps under Settings → API & developers → OAuth apps. Registration, consent, review, per-app webhooks and app-managed listings are in the **crossly-oauth-apps** skill.
 
 ## Responses you must handle
 

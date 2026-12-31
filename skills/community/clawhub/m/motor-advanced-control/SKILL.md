@@ -2,7 +2,7 @@
 displayName: 电机控制高级策略
 name: motor-advanced-control
 description: "Advanced FOC calculations beyond basic PI: IPMSM torque split and MTPA, max-torque trajectory inside voltage/current limits (constant torque / field-weakening MTPV / unreachable), sensorless observer gains, field weakening, I/F and HFI startup, protection thresholds, dead-time compensation, anti-windup, multi-rate and discretization comparison."
-version: 1.2.3
+version: 1.2.4
 license: MIT-0
 allowed-tools: Read, Bash, Glob, Grep
 examples_en:

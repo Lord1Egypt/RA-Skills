@@ -1,10 +1,13 @@
 {
   "name": "pugongying-content-square",
-  "version": "1.0.0",
-  "description": "只读拉取蒲公英内容广场小红书商业笔记：8大榜单，服务种草选题、达人投放、爆款/对标笔记与投放灵感。",
+  "version": "1.1.0",
+  "description": "小红书蒲公英只读技能：内容广场 8 榜商业笔记快照 + 找博主（笔记博主广场多维选号与筛选字典），服务种草选题、达人筛选与投放参考。",
   "keywords": [
     "蒲公英",
     "内容广场",
+    "找博主",
+    "笔记博主广场",
+    "达人选号",
     "小红书",
     "产品种草",
     "客资收集",
@@ -16,6 +19,7 @@
     "pgy",
     "xiaohongshu",
     "content square",
+    "blogger search",
     "influencer marketing"
   ],
   "author": "sheng",
@@ -38,6 +42,8 @@
   ],
   "scripts": {
     "content-square": "node scripts/pugongying/content-square-cli.js",
+    "blogger-search": "node scripts/pugongying/blogger-search-cli.js",
+    "blogger-filters": "node scripts/pugongying/blogger-filters-cli.js",
     "check-version": "node scripts/tools/check-version.js",
     "test": "node --test tests/*.test.js",
     "validate": "node scripts/tools/pack-validate.js"

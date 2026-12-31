@@ -1,0 +1,21 @@
+name: budget-check
+slug: budget-check
+version: 0.1.0
+category: finance
+subgroup: -
+description: "Сравнивает план и факт по бюджету из CSV: отклонения, итоги, перерасход. Keywords: бюджет, план-факт, csv, отчёт."
+summary: "Budget Check — сверка бюджета"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [finance, beta]

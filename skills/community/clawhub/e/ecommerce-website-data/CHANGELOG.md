@@ -2,6 +2,47 @@
 
 All notable changes to this skill will be documented in this file.
 
+## [1.4.0] - 2026-12-30
+
+### Added
+- App Analytics endpoints: categories, list/search, detail, and monthly install history
+- CLI commands: `app-categories`, `app-list`, `app-detail`, `app-history`
+- `app-list --estimate` to preview list/search credit cost without calling the API
+
+### Changed
+- `apps <domain>` still returns apps installed on a store; marketplace lookup uses the new `app-*` commands
+- `app-list` accepts `category` and `keyword` together and searches inside that category
+- App list records include rating, review count, categories and pricing text
+- CLI prints full app IDs and category names; `--page` and `--size` must be >= 1
+
+## [1.3.1] - 2026-11-22
+
+### Added
+- Generic GitHub package for https://github.com/roger52027/ecommerce-website-data, separate from the OpenClaw build
+- Contact listings now include `sourcePage` (LinkedIn page URL)
+
+### Changed
+- Search docs and examples use the API default of 10 results per page
+- Error responses are documented as they are returned: auth failures use `success`/`code`/`message`; other errors use `status`/`timestamp`/`message`
+- Upgrade link is https://eccompass.ai/pricing
+- Country filters use `countryCode` only
+- Empty installed-apps or contacts results tell the agent to confirm the domain first
+
+## [1.3.0] - 2026-09-23
+
+### Added
+- Credit-based billing: new "Credits & Cost" section in `SKILL.md` with cost rules and agent guidelines
+- `usage` command (free) showing credit balance, reset date, plan limits and live prices
+- `search --estimate` to preview the credit cost without calling the API
+- `configure <token>` command storing the token in `~/.eccompass/token` for desktop agents that do not inherit shell variables
+- Credit usage printed to stderr after every call; clear handling of HTTP 429 (credits exhausted vs. rate limited with `Retry-After`)
+- `User-Agent` / `X-Client` headers identifying the agent platform
+- New WorkBuddy package
+
+### Changed
+- Default search page size lowered from 20 to 10
+- All platform packages are now generated from a single source (`skills/_src`) by `scripts/build_skills.py`
+
 ## [1.2.18] - 2026-04-22
 
 ### Changed

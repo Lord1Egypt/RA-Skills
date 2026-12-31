@@ -320,7 +320,7 @@ SIG_BARE_ADDR = re.compile(r"(?<![0-9A-Fa-fx])0x08[0-9A-Fa-f]{6}(?![0-9A-Fa-f])"
 SIG_OTA_CTX = re.compile(
     r"(?<![A-Za-z0-9])(?:"
     r"bootloader|boot_load|boot_(?:jump|app|entry|loader|image|flag|mode|update|upgrade|request)"
-    r"|iap|ota|dfu|fota|firmware|fw_update|upgrade|update_fw|app_update|img_update|self_update"
+    r"|iap|ota|dfu|fota|firmware|fw_update|upgrade|update_fw|app_update|img_update|self[_]update"
     r")\w*",
     re.IGNORECASE)
 
@@ -795,10 +795,13 @@ def review_text(text: str, filename: str = "<stdin>") -> dict:
 
 def review_file(path: str) -> dict:
     try:
-        text = open(path, encoding="utf-8", errors="replace").read()
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
     except OSError as exc:
+        # 读取失败不得伪装成「0 问题、满分通过」：success=False + score=0，CLI 走错误退出码
         return {"file": path, "success": False, "error": str(exc), "issues": [], "notes": [],
-                "summary": {"high": 0, "medium": 0, "low": 0, "total": 0}, "score": 100}
+                "summary": {"high": 0, "medium": 0, "low": 0, "total": 0}, "score": 0,
+                "unreadable": True}
     result = review_text(text, os.path.basename(path))
     result["path"] = path
     return result
@@ -826,8 +829,10 @@ def review_directory(root: str) -> dict:
                     key=lambda f: -f["summary"]["total"])[:5]
     return {
         "root": root,
-        "success": True,
+        # 有源文件读不出来时整次目录审计不算成功（fail-closed：不能把「没读到」当「没问题」）
+        "success": not skipped,
         "files_scanned": len(files),
+        "files_unreadable": len(skipped),
         "files": files,
         "summary": totals,
         "top5_files": [{"file": f["file"], "total": f["summary"]["total"],
@@ -844,10 +849,16 @@ SEV_LABEL = {"high": "高危", "medium": "中危", "low": "低危"}
 
 
 def overall_score(result: dict) -> int:
-    """单文件取自身评分；目录取"扣分总和"折算的整体分（0~100）。"""
+    """单文件取自身评分；目录按扣分总和折算的整体分（0~100）。
+
+    评分只认真实问题统计 summary（在 level 过滤前算出），与 --level 的显示过滤无关：
+    --level 只影响输出里展示哪些条目，不得改变评分与 CI 门禁结论。
+    """
     if "files" in result:
-        return max(0, 100 - sum(SEVERITY_WEIGHT[i["severity"]]
-                                for f in result["files"] for i in f["issues"]))
+        s = result.get("summary") or {}
+        return max(0, 100 - (SEVERITY_WEIGHT["high"] * int(s.get("high", 0))
+                             + SEVERITY_WEIGHT["medium"] * int(s.get("medium", 0))
+                             + SEVERITY_WEIGHT["low"] * int(s.get("low", 0))))
     return result["score"]
 
 
@@ -955,7 +966,8 @@ def main(argv=None) -> int:
 """)
     parser.add_argument("file", nargs="?", help="待审计源码文件")
     parser.add_argument("level", nargs="?", default="all",
-                        choices=["all", "high", "medium", "low"], help="只输出该级别及以下")
+                        choices=["all", "high", "medium", "low"],
+                        help="只展示该级别及以下条目（仅影响输出展示，不改变评分与退出码）")
     parser.add_argument("--dir", help="批量扫描目录（.c/.h/.cpp/.hpp/.ino/.pde）")
     parser.add_argument("--html", help="生成 HTML 报告到指定路径")
     parser.add_argument("--json", action="store_true", help="强制输出 JSON（默认即 JSON）")
@@ -979,11 +991,15 @@ def main(argv=None) -> int:
         result = review_file(args.file)
 
     if args.level != "all":
+        # 显示过滤：只裁剪输出的 issues 列表供人看。评分/摘要/退出码一律用未过滤的全量统计，
+        # 避免 --level high 把中低危条目删掉后重算分数、把本该失败的 CI 门禁"洗"成通过。
         keep = {"high": ("high",), "medium": ("high", "medium"),
                 "low": ("high", "medium", "low")}[args.level]
         targets = result["files"] if "files" in result else [result]
         for res in targets:
             res["issues"] = [i for i in res["issues"] if i["severity"] in keep]
+        result["display_filter"] = args.level
+        result["display_note"] = "level 仅过滤展示条目；score/summary/退出码始终基于全部问题"
 
     if args.html:
         with open(args.html, "w", encoding="utf-8", newline="\n") as fp:
@@ -994,6 +1010,9 @@ def main(argv=None) -> int:
         result["score"] = overall_score(result)
 
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    if not result.get("success", True):
+        # 文件/目录读取失败：错误退出（2），绝不按 0 问题放行
+        return 2
     if args.fail_under is not None:
         return 0 if result["score"] >= args.fail_under else 1
     return 1 if result["summary"]["total"] else 0

@@ -25,7 +25,7 @@ compatibility: >
   Credentials: only Portainer needs a secret — its API token is stored ENCRYPTED in ~/.container-host-aiops/secrets.enc (Fernet/AES-128 + scrypt-derived key). A local Docker or Podman socket needs no secret. Run 'container-host-aiops init' to onboard, or 'container-host-aiops secret set <target>' to add a Portainer token. The store is unlocked by a master password from CONTAINER_HOST_AIOPS_MASTER_PASSWORD (non-interactive/MCP/CI) or an interactive prompt (CLI on a TTY). A legacy plaintext env var CONTAINER_HOST_<TARGET_NAME_UPPER>_TOKEN is still honoured as a fallback with a deprecation warning (migrate with 'container-host-aiops secret migrate'). The token is sent in the X-API-Key header at request time and held only in memory; secrets are never logged or echoed.
   State-changing operations require double confirmation at the CLI layer and support --dry-run. All write tools pass through the @governed_tool decorator (budget/runaway guard + audit + risk-tier label — it records, it does not authorize) and take a dry_run preview. Prune previews list what would be removed + reclaimable bytes before doing it. Mutating/reversible writes fetch the real before-state first and record a faithful inverse undo descriptor (stop→start, update_container→restore prior limits); irreversible ops (remove, prune, recreate) record only the before-state.
   Webhooks: none — no outbound network calls beyond the configured Docker socket / TCP host or the Portainer API base URL.
-  SSL: verify_ssl defaults to true; disable only for a self-signed Portainer / TLS Docker daemon. A unix-socket Docker target does not use TLS.
+  SSL: For network services use verified TLS (verify_ssl set to true) and a trusted CA. Check the endpoint scheme before supplying credentials.
   Transitive dependencies: httpx (HTTP client) and the MCP SDK. No post-install scripts or background services.
   VERIFICATION: Exercised against a live Docker Engine 27.5.1 daemon (doctor, overview, the three flagship analyses, and a governed stop_container with audit + undo recorded); the Portainer and Podman API paths are covered by the mock suite only. Community-maintained; not affiliated with or endorsed by Docker/Portainer/Podman — trademarks belong to their owners.
 ---
@@ -185,8 +185,9 @@ Pass data straight to the analysis tools — `restart_loop_rca(containers=[...])
 
 The skill delivers reads and writes and records them; it does **not** decide
 whether a write is permitted. That is your agent's judgement, or the permission
-of the account you connect it with (a read-only Docker socket, a Portainer
-account without write scope — writes then fail at the server). There is no
+of the account you connect it with. A read-only socket mount does not restrict
+Docker API writes. Use daemon-side authorization or a Portainer account with
+verified read permissions only. There is no
 read-only switch, policy file, or approval gate.
 
 - **Audit is the guarantee, and it is not bypassable.** Every operation — MCP and CLI alike — is logged to `~/.container-host-aiops/audit.db` (relocatable via `CONTAINER_HOST_AIOPS_HOME`): params, outcome summary, status, duration, and the risk tier. The CLI writes the same row the MCP path does.

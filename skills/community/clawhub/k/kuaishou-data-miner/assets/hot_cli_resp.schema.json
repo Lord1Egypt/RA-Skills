@@ -1,0 +1,54 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "title": "快手热榜 - results 元素",
+    "description": "热榜成功时 results 数组中的一条。字段与后端 / 用户端 API 文档一致，原样透出、不做规范化。空字符串可能不返回。hot_value、view_count、hot_word_type、pv_soar_signal 为 0 时仍返回。广告项可能没有 id；置顶和广告可能没有 normal_index。整份 stdout 见 output_envelope.schema.json。",
+    "properties": {
+        "keyword": {
+            "type": "string",
+            "description": "热搜词 / 话题词"
+        },
+        "id": {
+            "type": "string",
+            "description": "词条 ID。广告项可能无此字段"
+        },
+        "normal_index": {
+            "type": "number",
+            "description": "当前排名。置顶和广告可能无此字段"
+        },
+        "hot_value": {
+            "type": "number",
+            "description": "热度值"
+        },
+        "view_count": {
+            "type": "number",
+            "description": "浏览量"
+        },
+        "hot_word_type": {
+            "type": "number",
+            "description": "词条类型：0 普通，1 广告，2 置顶"
+        },
+        "new_hot_types": {
+            "type": "array",
+            "description": "源站热度类型编码列表",
+            "items": { "type": "number" }
+        },
+        "icon": {
+            "type": "string",
+            "description": "角标：新 / 直播 / 辟谣 / 独家 / 广告"
+        },
+        "emoji": {
+            "type": "string",
+            "description": "词条表情标记，如 [fireworks]"
+        },
+        "pv_soar_signal": {
+            "type": "number",
+            "description": "飙升标记，样本中见 0 / 1"
+        },
+        "render_strategy_icon": {
+            "type": "string",
+            "description": "热榜附加文案，如 10:20上榜、霸榜中、13.4万点赞"
+        }
+    },
+    "additionalProperties": true
+}

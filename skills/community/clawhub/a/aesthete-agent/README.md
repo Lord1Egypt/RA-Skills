@@ -15,7 +15,7 @@ Other tools give your agent taste advice. This one gives it **gates**: nothing s
 [![install](https://img.shields.io/badge/install-npx%20skills%20add%20docsor1212%2Faesthete--agent-blue)](https://github.com/docsor1212/aesthete-agent)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![palette library](https://img.shields.io/badge/palette%20library-119%20curated-orange)](#the-evidence-library)
-[![tests](https://img.shields.io/badge/tests-125%20passing-brightgreen)](tests/)
+[![tests](https://img.shields.io/badge/tests-445%20passing-brightgreen)](tests/)
 
 ## Why
 
@@ -69,8 +69,6 @@ dsh plugin --profile web add github:docsor1212/dsh-aesthete-agent
 
 **ClawHub** (international registry):
 
-**ClawHub** (international registry):
-
 ```bash
 npx clawhub install aesthete-agent
 ```
@@ -106,7 +104,7 @@ Full method (manifesto → register → source → roles → validate → five-l
 
 | Area | Highlights |
 |---|---|
-| Engine (38 subcommands) | match/search/harmony/ramp/mutate/roles/score/contrast/blind/matrix/semantic/slop/themes/theme/export(w3c·context·css·tailwind·prompt)/card/showcase/visualize/report/critique/doctor/selftest/house/extract/directions/scene/scaffold/check-image/evidence/tokens/audit/chartpal/typescale/qc/narrate/direction/patch/loop |
+| Engine (40 subcommands) | match/search/harmony/ramp/mutate/roles/score/contrast/blind/matrix/semantic/slop/themes/theme/export(w3c·context·css·tailwind·prompt)/card/showcase/visualize/report/critique/doctor/selftest/house/extract/directions/scene/scaffold/check-image/evidence/tokens/audit/chartpal/typescale/qc/narrate/direction/patch/loop/direct/tokencheck |
 | Evidence library | 119 curated palettes with like tiers, computed style tags, gate flags |
 | Scene visualizer | 10 real front-end scene types × any palette, light and dark, `--variants` for A/B, `--svg` slot-list recoloring |
 | Theme packs | 8 named packs (colors + fonts + voice + use-when), all with provenance |

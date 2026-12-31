@@ -14,7 +14,7 @@
  * 退出码: 0=SHIPPED/PARTIAL  1=BLOCKED  2=NEEDS_INFO/工具错误
  *
  * 边界（硬）:
- *   - 只自动修低风险项：.env.example 生成、项目基础配置初始化
+ *   - 默认只读；仅在显式 --fix 时才自动修低风险项（.env.example 生成等）
  *   - 绝不自动 commit/push/PR、生产操作、装依赖、删文件
  *   - 高风险项只报告，不修
  */
@@ -53,6 +53,7 @@ const jsonMode = args.includes('--json');
 // 人读日志全部静默，否则 CI 拿到的是日志 + JSON 混排，JSON.parse 直接失败。
 const say = jsonMode ? () => {} : (...parts) => process.stdout.write(("" + (parts.map(String).join(' ')) + "\n"));
 const emitJson = () => process.stdout.write(("" + (JSON.stringify(report, null, 2)) + "\n"));
+const fix = args.includes('--fix');
 const noFix = args.includes('--no-fix');
 const dryRun = args.includes('--dry-run');
 
@@ -168,7 +169,7 @@ function stage(name, detail) {
 
 say('🚀 一句话接手：交付闭环\n' + '='.repeat(70));
 say(("" + "项目目录: " + (cwd)));
-say(("" + "模式: " + (dryRun ? '🔍 预演' : noFix ? '👀 不自动修复' : '🔧 允许低风险修复') + "\n"));
+say(("" + "模式: " + (dryRun ? '🔍 预演' : (fix && !noFix) ? '🔧 允许低风险修复（--fix）' : '👀 只读报告（需 --fix 才写文件）') + "\n"));
 
 // ── 阶段 1：接手（探测项目画像）─────────────────────────────
 say('[1/4] 🎯 接手：探测项目画像');
@@ -240,7 +241,7 @@ if (!profile.node && !profile.python && !profile.go && !profile.miniapp && !prof
   for (const f of unverifiedRequired) say(("" + "  ❓ 必改但未能验证: " + (f.name)));
 
   const fixable = [];
-  if (!dryRun && !noFix) {
+  if (fix && !dryRun && !noFix) {
     // 只自动修两类低风险项，且必须限定在项目目录内
     if (profile.env && !has('.env.example')) {
       const r = run(path.join(scriptDir, 'env-template.mjs'));

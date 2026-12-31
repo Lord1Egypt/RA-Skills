@@ -1,7 +1,7 @@
 ---
 name: host-manager
 description: 分组管理本机 /etc/hosts 与 macOS /etc/resolver 域名 DNS，支持本地与远程订阅规则、Whistle 风格 host:// 目标域名自动解析为 IP、多分组叠加一键切换、域名冲突检测、自动备份、macOS ACL 免密写入授权与 DNS 缓存刷新，并在 Mearl 工具箱中提供图形界面。适用于开发联调、日常/预发/线上环境切换、跨境 ingress host 指向以及单域名独立 DNS 配置。不用于通配符泛域名代理或修改远端设备网络配置。
-version: "3.14.3"
+version: "3.15.4"
 install:
   description: 安装 Host 管理 Skill 并注册 hosts 命令和工具箱页面
   command: npx @mearl/setup plugin install mearlhq/mearl --skill host-manager

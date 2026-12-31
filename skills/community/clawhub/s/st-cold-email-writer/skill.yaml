@@ -1,0 +1,47 @@
+name: cold-email-writer
+version: 0.1.0
+summary: "Холодная рассылка RU"
+description: "Cold email outreach copy in Russian: three variants of one email. Применяй, когда просят написать холодное письмо, письмо незнакомому клиенту, аутрич или follow-up. Keywords: cold email, cold outreach, prospecting, lead email, first contact."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: true
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим"
+  write: "нет — навык ничего не пишет на диск"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "cold_email.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+triggers:
+  - "Просят написать холодное письмо, письмо незнакомому клиенту, аутрич или follow-up."
+  - "Нужно три варианта одного письма: короткое, среднее и с мягким CTA."
+  - "Проверяют черновик перед рассылкой: CTA, стоп-фразы, спам-маркеры."
+  - "В данных не хватает фактов (цена, имя, кейс) — нужны плейсхолдеры, а не выдумки."

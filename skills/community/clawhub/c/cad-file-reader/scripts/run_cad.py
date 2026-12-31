@@ -43,14 +43,17 @@ def _prefer_runtime_python() -> str | None:
     import pyboot
 
     candidates: list[str] = []
+    # 当前/PATH 解释器优先：vendor 里的 numpy 等原生包按当前解释器 ABI 编译，
+    # 切到别的运行时（如 codex python 3.12）会因 C 扩展不兼容炸掉 ezdxf→块展开。
+    # codex 运行时仅作回退（当前解释器缺依赖时才有意义）。
+    found = pyboot.find_python()
+    if found:
+        candidates.append(found)
     cache = Path.home() / ".cache" / "codex-runtimes"
     if cache.is_dir():
         candidates.extend(
             str(p) for p in sorted(cache.glob("*/dependencies/python/bin/python3"))
         )
-    found = pyboot.find_python()
-    if found:
-        candidates.append(found)
 
     chosen: str | None = None
     for cand in candidates:

@@ -53,7 +53,7 @@ targets:
     host: 10.0.0.30
     port: 8443
     username: ceph-aiops       # the read-only Dashboard user created above
-    verify_ssl: true           # false only for self-signed lab certs
+    verify_ssl: true
 ```
 
 The `username` lives in the config file (it is not a secret); the password never
@@ -61,20 +61,18 @@ does.
 
 ## 4. Non-interactive use (MCP server / CI / cron)
 
-Export the master password so the encrypted store can be unlocked without a
-prompt:
-
-```bash
-export CEPH_AIOPS_MASTER_PASSWORD='your-master-password'
-```
+If the server needs to unlock `secrets.enc`, inject `CEPH_AIOPS_MASTER_PASSWORD`
+at launch from a secret manager or a protected launcher. Check that the MCP
+client passes it to the server. Keep the value out of client JSON, shell
+history and logs. Restrict access to the process environment and its children.
+Client settings, legacy files and backups can contain plaintext even when
+the store is encrypted. Rotate exposed credentials and secure or remove old copies.
 
 ## Credential security
 
-- The Dashboard password is **never** written to disk in plaintext. It lives only
-  in `~/.ceph-aiops/secrets.enc`, encrypted with Fernet (AES-128-CBC + HMAC), the
-  key derived from your master password via scrypt. Only a per-store random salt
-  and the ciphertext are on disk (chmod 600); the master password itself is never
-  stored.
+- The Dashboard password is stored in `~/.ceph-aiops/secrets.enc`, encrypted with Fernet (AES-128-CBC + HMAC), the
+  key derived from your master password via scrypt. The store holds only a per-store random salt
+  and the ciphertext (chmod 600); the store does not save the master password.
 - A legacy plaintext env var `CEPH_<TARGET_NAME_UPPER>_PASSWORD` is still honoured
   as a fallback with a deprecation warning — migrate with
   `ceph-aiops secret migrate` (it imports then renames the old `.env`).

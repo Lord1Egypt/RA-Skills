@@ -2,7 +2,7 @@
 
 # Crosspost a listing with Crossly
 
-Crossposting is **asynchronous**. `POST /v1/listings` saves the listing at once and queues one job per platform; Crossly's servers then publish through each marketplace's API, or through the seller's connected session for marketplaces without one. You learn the outcome from webhooks or by reading the listing's `platformListings`, not from the create response.
+Crossposting is **asynchronous**. `POST /v1/listings` saves the listing at once and queues one job per platform; Crossly's servers then publish to each marketplace through the seller's connected account. You learn the outcome from webhooks or by reading the listing's `platformListings`, not from the create response.
 
 Scopes: `inventory:read`/`inventory:write` for the item, `listings:write` to crosspost, edit and delist, `listings:read` to poll. Setup and auth: **crossly-api-setup**. Errors, idempotency, rate limits: **crossly-api-conventions**.
 
@@ -14,7 +14,7 @@ Scopes: `inventory:read`/`inventory:write` for the item, `listings:write` to cro
 
 ## 1. Check what the seller has connected
 
-You can only crosspost to platforms the seller connected: `GET /v1/accounts` (session platforms) and `GET /v1/connections` (OAuth platforms). SDK: `crossly.accounts.list()` and `crossly.accounts.listConnections()`. Connecting, health and per-platform limits are in the **crossly-marketplace-connections** skill.
+You can only crosspost to platforms the seller connected: `GET /v1/accounts` (Poshmark, Mercari, Depop and similar marketplaces) and `GET /v1/connections` (eBay, Etsy, Shopify and the rest). SDK: `crossly.accounts.list()` and `crossly.accounts.listConnections()`. Connecting, health and per-platform limits are in the **crossly-marketplace-connections** skill.
 
 `platforms` takes any id the API knows: `ebay`, `etsy`, `shopify`, `woocommerce`, `stockx`, `tiktok_shop`, `instagram_shop`, `google_shopping`, `reverb`, `bonanza`, `bigcommerce`, `wix`, `discogs`, `tcgplayer`, `manapool`, `cardmarket`, `bricklink`, `onbuy`, `allegro`, `trademe`, `kaufland`, `brickowl`, `square`, `godaddy`, `squarespace`, `amazon`, `walmart`, `poshmark`, `mercari`, `facebook`, `depop`, `grailed`, `vinted`, `whatnot`, `vestiaire`, `offerup`, `curtsy`, `poizon`, `alias`, `crossly` (the seller's own Crossly store), `ebid`, `cardnexus`, `lightspeed_r`, `lightspeed_x`, `sellstream`, `linkyhub`. The `Platform` type in `@crossly/sdk` 0.3.0 lists only 14 of these (the nine resale apps plus `ebay`, `etsy`, `shopify`, `amazon`, `walmart`); `listings.create` takes plain strings, so the rest work too.
 

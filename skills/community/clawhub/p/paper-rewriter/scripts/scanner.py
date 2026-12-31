@@ -703,6 +703,22 @@ def scan(text, lang=None, profile="academic", source_ext="",
 
     score, level, critical = _score(pts, stats, units, cats, lang)
 
+    # v7.0.0 major：信号功能分层（信息层，不参与评分/档位/类别）
+    if en_pats and en_pats.get("signal_strata"):
+        _strata = en_pats["signal_strata"].get("strata") or {}
+        _counts = {k: 0 for k in _strata}
+        for _k, _pats in _strata.items():
+            for _pt in _pats:
+                try:
+                    _counts[_k] += len(re.findall(_pt, text, re.IGNORECASE))
+                except re.error:
+                    pass
+        r_strata = {"attribution_reliable": False,
+                    "note": "功能分层自查；2026-12 研究实证前沿模型风格趋同，不据此归属具体模型",
+                    "counts": _counts}
+    else:
+        r_strata = None
+
     # ── 特征可解释层（v4.7.0）：每命中类附「为什么这是信号」的依据 ──
     # 依据口径=公开写作风格共识+本项目多轮真实语料实测（373 文件统计通道/
     # 医学知识库实测/2026-10 二轮实测），词表按语义族给据，正则组逐组给据。
@@ -756,6 +772,7 @@ def scan(text, lang=None, profile="academic", source_ext="",
                 suggestions.append({"from": entry["w"], "to": entry["alt"]})
 
     return {
+        "signal_strata": r_strata,
         "lang_detected": detected,
         "lang": lang,
         "profile": profile,

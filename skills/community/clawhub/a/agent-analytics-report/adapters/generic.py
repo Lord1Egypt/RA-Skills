@@ -357,7 +357,8 @@ def _token_fields(usage, text="", tokenizer=None):
 def _normalize_trace(*, session_id, date, timestamp="", model=None, inp=0, out=0,
                      cached=0, tokens_source="missing", layer="missing", estimated=False,
                      missing=False, text="", status="success", request_id="",
-                     duration_ms=0, seq=0, tokenizer_note=""):
+                     duration_ms=0, seq=0, tokenizer_note="",
+                     period_usage="", window_attribution="", period_note=""):
     bare = _bare_model(model)
     total = (inp or 0) + (out or 0)
     # 缓存折扣与 ca_core.CACHE_DISCOUNT 保持一致，但不 import 门面以免循环依赖。
@@ -398,6 +399,13 @@ def _normalize_trace(*, session_id, date, timestamp="", model=None, inp=0, out=0
         "_tokens_note": tokenizer_note,
         "_dialogue_text": text or "",
     }
+    # 口径标注（仅部分数据源会带）：窗口内用量是否可拆、按哪天归属
+    if period_usage:
+        trace["_period_usage"] = period_usage
+    if window_attribution:
+        trace["_window_attribution"] = window_attribution
+    if period_note:
+        trace["_period_usage_note"] = period_note
     if request_id:
         trace["_request_id"] = request_id
     return trace
@@ -480,6 +488,19 @@ def _collect_jsonl(paths, start_date, end_date, tokenizer=None):
 
 # ── SQLite reader（五 profile，白名单列，只读，锁冲突显式降级）────────────
 
+# OpenCode 会话表（session_v2 / session）只存「会话级累计 token」，没有逐次调用计量：
+# 每个会话只产 1 条 trace 并整笔按会话创建日归属，报告窗口内的实际增量无法拆分。
+# 数值不变（照旧整笔计一次），但必须显式标口径，不能让人误读为窗口内增量。
+_SESSION_CUMULATIVE_ATTR = {
+    "period_usage": "unavailable",
+    "window_attribution": "session_created",
+    "period_note": (
+        "上游只回传会话级累计 token（无逐次调用计量）：整笔按会话创建日归属，"
+        "报告窗口内实际增量无法拆分"
+    ),
+}
+
+
 def _read_opencode_current(conn, start_date, end_date, tokenizer=None):
     rows = conn.execute(
         "SELECT s.id, s.tokens_input, s.tokens_output, s.tokens_reasoning, "
@@ -507,6 +528,7 @@ def _read_opencode_current(conn, start_date, end_date, tokenizer=None):
             session_id=sid, date=date, timestamp=ts, model=model,
             inp=inp, out=out, cached=cached,
             tokens_source=source, layer=layer, missing=missing, tokenizer_note=note,
+            **_SESSION_CUMULATIVE_ATTR,
             seq=len(traces),
         ))
     return traces
@@ -536,6 +558,7 @@ def _read_opencode_legacy(conn, start_date, end_date, tokenizer=None):
             session_id=sid, date=date, timestamp=ts, model=model,
             inp=inp, out=out, cached=cached,
             tokens_source=source, layer=layer, missing=missing, tokenizer_note=note,
+            **_SESSION_CUMULATIVE_ATTR,
             seq=len(traces),
         ))
     return traces
@@ -728,6 +751,19 @@ def collect_generic(start_date, end_date, home=None, env=None, tokenizer=None):
         layer_summary[layer]["traces"] += 1
         layer_summary[layer]["tokens"] += trace.get("total_tokens", 0)
 
+    # 会话累计口径清点：这些 trace 的 token 是会话级累计值整笔归属，不是窗口内增量
+    cumulative = [
+        t for t in traces if t.get("_window_attribution") == "session_created"
+    ]
+    session_attribution = {}
+    if cumulative:
+        session_attribution = {
+            "sessions": len({t.get("session_id") for t in cumulative}),
+            "traces": len(cumulative),
+            "tokens": sum(t.get("total_tokens", 0) for t in cumulative),
+            "note": "会话级累计 token 整笔按会话创建日归属，窗口内实际增量无法拆分",
+        }
+
     relative_paths = []
     for path in jsonl_paths + sqlite_paths:
         try:
@@ -744,6 +780,7 @@ def collect_generic(start_date, end_date, home=None, env=None, tokenizer=None):
             "通用数据源 token 分层展示：L2 上游回传 / L3 tokenizer / L4 字符启发式互不合并；"
             "中文 L4（字符÷4）相对 tokenizer 平均绝对偏差 68.3%，仅供量级参考，不可当账单引用。"
         ),
+        "session_window_attribution": session_attribution,
         "collected_paths": relative_paths,
         "skipped_bad_lines": skipped_bad,
         "sqlite_profiles": profiles,

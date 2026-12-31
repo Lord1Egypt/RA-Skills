@@ -1,0 +1,46 @@
+name: newsletter-draft-writer
+version: 0.1.0
+summary: "Черновик рассылки (newsletter-draft-writer)"
+description: "Собирает черновик email-рассылки или дайджеста из структурированного JSON: тема, преамбула, блоки новостей, финальный призыв. Используй, когда нужно выполнить задачу из блока «Контент и текст». Keywords: рассылка, письмо, дайджест, email.…"
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "newsletter_draft.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+triggers:
+  - "есть список материалов недели, надо оформить рассылку"
+  - "нужен черновик письма с блоками и CTA в двух форматах (Markdown и HTML)"
+  - "проверка готовности письма: длина темы, наличие CTA, ссылок"

@@ -2,6 +2,35 @@
  * 通用 CLI 参数解析器
  */
 
+/** 不进入业务 schema 的元参数。 */
+const META_FLAGS = {
+  help: ["--help", "-h"],
+  version: ["--version", "-V"],
+  doctor: ["--doctor"],
+  jsonArgs: ["--json-args"],
+};
+
+/** 须在 parseArgs 之前单独处理的元参数。 */
+const EARLY_FLAGS = [...META_FLAGS.version, ...META_FLAGS.doctor];
+
+/**
+ * 取 `--flag=value` 中的 flag 名。
+ * @param {string} arg
+ * @returns {string}
+ */
+function flagName(arg) {
+  const eq = arg.indexOf("=");
+  return eq > 0 ? arg.slice(0, eq) : arg;
+}
+
+function isHelpFlag(name) {
+  return META_FLAGS.help.includes(name);
+}
+
+function isJsonArgsFlag(name) {
+  return META_FLAGS.jsonArgs.includes(name);
+}
+
 /**
  * 读取 flag 后面的值, 若缺失或为另一个 flag 则报错
  * @param {string[]} args - 参数数组
@@ -135,8 +164,7 @@ function applySchemaFromObject(obj, schema) {
 function extractJsonArgsPayload(args) {
   let hasJsonArgs = false;
   for (const arg of args) {
-    const name = arg.indexOf("=") > 0 ? arg.slice(0, arg.indexOf("=")) : arg;
-    if (name === "--json-args") {
+    if (isJsonArgsFlag(flagName(arg))) {
       hasJsonArgs = true;
       break;
     }
@@ -153,7 +181,7 @@ function extractJsonArgsPayload(args) {
     const name = eq > 0 ? arg.slice(0, eq) : arg;
     const inline = eq > 0 ? arg.slice(eq + 1) : undefined;
 
-    if (name !== "--json-args") {
+    if (!isJsonArgsFlag(name)) {
       throw new Error(
         "--json-args 不可与其它参数混用；请把全部业务字段放进 JSON，或改用传统 flag",
       );
@@ -240,7 +268,7 @@ function parseArgs(args, schema) {
     const argName = eq > 0 ? arg.slice(0, eq) : arg;
     const inlineValue = eq > 0 ? arg.slice(eq + 1) : undefined;
 
-    if (!noMoreFlags && (argName === "--help" || argName === "-h")) {
+    if (!noMoreFlags && isHelpFlag(argName)) {
       result._help = true;
       return result;
     }
@@ -275,8 +303,17 @@ function parseArgs(args, schema) {
         i++;
       }
     } else if (noMoreFlags || !arg.startsWith("-")) {
+      if (noMoreFlags && arg.startsWith("--")) {
+        throw new Error(
+          `未识别的位置参数: ${arg}。\`--\` 之后不能再写选项，请把选项放在 \`--\` 之前`,
+        );
+      }
       if (schema.positionalKey && result[schema.positionalKey] === undefined) {
         result[schema.positionalKey] = arg;
+      } else if (noMoreFlags && arg.startsWith("-")) {
+        throw new Error(
+          `未识别的位置参数: ${arg}。\`--\` 之后不能再写选项，请把选项放在 \`--\` 之前`,
+        );
       } else {
         throw new Error(`未识别的位置参数: ${arg}`);
       }
@@ -312,16 +349,20 @@ function buildHelp(schema, usage, examples = []) {
     const defHint = def.default !== undefined ? ` (默认 ${def.default})` : "";
     lines.push(`  ${flag}\t${alias}\t${placeholder}\t${def.desc}${defHint}`);
   }
-  lines.push("  --help\t-h\t\t显示帮助信息");
-  lines.push("  --version\t-V\t\t打印技能版本（stdout）后退出");
+  lines.push(`  ${META_FLAGS.help[0]}\t${META_FLAGS.help[1]}\t\t显示帮助信息`);
   lines.push(
-    "  --doctor\t\t\t检查 Node / TOKEN 格式 / HTTPS 连通（不创建计费任务）",
+    `  ${META_FLAGS.version[0]}\t${META_FLAGS.version[1]}\t\t打印技能版本（stdout）后退出`,
   );
   lines.push(
-    "  --dry-run\t\t\t只校验参数并打印 request 信封，不创建任务、不消耗额度",
+    `  ${META_FLAGS.doctor[0]}\t\t\t检查 Node / TOKEN 格式 / 查询接口 HTTPS（GET，2xx/3xx 才通过；不创建计费任务，不验证 TOKEN 有效性）`,
   );
+  if (!schema.flags || !schema.flags["--dry-run"]) {
+    lines.push(
+      "  --dry-run\t\t\t只校验参数并打印 request 信封，不创建任务、不消耗额度",
+    );
+  }
   lines.push(
-    "  --json-args\t\t<json>\t一次性传入全部参数的 JSON 对象（与其它 flag 互斥；键名用 keyword/url/sort 等，不用 --keyword）",
+    `  ${META_FLAGS.jsonArgs[0]}\t\t<json>\t一次性传入全部参数的 JSON 对象（与其它 flag 互斥；键名用 keyword/url/sort/id 等，不用 --keyword）`,
   );
   if (examples.length > 0) {
     lines.push("\n示例:");
@@ -331,6 +372,11 @@ function buildHelp(schema, usage, examples = []) {
 }
 
 module.exports = {
+  META_FLAGS,
+  EARLY_FLAGS,
+  flagName,
+  isHelpFlag,
+  isJsonArgsFlag,
   parseArgs,
   parseCliArgs,
   applySchemaFromObject,

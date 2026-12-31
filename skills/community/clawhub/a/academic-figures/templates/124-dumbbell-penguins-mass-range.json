@@ -1,0 +1,24 @@
+{
+ "_chart_type": "dumbbell",
+ "_command": "python3 scripts/gen_figure.py -t dumbbell -d templates/124-dumbbell-penguins-mass-range.json -o dumbbell_mass.pdf --cjk",
+ "_note": "哑铃图：三物种体重 min→max 跨度。",
+ "_insight": "两端=极值，Gentoo 上界远超他种。误用警示：极值对离群敏感——配箱线互补。要点：from/to 字段对。",
+ "labels": [
+  "Adelie",
+  "Gentoo",
+  "Chinstrap"
+ ],
+ "from": [
+  2850,
+  3950,
+  2700
+ ],
+ "to": [
+  4775,
+  6300,
+  4800
+ ],
+ "from_label": "最轻",
+ "to_label": "最重",
+ "x_label": "体重（g）"
+}

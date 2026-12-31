@@ -5,6 +5,8 @@ description: Crosspost a Crossly listing or inventory item to more marketplaces 
 
 # Crosspost a listing
 
+> **Toolsets.** Some tools here are not in the hosted server's default list. Enable `listings` by adding `?toolsets=directory,listings` to the server URL (`https://crossly.net/mcp?toolsets=directory,listings`; `directory` is the default list, and `?toolsets=all` has everything). The local `@crossly/mcp` server already has every tool.
+
 Needs the Crossly MCP server (see **crossly-setup**). Crossposting puts real listings in front of buyers, so confirm
 before publishing.
 
@@ -25,10 +27,10 @@ Show the title, price, quantity, number of photos and the marketplaces it is alr
 
 1. Ask which marketplaces to add, or offer the connected ones (`get_connections_health`).
 2. For existing listings, run `preflight_bulk_crosspost` with `listingIds` and the chosen `platforms`. Each row says
-   whether the account is active, needs a sign-in or is not connected, whether the item is ready, and what to fix.
+   whether the account is active, needs reconnecting or is not connected, whether the item is ready, and what to fix.
    The preflight takes listing ids only. An inventory item with no listing yet has nothing to preflight: check the
    accounts with `get_connections_health` and the fields in step 3 instead.
-3. For anything not connected or signed out, point to **crossly-setup** instead of trying to publish.
+3. For anything not connected or needing reconnecting, point to **crossly-setup** instead of trying to publish.
 
 ## 3. Fill gaps
 
@@ -57,4 +59,4 @@ still publishing instead of waiting on it. The seller can ask for another check 
 ## 5. Report
 
 Per marketplace: live (with the link when returned), still publishing, skipped (and why), or failed with its error.
-Offer to fix a failure (usually a missing field or an expired sign-in) and retry only that marketplace.
+Offer to fix a failure (usually a missing field or a marketplace account that needs reconnecting) and retry only that marketplace.

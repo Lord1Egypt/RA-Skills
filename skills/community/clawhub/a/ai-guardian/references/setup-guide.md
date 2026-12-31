@@ -40,7 +40,7 @@ targets:
     host: localhost
     port: 11434
     scheme: http
-    verify_ssl: true           # validate the server certificate
+    # Loopback HTTP only, without credentials.
 allowed_models:                # shell globs; empty = allow-all
   - "llama3.*"
   - "qwen*"
@@ -53,25 +53,37 @@ The **policy** (`allowed_models` / `denied_models` / `pinned_digests`) is
 
 ## 4. Optional bearer token
 
-Most local Ollama setups need no token. If yours does:
+Reserve the HTTP example for a token-free loopback service. Before adding a
+bearer token, configure an HTTPS listener and enable certificate verification.
 
-```bash
-ai-guardian secret set local        # hidden prompt for the token
+For example, add this entry under `targets` for a trusted TLS gateway before
+setting its token. Replace the example host with the verified endpoint.
+
+```yaml
+  - name: secured
+    host: ollama.example.com
+    port: 443
+    scheme: https
+    verify_ssl: true
 ```
 
-For non-interactive use (MCP server / CI / cron), export the master password so
-the encrypted store can be unlocked without a prompt:
-
 ```bash
-export AI_GUARDIAN_AIOPS_MASTER_PASSWORD='your-master-password'
+ai-guardian secret set secured        # hidden prompt for the token
 ```
+
+If the server needs to unlock `secrets.enc`, inject `AI_GUARDIAN_AIOPS_MASTER_PASSWORD`
+at launch from a secret manager or a protected launcher. Check that the MCP
+client passes it to the server. Keep the value out of client JSON, shell
+history and logs. Restrict access to the process environment and its children.
+Client settings, legacy files and backups can contain plaintext even when
+the store is encrypted. Rotate exposed credentials and secure or remove old copies.
 
 ### Token security
 
-- A token is **never** written to disk in plaintext. It lives only in
+- A token is stored in
   `~/.ai-guardian/secrets.enc`, encrypted with Fernet (AES-128-CBC + HMAC), the
-  key derived from your master password via scrypt. Only a per-store random salt
-  and the ciphertext are on disk (chmod 600); the master password is never stored.
+  key derived from your master password via scrypt. The store holds only a per-store random salt
+  and the ciphertext (chmod 600); the store does not save the master password.
 - A legacy plaintext env var `AI_GUARDIAN_<TARGET_NAME_UPPER>_TOKEN` is still
   honoured as a fallback with a deprecation warning — migrate with
   `ai-guardian secret migrate` (it imports then renames the old `.env`).

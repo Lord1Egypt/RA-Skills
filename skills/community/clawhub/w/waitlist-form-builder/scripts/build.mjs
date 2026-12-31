@@ -110,6 +110,7 @@ build((text) => {
     .join('\n')
   const page = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-${hash}'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Preview</title>
 <style>

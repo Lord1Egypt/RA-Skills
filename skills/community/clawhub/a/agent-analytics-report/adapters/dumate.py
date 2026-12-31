@@ -41,7 +41,7 @@ from pathlib import Path
 
 _SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 if str(_SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(_SCRIPTS))
+    sys.path.append(str(_SCRIPTS))
 
 from ca_core import ts_to_date  # noqa: E402
 
@@ -241,6 +241,7 @@ def _load_traces(conn, start_date, end_date, sessions):
         "SELECT id, session_id, time_created, data FROM message WHERE time_deleted IS NULL"
     ).fetchall()
     traces, seen = [], set()
+    malformed = 0
     for r in rows:
         sid = str(r["session_id"] or "")
         if sid not in known:
@@ -249,8 +250,10 @@ def _load_traces(conn, start_date, end_date, sessions):
         try:
             msg = json.loads(raw) if isinstance(raw, str) else (raw or {})
         except (json.JSONDecodeError, TypeError):
+            malformed += 1
             continue
         if not isinstance(msg, dict):
+            malformed += 1
             continue
         if msg.get("role") != "assistant":
             continue
@@ -331,7 +334,7 @@ def _load_traces(conn, start_date, end_date, sessions):
             "_dialogue_text": "",
         })
     traces.sort(key=lambda t: t["started_at"])
-    return traces
+    return traces, malformed
 
 
 def collect_dumate(start_date, end_date):
@@ -351,7 +354,7 @@ def collect_dumate(start_date, end_date):
         }
     try:
         all_sessions = _load_sessions(conn)
-        traces = _load_traces(conn, start_date, end_date, all_sessions)
+        traces, malformed = _load_traces(conn, start_date, end_date, all_sessions)
     finally:
         conn.close()
 
@@ -383,6 +386,11 @@ def collect_dumate(start_date, end_date):
             "dumate_db": str(db_path),
             "local-only": True,
             "source_notice": "本应用只录入本地会话数据",
+            "malformed_records": malformed,
+            "incomplete_data_warning": (
+                f"检测到 {malformed} 条损坏或非对象消息记录已跳过，统计可能不完整。"
+                if malformed else ""
+            ),
             "tokens_source_layer_summary": {"L2": {"traces": len(traces),
                                                     "tokens": sum(t["total_tokens"] for t in traces)}},
         },

@@ -39,6 +39,7 @@ section{padding-block:clamp(32px,4.5vw,60px);border-top:1px solid var(--line)}
 .btn:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
 table{width:100%;border-collapse:collapse}
+.tbl{overflow-x:auto}
 th{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
   text-align:left;padding:8px 6px;border-bottom:1px solid var(--ink)}
 td{font-size:13px;line-height:1.6;padding:12px 6px;border-bottom:1px solid var(--line-soft);color:var(--muted)}
@@ -126,6 +127,29 @@ label input,label select{display:block;width:100%;min-height:44px;margin-top:6px
   label{grid-column:1/-1}
   h1{font-size:clamp(40px,13vw,64px)}
 }
+
+/* ---- 手机专门版式(0.72):重排,不缩小 ---- */
+@media (max-width:600px){
+  .hero-art img{min-height:0;aspect-ratio:4/5}
+  .hero-copy{padding:22px 0 6px}
+  h1{font-size:clamp(36px,11vw,56px)}
+  .plates{display:flex;flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;
+    margin-inline:-18px;padding:0 18px 10px}
+  .p1,.p2,.p3{flex:0 0 78vw;grid-column:auto;scroll-snap-align:start}
+  .p1 img,.p2 img,.p3 img{height:64vw}
+  .tbl{overflow:visible}
+  .tbl table{display:block}
+  .tbl thead{display:none}
+  .tbl tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+  .tbl td{display:grid;grid-template-columns:5.5em 1fr;gap:10px;border:0;padding:3px 0;color:var(--ink)}
+  .tbl td::before{content:attr(data-label);font:500 12px/1.7 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)}
+  .tbl td.num{font-variant-numeric:tabular-nums}
+  .btn{width:100%}
+  .stickybar .btn{width:auto}
+  .cols{columns:1}
+  .essay .side{border-left:2px solid var(--accent);padding-left:12px}
+  .logos{grid-template-columns:repeat(2,1fr)}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 
@@ -136,7 +160,7 @@ h1{{font-size:clamp(64px,10vw,150px);letter-spacing:-.02em;line-height:.95}}
 <body>
 <a class="skip" href="#main">跳到主内容</a>
 <main id="main"><header class="hero noart"><div class="hero-copy"><p class="kicker">Brandbook / 2026</p><h1>AESTHETE</h1>
-<p class="dek">一份最小品牌手册：标志、色板、字阶、用法。规则越少，执行越一致。</p><div class="hmeta"></div></div></header><section id="logos"><div class="wrap"><div class="shead"><h2>标志</h2><p class="dek">标志只有一个字标，不加图形。</p></div><div class="logos"><div class="logo">AESTHETE<small>主字标 / 全大写</small></div><div class="logo">Aesthete<small>标题 / 首字母大写</small></div><div class="logo">æ<small>社交头像 / 单字</small></div><div class="logo">AES<small>小尺寸 / 三字母</small></div><div class="logo">a.<small>印章 / 句点</small></div><div class="logo">A—<small>分隔符 / 破折号</small></div></div></div></section><section id="color"><div class="wrap"><div class="shead"><h2>色板</h2><p class="dek">三角色：纸、墨、一个强调。</p></div><div class="swatches"><span class="sw"><i style="background:#F2F0EA"></i>纸 #F2F0EA</span><span class="sw"><i style="background:#141414"></i>墨 #141414</span><span class="sw"><i style="background:#1F3FBF"></i>强调 #1F3FBF</span><span class="sw"><i style="background:#C9CCD2"></i>线 #C9CCD2</span><span class="sw"><i style="background:#5F6670"></i>雾 #5F6670</span></div></div></section><section id="type"><div class="wrap"><div class="shead"><h2>字阶</h2><p class="dek">五档，不再增加。</p></div><table><thead><tr><th>层级</th><th>字号</th><th>行高</th><th>用途</th></tr></thead><tbody><tr><td class="num">Display</td><td>76</td><td>0.95</td><td>标题</td></tr><tr><td class="num">H1</td><td>44</td><td>1.05</td><td>页面主标</td></tr><tr><td class="num">H2</td><td>28</td><td>1.15</td><td>章节</td></tr><tr><td class="num">Body</td><td>15</td><td>1.7</td><td>正文</td></tr><tr><td class="num">Meta</td><td>12</td><td>1.4</td><td>图注 / 标签</td></tr></tbody></table></div></section><section id="rules"><div class="wrap"><div class="shead"><h2>用法</h2></div><p class="dek">标志四周至少留一个字高的空白；不要加描边、阴影、渐变。</p><p class="dek">强调色只用于一个动作或一个数据点；大面积底色只用纸色。</p><p class="dek">标题左对齐；不要居中三卡；不要圆角卡片；不要用第二套无衬线。</p><p class="dek">所有数字用 tabular；所有中文标点用全角；行长不超过 34em。</p></div></section></main>
+<p class="dek">一份最小品牌手册：标志、色板、字阶、用法。规则越少，执行越一致。</p><div class="hmeta"></div></div></header><section id="logos"><div class="wrap"><div class="shead"><h2>标志</h2><p class="dek">标志只有一个字标，不加图形。</p></div><div class="logos"><div class="logo">AESTHETE<small>主字标 / 全大写</small></div><div class="logo">Aesthete<small>标题 / 首字母大写</small></div><div class="logo">æ<small>社交头像 / 单字</small></div><div class="logo">AES<small>小尺寸 / 三字母</small></div><div class="logo">a.<small>印章 / 句点</small></div><div class="logo">A—<small>分隔符 / 破折号</small></div></div></div></section><section id="color"><div class="wrap"><div class="shead"><h2>色板</h2><p class="dek">三角色：纸、墨、一个强调。</p></div><div class="swatches"><span class="sw"><i style="background:#F2F0EA"></i>纸 #F2F0EA</span><span class="sw"><i style="background:#141414"></i>墨 #141414</span><span class="sw"><i style="background:#1F3FBF"></i>强调 #1F3FBF</span><span class="sw"><i style="background:#C9CCD2"></i>线 #C9CCD2</span><span class="sw"><i style="background:#5F6670"></i>雾 #5F6670</span></div></div></section><section id="type"><div class="wrap"><div class="shead"><h2>字阶</h2><p class="dek">五档，不再增加。</p></div><div class="tbl"><table><thead><tr><th>层级</th><th>字号</th><th>行高</th><th>用途</th></tr></thead><tbody><tr><td class="num" data-label="层级">Display</td><td data-label="字号">76</td><td data-label="行高">0.95</td><td data-label="用途">标题</td></tr><tr><td class="num" data-label="层级">H1</td><td data-label="字号">44</td><td data-label="行高">1.05</td><td data-label="用途">页面主标</td></tr><tr><td class="num" data-label="层级">H2</td><td data-label="字号">28</td><td data-label="行高">1.15</td><td data-label="用途">章节</td></tr><tr><td class="num" data-label="层级">Body</td><td data-label="字号">15</td><td data-label="行高">1.7</td><td data-label="用途">正文</td></tr><tr><td class="num" data-label="层级">Meta</td><td data-label="字号">12</td><td data-label="行高">1.4</td><td data-label="用途">图注 / 标签</td></tr></tbody></table></div></div></section><section id="rules"><div class="wrap"><div class="shead"><h2>用法</h2></div><p class="dek">标志四周至少留一个字高的空白；不要加描边、阴影、渐变。</p><p class="dek">强调色只用于一个动作或一个数据点；大面积底色只用纸色。</p><p class="dek">标题左对齐；不要居中三卡；不要圆角卡片；不要用第二套无衬线。</p><p class="dek">所有数字用 tabular；所有中文标点用全角；行长不超过 34em。</p></div></section></main>
 
 <footer class="wrap" style="padding-block:26px;border-top:1px solid var(--line);font:400 12px/1.7 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)">BRANDBOOK / AESTHETE 2026 · 演示规范</footer>
 <dialog id="lb"><img id="li" alt="" width="1200" height="900"><div class="dcap"><span id="lc"></span><button onclick="document.getElementById('lb').close()">关闭</button></div></dialog>

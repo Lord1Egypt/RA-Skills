@@ -50,6 +50,7 @@ Then read the files that fit, and only those:
   - `education` (feedback, rubrics, lesson plans, explanations, quiz items): `feedback` (feedback on student work, messages to students or parents), `rubric-lesson` (rubrics, lesson plans, explanations), `quiz` (quiz items, answer keys, assessment questions)
   - `formal` (surat resmi, announcements, SOPs, policies, speeches): `letters` (surat resmi, formal letters, memos, invitations), `notices` (notices, announcements, public statements), `policy-sop` (SOPs, office policies, procedures, guidelines), `speech` (speeches, toasts, formal remarks, MC scripts)
 - `references/language/register.md` when the text is casual, slangy or mixes languages, or when the user asks for that; pair it with `references/language/slang-abbreviations.md` for slang, chat spellings, acronyms and abbreviations.
+- `references/hardening.md` for the seven checks before handover: banned vocabulary and clichés, punctuation and symbol hygiene, sentence rhythm and burstiness, structural formula ban, voice and register, citation and evidence grounding, and the negative constraints with the final self-correction checklist.
 
 Ask a question only if the answer changes the result and nobody but the user can give it. Otherwise choose, and say what you chose.
 
@@ -57,7 +58,8 @@ If the medium is unclear and Node is available, `node "${CLAUDE_SKILL_DIR}/scrip
 
 ## 2. Protect before you polish
 
-- **Facts stay.** Numbers, units, dates, names, prices, quotes, links, code and citations stay exactly as they are. If one looks wrong or out of
+- **Facts stay.** Numbers, units, dates, names, prices, quotes, links, code and citations stay exactly as they are. This guard checks fidelity to
+  the draft or source you were given, not whether that source is true; check the source itself when truth matters. If one looks wrong or out of
   date, leave it in the text and say so in your note. The user may know something you do not. A quotation stays word for word, including spoken or
   non-standard spelling, even in a clean-up; flag a likely transcription slip, do not correct it.
 - **Every word that narrows a fact stays.** "Liquefied natural gas" is not "natural gas", "diverse learners" are not "learners", "limited data"
@@ -112,10 +114,12 @@ beat was saved elsewhere.
    council grant paid the whole £1,850". Keep the verb that carries the fact ("installed" stays "installed"); change the grammar around it, not the
    fact word itself.
 4. **One thought per sentence, not one fact per fragment.** Link two facts when the second explains, qualifies or follows from the first, with
-   the small connector a speaker would use (*so, but, because, which, jadi, karena, tapi, sehingga*). Do not split a subject from its verb, a verb
-   from its object, or a name from its modifier to make it short. Three short sentences in a row with the same shape sound like a list; rejoin the
-   pair that belongs together. Do not join two unrelated facts with a comma just to avoid a short sentence: two meeting details are not one
-   thought and stay two sentences.
+   the small connector a speaker would use (*so, but, because, which, jadi, karena, tapi, sehingga*). Use one connector per sentence: if you need a
+   second "so", or a "but ... so ..." chain, split before the second relation instead of packing three claims into one long breath. Do not split a
+   subject from its verb, a verb from its object, or a name from its modifier to make it short. Three short sentences in a row with the same shape
+   sound like a list; rejoin the pair that belongs together. Do not join two unrelated facts with a comma just to avoid a short sentence: two
+   meeting details are not one thought and stay two sentences. If a sentence already says it plainly, leave its words alone rather than rephrasing
+   for variety; add no framing phrase the draft lacks ("In this study", "It is important to note").
 5. **Keep what has a temperature:** an admission, a cost, a doubt, an opinion. If the draft already has the plain word for it, "a real cost" or
    "not a trivial one", keep that word and its sentence. A cleverer phrase weakens it; deleting the sentence loses the writer's stance.
 6. **Give it the form of the place.** Short paragraphs on a phone, running text in a paper, a letter that flows, a list for sizes and prices. Do not
@@ -200,11 +204,14 @@ temporary folder and pass both files. Modes: `general`, `content`, `product`, `c
 - Every line under "Facts" needs a reason, or you put the original back.
 - A pattern that remains is a question. Keep it if the sentence needs it; stock praise and distant boilerplate rarely do. A score of 0 is not the goal, and writing for the score makes bad text.
 - If your version has a new pattern that the original did not have, remove it.
+- In CI or a pre-commit hook, `check.mjs` with `--fail-on-facts` exits with code 3 when a fact changed outside the `--allow-facts` whitelist. Approve a line by adding its value or phrase to the whitelist; do not widen the whitelist to hide an accident.
 
 For a check without an edit, `check.mjs draft.md` is enough. `paper.mjs` checks citations, p-values and DOIs, see `references/mediums/academic/core.md`. Without
 Node, go through the tables in the language file by eye and compare the facts line by line.
 
 ## 5. Hand over
+
+Run the final checklist in `references/hardening.md` before you write the answer. If a check fails, fix that one thing and reread the whole text once.
 
 **After an edit or a new text:** the text first, complete and ready to use, in one version unless the user asked for options. After it, at most
 three notes of one line each, unless the domain file asks for more: a gap to fill, a fact that looked wrong, a change of meaning the user should
@@ -222,3 +229,8 @@ Answer in the language the user writes to you in. The text keeps its own languag
 This skill improves text in every medium it covers. It does not promise that a text passes an AI detector, and it does not help to hide AI use
 where a school, publisher or employer asks for it to be declared. Offer honest editing and a truthful disclosure, as described in
 `references/mediums/academic/core.md`. Never remove a note that says AI was used.
+
+The fact guard compares a draft with its edit, or two texts you pass to it. It does not know whether the original is correct. For Mandarin it
+tracks numbers, degree bounds such as 最高, 最多 and 至多, month and day dates, negation, and names written in Latin script; Han-character
+personal names and dates without a month still need a human read. Scores on short texts (under about 80 words, or 80 characters in Mandarin)
+are flagged as unreliable, so read the findings instead of trusting the number.

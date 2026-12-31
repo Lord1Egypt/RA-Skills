@@ -156,6 +156,47 @@ class PipelineTests(unittest.TestCase):
             # CLI: resume
             self.assertEqual(main(["pipeline", "resume", str(root), chapter]), 0)
 
+    def test_pipeline_advances_with_markdown_review_and_settlement_artifacts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            chapter = "v01-c01"
+            advance_pipeline(root, chapter)
+            (root / "blueprints" / f"{chapter}.md").write_text(
+                f"---\nid: {chapter}\nphase: scene\ndependencies: {{}}\n---\n", encoding="utf-8"
+            )
+            res = advance_pipeline(root, chapter)
+            self.assertEqual(res["state"], "CONTEXT_LOCKED")
+            (root / "chapters" / f"{chapter}.md").write_text("风吹过石阶，他收起信件。\n", encoding="utf-8")
+            res = advance_pipeline(root, chapter)
+            self.assertEqual(res["state"], "DRAFTED")
+            self.assertTrue(res["io_contract"]["output"]["path"].endswith(f"reviews/{chapter}-text.md"))
+
+            (root / "reviews").mkdir()
+            (root / "reviews" / f"{chapter}-text.md").write_text("---\nresult: PASS\nchecks: []\n---\n", encoding="utf-8")
+            res = advance_pipeline(root, chapter)
+            self.assertEqual(res["state"], "TEXT_PASS")
+            self.assertTrue(res["io_contract"]["output"]["path"].endswith(f"reviews/{chapter}-engine.md"))
+
+            (root / "reviews" / f"{chapter}-engine.md").write_text("---\nresult: PASS\nchecks: []\n---\n", encoding="utf-8")
+            res = advance_pipeline(root, chapter)
+            self.assertEqual(res["state"], "ENGINE_PASS")
+            self.assertTrue(res["io_contract"]["output"]["path"].endswith(f"settlements/{chapter}.md"))
+
+            (root / "settlements").mkdir()
+            (root / "settlements" / f"{chapter}.md").write_text("---\nfacts: []\n---\n", encoding="utf-8")
+            res = advance_pipeline(root, chapter)
+            self.assertEqual(res["state"], "DELIVERABLE")
+            self.assertEqual(res["status"], "COMPLETED")
+
+    def test_parse_frontmatter_fails_loudly_without_pyyaml(self):
+        from unittest.mock import patch
+        from novelforge_engine import io as nf_io
+
+        with patch.object(nf_io, "yaml", None):
+            with self.assertRaises(ValueError) as ctx:
+                nf_io.parse_frontmatter("---\nid: v01-c01\nphase: scene\n---\nbody\n")
+            self.assertIn("PyYAML", str(ctx.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

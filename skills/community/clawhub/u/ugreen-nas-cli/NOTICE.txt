@@ -1,0 +1,7 @@
+非官方绿联 NAS 助手。依赖 WorkBuddy 绿联云连接器初始化的 unc（https://cli.ugnas.com）及 NAS 授权。可选诊断使用 Python 3.10+。未附厂商 CLI、连接器、技能或凭据。
+
+原创部分采用 MIT。项目地址 https://github.com/EnderZhou/ugreen-nas-cli-skill 。
+
+WorkBuddy 连接器 1.0.2 要求 unc ≥ 0.1.56。厂商工具遵循原权利人条款，未确认其再分发许可。避免与连接器同名技能重复加载。
+
+头像使用 OpenAI 图像生成工具制作。产品名称仅用于说明兼容范围，不代表官方背书。

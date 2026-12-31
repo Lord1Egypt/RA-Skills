@@ -1,0 +1,52 @@
+name: ad-copy-generator
+version: 0.1.0
+summary: "Ad Copy — тексты объявлений"
+description: "Собирает текст из данных объекта: цена, площадь, адрес, особенности, телефон, домен. Применяй, когда написать объявление под конкретную площадку. Keywords: объявление, рекламный текст, avito, telegram, пост."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только файл, указанный вызывающим (--file), только на чтение"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "ad_copy.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "Пять форматов: telegram, avito, instagram, short, call"
+  - "Собирает текст из данных объекта: цена, площадь, адрес, особенности, телефон, домен"
+  - "Соблюдает лимит длины для каждого формата"
+  - "Проверяет запрещённые слова и личные местоимения в тексте"
+  - "Код выхода 2, если в варианте есть нарушения"
+triggers:
+  - "написать объявление под конкретную площадку"
+  - "получить несколько вариантов текста"
+  - "проверить текст на запрещённые формулировки"

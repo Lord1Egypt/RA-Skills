@@ -1,0 +1,53 @@
+name: content-audit
+version: 0.1.0
+summary: "Content Audit — читаемость + плотность ключевых слов"
+description: "Проверяет текст одним отчётом: читаемость (сложные слова, индекс трудности, длинные предложения) и плотность ключевых слов. Keywords: читаемость, сложность текста, плотность ключевых слов, SEO-аудит текста, content audit."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: true
+network: false
+dry_run: true
+permissions:
+  read: "только файл, указанный вызывающим (--file), только на чтение"
+  write: "нет — навык ничего не пишет на диск"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "content_audit.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "`--text TEXT` — текст напрямую;"
+  - "`--file FILE` — файл с текстом;"
+  - "`--keywords 'a,b,c'` — ключевые слова через запятую;"
+  - "`--min` / `--max` — границы нормы плотности в процентах;"
+  - "`--stem` — считать словоформы;"
+  - "`--json` — вывод в JSON;"
+triggers:
+  - "проверить текст перед публикацией: читаемость и плотность ключевых слов в одном отчёте;"
+  - "найти сложные слова, длинные предложения и перегруженный ключевыми словами текст;"
+  - "«надо ли переписать текст» — ответ по метрикам, а не по вкусу."

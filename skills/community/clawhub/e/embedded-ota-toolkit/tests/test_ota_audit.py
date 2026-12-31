@@ -885,6 +885,37 @@ class TestCliFailUnder(unittest.TestCase):
             self.assertEqual(code, 0, "91 分应高于阈值 50 → 退出码 0")
 
 
+class TestLevelFilterDoesNotChangeGate(unittest.TestCase):
+    """--level 只裁剪展示列表：目录评分与 --fail-under 门禁必须与 all 一致。"""
+
+    def test_level_filter_keeps_directory_score_and_gate(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "dirty.c")
+            open(p, "w").write("void ota(void){ flash_erase(0x08000100); }")
+            outs = {}
+            codes = {}
+            for lvl in ("all", "high", "medium", "low"):
+                buf = io.StringIO()
+                with redirect_stdout(buf):
+                    # 第 1 个位置参数是 file（--dir 模式下忽略），第 2 个才是 level
+                    codes[lvl] = A.main(["ignored.c", lvl, "--dir", d, "--fail-under", "95"])
+                outs[lvl] = json.loads(buf.getvalue())
+            self.assertEqual(codes["all"], 1)
+            base_score = outs["all"]["score"]
+            base_summary = outs["all"]["summary"]
+            for lvl in ("high", "medium", "low"):
+                self.assertEqual(outs[lvl]["score"], base_score,
+                                 "%s 过滤后目录评分被改写" % lvl)
+                self.assertEqual(outs[lvl]["summary"], base_summary,
+                                 "%s 过滤后摘要统计被改写" % lvl)
+                self.assertEqual(codes[lvl], 1,
+                                 "%s 过滤后 CI 门禁结论被改写" % lvl)
+            # 展示列表确实被裁剪（high 只剩高危条目）
+            high_shown = sum(len(f["issues"]) for f in outs["high"]["files"])
+            all_shown = sum(len(f["issues"]) for f in outs["all"]["files"])
+            self.assertLessEqual(high_shown, all_shown)
+            self.assertTrue(all(i["severity"] == "high" for f in outs["high"]["files"] for i in f["issues"]))
+
 class TestCrossPlatform(unittest.TestCase):
     """跨平台适用性：Nordic / ESP-IDF / RISC-V / GD32 的真实写法识别与召回。
 

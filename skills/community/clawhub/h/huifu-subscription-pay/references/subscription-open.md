@@ -20,7 +20,6 @@ Java/PHP方法：`openSubscription`；Python使用对应snake_case方法（见�
 | request | multi_period_no | 多期账单编号 | 变长128位String | 非必填 | 非必填，不填写自动生成必须唯一<br>合同编号 | T44/R6 |
 | request | template_id | 账单模板编号 | 变长32位String | 必填 | 汇付提供，通过控台创建 | T44/R7 |
 | request | bind_card_method | 绑卡方式 | 定长1位String | 非必填 | 1:卡号绑卡 2:一键绑卡 | T44/R8 |
-| request | deduction_first_force | 绑卡即扣款 | 变长1位String | 非必填 | 传Y，绑卡成功即为第一期立刻出账并直接扣款。凌晨0到6点会扣款失败，风控拦截<br>只有这个字段为Y，立刻扣款才生效 | T44/R9 |
 | request | bill_nos | 多期账单列表 | String | 非必填 | 非必填，不填写自动生成必须唯一<br>必须与模板的size保持一致<br>总长度不超过2000个字符;多个以分号隔开; | T44/R10 |
 | request | card_name | 绑卡人姓名 | 变长32位String | 必填 |  | T44/R11 |
 | request | cert_no_rsa | 绑卡人身份证 | 变长2048位String | 必填 | 需要密文传输，使用平台RSA公钥加密(加密前64位，加密后最长2048位） | T44/R12 |
@@ -57,6 +56,8 @@ Java/PHP方法：`openSubscription`；Python使用对应snake_case方法（见�
 ## 正文说明
 
 - 开通订阅支付相当于为消费者创建的一个合同，合同中分为多期账单，每期按照账单模板(控台创建)设置出账时间，扣款开始时间，扣款次数等（P42）
+
+2026-12-24 开通请求已移除原表 T44/R9。仅使用上表现行请求字段。绑卡成功后按账单计划处理，扣款结果以验签后的代扣通知或账单查询为准。
 
 ## 使用边界
 

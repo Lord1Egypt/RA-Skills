@@ -1,0 +1,21 @@
+name: browser-qa-check
+slug: browser-qa-check
+version: 0.1.0
+category: web-quality
+subgroup: -
+description: "Проверяет пользовательский сценарий по локальным HTML-снапшотам: текст, селектор, отсутствие элемента, поля формы. Keywords: browser, flow, test, snapshot, smoke, проверка. Keywords: browser, flow, test, snapshot, smoke."
+summary: "Browser Check — проверка веб-флоу по снапшотам"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [web-quality, beta]

@@ -5,11 +5,13 @@ package, consumed silently by the generator — a user who wanted to know *what
 structure* ``iterate onboard`` produces, or to customise a copy of the
 ITERATE.md skeleton for their own team, had to locate the file inside the
 installed skill directory by hand. ``iterate template`` closes that gap: it
-lists every bundled template and prints one verbatim, so the skill's own
-template surface is discoverable without reading the package source.
+lists every bundled template, prints one verbatim, and can scaffold one into a
+project (``apply``) so a ready-to-run CI workflow no longer has to be copied
+out of the terminal by hand.
 
-The module is read-only and side-effect free: it never writes, never touches
-the project, and works from any directory.
+``list`` / ``show`` are read-only and side-effect free; ``apply`` writes
+exactly one file (atomically, never clobbering a different existing file
+without ``--force``) and supports ``--dry-run`` / ``--json``.
 
 Templates are resolved from the **bundled package data** first
 (``iterate_cli/data/``, shipped in the wheel via ``package-data``) and only
@@ -64,6 +66,18 @@ TEMPLATE_REGISTRY: dict[str, tuple[str, str]] = {
             "(--github-summary), and uploads the JSON report as an artifact."
         ),
     ),
+}
+
+#: Default destination for ``iterate template apply <name>`` relative to the
+#: project root. Only the CI workflow has an ecosystem-standard location
+#: (``.github/workflows/iterate.yml``); reference templates land under
+#: ``.iterate/templates/`` so they never collide with a real ``ITERATE.md`` or
+#: decision log. ``--out PATH`` overrides any of these.
+DEFAULT_TARGETS: dict[str, str] = {
+    "ci-workflow.yml": ".github/workflows/iterate.yml",
+    "ITERATE.template.md": ".iterate/templates/ITERATE.template.md",
+    "onboarding-playbook.md": ".iterate/templates/onboarding-playbook.md",
+    "iterate-decisions.template.md": ".iterate/templates/iterate-decisions.template.md",
 }
 
 #: Friendly aliases so ``iterate template show iterate`` is not forced to spell
@@ -128,6 +142,7 @@ def list_templates() -> list[dict[str, Any]]:
                 "description": description,
                 "path": str(path),
                 "exists": path.is_file(),
+                "default_target": DEFAULT_TARGETS[name],
             }
         )
     return items
@@ -172,21 +187,225 @@ def read_template(name: str) -> tuple[str, str, str] | None:
     return canonical, content, str(path)
 
 
+def _emit_apply_error(
+    *,
+    message: str,
+    hint: str,
+    json_output: bool,
+    canonical: str | None = None,
+    path: str | None = None,
+    code: int = 1,
+) -> int:
+    """Report an ``apply`` failure on both output surfaces and return ``code``.
+
+    Under ``--json`` stdout carries exactly one JSON document; the human TUI
+    messages go to stderr/stdout as usual so a terminal user still sees them.
+    """
+    payload: dict[str, Any] = {"ok": False, "action": "apply", "error": message}
+    if canonical is not None:
+        payload["template"] = canonical
+    if path is not None:
+        payload["path"] = path
+    payload["hint"] = hint
+    if json_output:
+        import json
+
+        print(json.dumps(payload, ensure_ascii=False))
+    else:
+        tui.error(message)
+        tui.hint(hint, indent=2)
+    return code
+
+
+def _apply_template(
+    name: str,
+    *,
+    project_root: Path,
+    out: str | None,
+    force: bool,
+    dry_run: bool,
+    json_output: bool,
+) -> int:
+    """Scaffold a bundled template into a project (one file, atomically)."""
+    import json
+
+    from iterate_cli.generator import atomic_write
+
+    canonical = resolve_template(name)
+    if canonical is None:
+        message = f"unknown template: {name}"
+        hint = "run `iterate template list`"
+        if json_output:
+            print(
+                json.dumps(
+                    {"ok": False, "action": "apply", "error": message, "hint": hint},
+                    ensure_ascii=False,
+                )
+            )
+        else:
+            tui.error(message)
+            tui.hint("Run `iterate template list` for the available names.", indent=2)
+        return 2
+
+    result = read_template(canonical)
+    if result is None:
+        message = (
+            f"template {canonical} is missing from this installation "
+            "(the bundled package data is incomplete)"
+        )
+        hint = (
+            "Reinstall the skill (`npx iterate-skill-installer` or "
+            "`pip install --force-reinstall iterate-skill`), or run "
+            "`iterate update`."
+        )
+        if json_output:
+            print(
+                json.dumps(
+                    {
+                        "ok": False,
+                        "action": "apply",
+                        "template": canonical,
+                        "error": message,
+                        "hint": hint,
+                    },
+                    ensure_ascii=False,
+                )
+            )
+        else:
+            tui.error(message)
+            tui.hint(hint, indent=2)
+        return 1
+    canonical, content, _source = result
+
+    if out is not None:
+        cleaned = out.strip()
+        if not cleaned or cleaned == "-":
+            return _emit_apply_error(
+                message="`--out` requires a file path (use `iterate template show` to print to stdout)",
+                hint=(
+                    f"omit --out to use the default target ({DEFAULT_TARGETS[canonical]}); "
+                    "use `iterate template show <name>` to print to stdout"
+                ),
+                json_output=json_output,
+                canonical=canonical,
+                code=2,
+            )
+        destination = Path(cleaned).expanduser()
+        if not destination.is_absolute():
+            destination = project_root / destination
+    else:
+        destination = project_root / DEFAULT_TARGETS[canonical]
+    destination = destination.resolve()
+
+    data = content.encode("utf-8")
+    exists = destination.exists()
+    if exists and destination.is_dir():
+        return _emit_apply_error(
+            message=f"cannot apply {canonical}: {destination} is a directory",
+            hint="pass `--out PATH` naming a file",
+            json_output=json_output,
+            canonical=canonical,
+            path=str(destination),
+        )
+
+    same_content = False
+    if exists:
+        try:
+            same_content = destination.read_bytes() == data
+        except OSError as exc:
+            return _emit_apply_error(
+                message=f"cannot read existing file {destination}: {exc}",
+                hint="fix its permissions or pass `--out PATH` to write elsewhere",
+                json_output=json_output,
+                canonical=canonical,
+                path=str(destination),
+            )
+
+    if same_content:
+        status = "unchanged"
+        code = 0
+    elif exists and not force:
+        return _emit_apply_error(
+            message=f"{destination} already exists with different content; refusing to overwrite",
+            hint="pass `--force` to replace it or `--out PATH` to write somewhere else",
+            json_output=json_output,
+            canonical=canonical,
+            path=str(destination),
+        )
+    elif dry_run:
+        status = "would_overwrite" if exists else "would_write"
+        code = 0
+    else:
+        try:
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write(destination, content)
+        except OSError as exc:
+            return _emit_apply_error(
+                message=f"cannot write {destination}: {exc}",
+                hint="check directory permissions or pass a writable `--out PATH`",
+                json_output=json_output,
+                canonical=canonical,
+                path=str(destination),
+            )
+        status = "overwritten" if exists else "written"
+        code = 0
+
+    if json_output:
+        print(
+            json.dumps(
+                {
+                    "ok": True,
+                    "action": "apply",
+                    "template": canonical,
+                    "path": str(destination),
+                    "status": status,
+                    "bytes": len(data),
+                    "dry_run": bool(dry_run),
+                },
+                ensure_ascii=False,
+            )
+        )
+        return code
+
+    if status == "unchanged":
+        tui.info(f"{canonical} is already up to date at {destination}")
+    elif status == "would_write":
+        tui.info(f"Dry run: would write {canonical} -> {destination}")
+    elif status == "would_overwrite":
+        tui.info(f"Dry run: would overwrite {destination} with {canonical}")
+    elif status == "overwritten":
+        tui.success(f"Applied {canonical} -> {destination} (overwrote existing file)")
+    else:
+        tui.success(f"Applied {canonical} -> {destination}")
+    return code
+
+
 def run_template(
     action: str | None,
     name: str | None,
     json_output: bool = False,
+    *,
+    project_root: Path | None = None,
+    out: str | None = None,
+    force: bool = False,
+    dry_run: bool = False,
 ) -> int:
     """Handle the ``iterate template`` subcommand.
 
     Args:
-        action: ``list`` (default when omitted) or ``show``.
-        name: Template name/alias to show (required for ``show``).
+        action: ``list`` (default when omitted), ``show`` or ``apply``.
+        name: Template name/alias (required for ``show`` and ``apply``).
         json_output: When True, emit structured JSON instead of TUI lines.
+        project_root: Project root used as the base for ``apply`` targets.
+        out: With ``apply``: destination path (relative to ``project_root``
+            unless absolute). Defaults to :data:`DEFAULT_TARGETS`.
+        force: With ``apply``: replace an existing file whose content differs.
+        dry_run: With ``apply``: report what would happen without writing.
 
     Returns:
         Exit code: 0 on success, 2 on usage error (unknown template name),
-        1 when a known template file is missing/unreadable.
+        1 when a known template file is missing/unreadable or an existing file
+        would be overwritten without ``--force``.
     """
     if action in (None, "list"):
         if name is not None:
@@ -222,8 +441,12 @@ def run_template(
                 indent=2,
             )
             tui.hint(item["description"], indent=4)
+            tui.hint(f"apply target: {item['default_target']}", indent=4)
             tui.empty_line()
-        tui.hint("Show one with `iterate template show <name>`.")
+        tui.hint(
+            "Show one with `iterate template show <name>`; scaffold one into the "
+            "project with `iterate template apply <name>`."
+        )
         return 0
 
     if action == "show":
@@ -306,6 +529,40 @@ def run_template(
         print(content, end="" if content.endswith("\n") else "\n")
         return 0
 
+    if action == "apply":
+        if not name:
+            message = "`iterate template apply` requires a template name"
+            hint = "run `iterate template list` for the available names"
+            if json_output:
+                import json
+
+                print(
+                    json.dumps(
+                        {"ok": False, "action": "apply", "error": message, "hint": hint},
+                        ensure_ascii=False,
+                    )
+                )
+            else:
+                tui.error(message)
+                tui.hint("List them with `iterate template list`.", indent=2)
+            return 2
+        root = project_root if project_root is not None else Path.cwd()
+        if not root.is_dir():
+            return _emit_apply_error(
+                message=f"project directory not found: {root}",
+                hint="pass an existing directory with `-p/--project`",
+                json_output=json_output,
+                code=1,
+            )
+        return _apply_template(
+            name,
+            project_root=root,
+            out=out,
+            force=force,
+            dry_run=dry_run,
+            json_output=json_output,
+        )
+
     # Unknown action.
     if json_output:
         import json
@@ -314,12 +571,12 @@ def run_template(
             json.dumps(
                 {
                     "error": f"unknown template action: {action}",
-                    "hint": "use 'list' or 'show'",
+                    "hint": "use 'list', 'show' or 'apply'",
                 },
                 ensure_ascii=False,
             )
         )
     else:
         tui.error(f"Unknown template action: {action}")
-        tui.hint("Use `list` or `show`.", indent=2)
+        tui.hint("Use `list`, `show` or `apply`.", indent=2)
     return 2

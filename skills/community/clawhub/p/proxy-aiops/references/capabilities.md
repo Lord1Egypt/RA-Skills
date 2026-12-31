@@ -2,11 +2,13 @@
 
 ## Platforms
 
-| Platform | API | Auth | Default base_url |
+| Platform | API | Auth | Example base_url |
 |----------|-----|------|------------------|
-| `traefik` | Traefik API (`/api/...`) + `/metrics` text | none, or optional HTTP Basic (username + stored secret) | `http://localhost:8080` |
+| `traefik` | Traefik API (`/api/...`) + `/metrics` text | none, or optional HTTP Basic (username + stored secret) | `https://localhost:8080` |
 | `caddy` | Admin API (`/config/`, `/load`, `/reverse_proxy/upstreams`) | none, or optional HTTP Basic | `http://localhost:2019` |
-| `haproxy` | Data Plane API v2 (`/v2/...`) | HTTP Basic (username + stored secret, **required**) | `http://localhost:5555` |
+| `haproxy` | Data Plane API v2 (`/v2/...`) | HTTP Basic (username + stored secret, **required**) | `https://localhost:5555` |
+
+HTTPS examples require a TLS listener. Use the configured listener port and trusted hostname. Keep HTTP limited to unauthenticated loopback.
 
 A per-target `platform` field selects the shape; the ops/CLI/MCP layers are
 platform-neutral. Unsupported ops raise **teaching errors** (what to use

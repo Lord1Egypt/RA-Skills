@@ -1,4 +1,4 @@
 interface:
   display_name: 'X'
-  short_description: 'Work with X posts, users, timelines, and search'
-  default_prompt: 'Use the X MCP tools to help the user work with posts, users, timelines, and search.'
+  short_description: 'Read and search X, and publish confirmed posts'
+  default_prompt: 'Use the X MCP tools to read timelines, mentions and posts and to search X. Discover current schemas first, and publish a post only after the user confirms its exact text.'

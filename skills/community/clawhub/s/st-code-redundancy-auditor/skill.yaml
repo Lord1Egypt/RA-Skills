@@ -1,0 +1,47 @@
+name: code-redundancy-auditor
+version: 0.1.0
+summary: "Minimal Code — ревью лишнего кода"
+description: "Ищет лишний код: дублирующиеся блоки, повторяющиеся литералы, возможно неиспользуемые файлы, TODO/FIXME. Используй, когда код разросся, а задачи всё те же — пора ужать. Keywords: minimal code, dead code, duplicates, рефакторинг, чистка кода.…"
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "minimal_code.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+triggers:
+  - "Код разросся, а задачи всё те же — пора ужать."
+  - "Рефакторинг перед релизом: найти копипаст, который разъехался по файлам."
+  - "Проверка, не осталось ли файлов, которые никто не импортирует."
+  - "Обзор TODO/FIXME перед сдачей работы."

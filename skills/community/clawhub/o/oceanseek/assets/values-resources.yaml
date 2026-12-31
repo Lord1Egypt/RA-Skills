@@ -1,0 +1,14 @@
+# 新装资源示例，不适合直接覆盖已有实例的 PVC 尺寸。
+# 先核对所选版本 schema、容量规则和所有副本的总预算。
+observer:
+  resource:
+    cpu: "4"
+    memory: 16Gi
+  dataSize: 50Gi
+  logSize: 20Gi
+logService:
+  resource:
+    cpu: "2"
+    memory: 4Gi
+  storeSize: 20Gi
+  logSize: 10Gi

@@ -20,7 +20,7 @@ from collections import defaultdict
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
-    sys.path.insert(0, _HERE)
+    sys.path.append(_HERE)
 
 
 __all__ = ['ALL_CUSTOM_MODELS', 'ALL_LOCAL_MODELS', 'ALL_ROUTER_MODELS', 'CACHE_DISCOUNT', 'CUSTOM_LOCAL_PRICING', 'DB_PATH', 'DEFAULT_BLENDED_PER_MILLION', 'DEFAULT_MODEL', 'DELISTED_MODELS', 'DISCOVERED_EXTERNAL', 'DISCOVERED_LOCAL', 'DISCOVERED_ROUTER', 'DISPLAY_MERGE', 'QWENWORK_ENTRY_TIERS', 'ENTRY_MODEL_MAP', 'CREDITS_INDEX', 'is_entry_tier', 'resolve_entry_model', 'GLM52_FAMILY', 'GLM52_RATE', 'HOME', 'LOW_CONFIDENCE', 'LOW_CONFIDENCE_BIAS', 'MEDIA_EXTS', 'MODEL_PRICING', 'MODE_RATES_META', 'ORPHAN_KEY', 'ORPHAN_LABEL', 'PERIOD_DAYS', 'PERIOD_LABELS', 'PERIOD_NEXT', 'PERIOD_SHORT', 'PER_MILLION', 'PROJECTS_DIR', 'ROUTER_ALIASES', 'ROUTER_HOSTS', 'ROUTER_VENDORS', 'SCHEDULED_PRICING', 'SESSIONS_DIR', 'SILICONFLOW_VENDOR_PREFIXES', 'SYSTEM_REMINDER_RE', 'TASK_RULES_PATH', 'TASK_TYPE_RULES', 'TIER_ALIASES', 'TIER_CANON', 'TIER_LABELS', 'TIMED_FREE', 'TRACES_DIR', 'TZ', 'UNNAMED_LABEL', 'USAGE_LOG_PATH', 'USER_CUSTOM_MODELS', 'WB_DIR', 'WORKBUDDY_RULE_CHANNELS', 'WORKBUDDY_SESSIONS', 'DELISTED_PRICING', '_CHEAPER_ALT', '_PRICING', '_PRICING_LOCAL_LOADED', '_build_sid_to_title', '_load_acc_product_config', '_load_pricing_config', '_to_num', 'call_time_of', 'canonical_tier', 'compute_cost', 'discover_custom_models', 'effective_tokens_of', 'glm52_discount_multiplier', 'is_router_like', 'is_scheduled_free', 'is_timed_free', 'iso_to_date', 'iso_to_dt', 'load_task_rules', 'low_confidence_reason', 'low_confidence_bias', 'merge_display_key', 'normalize_model', 'parse_channel', 'parse_date_range', 'price_of', 'resolve_date_range', 'resolve_model', 'score_task_types', 'trace_cost', 'ts_to_date', 'ts_to_dt', '_router_avg_unit_price']
@@ -33,7 +33,8 @@ TIMED_FREE = {
     # 兜底种子值；运行时 _load_pricing_config() 会从 pricing.json 合并覆盖，
     # 以 pricing.json 的 timed_free 段为准（权威源）。
     "hy3": "2026-11-15",
-    "hy4flash-free": "2026-12-31",  # 官方免费额度延续至 12-31 23:59；付费调用仍切独立 key hy4flash
+    "hy4flash-free": "2026-12-31",  # 官方免费额度延续至 12-31 23:59；付费调用仍切独立 key hy4flash,
+    "hy41flash-free": "2027-01-31",  # Hy4.1 flash 每日免费额度限免至 2027-01-31（截止日含当天）；付费调用切独立 key hy41flash
 }
 
 LOW_CONFIDENCE = {
@@ -102,6 +103,8 @@ MODEL_PRICING = {
     # —— 腾讯混元（官方 RMB）——
     "hy4flash-free": {"input": 0.5, "output": 2.0, "cache_hit_input": 0.02},  # Hy4 flash 免费期 trace key（2026-11-16 首发，限免延至 12-31 23:59）：官方 ¥0.5/¥2/缓存0.02；trace 实测 key 为 hy4flash-free，非 hy4-flash；11-19 起该期已进 timed_free 归零
     "hy4flash": {"input": 0.5, "output": 2.0, "cache_hit_input": 0.02},  # Hy4 flash 付费期 trace key（2026-11-19 实测）：免费额度用尽后从 hy4flash-free 切换而来，账单展示名 hy4-flash；刊例价同 0.5/2/0.02
+    "hy41flash-free": {"input": 0.5, "output": 2.0, "cache_hit_input": 0.02},  # Hy4.1 flash 免费期 trace key（2026-12-24 上线，限免至 2027-01-31 23:59）：官方 ¥0.5/¥2/缓存0.02；trace key 暂用 hy41flash-free（与 hy4flash-free 命名规则一致），待实测确认
+    "hy41flash": {"input": 0.5, "output": 2.0, "cache_hit_input": 0.02},  # Hy4.1 flash 付费期 trace key（免费额度用尽后切换）：刊例价同 0.5/2/0.02；trace key 暂用 hy41flash，待实测确认
     "hy4": {"input": 6.0, "output": 18.0, "cache_hit_input": 0.3},  # Hy4 正式版（2026-11-04）：限免已于 11-15 23:59 结束，11-16 起恢复计费；刊例价不变 6/18/0.3
     "hy4-preview": {"input": 6.0, "output": 18.0},  # 腾讯混元 Hy4 preview（2026-08-28 发布开源，WorkBuddy 首发）：输入6 / 输出18（缓存命中0.3）；WorkBuddy 2 周限免
     # hy3 / hy3-x 于 2026-11-16 端内下线，已移入 pricing.json 的 delisted 段（历史调用仍计价）；限免最终截止 11-15 23:59
@@ -117,7 +120,7 @@ MODEL_PRICING = {
     # —— 阿里通义千问（官方 RMB，直连 API 刊例价；千问办公 2026-11-16 起 10 款模型可用）——
     # ⚠️ 这些是各模型直连 API 的 ¥ 刊例价；千问办公平台内按积分倍率计费（0.1x~2.4x），
     #    两套口径正交。用于「按同款模型直连单价估算的 token 价值」，非订阅真实支出。
-    "qwen4-max": {"input": 10.0, "output": 30.0},   # Qwen4-Max（2026-11-11 预览/11-16 千问办公首发）：百炼 ¥10/¥30
+    "qwen4-max": {"input": 10.0, "output": 30.0, "cache_hit_input": 0.5},  # Qwen4-Max（2026-11-11 预览/11-16 千问办公首发；2026-12-19 起 WorkBuddy 官方接口 0.53x 订阅优先）：百炼 ¥10/¥30/缓存0.5
     "qwen3.8-max": {"input": 12.0, "output": 36.0, "cache_hit_input": 1.5},  # Qwen3.8-Max（qwen3.8-max-0902）：百炼 ¥12/¥36/缓存1.5
     "qwen3.8-max-preview": {"input": 12.0, "output": 36.0, "cache_hit_input": 1.5},  # Qwen3.8-Max 档真实 trace id（千问办公实测）：同 qwen3.8-max 同价，两条并存兜底
     "qwen3.8-flash": {"input": 0.8, "output": 2.7, "cache_hit_input": 0.1},  # Qwen3.8-Flash（2026-08-26 发布）：百炼现行 ¥0.8/¥2.7/缓存0.1
@@ -125,6 +128,7 @@ MODEL_PRICING = {
     # —— Kimi（官方 RMB）——
     "kimi-k3": {"input": 20.0, "output": 100.0},    # Kimi K3 官方：输入20 / 输出100
     "kimi-k3.1-pro": {"input": 13.0, "output": 68.0, "cache_hit_input": 1.3},  # Kimi K3.1 Pro（2026-10-24 发布）：官方 ¥13/¥68/缓存1.3（较 K3 降 35%/32%）
+    "kimi-k3.2-flash": {"input": 2.0, "output": 8.0, "cache_hit_input": 0.04},  # Kimi K3.2 Flash（2026-12-22 发布，Kimi 首款 Flash；2026-12-23 WorkBuddy 接入 0.10x）：官方 API 价 ¥2/¥8/缓存0.04
     "kimi-k2.7-code": {"input": 6.5, "output": 27.0}, # Kimi 官方：输入6.5 / 输出27
     "kimi-k2.8-preview": {"input": 6.5, "output": 27.0, "cache_hit_input": 1.7},  # Kimi K2.8 Preview（2026-09-11 上线，kimi-for-coding 升级）：¥6.5/¥27/缓存1.7
     "kimi-k2.6": {"input": 6.5, "output": 27.0},    # Kimi 官方：输入6.5 / 输出27

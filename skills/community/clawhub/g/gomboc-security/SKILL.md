@@ -1,3 +1,14 @@
+---
+name: gomboc-security
+description: "Automatically scan and deterministically fix security issues in Terraform, CloudFormation, and IaC with merge-ready pull requests and CI/CD integration."
+source: ClawHub
+version: 0.2.0
+tags: []
+compatible: [claude-code, openai-agents, hermes-agent, any-llm]
+---
+
+# Deterministic security fixes for infrastructure code via Gomboc.ai Community Edition
+
 # Gomboc Code Remediation Skill
 
 **Deterministic, merge-ready code fixes for any codebase.**

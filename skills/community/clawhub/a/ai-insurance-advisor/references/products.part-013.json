@@ -3,7 +3,7 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 13,
   "count": 16,
-  "product_count": 101
+  "product_count": 102
  },
  "products": [
   {
@@ -4242,6 +4242,39 @@
    "coverage_period_duration_value": null,
    "coverage_period_duration_unit": "lifetime",
    "coverage_period_is_lifetime": true,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "在售新品"
+  },
+  {
+   "id": "ext-ZSXN-SHYSZZB",
+   "name": "招商信诺守护一生(臻享版)两全保险",
+   "company": "招商信诺人寿",
+   "type": "两全险",
+   "subtype": "两全+护理",
+   "delisting_time": "仍在售",
+   "key_benefits": [
+    "臻享版升级产品",
+    "护理保障+两全保障",
+    "2025年11月新版"
+   ],
+   "premium_per_10k": 225,
+   "coverage_period": "至约定年龄",
+   "waiting_period": "90天",
+   "notes": "招商信诺守护一生系列臻享版，含护理保险责任",
+   "is_active": true,
+   "payment_term": "10年",
+   "payment_choices": [
+    "趸交",
+    "3年",
+    "5年",
+    "10年"
+   ],
+   "highlights": "有病保病无病返本，满期给付生存金，兼具保障与储蓄双重功能",
+   "min_coverage": null,
+   "max_coverage": null,
+   "coverage_period_duration_value": null,
+   "coverage_period_duration_unit": null,
+   "coverage_period_is_lifetime": false,
    "coverage_period_guaranteed_renewable": false,
    "validity_status": "在售新品"
   }

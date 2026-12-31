@@ -196,7 +196,7 @@ Other platforms (Nokia SR OS / SR Linux, Huawei VRP, etc.) are reachable via NAP
 
 ## Encrypted secret store
 
-Secrets never touch disk in plaintext. They live in `~/.network-aiops/secrets.enc` (Fernet/AES-128 + HMAC, key derived from a master password via scrypt; file chmod 600). Both kinds of secret share the one store: per-device login passwords keyed by device name, and the single NetBox API token keyed by the reserved name `netbox-token`.
+The tool stores encrypted credentials in `~/.network-aiops/secrets.enc` (Fernet/AES-128 + HMAC, key derived from a master password via scrypt; file chmod 600). Both kinds of secret share the one store: per-device login passwords keyed by device name, and the single NetBox API token keyed by the reserved name `netbox-token`.
 
 ```bash
 network-aiops init                       # wizard: collects devices + passwords (encrypted), optional NetBox
@@ -245,7 +245,7 @@ See `references/cli-reference.md` for the full command list.
 ## Troubleshooting
 
 ### "Could not connect/authenticate to '<device>'"
-The host/port, username, or password is wrong, or the device is unreachable. Run `network-aiops doctor` — it reports whether the encrypted secret store is present, whether a password is stored for the device, and whether the device answers. Store/replace the password with `network-aiops secret set <device>` (or re-run `network-aiops init`). For enable/secret, set it in `optional_args.secret`.
+The host/port, username, or password is wrong, or the device is unreachable. Run `network-aiops doctor` — it reports whether the encrypted secret store is present, whether a password is stored for the device, and whether the device answers. Store/replace the password with `network-aiops secret set <device>` (or re-run `network-aiops init`). Do not put enable secrets in `optional_args`. Use an account with the required device permissions.
 
 ### "Master password not set" / cannot unlock secrets
 The encrypted store needs the master password. Export `NETWORK_AIOPS_MASTER_PASSWORD` for non-interactive use (MCP server / cron), or run a CLI command on a TTY to be prompted. If you forgot it, delete `~/.network-aiops/secrets.enc` and re-run `network-aiops init`.

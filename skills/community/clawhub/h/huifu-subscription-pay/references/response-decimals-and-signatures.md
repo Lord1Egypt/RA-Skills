@@ -6,13 +6,13 @@
 
 当前单期账单查询走 `query2`，响应字段 `wait_charge_amt` 为 JSON 字符串。验签后保留平台实际返回值（含小数位），取值方式见[账单查询](bill-query.md)。原 Word 将 `bill_amt` 和 `charge_amt` 列为 String（T57/R20、R21），对待核销金额只说明小数位（R22）。历史联调曾收到前三项均为裸数字的响应，保留原始签名样本用于验签兼容性回归。
 
-三个 Demo 的同步响应专用解析器支持不超过128字节的普通十进制小数，精确保存数字，避免经过 float/double；对象键排序等规则仍见[协议](protocol-and-crypto.md)。指数形式输入、负零、超64位整数、非标准数值、重复键继续拒绝。请求仍使用严格请求解析；推送验原字符串后同样精确解析小数。
+六种语言 Demo 的同步响应专用解析器支持不超过128字节的普通十进制小数，精确保存数字，避免经过 float/double；对象键排序等规则仍见[协议](protocol-and-crypto.md)。指数形式输入、负零、超64位整数、非标准数值、重复键继续拒绝。请求仍使用严格请求解析；推送验原字符串后同样精确解析小数。
 
 ## 处理顺序
 
-1. 原始响应按 UTF-8 解析，数字保留为精确十进制对象。PHP用 DecimalNumberUtil、Java用封装 BigDecimal 的 DecimalNumberUtil、Python用 DecimalNumberUtil；禁止先 json_decode/json.loads 成浮点再尝试补零。
+1. 原始响应按 UTF-8 解析，数字保留为精确十进制对象。Go 用 json.Number，C# 保留 JsonElement 数字原文，Node.js 用 ExactNumber。PHP用 DecimalNumberUtil、Java用封装 BigDecimal 的 DecimalNumberUtil、Python用 DecimalNumberUtil；禁止先 json_decode/json.loads 成浮点再尝试补零。
 2. 对完整 data 按原 Java Fastjson1.2.62 规则规范化，再用平台公钥和 SHA256WithRSA 验证 sign。未知返回字段（例如 knock_off_amt）也保留参与规范化；对象null仍按原Java规则省略。不能验签前把金额数字加引号或删除不认识的字段。
-3. 验签通过后直接返回完整解析后的data，缺字段、新增字段、null或类型变化均不触发业务字段校验；不比较请求与响应流水/日期/金额，不把数值转换为字符串，不强制两位小数或14位长度。整数仍是整数，小数是精确DecimalNumberUtil，字符串保持字符串。
+3. 验签通过后直接返回完整解析后的data，缺字段、新增字段、null或类型变化均不触发业务字段校验；不比较请求与响应流水/日期/金额，不把数值转换为字符串，不强制两位小数或14位长度。整数仍是整数，小数保留精确表示，字符串保持字符串。
 4. 请求继续严格校验。推送和交易异步字段表同样不作强校验；通知验签、消息路由及实际入账所需的身份、金额和幂等检查保留。验签失败仍中止，不提供跳过、备用算法或多种格式试探放行。
 
 

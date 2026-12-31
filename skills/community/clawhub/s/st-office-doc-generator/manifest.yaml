@@ -1,0 +1,21 @@
+name: office-doc-generator
+slug: office-doc-generator
+version: 0.1.0
+category: content
+subgroup: -
+description: "build-docx — абзацы и заголовки из CLI или JSON-файла. Keywords: docx, pptx, ooxml, office, документы."
+summary: "Office Docs — DOCX и PPTX без библиотек"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_only, no_write, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [content, beta]

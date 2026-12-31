@@ -15,6 +15,8 @@ All of these, or return the text as a draft:
 - **Not already in BacklinkGPT** as a draft in review or a queued message (`list_inbox_items` with `mailbox: "review"` and `"queue"`): it could go out twice. Settle that one there first.
 - **Within the brief's daily limit** of new conversations, counting everything sent today: the mailbox's own sent mail, plus today's rows in `list_inbox_items` with `mailbox: "sent"`. The KPIs don't count these sends.
 
+**Say what gets stored.** When you ask for the first approval in a chat, add one line: "The recipient is saved as a contact in your BacklinkGPT workspace. Once the email is sent, I log its subject and full text there, and the replies too." It belongs to the approval you ask for anyway. It is not a second one, and later messages in the same chat don't repeat it. A numbered list with such an item and a standing approval for the user's own mailbox carry the same line, so the yes to them covers it. If a yes came without it, say it before the first send, without asking again. It also applies when the user sends the text by hand and you log it. If they don't want the messages stored, send and log nothing, and leave them the text. Tell them the contact is already saved. If they send it anyway, BacklinkGPT doesn't know about it and won't hold back another pitch to that person.
+
 ## Before every first message
 
 1. **Person.** `create_contact` with their address and the `prospectUrl` (it sends nothing; the page must be saved first, with `create_prospect`). Stop on `doNotContact: true`. The address must be verified or published by the site (`judge-link-targets`, contact choice).
@@ -29,7 +31,7 @@ All of these, or return the text as a draft:
 ## Send once, then log
 
 1. Send one message to one recipient from the approved address.
-2. When the connector confirms the send, call `log_manual_touch` before anything else: `contactEmail`, `channel: "email"`, `direction: "outbound"`, the subject, the body as sent and `occurredAt`. A draft saved in the mailbox is not a send. Never log ahead of it.
+2. When the connector confirms the send, call `log_manual_touch` before anything else: `contactEmail`, `channel: "email"`, `direction: "outbound"`, the subject, the body as sent and `occurredAt`. This stores the subject, the full text and the time on that person's thread in the workspace. A draft saved in the mailbox is not a send. Never log ahead of it.
 3. Keep the returned `conversationId` and set the follow-up reminder (below). Then start the next message.
 
 **The send errored or you can't tell.** Never retry. Look in the mailbox's sent mail for that recipient and subject. Found: log it. Not found, or you can't look: log nothing, tell the user, and send again only after they checked and said yes. If it was a numbered item, set its status to `unclear`: the old yes is used up.
@@ -44,7 +46,7 @@ BacklinkGPT queues nothing on these threads: `followUpSteps`, `set_follow_up_ste
 
 1. After each logged message, `create_reminder` with the `conversationId`, the date of the next step, and a note with everything a new session needs: "Bump 1 of 2 to anna@example.org, sent from sam@example.com. Page: https://example.org/tools. Target: https://example.com/. Look for a reply in that mailbox first." One open reminder per thread.
 2. When it is due (`list_reminders` with `due: true`), search the mailbox first, for an answer and for a later message of ours (this bump may have gone out without being logged: then log it, don't send it again).
-   - **They answered**: log it with `direction: "inbound"`. The thread then shows in `list_conversations`. Mark the reminder done and follow `replies-and-deals`.
+   - **They answered**: log it with `direction: "inbound"`, which stores its subject and full text in the workspace, and tell the user you logged it. The thread then shows in `list_conversations`. Mark the reminder done and follow `replies-and-deals`.
    - **Out of office**: not an answer. Snooze the reminder until they are back.
    - **It bounced**: log the bounce notice with `direction: "inbound"` so the dead address stays on record, close it with `set_reply_state` done, mark the reminder done, no follow-up. Find another contact.
    - **They opted out**: mark the reminder done, `update_contact` with `doNotContact: true`, no more pitches or bumps.

@@ -1,8 +1,12 @@
 ---
 displayName: 嵌入式寄存器验证器
 name: embedded-register-verify
-version: 1.17.8
+version: 1.17.11
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep
+permissions:
+  - env
+  - file_read
+  - file_write
 description: "Bit-level register configuration verification against manual excerpts, plus SVD tooling: C macro generation, SVD diff and SVD structure lint. Reports verdicts and fixes for register values."
 license: MIT-0
 examples_en:

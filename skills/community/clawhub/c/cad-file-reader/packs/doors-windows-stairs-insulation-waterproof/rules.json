@@ -10,18 +10,19 @@
     {"type": "waterproof_detail", "patterns": ["防水做法", "屋面防水", "卫生间防水", "WATERPROOF"]}
   ],
   "system_rules": [
-    {"system": "door", "patterns": ["门", "防火门", "入户门", "DOOR"]},
-    {"system": "window", "patterns": ["窗", "幕墙窗", "WINDOW"]},
-    {"system": "stair", "patterns": ["楼梯", "梯段", "踏步", "扶手", "STAI"]},
+    {"system": "door", "patterns": ["门", "防火门", "入户门", "DOOR", "D&W"]},
+    {"system": "window", "patterns": ["窗", "幕墙窗", "WINDOW", "WIND", "CURTAIN"]},
+    {"system": "stair", "patterns": ["楼梯", "梯段", "踏步", "扶手", "STAI", "STAIR", "STRS"]},
+    {"system": "railing", "patterns": ["栏杆", "扶手", "RAIL", "RAILING", "HANDRAIL"]},
     {"system": "insulation", "patterns": ["保温", "挤塑板", "岩棉", "聚苯", "INSULATION"]},
     {"system": "waterproof", "patterns": ["防水", "防潮", "卷材", "涂料", "WATERPROOF"]}
   ],
   "component_rules": [
-    {"category": "door", "system": "door", "patterns": ["门", "M", "FM", "入户门", "DOOR"]},
-    {"category": "window", "system": "window", "patterns": ["窗", "C1", "WC", "WINDOW"]},
-    {"category": "stair_flight", "system": "stair", "patterns": ["梯段", "踏步", "楼梯", "STAI"]},
+    {"category": "door", "system": "door", "patterns": ["门", "M", "FM", "入户门", "DOOR", "D&W"]},
+    {"category": "window", "system": "window", "patterns": ["窗", "C1", "WC", "WINDOW", "WIND"]},
+    {"category": "stair_flight", "system": "stair", "patterns": ["梯段", "踏步", "楼梯", "STAI", "STAIR", "STRS"]},
     {"category": "stair_landing", "system": "stair", "patterns": ["休息平台", "梯平台", "LANDING"]},
-    {"category": "railing", "system": "stair", "patterns": ["扶手", "栏杆", "RAILING"]},
+    {"category": "railing", "system": "stair", "patterns": ["扶手", "栏杆", "RAILING", "RAIL", "HANDRAIL"]},
     {"category": "insulation_layer", "system": "insulation", "patterns": ["保温层", "外墙保温", "挤塑板", "岩棉", "INSULATION"]},
     {"category": "waterproof_layer", "system": "waterproof", "patterns": ["防水层", "卷材", "防水涂料", "WATERPROOF"]}
   ],
@@ -33,9 +34,10 @@
 
   "unit_patterns": {"mm": ["单位\\s*[:：]?\\s*mm", "mm"], "m": ["单位\\s*[:：]?\\s*m"]},
   "layer_rules": [
-    {"category": "door", "system": "door", "patterns": ["门", "DOOR"]},
-    {"category": "window", "system": "window", "patterns": ["窗", "WINDOW"]},
-    {"category": "stair", "system": "stair", "patterns": ["楼梯", "STAI"]},
+    {"category": "door", "system": "door", "patterns": ["门", "DOOR", "D&W"]},
+    {"category": "window", "system": "window", "patterns": ["窗", "WINDOW", "WIND"]},
+    {"category": "stair", "system": "stair", "patterns": ["楼梯", "STAI", "STAIR", "STRS"]},
+    {"category": "railing", "system": "railing", "patterns": ["栏杆", "RAIL", "RAILING"]},
     {"category": "insulation", "system": "insulation", "patterns": ["保温", "INSULATION"]},
     {"category": "waterproof", "system": "waterproof", "patterns": ["防水", "WATERPROOF"]}
   ]

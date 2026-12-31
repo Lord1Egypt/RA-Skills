@@ -10,9 +10,12 @@
 退出码：0=没有新增达到阈值的问题；1=有新增；2=用法/内部错误；
         3=项目分析不完整（有未决 unknown / 跳过文件），不得当通过。
 基线是“已知问题清单”，不是“忽略一切”：新代码新增的问题仍会拦。
+--match file 时按「同规则同文件的命中条数」比对：同文件新增同规则问题会超出基线条数并被拦下，
+不会因为文件已在基线里就整文件放行。
 """
 import argparse
 import json
+from collections import Counter
 import os
 import subprocess
 import sys
@@ -117,7 +120,7 @@ def main():
     threshold = RANK[a.fail_on]
     eligible = [i for i in issues if RANK.get(i.get("severity", "info"), 0) >= threshold]
 
-    baseline_keys = set()
+    baseline_counts = Counter()
     if a.baseline and not a.update_baseline:
         if not os.path.isfile(a.baseline):
             print("基线文件不存在：%s（首次请先 --update-baseline）" % a.baseline,
@@ -125,7 +128,7 @@ def main():
             return 2
         try:
             b = json.load(open(a.baseline, encoding="utf-8"))
-            baseline_keys = {x["key"] for x in b.get("findings", [])}
+            baseline_counts = Counter(x["key"] for x in b.get("findings", []))
         except (ValueError, KeyError, OSError) as e:
             print("基线读取失败：%s" % e, file=sys.stderr)
             return 2
@@ -164,13 +167,22 @@ def main():
         print("基线已写入 %s（%d 条 %s 及以上）" % (a.baseline, len(findings), a.fail_on))
         return 0
 
-    new = [i for i in eligible if _key(i, root, a.match) not in baseline_keys]
+    # 基线按「键 × 条数」抵扣：每条基线记录只能豁免 1 条命中；
+    # 同文件（--match file）后来多出的同规则命中数 = 新增，必须拦。
+    remaining = Counter(baseline_counts)
+    new = []
+    for i in eligible:
+        k = _key(i, root, a.match)
+        if remaining.get(k, 0) > 0:
+            remaining[k] -= 1
+        else:
+            new.append(i)
     result = {
         "dir": root,
         "scope": "all" if a.all_rules else "nvic+dma",
         "fail_on": a.fail_on,
         "eligible": len(eligible),
-        "baseline": len(baseline_keys),
+        "baseline": sum(baseline_counts.values()),
         "new": len(new),
         "new_findings": [{
             "rule_id": i.get("rule_id"), "severity": i.get("severity"),
@@ -183,7 +195,7 @@ def main():
     else:
         print("CI 扫描：%s（范围：%s）" % (root, "全部规则" if a.all_rules else "NVIC/DMA 项目级"))
         print("  %s 及以上：%d 条；基线 %d 条；新增 %d 条"
-              % (a.fail_on, len(eligible), len(baseline_keys), len(new)))
+              % (a.fail_on, len(eligible), sum(baseline_counts.values()), len(new)))
         for i in new:
             print("  [%s] %s %s:%s  %s" % (i.get("severity"), i.get("rule_id"),
                   _rel(i.get("file", ""), root), i.get("line"), i.get("title")))

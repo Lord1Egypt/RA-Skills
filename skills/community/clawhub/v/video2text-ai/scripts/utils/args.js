@@ -2,6 +2,44 @@
  * 通用 CLI 参数解析器
  */
 
+/** 不进入业务 schema 的元参数。首项为长名，次项为可选别名。 */
+const META_FLAGS = {
+  help: ["--help", "-h"],
+  version: ["--version", "-V"],
+  doctor: ["--doctor"],
+};
+
+/** 须在 parseArgs 之前单独处理的元参数。 */
+const EARLY_FLAGS = [...META_FLAGS.version, ...META_FLAGS.doctor];
+
+/** 进入业务 schema 的 dry-run 开关。 */
+const DRY_RUN_FLAG = {
+  "--dry-run": {
+    key: "dry_run",
+    type: "boolean",
+    default: false,
+    desc: "只校验参数并打印 JSON 信封，不上传、不消耗额度",
+  },
+};
+
+/**
+ * 取 `--flag=value` 中的 flag 名。
+ * @param {string} arg
+ * @returns {string}
+ */
+function flagName(arg) {
+  const eq = arg.indexOf("=");
+  return eq > 0 ? arg.slice(0, eq) : arg;
+}
+
+function isHelpFlag(name) {
+  return META_FLAGS.help.includes(name);
+}
+
+function metaHelpLine(names, desc) {
+  return `  ${names[0]}\t${names[1] || ""}\t\t${desc}`;
+}
+
 function readValueAfterFlag(args, index, flagName, def) {
   const next = args[index + 1];
   if (next === undefined) throw new Error(`参数 ${flagName} 缺少值`);
@@ -39,7 +77,7 @@ function parseArgs(args, schema) {
     let arg = args[i];
     let inlineValue = null;
 
-    if (arg === "--help" || arg === "-h") {
+    if (isHelpFlag(arg)) {
       result._help = true;
       return result;
     }
@@ -92,7 +130,9 @@ function parseArgs(args, schema) {
       }
     } else {
       const known = Object.keys(schema.flags).join(", ");
-      throw new Error(`未识别的选项: ${arg}（可用: ${known}, --help）`);
+      throw new Error(
+        `未识别的选项: ${arg}（可用: ${known}, ${META_FLAGS.help[0]}）`,
+      );
     }
     i++;
   }
@@ -124,13 +164,15 @@ function buildHelp(schema, usage, examples = []) {
     const defHint = def.default !== undefined ? ` (默认 ${def.default})` : "";
     lines.push(`  ${flag}\t${alias}\t${placeholder}\t${def.desc}${defHint}`);
   }
-  lines.push("  --help\t-h\t\t显示帮助信息");
-  lines.push("  --version\t-V\t\t打印技能版本（stdout）后退出");
+  lines.push(metaHelpLine(META_FLAGS.help, "显示帮助信息"));
   lines.push(
-    "  --doctor\t\t\t检查 Node / TOKEN 格式 / HTTPS 连通（不创建计费任务）",
+    metaHelpLine(META_FLAGS.version, "打印技能版本（stdout）后退出；只能单独使用"),
   );
   lines.push(
-    "  --dry-run\t\t\t只校验参数并打印 JSON 信封，不上传、不消耗额度",
+    metaHelpLine(
+      META_FLAGS.doctor,
+      "检查 Node / TOKEN 格式 / HTTPS 连通（不创建计费任务，不验证 TOKEN 有效性）；只能单独使用",
+    ),
   );
   if (examples.length > 0) {
     lines.push("\n示例:");
@@ -139,4 +181,13 @@ function buildHelp(schema, usage, examples = []) {
   return lines.join("\n");
 }
 
-module.exports = { parseArgs, readValueAfterFlag, buildHelp };
+module.exports = {
+  META_FLAGS,
+  EARLY_FLAGS,
+  DRY_RUN_FLAG,
+  flagName,
+  isHelpFlag,
+  parseArgs,
+  readValueAfterFlag,
+  buildHelp,
+};

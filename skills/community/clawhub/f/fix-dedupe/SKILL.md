@@ -1,6 +1,6 @@
 ---
 name: fix-dedupe
-version: "1.1.0"
+version: "1.3.2"
 homepage: https://github.com/z-Zihan/awesome-skills
 allowed-tools: Bash(git log:*), Bash(git branch:*), Bash(git fetch:*), Bash(python3:*), Read, Grep
 description: >
@@ -41,9 +41,9 @@ description: >
 1. **任务/工单层**：这个问题最早一次失败之后，有没有新的同分支任务成功？（有 → 问题可能已被修，看它的 sourceCommit 与失败任务的差）
 2. **全引用提交扫描**：`python3 scripts/fix_dedupe.py commits --repo <路径> --since-days 14 --keywords "fix,hotfix,patch,<领域词>"`
    退出码 1 = 列出了候选修复提交（hash/作者/分支/标题）。
-3. **在途分支扫描**：`python3 scripts/fix_dedupe.py inflight --repo <路径> --base origin/<基线分支>`
+3. **在途分支扫描**：`python3 scripts/fix_dedupe.py inflight --repo <路径> --base origin/<基线分支>`（大仓库建议加 `--since-days 14`：只报近 N 天的候选，久未动的陈旧分支不再制造噪音）
    列出「超前于基线、还没合」的候选修复——最常见的漏网处：修复只落在出事的分支或某个 feature 分支上，main/基线上没有。
-4. **MR/PR 搜索**（补 git 扫不到的元数据）：`bash scripts/mr_search.sh github <OWNER/REPO> "<关键词>"` 或 `bash scripts/mr_search.sh gitlab <OWNER/REPO> "<关键词>"`（内部封装 `gh pr list --search` / `glab api merge_requests?search=`，列出 iid、标题、目标分支、作者；命中退出码 1，干净 0）。
+4. **MR/PR 搜索**（补 git 扫不到的元数据）：`bash scripts/mr_search.sh github <OWNER/REPO> "<关键词>"` 或 `bash scripts/mr_search.sh gitlab <OWNER/REPO> "<关键词>"`（封装 `gh pr list --search` / `glab api merge_requests?search=`，列出编号、标题、目标分支、作者；命中退出码 1，干净 0）。修复可能落在别的仓库时加第四参 `--global`：GitHub 按 owner 全组织搜索（gh search prs）、GitLab 按 token 可见范围全局搜索（输出形如 `autoclaw/zwork!123` 的完整引用）。
 5. **决策**：
    - 已有人用仓库标准机制修复且构建/测试通过 → **不引入第二种修法**。缺口只剩「目标分支本身还没带上修复」时，cherry-pick 原提交（保留原作者）开 MR，不要重写。
    - 有人的修复在途未合 → 等合入再提交受影响任务，或如实说明「修复在途」。

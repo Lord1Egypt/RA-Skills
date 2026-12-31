@@ -1,0 +1,4 @@
+interface:
+  display_name: "Waitlist Form Builder"
+  short_description: "Build a local waitlist preview and reusable JSON schema"
+  default_prompt: "Use $waitlist-form-builder to build a local waitlist preview and show the consent wording."

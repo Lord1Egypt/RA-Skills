@@ -1,0 +1,22 @@
+name: cold-call-script-writer
+slug: cold-call-script-writer
+version: 0.1.0
+category: sales
+subgroup: sales-outreach
+description: "Генерирует скрипт холодного звонка под сегмент: структура разговора, вопросы, ветки от возражений и follow-up-касания. Используй, когда нужно выполнить задачу из блока «Лиды и продажи». Keywords: скрипт звонка, холодные звонки, продажи. Keywords:…"
+summary: "Скрипт холодного звонка (cold-call-script-writer)"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [sales, beta]
+disclaimer: "Готовит сценарий звонка по входным данным."

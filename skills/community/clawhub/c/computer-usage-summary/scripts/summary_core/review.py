@@ -12,8 +12,9 @@ from .analytics import activity_patterns, long_gaps, task_overlap
 from .classify import classify_activity
 from .intervals import afk_intervals, overlap, parse_time
 from .keywords import attribute, attribute_topics
-from .ledger import TYPES, groups as ledger_groups, markdown, rows_for
-from .models import format_duration
+from .ledger import TYPES, markdown, rows_for
+from .ledger import groups as ledger_groups
+from .models import SENSITIVE, format_duration
 from .reports import summarize_period
 from .source import ActivityWatchUnavailable, fetch_events
 
@@ -55,7 +56,7 @@ PRIVATE = re.compile(
 
 def _safe(value):
     text = _text(value)
-    return "[已隐藏]" if PRIVATE.search(text) else text[:120]
+    return "[已隐藏]" if PRIVATE.search(text) or SENSITIVE.search(text) else text[:120]
 
 
 def _policy(config):
@@ -310,10 +311,7 @@ def build_review(args, start, end, zone, cache=None):
         title_projects = attribute(
             terms, non_browsing, active, start, end, [], _safe, orca_spans
         )
-    if patterns["blocks"] and (
-        matter_on
-        or any(block.get("category") == "browsing" for block in patterns["blocks"])
-    ):
+    if patterns["blocks"] and (matter_on or topics or terms):
         annotate(
             patterns["blocks"],
             visible,
@@ -349,6 +347,11 @@ def build_review(args, start, end, zone, cache=None):
                 )
                 if seconds > 0
             ]
+    if not (matter_on or topics):
+        for block in patterns["blocks"]:
+            block.pop("topic", None)
+            block.pop("topic_seconds", None)
+
     if not args.project:
         projects = title_projects
     has_records = any(

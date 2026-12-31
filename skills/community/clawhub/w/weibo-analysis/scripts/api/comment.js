@@ -1,7 +1,8 @@
 const constants = require("../config/constants");
 const { SkillError } = require("../utils/errors");
 const { requestApi, pollTaskResult } = require("../utils/request");
-const { pickCost, pickTaskId } = require("../utils/cost");
+const { pickCost, requireTaskId } = require("../utils/cost");
+const { sanitizeCommentResults } = require("../utils/results");
 
 async function createCommentTask(token, url, sort, limit) {
   const response = await requestApi(
@@ -13,16 +14,13 @@ async function createCommentTask(token, url, sort, limit) {
     constants.CREATE_MAX_ATTEMPTS,
     "创建任务",
   );
-  return pickTaskId(response);
+  return requireTaskId(response);
 }
 
-async function getCommentTask(token, url, sort, limit, taskId) {
-  const params = taskId
-    ? { id: taskId }
-    : { url, sort_type: sort, limit };
+async function getCommentTask(token, taskId) {
   const response = await pollTaskResult(
     "/api/weibo/comment/info",
-    params,
+    { id: taskId },
     token,
     "查询任务",
   );
@@ -33,7 +31,7 @@ async function getCommentTask(token, url, sort, limit, taskId) {
   if (!Array.isArray(response.data)) {
     throw new SkillError("API_SCHEMA_CHANGED", "评论结果格式异常", true);
   }
-  return { results: response.data, cost };
+  return { results: sanitizeCommentResults(response.data), cost };
 }
 
 module.exports = { createCommentTask, getCommentTask };

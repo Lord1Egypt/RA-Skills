@@ -209,7 +209,19 @@ All 17 properties: `use_automasking_topology`, `use_automasking_face_sets`, `use
 
 > **5.3 已于 2026-11-10 正式发布**（5.3.0；同日 5.2.4 / 4.5.16 也发布）。`download.blender.org/release/Blender5.3/` 有包、Gitea tag `v5.3.0` 存在、`.msi` 200 → 三件套全绿。**现行补丁 `5.3.1`（2026-12-09）**：镜像 `Blender5.3/` 12 pkgs（6 个 `blender-5.3.1-*` @ 08-Dec 10:04–10:11）、`.msi` 200 / 383,569,920 B、tag `v5.3.1` 200 `sha=6dba84d904e6`、daily `Stable` 同 hash → 四证齐全。
 > **现行口径**：新代码按 **5.3** 写（不再叫「前瞻」），**每条 5.3 路径必须留 5.2 回退**；`bl_info["blender"] = (5, 2, 0)`。5.4 处于 Alpha（until 2027-02-03），**只用 `hasattr` 兜底、不基于它开发**。
-> 📝 最后核验：**2026-12-24**（`/api/5.3/` 的 `5.2 to 5.3` 章节 **133 条 / 0 差异**；dev `## 5.3 to 5.4` **107 条**，12-24 +2 = **§3.33 `RenderSlot.has_result`（纯计算 getter）+ `RenderSlot.is_animation`（Animation Output 槽标志）**，commit `ce57101c3152` / PR #168426 —— **动画渲染完成后 Render Viewer 自动切到 Animation Output 槽（读写盘文件）**；遍历 `image.render_slots` 先过滤 `is_animation` / `is_snapshot`（`getattr(slot, "is_animation", False)`，旧版无此属性），判「槽有内容」用 `getattr(slot, "has_result", True)`。12-20 批 +27：§3.29 `ArmatureEditBones.clear` / §3.30 Closure 接口 + `always_expanded` / **§3.31 🔴 Render Viewer 重构 ×16 —— 5.4 起 "Render Result" / "Viewer" 不再在 `bpy.data.images` 里，改用 `scene.render_image` / `scene.viewer_image`（按名索引仅剩「当前场景」兼容 shim，遍历找不到）→ 渲染结果处理/截图/合成类代码必须走 `getattr(scene, "render_image", None) or bpy.data.images.get("Render Result")` 守卫** / §3.32 Outliner 过滤 + `SceneDisplay.wireframe_threshold`。§3.28 Dynamic Overrides 仍**默认关闭**、运行时 RNA、无操作符 → 只做属性探测，勿据此开发。完整条目与迁移清单见 `knowledge/blender/api-changes-5.3.md` / `api-changes-5.4.md`，守卫模板见 `plugin-code-templates.md` §10.3 第 25（含 12-24 附注）/26 条）
+> 📝 最后核验：**2026-12-31**（`/api/5.3/` 的 `5.2 to 5.3` 章节 **133 条 / 0 差异**；dev `## 5.3 to 5.4` **106 条**（12-31 107 → 106，净 −1）：**§3.34 新增 `PreferencesEdit.render_keep_previous`（int [0,100] 默认 0，全局偏好）+ `UILayout.template_render_slots()`（C++ `RenderSlotTreeView` 列表，只在 Render Viewer 上下文绘制）**；**§3.31 二轮修订（破坏性）**：`Scene.render_keep_previous` 已删（改读全局偏好）、`SpaceImageEditor.show_render_snapshot` 已删且无替代；Python `IMAGE_UL_render_slots` 类整个删除（`draw_item` 条目撤下），`UILayout.template_render_status()` 由 popover 改 menu（`IMAGE_MT_render_slots`）；此前 12-24 §3.33 `RenderSlot.has_result` / `is_animation` 仍在：遍历 `image.render_slots` 先过滤 `is_animation` / `is_snapshot`，判「槽有内容」用 `getattr(slot, "has_result", True)`；§3.31 Render Viewer 重构（Render Result/Viewer 移出 `bpy.data.images` → `scene.render_image` / `scene.viewer_image`，守卫 `getattr(scene, "render_image", None) or bpy.data.images.get("Render Result")`）仍在。§3.28 Dynamic Overrides 默认关闭只做探测。完整见 `knowledge/blender/api-changes-5.4.md` §3.31/§3.33/§3.34，模板 `plugin-code-templates.md` §10.3 第 25 条（含 12-31 附注 2）
+>
+```python
+# 5.4 Render Viewer 二轮守卫：保留历史渲染设置（5.4 在 preferences.edit，旧 5.4 Alpha 在 scene，5.3/5.2 在 scene）
+import bpy
+prefs_edit = bpy.context.preferences.edit
+if hasattr(prefs_edit, "render_keep_previous"):   # 5.4 现行
+    keep_n = int(prefs_edit.render_keep_previous)
+else:                                             # 5.4 早期 Alpha / 回退
+    keep_n = int(getattr(bpy.context.scene, "render_keep_previous", 0))
+# ❌ 5.4 已删：space_image.show_render_snapshot、scene.render_keep_previous
+# 画槽列表：layout.template_render_slots()（仅 Image Editor 且 Render Viewer 模式非空，否则静默不画）
+```
 
 ### 🔴 5.3 Breaking Changes（8 组，详见知识库）
 

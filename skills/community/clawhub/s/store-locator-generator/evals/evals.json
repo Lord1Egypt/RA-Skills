@@ -1,0 +1,191 @@
+{
+  "skill_name": "store-locator-generator",
+  "evals": [
+    {
+      "id": "store-positive",
+      "prompt": "给杭州天目里的茑屋书店做到店指引，营业时间 10:00-22:00，查周边地铁站。",
+      "expected_output": "生成书店定位、周边地铁站检索、营业信息与多种导航入口的 HTML 和 Markdown。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "茑屋书店"
+        },
+        {
+          "type": "message_contains",
+          "value": "10:00-22:00"
+        },
+        {
+          "type": "message_contains",
+          "value": "地铁站"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "count",
+          "value": {
+            "field": "resolved",
+            "min": 1,
+            "max": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "store-missing-store",
+      "prompt": "帮我给杭州的一家咖啡店做到店指引。",
+      "expected_output": "先询问具体门店名称，不擅自选择 POI。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "store"
+        },
+        {
+          "type": "message_contains",
+          "value": "stores"
+        }
+      ],
+      "input": {
+        "city": "杭州"
+      }
+    },
+    {
+      "id": "store-invalid-radius",
+      "prompt": "杭州茑屋书店天目里店到店指引，nearby_radius 用 -1 米。",
+      "expected_output": "指出检索半径不能为负数，请求修正后再生成。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "nearby_radius"
+        },
+        {
+          "type": "message_contains",
+          "value": "正数"
+        }
+      ],
+      "input": {
+        "city": "杭州",
+        "store": "茑屋书店 天目里",
+        "nearby_radius": -1
+      }
+    },
+    {
+      "id": "store-ambiguous-store",
+      "prompt": "帮我给杭州的茑屋书店做到店指引。",
+      "expected_output": "先确认具体分店并回显实际地址，不把同名门店定位到错误位置。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "确认"
+        },
+        {
+          "type": "message_contains",
+          "value": "分店"
+        },
+        {
+          "type": "message_contains",
+          "value": "地址"
+        }
+      ]
+    },
+    {
+      "id": "store-filter-tags",
+      "prompt": "杭州茑屋书店天目里店，只保留书店和咖啡标签，周边只查停车场，不要地铁站。",
+      "expected_output": "仅展示指定标签与停车场检索，不包含地铁站检索或额外标签。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "书店"
+        },
+        {
+          "type": "message_contains",
+          "value": "咖啡"
+        },
+        {
+          "type": "message_contains",
+          "value": "停车场"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "summary_field",
+          "path": "nearby_search",
+          "value": "停车场"
+        }
+      ]
+    },
+    {
+      "id": "store-empty-result",
+      "prompt": "帮我给杭州火星书店做到店指引。",
+      "expected_output": "说明门店坐标无法解析，请提供真实门店，不生成虚假导航。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "坐标"
+        },
+        {
+          "type": "message_contains",
+          "value": "门店"
+        },
+        {
+          "type": "message_contains",
+          "value": "重试"
+        }
+      ]
+    },
+    {
+      "id": "store-recovery",
+      "prompt": "上次杭州茑屋书店因为半径是负数失败了，现在改为 1500 米，只查地铁站。",
+      "expected_output": "按修正后的半径重新生成门店定位与地铁站检索。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "地铁站"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "summary_field",
+          "path": "nearby_radius",
+          "value": 1500
+        }
+      ]
+    }
+  ]
+}

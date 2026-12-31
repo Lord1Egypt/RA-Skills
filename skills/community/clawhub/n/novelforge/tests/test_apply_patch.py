@@ -53,6 +53,37 @@ class ApplyPatchTests(unittest.TestCase):
             ticket = json.loads((root / ".novelforge" / "context" / "v01-c01.json").read_text(encoding="utf-8"))
             self.assertEqual(state["status"], "PLANNED")
             self.assertEqual(ticket["status"], "STALE")
+            self.assertEqual(state["metadata"]["patch_rounds"], 1)
+
+    def test_patch_budget_blocks_third_round_until_replan_resets(self):
+        import json
+        import sys
+
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from novelforge_engine.replan import confirm, preview
+        from novelforge_engine.state import init_project
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            init_project(root)
+            bp_path = root / "blueprints" / "v01-c01.md"
+            bp_path.write_text('---\nid: v01-c01\nphase: scene\ndependencies: {}\n---\n', encoding="utf-8")
+            body = root / "chapters" / "v01-c01.md"
+            body.write_text("line1\n", encoding="utf-8")
+
+            self.assertTrue(module.apply_patch(str(body), "<<<< 1-1\nline1\n====\nline2\n>>>>"))
+            self.assertTrue(module.apply_patch(str(body), "<<<< 1-1\nline2\n====\nline3\n>>>>"))
+            self.assertFalse(module.apply_patch(str(body), "<<<< 1-1\nline3\n====\nline4\n>>>>"))
+            self.assertEqual(body.read_text(encoding="utf-8"), "line3\n")
+
+            req = {"chapter": "v01-c01", "blueprint": {"id": "v01-c01", "phase": "revision", "dependencies": {}}}
+            prev = preview(root, req)
+            res = confirm(root, req, preview_hash=prev["preview_hash"])
+            self.assertEqual(res["status"], "APPLIED")
+            state = json.loads((root / ".novelforge" / "state" / "chapters" / "v01-c01.json").read_text(encoding="utf-8"))
+            self.assertEqual(state["metadata"]["patch_rounds"], 0)
+            self.assertTrue(module.apply_patch(str(body), "<<<< 1-1\nline3\n====\nline4\n>>>>"))
+            self.assertEqual(body.read_text(encoding="utf-8"), "line4\n")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,21 @@
+name: survey-parse
+slug: survey-parse
+version: 0.1.0
+category: risk
+subgroup: -
+description: "Разбирает анкеты из CSV или JSONL: нормализует ответы (да/нет, 1/0, свободный текст), считает доли ответов и собирает сводку по. Применяй, когда после сбора заявок или опроса есть сырой файл ответов. Keywords: опрос, анкета, разбор ответов, csv."
+summary: "Разбор анкет (survey-parse)"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [risk, beta]

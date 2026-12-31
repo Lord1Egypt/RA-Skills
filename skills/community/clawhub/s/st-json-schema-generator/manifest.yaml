@@ -1,0 +1,21 @@
+name: json-schema-generator
+slug: json-schema-generator
+version: 0.1.0
+category: agent-infra
+subgroup: -
+description: "Строит JSON Schema из примера JSON или из шапки CSV и проверяет данные по этой схеме, подсвечивая несовпадения типов и обязательность полей. Используй, когда нужно выполнить задачу из блока «Разработка». Keywords: json schema, схема json,…"
+summary: "Генератор JSON Schema (json-schema-generator)"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [agent-infra, beta]

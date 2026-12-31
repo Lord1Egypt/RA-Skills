@@ -2,7 +2,7 @@
 name: replies-and-deals
 description: Handle BacklinkGPT link outreach replies and placement deals only for a specific link-building request or the reply step of an authorized BacklinkGPT routine. Check publisher quotes against hard price limits, track deals and verify invoices. Sharing any billing details requires explicit approval for the recipient and fields.
 metadata:
-  version: "3.4.0"
+  version: "3.5.0"
   updated: "2026-12-29"
 ---
 
@@ -24,7 +24,7 @@ For Slack, WhatsApp, X, cross-channel deals or importing message history, read [
 
 ## 2. Read the whole thread
 
-`get_conversation`, oldest first, to the end. Note what is settled: prices named by each side, what we declined, whether we already said we would pay, promised dates. Then the page: `get_prospect`, and when money is on the table, fresh page metrics (`get_site_metrics` on the exact URL the link would sit on) and, with AI visibility, the page's citations. A thread the user handled from their own mailbox is logged with `log_manual_touch` (or `sync_mailbox_thread`) before you answer.
+`get_conversation`, oldest first, to the end. Note what is settled: prices named by each side, what we declined, whether we already said we would pay, promised dates. Then the page: `get_prospect`, and when money is on the table, fresh page metrics (`get_site_metrics` on the exact URL the link would sit on) and, with AI visibility, the page's citations. A thread the user handled from their own mailbox is logged with `log_manual_touch` (or `sync_mailbox_thread`) before you answer. `log_manual_touch` stores the person, the subject and the full text of each message in the BacklinkGPT workspace: say so in one line before the first log in a chat. If the user doesn't want that, log nothing and leave them the answer to send. A scheduled run uses it only on threads that already hold a logged message, and lists the others in its report.
 
 ## 3. They say, you do
 
@@ -91,7 +91,7 @@ Answer what they asked, in their order. Under 120 words (longer only to hand ove
 
 - **Sender connected**: `reply_to_conversation` sends immediately, outside the send window, with no undo. Show the exact text first in a chat; in a scheduled run only what a standing approval covers.
 - Omit `connectedAccountId` for an assigned thread. A different ID or a disconnected original sender returns 400. Never retry with another account. After deletion, only a connected mailbox matching the saved From address can resume email replies. Use the original app for LinkedIn or if the address is unknown. Ask the user to restore the original connection or reply in the original app.
-- **No connected sender, or a thread that lives in the user's own mailbox**: the reply goes out from that mailbox, sent by the user or by you through your client's email connector. You send only in a chat with the user, after they approved the exact text, under the rules in `write-link-pitch` → `references/own-mailbox.md` (never retry an unclear send). Log both sides with `log_manual_touch`: their message as `inbound`, ours once it went out. BacklinkGPT notices no answer there, so set a reminder to look for one.
+- **No connected sender, or a thread that lives in the user's own mailbox**: the reply goes out from that mailbox, sent by the user or by you through your client's email connector. You send only in a chat with the user, after they approved the exact text, under the rules in `write-link-pitch` → `references/own-mailbox.md` (never retry an unclear send). Log both sides with `log_manual_touch`, unless the user declined that (section 2): their message as `inbound`, ours once it went out. BacklinkGPT notices no answer there, so set a reminder to look for one.
 - Afterwards: `set_reply_state` (done, or later with a date), a reminder for any promised date, the deal updated.
 
 ## 9. Silence after our answer

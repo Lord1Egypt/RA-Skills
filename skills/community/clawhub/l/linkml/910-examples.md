@@ -68,7 +68,7 @@ of what it does and does not accept, and the fastest way to sanity-check a data 
 | `ifabsent/enums` | 0 | 0 |  |
 | `ifabsent/scalars` | 0 | 0 | Default values (`ifabsent`) for string, integer and boolean… |
 | `implicitPrefix` | 22 | 0 |  |
-| `inheritance` | 0 | 0 |  |
+| `inheritance` | 8 | 0 |  |
 | `inlines/explicitInline` | 6 | 3 |  |
 | `inlines/explicitInlineImplicitlyAsCompactDict` | 9 | 6 |  |
 | `inlines/explicitInlineImplicitlyAsList` | 9 | 8 |  |
@@ -97,7 +97,7 @@ of what it does and does not accept, and the fastest way to sanity-check a data 
 | `pruning` | 0 | 0 |  |
 | `pruningDefaultRange` | 0 | 0 |  |
 | `realistic/library` | 6 | 0 | A library, in the shape a real model tends to have: identif… |
-| `reference` | 9 | 6 |  |
+| `reference` | 9 | 9 |  |
 | `referenceInteger` | 6 | 3 |  |
 | `relationships` | 2 | 2 | Classes with `represents_relationship` in each shape a prop… |
 | `slotUsage/importedOverride` | 8 | 9 | A class changes the slots of an imported parent class with… |
@@ -107,7 +107,7 @@ of what it does and does not accept, and the fastest way to sanity-check a data 
 | `syntheticUris` | 0 | 0 |  |
 | `treeRootAs/base` | 0 | 0 | The model the other treeRootAs models are compared with. Th… |
 | `treeRootAs/compactDict` | 8 | 0 | A document is a dict that maps the `key` of each `SomeClass… |
-| `treeRootAs/list` | 8 | 0 | A document is a list of `SomeClass` objects, and may be emp… |
+| `treeRootAs/list` | 8 | 2 | A document is a list of `SomeClass` objects, and may be emp… |
 | `treeRootAs/optional` | 8 | 0 | A document is one `SomeClass` object or null (`tree_root_as… |
 | `treeRootAs/simpleDict` | 8 | 0 | A document is a dict that maps the `key` of each `SomeClass… |
 | `treeRootless` | 0 | 0 |  |

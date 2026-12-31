@@ -1,0 +1,59 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>技能体检官 · 本机检查</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#192d39;font:14px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}main,header{width:min(1140px,94%);margin:auto}header,nav,.row,.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{padding:22px 0}strong{font-size:19px;letter-spacing:-.4px}small,.muted{color:#52687a;font-size:13px}button,input,select{font:inherit;padding:8px 14px;border:1px solid #d6dfe6;border-radius:9px;background:white;color:inherit;cursor:pointer}button:hover{border-color:#087e76}button.on{background:#103e46;color:white}input{min-width:0;flex:1;cursor:text}.end{margin-left:auto}.hero{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;background:linear-gradient(110deg,#102938,#104752);border-radius:20px;color:white;padding:30px 36px}.hero small{color:#b7d9d9}.hero b{font-size:46px;line-height:1.3}.hero h1{font-size:21px;margin:5px 0}.ring{width:136px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;flex-shrink:0}.ring div{width:110px;aspect-ratio:1;border-radius:50%;background:#153743;display:grid;align-content:center;text-align:center}.ring b{font-size:27px}.tile{flex:1;min-width:80px;text-align:left;border:1px solid #fff2;background:#ffffff0c;color:white}.tile b{display:block;font-size:23px}.tile:hover{background:#ffffff21}nav{margin:22px 0;gap:5px}nav button{border:0;background:none;font-weight:600}.panel,details{border-radius:13px;background:white;border:1px solid #dfe6eb;margin:10px 0;padding:18px}details{padding:0;overflow:hidden}summary{cursor:pointer;padding:16px 20px;list-style:none}summary:hover{background:#f0fafa}summary::-webkit-details-marker{display:none}.row{flex-wrap:nowrap}.name{min-width:0;flex:1;overflow-wrap:anywhere}.name b{font-size:16px}.path{font:12px/1.6 ui-monospace,monospace;color:#52687a;overflow-wrap:anywhere}.tag{padding:4px 10px;border-radius:6px;font-weight:600;white-space:nowrap}.高{color:#ac3b32;background:#ffebe7}.中{color:#905904;background:#fff2ce}.低{color:#08675b;background:#dff5ee}.未知{background:#eee}.inside{padding:4px 20px 18px;overflow-wrap:anywhere}.item{border-top:1px solid #e5ecf0;padding:11px 0}.review{background:#edf3ff;padding:16px;border-radius:10px;color:#273f79;margin:8px 0}h2{font-size:19px;margin:0 0 8px}footer{margin:28px 0 48px;color:#586f7d}#more{display:block;margin:16px auto}.metric{font-variant-numeric:tabular-nums}.score{font-size:17px;font-weight:650}.dots{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}p{margin:7px 0}a{color:#006e68}@media(max-width:820px){.hero{grid-template-columns:1fr;padding:22px}.ring,.wide{display:none}.row{gap:8px}summary{padding:12px}.tile{padding:8px;min-width:50px}nav button{padding:7px}.score{font-size:14px}.hero b{font-size:32px}.tile b{font-size:20px}input{flex-basis:100%}}
+.rating{background:#fff;border:1px solid #dce5ea;padding:22px 28px;margin:0 0 14px;border-radius:18px}.rating h2{font-size:clamp(20px,2.3vw,28px);margin:6px 0}.stars{color:#b96a05;font-size:22px;letter-spacing:2px}.rating button{background:#0b645d;color:white;margin-top:8px}.rating p{font-size:15px}.rating .muted{font-size:13px}.row .stars{font-size:14px;letter-spacing:0}
+</style>
+<header><strong>◈　技能体检官</strong><small id="version"></small><small class="end" id="stamp"></small></header>
+<main><div id="verdict"></div><div id="hero" class="hero"></div><section id="yesterday" class="panel"></section><nav id="nav"></nav><section id="intro"></section><div class="flex" id="controls"><input id="query" placeholder="搜索技能名、文件路径或规则编号" aria-label="搜索"><select id="level" aria-label="暴露等级"><option value="">全部等级</option><option>高</option><option>中</option><option>低</option><option>未知</option></select><button id="reset">重置筛选</button></div><p id="total" class="muted"></p><section id="list"></section><button id="more">再显示 30 项</button><footer>仅供本地复核 · 完整报告包含相对路径，请勿直接公开。评级只衡量可见能力的广度，未验证实际授权或外发。</footer></main>
+<script type="application/json" id="raw">@@DATA@@</script><script>
+const $=id=>document.getElementById(id),r=JSON.parse($('raw').textContent),G=r.groups,H=r.findings,C=r.comparison,A=r.reviews,esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),date=t=>t.slice(0,19).replace('T',' '),fmt=n=>n.toLocaleString('en-US')
+const levels=['高','中','低','未知'],colors=['#ff9383','#ffd071','#6be1c0','#abc0cd'],counts=levels.map(k=>G.filter(g=>g.level===k).length),n=G.length
+function stars(g){return g.level==='未知'?0:g.score<2?1:g.score<4?2:g.score<6?3:g.score<8?4:5}
+function badge(g){let v=stars(g);return v?'<span class="stars">'+'★'.repeat(v)+'☆'.repeat(5-v)+'</span>':'未评级'}
+const top=G.find(g=>stars(g)),v=top?stars(top):0,partial=r.skipped.length>0
+const headline=!v?'资料不够，暂时无法判断。':v>=3?'先查这 '+counts[0]+' 个分组，再让它们处理合同或研究资料。':v===2?'有 '+counts[1]+' 个分组需要确认用途，先看它们要用哪些权限。':'已读内容里，没发现需要优先处理的权限组合。'
+$('verdict').innerHTML='<section class="rating"><div class="flex"><b>复核优先级</b> '+(v?badge(top)+' <b>'+v+' / 5</b>':'未评级')+'<small>星越多，越值得先查</small></div><h2>'+headline+'</h2><p>'+(v?'最高星来自 <b>'+esc(top.name.split('/').pop())+'</b>。'+(v>=3?'同一目录下看到了'+top.rules.map(k=>({NET:'联网',EXEC:'运行程序',SECRET:'环境变量或敏感路径',WRITE:'改写文件',PROMPT:'指令干预'})[k]).join('、')+'的相关写法。它们可能来自不同文件或测试，不能据此认定资料已泄露。':'先核实工具用途和访问范围，再决定是否交给它敏感文件。'):'请选择包含 SKILL.md 的目录重新检查。')+'</p><div class="muted">按单个分组最高星显示，不代表整台电脑的安全程度。'+(partial?'还有 '+r.skipped.length+' 项未覆盖。':'')+'</div><button id="focus">'+(v>=3?'查看这 '+counts[0]+' 个分组':partial?'查看未覆盖项':'查看明细')+' →</button></section>'
+$('focus').onclick=()=>{tab(v>=3?0:partial?3:0);if(v>=3){$('level').value='高';draw()}$('nav').scrollIntoView()}
+let angle=0,gradient=counts.map((v,i)=>{let start=angle;angle+=v*360/(n||1);return colors[i]+' '+start+'deg '+angle+'deg'}).join(',')
+$('version').textContent='v'+r.version+' · '+r.author
+$('stamp').textContent=r.target+'  /  '+date(r.time)+'  ·  '+r.status
+$('hero').innerHTML='<div><small>本机静态检查　 /　 暴露概览</small><h1><b>'+counts[0]+'</b> 个高暴露分组</h1><small>'+fmt(r.skill_docs)+' 份技能文档　·　'+fmt(r.files.length)+' 个已读文件　·　'+fmt(H.length)+' 条线索<br>跳过 '+r.skipped.length+' 项，未覆盖内容不计入暴露分值。</small></div><div class="row"><div class="ring" style="background:conic-gradient('+gradient+')"><div><b>'+fmt(n)+'</b><small>检查分组</small></div></div><div class="flex" id="tiles" style="flex:1"></div></div>'
+const prior=new Date(r.time.slice(0,10)+'T00:00:00Z');prior.setUTCDate(prior.getUTCDate()-1)
+const yesterday=prior.toISOString().slice(0,10),exact=C&&C.time.slice(0,10)===yesterday
+const changes=['本次可见','本次未见','内容变化','新增命中','进入高暴露','退出高暴露']
+$('yesterday').innerHTML='<div class="flex"><h2>与昨天相比，有什么不同？</h2><button class="end" id="diff">查看明细 →</button></div><p id="dailytext"></p><div class="flex" id="counts"></div><small>对比已读文件和命中记录。未见可能是权限或覆盖变化，不等于已删除。</small>'
+$('dailytext').textContent=(!C?'缺少可比较的快照，暂时无法判断。请保留今天的报告。':(exact?'昨天有可用记录。':'昨天没有可用记录，改用下方时间对比。')+date(C.time)+' → '+date(r.time)+(C.events.length?'，共 '+C.events.length+' 条变化记录。':'，可比范围内没有发现变化。'))
+if(C) for(let k of changes){let t=document.createElement('div');t.style.cssText='flex:1;min-width:110px;padding:10px;background:#eff6f6;border-radius:10px';t.innerHTML='<small>'+k+'</small><br><strong>'+C.events.filter(x=>x[0]===k).length+'</strong>';$('counts').append(t)}
+$('diff').onclick=()=>{tab(1);$('nav').scrollIntoView()}
+levels.forEach((k,i)=>{let b=document.createElement('button');b.className='tile';b.innerHTML='<i class="dots" style="background:'+colors[i]+'"></i>'+k+'<b>'+counts[i]+'</b>';b.onclick=()=>{tab(0);$('level').value=k;draw()};$('tiles').append(b)})
+const labels=['暴露清单','变化对比','AI 独立复核','覆盖范围','评级标准'],rules={NET:'联网 2',SECRET:'敏感线索 2',EXEC:'程序执行 2',WRITE:'写删 1',PROMPT:'指令 1'}
+let current=0,limit=30
+const by=new Map()
+for(const h of H){if(!by.has(h.group))by.set(h.group,[]);by.get(h.group).push(h)}
+function group(g){
+let a=A.find(x=>x.name===g.name),hs=by.get(g.name)||[]
+return '<details><summary class="row"><span class="tag '+g.level+'">'+g.level+'</span><div class="name"><b>'+esc(g.name.split('/').pop())+'</b><div class="muted">'+(g.level==='未知'?'计分证据不足':g.rules.map(k=>rules[k]).join(' + ')||'未发现计分特征')+(a?'　·　AI 已复核':'')+'</div></div><span class="wide muted">'+g.n+' 文件　'+g.counts+' 线索　'+g.skip+' 跳过</span><span class="score">'+badge(g)+'</span> ﹀</summary><div class="inside"><div class="path">'+esc(g.name)+'</div><p>已读 '+g.n+' 文件，跳过 '+g.skip+' 项。'+(g.n>100?'大型目录可能汇合多个用途，请逐文件核实。':'')+'</p>'+(a?'<div class="review"><b>AI 复核 · '+esc(a.model)+'</b><p>'+esc(a.answer)+'</p></div>':'')+hs.map(h=>'<div class="item"><b>'+h.rule+'</b>　'+esc(h.note)+'<div class="path">'+esc(h.path)+':'+h.line+'　·　'+h.kind+(h.ast?' · Python 调用形态':' · 文本匹配')+'</div></div>').join('')+'</div></details>'}
+function draw(){
+let q=$('query').value.trim().toLowerCase(),lv=$('level').value,rows=[],info='',match=s=>s.toLowerCase().includes(q)
+$('controls').style.display=current===4?'none':'flex';$('level').style.display=[0,2].includes(current)?'':'none'
+if(current===0||current===2){
+ info=current===0?'按暴露分值排序。展开分组查看文件和行号。低暴露仍可能存在未识别的行为。':'已复核 '+A.length+' / '+G.filter(g=>g.counts).length+' 个有线索分组。AI 仅提供第二意见，不改变分值。'+(r.ai_error||'')+(!A.length?' 本次没有 AI 结果。可用配套程序选择本地模型复核，详见使用说明。':'')
+ rows=G.filter(g=>(!lv||lv===g.level)&&(current!==2||A.some(a=>a.name===g.name))&&(match(g.name)||(by.get(g.name)||[]).some(h=>match(h.path+' '+h.rule))))
+}else if(current===1){
+ info=C?'基线 '+date(C.time)+' → 本次 '+date(r.time)+'。上次跳过 '+C.previous_skips+' 项，本次 '+r.skipped.length+' 项。按已读文件指纹及规则比较，未见可能源于排除或不可读。':'没有同目录同版本的可用基线。保留本次快照，下次保存到同一报告库即可对比。'
+ if(C){info+=' '+['本次可见','本次未见','内容变化','新增命中','不再命中'].map(k=>k+' '+C.events.filter(e=>e[0]===k).length).join('　');rows=C.events.filter(e=>match(e.join(' ')))}
+}else if(current===3){
+ info=r.limits+' Python 解析降级 '+r.files.filter(x=>x.fallback).length+' 个。'
+ rows=r.skipped.map(x=>['跳过 · '+x.reason,x.path]).concat(r.files.map(x=>[x.kind+(x.fallback?' · 仅文本':''),x.path])).filter(e=>match(e.join(' ')))
+}else{
+ info='<h2>星级怎么看？</h2>首页显示已评级分组的最高星。1 星为 0–1 分，2 星为 2–3 分，3 星为 4–5 分，4 星为 6–7 分，5 星为 8 分。未知不评星。星级只用于安排复核顺序。<h2>暴露系数 E · 0 至 8 分</h2>每个文件归属最近的 SKILL.md 所在目录。源码文本按命中类别去重求和，入口文档只计指令类。资料和配置保留证据但不加分。未归属或无可读文件计为未知。<p>联网 2 + 程序执行 2 + 敏感路径或环境变量 2 + 写入删除 1 + 指令干预 1。每类最多一次。</p><p><b>高 4–8</b>　先看不同能力是否涉及同一份数据。<br><b>中 2–3</b>　对照用途核对权限。<br><b>低 0–1</b>　确认跳过项和未覆盖语言。<br><b>未知</b>　补齐可读材料或选择单个技能。</p>这是未经过概率校准的排序规则。测试、注释和大型集合可能抬高分数。跳过内容可能压低分数。没有直接证据说明操作已执行。'
+}
+$('intro').innerHTML='<div class="panel">'+(current===4?info:esc(info))+'</div>'
+$('total').textContent=current===4?'':'显示 '+Math.min(limit,rows.length)+' / '+rows.length+' 项'
+$('list').innerHTML=rows.slice(0,limit).map(x=>Array.isArray(x)?'<div class="item">'+esc(x[0])+'　<span class="path">'+esc(x[1])+'</span></div>':group(x)).join('')
+$('more').style.display=rows.length>limit?'block':'none'
+}
+function tab(i){current=i;limit=30;$('query').value='';$('level').value='';Array.from($('nav').children).forEach((b,j)=>b.className=j===i?'on':'');draw()}
+labels.forEach((v,i)=>{let b=document.createElement('button');b.textContent=v;b.onclick=()=>tab(i);$('nav').append(b)})
+$('query').oninput=$('level').onchange=()=>{limit=30;draw()};$('more').onclick=()=>{limit+=30;draw()};$('reset').onclick=()=>tab(current);tab(0)
+</script></html>

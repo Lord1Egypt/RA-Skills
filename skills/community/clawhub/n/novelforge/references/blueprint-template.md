@@ -4,40 +4,38 @@ Blueprints are planning artifacts, not draft prose. They describe intent,
 causality, dependencies, and the expected settlement without writing dialogue or
 paragraphs for the writer.
 
-## Minimal JSON
+## Minimal frontmatter
 
-```json
-{
-  "id": "v01-c001",
-  "phase": "scene",
-  "viewpoint": {"character": "character.example", "distance": "profile-defined"},
-  "scene_types": ["choice"],
-  "state": {
-    "long_form": true,
-    "chapter_boundary": true
-  },
-  "dependencies": {
-    "entities": ["character.example"],
-    "hooks": [],
-    "relations": [],
-    "events": []
-  },
-  "scenes": [
-    {
-      "id": "scene-1",
-      "location": "location.example",
-      "characters": ["character.example"],
-      "goal": "",
-      "pressure": "",
-      "information_change": "",
-      "exit_state": ""
-    }
-  ],
-  "settlement": {
-    "changes": [],
-    "next_question": ""
-  }
-}
+`blueprints/<chapter-id>.md`:
+
+```yaml
+---
+id: v01-c001
+phase: scene
+viewpoint:
+  character: character.example
+  distance: profile-defined
+scene_types: [choice]
+state:
+  long_form: true
+  chapter_boundary: true
+dependencies:
+  entities: [character.example]
+  hooks: []
+  relations: []
+  events: []
+scenes:
+  - id: scene-1
+    location: location.example
+    characters: [character.example]
+    goal: ""
+    pressure: ""
+    information_change: ""
+    exit_state: ""
+settlement:
+  changes: []
+  next_question: ""
+---
 ```
 
 ## Validation rules

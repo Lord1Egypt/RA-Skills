@@ -1,0 +1,21 @@
+name: storyboard-card-writer
+slug: storyboard-card-writer
+version: 0.1.0
+category: content
+subgroup: -
+description: "Разбирает сценарий на карточки раскадровки: тайминг, текст на экране, тип кадра, длительность и общий хронометраж ролика. Используй, когда нужно выполнить задачу из блока «Видео и виал». Keywords: раскадровка, сцены, сториборд, видео. Keywords:…"
+summary: "Карточки раскадровки (storyboard-card-writer)"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [content, beta]

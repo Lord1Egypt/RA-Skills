@@ -242,6 +242,8 @@ Gate Review (blocked by P5): 6-gate assessment → verdict
 
 ## C.7 PoC rules
 
+> ⚠️ **A PoC is executable code too — read what it does before running it.** A PoC that proves a vulnerability can equally delete data, take down a service, or reach the network with your permissions. Read its commands and side effects first, run it only against an **explicitly authorized, disposable** target with no credentials and no production access, and if you cannot run it, write "not evaluated" with the reason — **"did not run" is an honest result; "pretended to run" is not**. This covers unit-test PoCs as well: they run inside the audited project's test environment, which is someone else's code.
+
 ### Feasibility skip conditions (skipping requires a reason)
 
 **Executable PoC**:

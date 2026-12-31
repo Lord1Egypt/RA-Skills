@@ -1,6 +1,8 @@
 # Simple Automations & Workflows Reference
 
-Covers all 10 **Simple Automations** tools (`/api/v1/automations/*`) and all 17 **DAG Workflow** tools (`/api/v1/workflow/*`) via **MCP Tools** and **HTTP REST API Endpoints**.
+Covers 10 **Simple Automations** tools (`/api/v1/automations/*`) and 18 **workflow** tools (`/api/v1/workflow/*`) through MCP and REST.
+
+For automatic clipping of future publications, see [Clipper](clipper.md). Use `list_clipper_rules`, `preview_clipper_rule` and `save_clipper_rule` with `clipper:read` and `clipper:rules`. Review the per-publication and monthly credit limits. A saved proposal stays paused until a workspace member activates it in Posttu.
 
 > Note: Use **Simple Automations** for template-driven or rule-based social automations (Auto-Plug, IG/FB Comment-to-DM price replies, Auto-Repost, Auto-Repurpose, Moderation, Auto-Cleanup) across `GLOBAL`, `CHANNEL`, or `POST` scopes. Upgrade to the DAG Workflow Builder (`convert_automation_to_dag`) when branching, loops, custom JS code, or third-party integrations are required. Management DAG REST endpoints use singular `/api/v1/workflow/*`. Public inbound webhook URLs returned by `GET /api/v1/workflow/{id}/webhook` use `/api/workflows/{id}`.
 

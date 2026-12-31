@@ -11,6 +11,8 @@ processing. There is no duplicate projection.
 ├── outline.md                    # master story outline
 ├── blueprints/*.md               # chapter blueprints
 ├── chapters/*.md                 # chapter text drafts
+├── reviews/*.md                  # review checklists, applied by script
+├── settlements/*.md              # settlement submissions, applied by script
 ├── characters/*.md               # character profiles (frontmatter + bio)
 ├── locations/*.md                # location settings
 ├── items/*.md                    # item & artifact settings
@@ -33,8 +35,7 @@ processing. There is no duplicate projection.
 ## Context rules
 
 Chapter blueprints must declare dependency IDs. `novelforgectl context build` loads
-only those IDs and their explicitly allowed relationship edges deterministically,
-avoiding probabilistic or fuzzy retrieval.
+only those explicitly declared dependency IDs.
 
 Every context ticket records the blueprint hash, dependency hashes, selected
 engine card IDs, and a deterministic payload. A changed input invalidates the

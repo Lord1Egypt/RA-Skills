@@ -77,7 +77,7 @@ from pathlib import Path
 _HERE = Path(os.path.dirname(os.path.abspath(__file__)))
 _SCRIPTS = _HERE.parent / "scripts"
 if str(_SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(_SCRIPTS))
+    sys.path.append(str(_SCRIPTS))
 
 from ca_core import (  # noqa: E402
     CACHE_DISCOUNT,
@@ -593,6 +593,56 @@ def load_db_index(db_path=None):
     return index
 
 
+# ── 调用 / 会话状态派生 ─────────────────────────────────────────────────────
+# 上游日志只给 stop_reason，不给「这次调用成功与否」的布尔位；旧版把 trace 一律写成
+# success、会话一律写成 completed，属于无依据的乐观默认。改为按源信号派生：
+#   * 没有 run 日志关联 → unknown（无法判定，不再冒充成功）；
+#   * stop_reason 命中失败 / 中断 / 截断字面量 → 对应状态；
+#   * 其余（tool_use / end_turn 等正常终止）→ success。
+_STOP_FAILED_STATES = {"error", "failed", "failure", "refusal", "content_filter"}
+_STOP_INTERRUPTED_STATES = {
+    "cancelled", "canceled", "abort", "aborted",
+    "interrupted", "timeout", "user_cancel", "user_cancelled",
+}
+_STOP_TRUNCATED_STATES = {"max_tokens", "max_output_tokens", "length"}
+
+
+def _derive_trace_status(usage):
+    """由 run 日志摘要派生 trace 状态（success/error/interrupted/truncated/unknown）。"""
+    if not usage:
+        return "unknown"
+    stop = str(usage.get("stop_reason") or "").strip().lower()
+    if stop in _STOP_FAILED_STATES:
+        return "error"
+    if stop in _STOP_INTERRUPTED_STATES:
+        return "interrupted"
+    if stop in _STOP_TRUNCATED_STATES:
+        return "truncated"
+    if not stop:
+        # 缺失结果证据：usage 存在但 stop_reason 为空 → 不乐观判 success
+        return "unknown"
+    return "success"
+
+
+def _derive_session_status(trace_statuses, synthetic_skipped=0):
+    """由会话内 trace 状态派生会话状态，不再无条件写 completed。
+
+    error 优先（全失败 failed / 部分失败 partial）；其次 interrupted；
+    全部 success/truncated → completed；含 unknown（无 run 日志可判）→ unknown；
+    窗口内没有任何 trace 但转录里有占位响应（中断/错误的 synthetic）→ interrupted。
+    """
+    states = [s for s in trace_statuses if s]
+    if not states:
+        return "interrupted" if synthetic_skipped else "unknown"
+    if any(s == "error" for s in states):
+        return "failed" if all(s == "error" for s in states) else "partial"
+    if any(s == "interrupted" for s in states):
+        return "interrupted"
+    if all(s in ("success", "truncated") for s in states):
+        return "completed"
+    return "unknown"
+
+
 # ── 单个会话转录解析 ────────────────────────────────────────────────────────
 
 def _parse_session_file(path, start_date, end_date, run_usage=None,
@@ -776,6 +826,7 @@ def _parse_session_file(path, start_date, end_date, run_usage=None,
         eff_tokens = effective_tokens_of(total, cache_read)
         is_free = (is_timed_free(pricing_model, date)
                    or is_scheduled_free(pricing_model, **_when))
+        trace_status = _derive_trace_status(usage)
         started_ms = _to_int(usage.get("started_ts"))
         traces.append({
             "trace_id": "%s:%s:%d" % (session_id, g["ts"], len(traces)),
@@ -784,7 +835,7 @@ def _parse_session_file(path, start_date, end_date, run_usage=None,
             "started_at": _ms_to_iso(started_ms) or g["ts"],
             "ended_at": g["ts"],
             "duration_ms": _to_int(usage.get("duration_ms")),
-            "status": "success",
+            "status": trace_status,
             "session_id": session_id,
             "total_tokens": total,
             "input_tokens": in_tok,
@@ -811,6 +862,8 @@ def _parse_session_file(path, start_date, end_date, run_usage=None,
             "is_free": is_free,
             # ── 透明字段：让读者一眼看清口径 ──
             "_tokens_estimated": estimated,
+            "_status_source": "run_log_stop_reason" if usage else "no_run_log",
+            "is_error": trace_status == "error",
             "_request_id": g["request_id"],
             "_content_blocks": g["blocks"],
             "_is_sidechain": g["sidechain"],
@@ -834,12 +887,15 @@ def _parse_session_file(path, start_date, end_date, run_usage=None,
             _presents.append((_p, _d))
         _writes.extend(g["writes"])
 
+    session_status = _derive_session_status(
+        [t.get("status") for t in traces], synthetic_skipped
+    )
     session_meta = {
         "id": session_id,
         "cwd": cwd,
         "title": (_BACKGROUND_TITLE if is_bg else title[:60].strip()) or session_id,
         "custom_title": "",
-        "status": "completed",
+        "status": session_status,
         "created_at": created_ms or 0,
         "created_date": iso_to_date(_ms_to_iso(created_ms)),
         "updated_at": updated_ms or 0,

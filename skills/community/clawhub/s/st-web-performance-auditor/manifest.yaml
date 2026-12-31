@@ -1,0 +1,21 @@
+name: web-performance-auditor
+slug: web-performance-auditor
+version: 0.1.0
+category: web-quality
+subgroup: -
+description: "Проверяет размер HTML и количество ресурсов на странице. Применяй, когда проверить лендинг перед публикацией. Keywords: скорость сайта, lighthouse, чек-лист оптимизации."
+summary: "Page Speed Checklist — чек-лист скорости"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [web-quality, beta]

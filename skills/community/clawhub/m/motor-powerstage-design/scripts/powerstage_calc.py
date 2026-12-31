@@ -156,7 +156,8 @@ def bus_cap_ripple(i_ripple_a, freq_hz, dv_allow=None, esr_ohm=None):
         return {"error": "--dv-allow 必须为正（单位 V）"}
     if esr_ohm is not None and esr_ohm < 0:
         return {"error": "ESR 不可为负"}
-    esr = esr_ohm or 0.0
+    esr_missing = esr_ohm is None
+    esr = 0.0 if esr_missing else esr_ohm
     dv_esr = i_ripple_a * esr
     dv_c = dv_allow - dv_esr
     if dv_c <= 0:
@@ -168,6 +169,7 @@ def bus_cap_ripple(i_ripple_a, freq_hz, dv_allow=None, esr_ohm=None):
         "freq_Hz": freq_hz,
         "dv_allow_V": dv_allow,
         "esr_ohm": esr,
+        "esr_assumed_zero": esr_missing,
         "dv_esr_V": round(dv_esr, 6),
         "dv_cap_V": round(dv_c, 6),
         "C_min_F": c_min,
@@ -175,14 +177,19 @@ def bus_cap_ripple(i_ripple_a, freq_hz, dv_allow=None, esr_ohm=None):
         "esr_max_ohm": round(dv_allow / i_ripple_a, 6),
         "formula": "C = Ipp/(8·f·(ΔV_allow − Ipp·ESR)) = %g/(8×%g×%g) = %.4g F" % (
             i_ripple_a, freq_hz, dv_c, c_min),
-        "verdict": {"item": "母线电容容值", "status": "PASS",
-                    "reason": "理论最小容值；实际选型还需叠加偏置电流、温升与寿命降额（通常取 1.5~2 倍）"},
+        "verdict": ({"item": "母线电容容值", "status": "UNVERIFIED",
+                     "reason": "未提供 --esr：上面 C_min 是 ESR=0 假设下的理论下限，ESR 纹波占比未核，记未判定；补 --esr 后才给 PASS"}
+                    if esr_missing else
+                    {"item": "母线电容容值", "status": "PASS",
+                     "reason": "理论最小容值；实际选型还需叠加偏置电流、温升与寿命降额（通常取 1.5~2 倍）"}),
         "caveats": [
             "Ipp 取母线电容承受的纹波电流峰峰值（与相电流纹波、调制比相关），不是电机相电流幅值",
             "电解电容 ESR 随温度/频率变化，低温 ESR 可升数倍",
             "容值是下限：直流偏压下陶瓷电容有效容值可跌 50% 以上",
         ],
     })
+    if esr_missing:
+        out["required_input"] = ["电解电容 ESR (--esr Ω)：不给时只算 ESR=0 下限，结论不判 PASS"]
     return out
 
 
@@ -247,21 +254,24 @@ def mosfet_vds_margin(vbus, spike_v, device_vds=None):
             "source": "awesome-FOC interview Q15",
         }
     need = vbus + spike_v
+    need_margin = need * 1.2
     tiers = [60, 100, 150, 200, 250, 300, 400, 500, 600, 650, 800, 1200, 1700, 3300]
-    pick = next((t for t in tiers if t >= need * 1.2), None)
+    pick = next((t for t in tiers if t >= need_margin), None)
     out = {
         "vbus_V": vbus,
         "spike_V": spike_v,
         "min_required_V": round(need, 2),
+        "required_with_margin_V": round(need_margin, 2),
         "suggested_tier_V": pick,
         "source": "awesome-FOC interview Q15",
+        "criterion": "器件耐压 Vds ≥ (Vbus + 尖峰) × 1.2；min_required_V 是 Vbus+尖峰（不含 1.2 裕量），含裕量的门限见 required_with_margin_V",
     }
     if device_vds is not None:
-        ok = device_vds >= need * 1.2
+        ok = device_vds >= need_margin
         out["verdict"] = {
             "item": "功率管耐压裕量",
             "status": "PASS" if ok else "FAIL",
-            "reason": "器件 %gV vs 母线+尖峰 %gV ×1.2 裕量 = %gV" % (device_vds, need, need * 1.2),
+            "reason": "器件 %gV vs (母线 %gV + 尖峰 %gV) ×1.2 裕量门限 %gV" % (device_vds, vbus, spike_v, need_margin),
         }
     else:
         out["verdict"] = {"item": "功率管耐压裕量", "status": "UNVERIFIED",
@@ -447,7 +457,8 @@ def _a7_echo_stderr(ns, inputs_used):
 
 
 def main():
-    p = argparse.ArgumentParser(description="功率级与采样链路选型计算（L0/L1）")
+    # allow_abbrev=False：禁止长选项前缀缩写（如 --dv 代替 --dv-allow）绕过 strict-input 的选项名精确匹配
+    p = argparse.ArgumentParser(description="功率级与采样链路选型计算（L0/L1）", allow_abbrev=False)
     p.add_argument("--calc", required=True,
                    choices=["brake-resistor", "sampling-window", "bus-cap", "vds-margin", "current-recon"])
     # 2026-12-09 补：bus-cap 实算参数 + 两相电流重构参数

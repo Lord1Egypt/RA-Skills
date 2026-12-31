@@ -1,0 +1,52 @@
+name: metric-defs
+version: 0.1.0
+summary: "Metric Defs — словарь метрик"
+description: "Считает пропуски, уникальные значения, минимум, максимум. Применяй, когда описать метрики таблицы перед отчётом. Keywords: метрики, определения, kpi, справочник."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только файл, указанный вызывающим (--file), только на чтение"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "metric_defs.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "Классифицирует колонки: даты, деньги, проценты, числа, флаги, идентификаторы, текст"
+  - "Считает пропуски, уникальные значения, минимум, максимум и среднее"
+  - "Предлагает имя метрики, агрегацию (сумма, среднее, максимум) и формулу"
+  - "Отмечает колонки, где тип данных стоит проверить"
+  - "Выводит Markdown-словарь или JSON"
+triggers:
+  - "описать метрики таблицы перед отчётом"
+  - "найти колонки с неверным типом данных"
+  - "получить черновик дашборда"

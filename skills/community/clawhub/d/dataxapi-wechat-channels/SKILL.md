@@ -8,7 +8,7 @@ metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAX
 
 **Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 17 WeChat Channels endpoints, from $0.0150 a call, each at its own price (listed below). No WeChat Channels account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public WeChat Channels data (微信视频号的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 17 WeChat Channels endpoints with their prices and the questions each one answers. It was generated from catalog revision e9f16c6b1c2916d4.
+DataXAPI returns public WeChat Channels data (微信视频号的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 17 WeChat Channels endpoints with their prices and the questions each one answers. It was generated from catalog revision d47997e3f68b38b0.
 
 What one call returns: `wechat_channels.users.get` with `id=v2_060000231003b20faec8c5e5811dc3ddce02ec30b0772029a703e1b9f446ba147658bbcfab81@finder`, a recorded answer (one object; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -77,7 +77,7 @@ curl -G "https://api.dataxapi.com/v1/wechat_channels/users/get" \
 
 - **The account ID.** An account is named by an ID that starts with v2_ and ends in @finder; a video's `author.id` is one.
 - **Two ways to an account's videos.** A video ID is a string of digits that a video list gives. `wechat_channels.users.videos.list` lists an account's videos newest first; by collection, take its collections first, then each collection's videos, oldest first.
-- **Search gives other IDs.** `wechat_channels.videos.search` goes through WeChat Search: a video comes with the encrypted ID of the search result (export/…), which the video and comment endpoints do not take and which may differ in a later search, and its account by name only.
+- **Search gives other IDs.** `wechat_channels.videos.search` goes through WeChat Search: a video comes with the encrypted ID of the search result (export/…), which expires. Pass it promptly as `export_id` to `wechat_channels.videos.get`, then use the numeric `id` it returns for `wechat_channels.videos.comments.list`.
 - **No followers, no views.** Follower counts are not given, since some accounts show 0 where the count is hidden; videos come without a view count.
 - **Unclear rather than not found.** For an ID nobody has, and sometimes for a video posted the same day, the answer carries no data and does not say why. It comes back as `upstream_failed`: not charged, and worth one retry.
 - **Commenters are anonymous.** A commenter is named by an ID made up for the comment list; it leads to no account.

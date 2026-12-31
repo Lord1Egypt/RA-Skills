@@ -16,15 +16,22 @@ Context Ticket、显式依赖文件和已完成章节的结构化结算。
   压力事件累积支撑（参见 `character-design.md` 压力累积规则）；
 - 时间、地点、资源和因果是否能由事件记录解释；
 - 蓝图中的场景、冲突和结算变量是否在正文中落地；
-- 长线问题是否按项目计划推进、兑现或明确失效。
+- 长线问题是否按项目计划推进、兑现或明确失效；
+- 伏笔状态迁移（引入/推进/兑现/失效）是否附正文证据（章节 ID 与原文位置），
+  无证据的迁移不予承认；
+- 必收伏笔是否仍在兑现窗口内被推进：超窗未兑现、或以失效收尾的必收伏笔，
+  直接 FAIL 并作为阻塞项上报（见 `settlement-spec.md` 伏笔生命周期）；
+- 收束前复核：必收伏笔全部兑现、主线闭合、人物归宿已审，缺一即阻塞
+  （`settlement-spec.md` 收束门槛）。
 
 正文中临时出现但尚未登记的事实只报告为缺失记录，不擅自补写状态。
 
 ## 审查交付
 
-写入 `.novelforge/reviews/<chapter-id>-engine.json`，格式与文本审查相同但
-`kind` 为 `engine`，每个 FAIL 必须附 `source`、`field` 或行号证据。通过后
-用 `novelforgectl review apply` 推进 `ENGINE_PASS`。
+写入 `reviews/<chapter-id>-engine.md`，YAML frontmatter 与文本审查相同，每个
+FAIL 必须附 `source`、`field` 或行号证据。然后用
+`novelforgectl review apply <project> reviews/<chapter-id>-engine.md` 推进
+`ENGINE_PASS`；落盘路径与正文哈希由脚本填写。
 
 ## 长篇策略
 

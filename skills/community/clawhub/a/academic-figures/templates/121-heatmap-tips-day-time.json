@@ -1,0 +1,35 @@
+{
+ "_chart_type": "heatmap",
+ "_command": "python3 scripts/gen_figure.py -t heatmap -d templates/121-heatmap-tips-day-time.json -o heatmap_day_time.pdf --cjk",
+ "_note": "热图：就餐 天×时段 单数矩阵。",
+ "_insight": "4×2 矩阵读出『周六晚餐 87 vs 周五午餐 7』供给错配。误用警示：类别少不如分组柱。要点：annot 直标。",
+ "rows": [
+  "Thur",
+  "Fri",
+  "Sat",
+  "Sun"
+ ],
+ "cols": [
+  "Lunch",
+  "Dinner"
+ ],
+ "matrix": [
+  [
+   61,
+   1
+  ],
+  [
+   7,
+   12
+  ],
+  [
+   0,
+   87
+  ],
+  [
+   0,
+   76
+  ]
+ ],
+ "annot": true
+}

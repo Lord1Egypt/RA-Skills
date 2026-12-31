@@ -1,0 +1,52 @@
+name: redirect-map
+version: 0.1.0
+summary: "Redirect Map — карта редиректов"
+description: "Проверяет дубли источников и пустые адреса. Применяй, когда настроить редиректы при переезде страниц. Keywords: редиректы, карта редиректов, 301, 302."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только файл, указанный вызывающим (--file), только на чтение"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "redirect_map.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "Проверяет дубли источников и пустые адреса"
+  - "Находит циклы и строит цепочки редиректов"
+  - "Проверяет код ответа: 301, 302, 307, 308"
+  - "Отмечает редирект на самого себя"
+  - "Генерирует файл .htaccess с правилами Redirect"
+triggers:
+  - "настроить редиректы при переезде страниц"
+  - "найти циклы в правилах редиректов"
+  - "выгрузить правила в .htaccess"

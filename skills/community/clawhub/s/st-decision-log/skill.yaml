@@ -1,0 +1,51 @@
+name: decision-log
+version: 0.1.0
+summary: "Decision Log — журнал решений"
+description: "Ведёт журнал решений в JSONL: контекст, варианты, решение, владелец, дата. Keywords: журнал решений, jsonl, история."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: true
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим"
+  write: "нет — навык ничего не пишет на диск"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "decision_log.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "`-h, --help show this help message and exit`"
+  - "`--log LOG, -l LOG файл журнала`"
+  - "`--key KEY, -k KEY ключ решения`"
+  - "`--context CONTEXT контекст`"
+  - "`--option OPTION вариант (можно повторять)`"
+  - "`--decision DECISION, -d DECISION`"
+triggers:
+  - "ведёт журнал решений в JSONL: контекст, варианты, решение, владелец и дата; показывает историю по ключу и находит конфликтующие записи."

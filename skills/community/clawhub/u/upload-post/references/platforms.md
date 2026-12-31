@@ -61,6 +61,8 @@ Get page IDs: `GET /api/uploadposts/facebook/pages`
 
 Note: Personal profiles not supported by Meta API - only Pages.
 
+Live videos (`/api/uploadposts/facebook/live-videos`) and lead forms (`/api/uploadposts/facebook/lead-forms`, `/leads`) of the Page: see "Facebook Live and Lead Forms" in SKILL.md.
+
 ## X (Twitter)
 
 | Parameter | Type | Description |
@@ -179,7 +181,7 @@ WhatsApp is not a publishing destination: it never goes in `platform[]` of `/upl
 
 Connect: dashboard or white-label connect page, Meta's Embedded Signup. Webhook: `dm_received` with `platform: "whatsapp"`. Full reference: https://docs.upload-post.com/api/whatsapp-dms
 
-Facebook Messenger (`platform: "facebook"` on the same DM endpoints) answers the Messenger inbox of the profile's Facebook Page: `recipient_id` is the PSID, text up to 2,000 characters, attachments, buttons, quick replies, inside Meta's 24-hour window (`400 dm_window_blocked` outside it). A Facebook connection made before 11 December 2026 must be reconnected once: `403 messenger_reconnect_required` with a `reconnect_url` to give the user. Full reference: https://docs.upload-post.com/api/messenger-dms
+Facebook Messenger (`platform: "facebook"` on the same DM endpoints) answers the Messenger inbox of the profile's Facebook Page: `recipient_id` is the PSID, text up to 2,000 characters, attachments, buttons, quick replies, inside Meta's 24-hour window (`400 dm_window_blocked` outside it, except an approved utility `template` at any time, or `tag: "HUMAN_AGENT"` up to 7 days for a reply written by a person). `/dms/templates` with `platform=facebook` manages those templates. A Facebook connection made before 11 December 2026 must be reconnected once: `403 messenger_reconnect_required` with a `reconnect_url` to give the user. Full reference: https://docs.upload-post.com/api/messenger-dms
 
 ## Upload-Post phone numbers (not a platform)
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Slovo"
+  short_description: "Transcribe local audio and video in Slovo"
+  default_prompt: "Use $slovo to transcribe my selected recording in a local browser and report progress and completion only, without reading the transcript."

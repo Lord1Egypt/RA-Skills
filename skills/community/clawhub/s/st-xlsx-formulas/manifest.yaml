@@ -1,0 +1,21 @@
+name: xlsx-formulas
+slug: xlsx-formulas
+version: 0.1.0
+category: data
+subgroup: -
+description: "Создаёт XLSX-файл с таблицей, итоговыми строками и формулами без внешних библиотек и проверяет, что формулы в книге. Применяй, когда нужно отдать клиенту файл с живыми формулами, а не готовыми числами. Keywords: excel, xlsx, формулы, таблица."
+summary: "Формулы в XLSX (xlsx-formulas)"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [data, beta]

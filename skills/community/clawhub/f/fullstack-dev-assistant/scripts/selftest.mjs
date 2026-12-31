@@ -925,12 +925,19 @@ fs.rmSync(configFile, { force: true });
 
 r.section('pre-commit 安装');
 spawnSync('git', ['config', 'core.hooksPath', '.git/hooks'], { cwd: nodeFixture });
-const hookResult = runScript('install-hooks.mjs', nodeFixture, []);
 const hookFile = path.join(nodeFixture, '.git', 'hooks', 'pre-commit');
-if (fs.existsSync(hookFile) && fs.readFileSync(hookFile, 'utf8').includes('fullstack-dev-assistant pre-commit')) {
-  r.ok('install-hooks 写入 pre-commit');
+// 默认只预览：不加 --install 不得写盘
+const previewResult = runScript('install-hooks.mjs', nodeFixture, []);
+if (!fs.existsSync(hookFile)) {
+  r.ok('install-hooks 默认只预览不写钩子');
 } else {
-  r.fail(("" + "install-hooks 未写入钩子（exit " + (hookResult.status) + "）"));
+  r.fail('install-hooks 未加 --install 就写了钩子');
+}
+const hookResult = runScript('install-hooks.mjs', nodeFixture, ['--install']);
+if (fs.existsSync(hookFile) && fs.readFileSync(hookFile, 'utf8').includes('fullstack-dev-assistant pre-commit')) {
+  r.ok('install-hooks --install 写入 pre-commit');
+} else {
+  r.fail(("" + "install-hooks --install 未写入钩子（exit " + (hookResult.status) + "）"));
 }
 runScript('install-hooks.mjs', nodeFixture, ['--uninstall']);
 if (!fs.existsSync(hookFile)) r.ok('--uninstall 能删除本工具生成的钩子');

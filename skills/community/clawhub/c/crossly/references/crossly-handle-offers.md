@@ -2,6 +2,8 @@
 
 # Handle offers
 
+> **Toolsets.** Some tools here are not in the hosted server's default list. Enable `orders` by adding `?toolsets=directory,orders` to the server URL (`https://crossly.net/mcp?toolsets=directory,orders`; `directory` is the default list, and `?toolsets=all` has everything). The local `@crossly/mcp` server already has every tool.
+
 Needs the Crossly MCP server (see **crossly-setup**). Accepting an offer sells the item at that price and is usually
 irreversible, so every response needs the seller's explicit approval.
 

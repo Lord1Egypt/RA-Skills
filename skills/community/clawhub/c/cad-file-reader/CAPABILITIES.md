@@ -31,11 +31,13 @@
 | 施工段依据 | `cad_construction_joint.sh` 盘点图上画出的施工段划分依据：后浇带（含沉降/温度/PC 板细分）、伸缩缝、沉降缝、施工缝、加强带/诱导缝。按方向归并成平行带，给「每处的位置、该处带长、相邻间距」，可叠 `--elevation` 并入楼层依据。词表来自本机 2279 个 DWG 实测（后浇带 145 处 / 108 文件，写法 `S-后浇带`/`后浇带`/`结_后浇带`/`PC-板-后浇带-轮廓线` 等 24 种） | **只报位置、不判该分几段**——分几段取决于进度要求与班组配置，同一张图分 2 段和 3 段都成立。三条防护：机电专业同名图层（`暖通- 采暖-伸缩缝` 是管道补偿器，实测本机 3 处全是这种）按 exclude 表挡掉；`-填充`/HATCH 段只计数不进总长（PC 板后浇带同一条带画轮廓+填充两层，不去重会让总长翻倍）；**多平面混排**（图审版常把几个地块并排画）包络超 200 m 或位置数超 15 时只报数量不给位置明细。几何图层名覆盖率 <70% 时整份结果标 `reliable=false`，把「未识别到」改写成「没读到」——实测 3J 区顶板图 15580 段里 15176 段没有图层名（ODA 也拒转，`Invalid Symbol Table name`） |
 | 图纸卫生 | `cad_hygiene.sh` 空间分簇、外项目残留审计、乱码文字分档、脏块名告警、编号唯一化（`--ids`）；`--apply` 写干净 DXF 副本 + 剔除台账 | 不改原图；只凭名字脏不删；`--apply` 必须给 `--keep` 或 `--project`；不出量 |
 | 交图清单 | `cad_digest.sh <图纸_detail.json> --out-dir <目录> [--dwg 原图] [--project 关键词]` 一次跑完测绘/坐标表/高程/土方（命中能源词才跑新能源，给原图才做脏数据体检），合成一页「能交什么（带可信度四档：可直接交 / 需抽核 / 仅参考 / 未验证）｜读到了但要留意｜缺什么｜分项报告路径」 | 只汇总不重算，任何一域失败都写进「没跑成的域」；**可信度看覆盖率**：坐标 <60% 判「仅参考」、<90% 判「需抽核」；高程点不成地形（`kind≠terrain-points`）一律不进「能交什么」；不做几何推断，也不替人下结论（桩号重复只报「图上没把断面挂到路上」） |
-| PDF 识图 | 本机 `pdf-inspector` 分流（vector/raster/hybrid）→ 原生文字或本地 OCR 线性候选；`cad_pdf_vec.sh` 坐标复核 | 识别/OCRead 结果全部进 review；单位 PDF 点，不参与测量 |
+| PDF 识图 | 本机 `pdf-inspector` 分流（vector/raster/hybrid）→ 原生文字或本地 OCR 线性候选；渲染链 `pdftoppm → pypdfium2 → sips` 顺序回退（`--renderer` 可指定，全缺时明确报错并列装法）；`cad_pdf_vec.sh` 坐标复核 | 识别/OCRead 结果全部进 review；单位 PDF 点，不参与测量；sips 仅第 1 页兜底且画质低（实测候选少于 pdftoppm/pdfium） |
+| 位图几何/文字（0.76.0） | `cad_raster_draw`：PNG/JPG/渲染位图 → 几何流水线（长线投影 → 斜线 PCA/圆 Kasa/RANSAC 弧/短段兜底 → 五级残墨回收 Hough）+ 文字通道 0.75.0（四件套+噪声过滤+chars 墨迹投影实测含旋转行主轴切段+行级重读 estimate_line_angle/ocr_line_upright 旋转摆平与低置信放大；0.76.0 增构件标注文本规范化与 opt-in 字符白名单 CAD_OCR_CHAR_WHITELIST（整页混排实测净伤害，仅 eng 单语裁片））（自适应选参 adaptive_ocr_plan；行级去重 v2 四规则含包含框；文字块定位→裁切放大→逐块 OCR 补漏 `--region-ocr/--region-upscale/--region-max/--region-psm`；逐字符定位 chars）+ 工程标注归类 + 邻近文字关联 + 规则版构件语义 `--semantic`（文字前缀 KZ/KL/门窗/楼梯、轴号关联、门弧/小圆/长直线/平行墙对 → 候选 semantic.category） | **只出候选**：坐标=像素，全部 review_required，`final_quantity=false`，不参与测量；semantic 为规则版候选级判定（精度优先，召回有限），chars 为行框均分估计（无旋转信息）；010 类密集小字读出率仍受 tesseract.js 引擎天花板约束；region 文字不回填笔画滤字闸门 |
 | PDF 出图版 | `cad_pdf_pages.sh` 每页幅面/文字层状态/图号与图名，与 DWG 图幅集合按分册比对找缺图；`--render` 出 PNG | 图面转曲时只提图签栏；DWG 侧无图号时判「比对不成立」，不给谁新谁旧的结论 |
 | 统一契约 | `contract=cad-file-reader/v0`；候选分高置信（`confirmed_evidence`）、推断（`inferred_candidate`）与需复核（`review_required`）三档（阈值见 SKILL.md），可 `cad_validate.sh` 校验 | 候选固定 `final_quantity=false`；不含最终量/造价 |
 
 | 结构化模型转储 | `cad_model`（0.68.0）：单图 → `cad-model/v1` JSON，含模型空间+全部块定义 TEXT/MTEXT/INSERT(ATTRIB+仿射矩阵)/DIMENSION(defpoint2/3+measurement)/LINE/LWPOLYLINE，供下游按块/实体坐标消费而无需各自解图 | 只输出图上事实（drawn），不识别构件/不语义判定/不算量；大图整树转储体积大（8# 立剖面 ~10MB JSON），DWG 需 ODA 转 DXF |
+| 构件几何落位 | `cad_member_geometry`（0.69.0；0.70.0 图幅去重/墙接头/板兜底/弧墙/标高；0.72.0 板兜底二梁网格切分）：blocks.json/detail.json → 墙双线配对+接头合并/柱闭合轮廓落轴网交点配 KZ/梁线对配 L·KL/门窗洞口沿墙配 M·C（未依附留证）/楼梯栏杆成组/按图名归楼层/图幅注册与同层去重/板闭合回路兜底/梁网格单元板格切分/弧墙弦段拟合/标高证据；候选 confirmed（≥0.90）/inferred（0.50–0.89）/review_required 三档 | **只出候选**：不算量、不判合规、不出 BIM 模型；洞口高、弧墙厚 unknown 如实标注；跨 DXF 图幅不对齐（坐标系不同源属下游任务）；同层复制图幅标 `duplicate_frame`，主图幅口径另计 |
 
 ## 专业识图包（19 个）
 
@@ -60,6 +62,26 @@
 | 防火/无障碍/绿建 | `cad_fire_prevention_accessibility_green_energy.sh` | 防火分区/疏散/绿建候选 |
 | 新能源场站（储能/光伏/风电） | `cad_new_energy_site.sh` | 电池舱/PCS/箱变/分接箱/电缆沟/防火墙/场平候选；能源类型按词表判（储能/光伏/风电，不写死）；容量台账（项目/单机/逆变器/组件功率/组件数量）；容量自洽校验 + 编号唯一化 + 一拖多按配比；量交土建/安装。**储能已实测，光伏/风电词表未用真实图纸验证，命中即标 review** |
 | 测量候选 | `cad_measure.sh` | 长度/面积/体积候选，保留计算式与证据 |
+
+## 构件几何落位（cad_member_geometry，0.69.0 新增；0.70.0 图幅去重/墙接头/板兜底/弧墙/标高）
+
+`python3 scripts/run_cad.py cad_member_geometry <*.blocks.json | detail.json> --out-dir 构件几何落位`
+
+构件级几何落位候选薄层：图层名只作证据之一，几何为主——
+
+- **墙**：平行双线配对（间距 100–400mm、投影重叠 ≥30%）→ 中心线、厚度、起止点，同向同偏移短线自动合并 + 接头二次合并（T/L 接头不再切碎）；弧形墙走短弦链圆拟合（残差 ≤max(50, 3%r)、半径 1.5–100m、弧度 ≥30°，厚度 unknown 如实标注）；
+- **柱**：端点吸附闭合轮廓（排除钢筋/箍筋层）→ 轮廓中心落轴网交点、近邻 KZ 编号；
+- **梁**：结构梁线对（200–400mm）配 L/KL 编号；链距 350 图面单位（<柱宽），逐跨独立不跨柱连链；短于 1500mm 碎线不入候选；
+- **门窗**：D&W/WINDOW 层洞口线沿墙定位，配 M/C 编号与洞口宽（**洞口高 unknown，如实标注**，不从平面几何推高度）；无墙依附且无编号的洞口线不再丢弃，输出 `opening_unattached` review_required 候选留证；
+- **楼梯/栏杆**：STRS/RAIL 层走向线按中点近邻成组；
+- **楼层**：按图名文字归层（支持「二层平面图」「屋面层梁配筋图」「基顶~二层板面墙柱结构平面图」）；标高文字（前缀式与裸值整串，3 位小数限定）按**主图幅内众数**关联楼层 → `floor_elevations[]`（带 count）与 summary `floor_z_m`；
+- **图幅注册（0.70.0）**：以图名实例为中心建 frame，同层平面复制图幅经**两阶段重标定**（先按轴网段数初选、候选生成后按组合内候选数重选主图幅），其余标 `duplicate_frame`/`duplicate_of`，候选挂 `frame_id`/`frame_view`；summary 同时给全量 `by_category` 与主图幅口径 `by_category_main_frames`；立面/剖面/大样视图内的门窗候选标 review；
+- **板兜底（0.70.0）**：结构图无名/未归类图层（"0"层）闭合回路，面积 9–3000m² 且在带楼层图名的图幅内 → slab 候选 review_required；仅在存在梁/柱候选（结构图特征）时启用。
+- **板兜底二（0.72.0）**：梁网格单元切分——PKPM 类结构图**不画板轮廓**、板=梁间格：梁候选中心线聚类成正交网格坐标，相邻网格线围成的矩形四边被线段覆盖 ≥60%（端头延伸 400mm 吸收柱处断口）→ `grid_cell_fallback` 板格候选 review_required；共边相邻格连通成组、孤组（<4 格）视为梁表/图例噪声丢弃（不引轴网长线、不用图幅硬闸防大总图漏收）；面积 3–200m² 闸门，与既有板候选尺寸相当且重叠过半去重。004 实测 slab 78→1113 vs reference 楼板 1370（76%）。
+
+输入兼容 `*.blocks.json`（cad-model/v1 展开件）与 cad_scan detail JSON；输出 `member_geometry[]` 候选（category/system/geometry/evidence/confidence/status），全部 `final_quantity=false`，按 confirmed（≥0.90）/ inferred（0.50–0.89）/ review_required 三档。
+
+**边界**：只出候选，不算量、不判合规、不出 BIM 模型；跨 DXF 图幅坐标系不统一时不对齐（001 实测建筑/结构两图幅坐标不同源，对齐属下游建模任务）；弧墙厚度、洞口高度、梁截面高度等平面图推不出的尺寸一律 unknown 如实标注。
 
 ## 交付与复核
 

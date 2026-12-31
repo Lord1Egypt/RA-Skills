@@ -25,7 +25,9 @@ test('installed smoke accepts custom paths without overwriting settings', {skip:
     "[void][scriptblock]::Create((Get-Content -Raw -LiteralPath $env:SOURCE))",
     '$ExecutableName = "Sample.exe"',
     '$SettingsRelativePath = $env:RELATIVE',
-    setup.replace('[Environment]::GetFolderPath($SettingsRoot)', '$env:FIXTURE'),
+    '$env:APPDATA = $env:LOCALAPPDATA = $env:FIXTURE',
+    '$SettingsSentinel = "{}"',
+    setup,
   ].join('\n')], {encoding:'utf8', env:{...process.env, FIXTURE:root, RELATIVE:relative,
     SOURCE:path.join(skill,'templates/test-installed-release.ps1.txt')}});
   assert.equal(run('').status, 0);
@@ -39,6 +41,27 @@ test('installed smoke accepts custom paths without overwriting settings', {skip:
   assert.notEqual(run(name).status, 0);
   assert.equal(fs.readFileSync(file,'utf8'), 'existing');
   assert.match(run('../' + path.basename(root) + '-outside/preferences.cfg').stderr, /Expected a settings file/);
+});
+
+test('loaded profile repair uses actual process token and settings hashes reject mutations', {skip: process.platform !== 'win32'}, () => {
+  const template = path.join(skill, 'templates/test-installed-release.ps1.txt');
+  const check = spawnSync('pwsh', ['-NoProfile', '-Command', [
+    "$ErrorActionPreference = 'Stop'",
+    '$source = Get-Content -LiteralPath $env:SOURCE -Raw',
+    '$ast = [System.Management.Automation.Language.Parser]::ParseInput($source,[ref]$null,[ref]$null)',
+    '$profile = $ast.Find({param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq "Initialize-LoadedProfileEnvironment"},$true)',
+    '. ([scriptblock]::Create($profile.Extent.Text))',
+    '$id = [Security.Principal.WindowsIdentity]::GetCurrent()',
+    '$expected = (Get-ItemProperty "HKLM:/SOFTWARE/Microsoft/Windows NT/CurrentVersion/ProfileList/$($id.User.Value)").ProfileImagePath',
+    'foreach ($key in "USERPROFILE","APPDATA","LOCALAPPDATA","TEMP","TMP") { [Environment]::SetEnvironmentVariable($key,"C:/not-the-test-user","Process") }',
+    'Initialize-LoadedProfileEnvironment',
+    'if ($env:USERPROFILE -ne $expected -or !$env:APPDATA.StartsWith($expected,[StringComparison]::OrdinalIgnoreCase) -or !$env:LOCALAPPDATA.StartsWith($expected,[StringComparison]::OrdinalIgnoreCase) -or $env:TEMP -ne (Join-Path $env:LOCALAPPDATA "Temp") -or $env:TEMP -ne $env:TMP) { throw "Profile recovery failed" }',
+    '$hashGuard = $ast.Find({param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq "Assert-SettingsPreserved"},$true)',
+    '. ([scriptblock]::Create($hashGuard.Extent.Text))',
+    '$sentinel = [IO.Path]::GetTempFileName()',
+    'try { [IO.File]::WriteAllText($sentinel,"synthetic preferences"); $sentinelHash = (Get-FileHash -LiteralPath $sentinel).Hash; Assert-SettingsPreserved "Install"; [IO.File]::AppendAllText($sentinel," changed"); try { Assert-SettingsPreserved "Smoke"; throw "Accepted changed data" } catch { if ($_.Exception.Message -notlike "*changed the settings sentinel*") { throw } } } finally { Remove-Item -LiteralPath $sentinel }',
+  ].join('\n')], {encoding:'utf8', env:{...process.env, SOURCE:template}});
+  assert.equal(check.status, 0, check.stderr + check.stdout);
 });
 
 test('normalizePwshOutput unwraps 80-column ConciseView errors with ANSI escapes', () => {
@@ -85,6 +108,79 @@ test('release plans reject unsafe names and ambiguous variants before packaging'
   assert.match(check(custom).stderr,/Ambiguous/);
 });
 
+function installerFixture(t, installer, swap = false) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(),'wpf-installer-'));
+  t.after(() => fs.rmSync(root,{recursive:true,force:true}));
+  copyReader(root);
+  fs.copyFileSync(path.join(skill,'templates/package-release.ps1.txt'),path.join(root,'package-release.ps1'));
+  const input = path.join(root,'input.EXE');
+  const original = fs.readFileSync(process.env.ComSpec);
+  fs.writeFileSync(input,original);
+  const result = spawnSync('pwsh',['-NoProfile','-Command',[
+    "$ErrorActionPreference = 'Stop'",
+    "$version = (Get-Item ./input.EXE).VersionInfo.ProductVersion",
+    "@{tag='v1';version=$version;installer=$env:ASSET;packages=@()} | ConvertTo-Json | Set-Content plan.json",
+    // Replace the source after reading its version, without relying on timing.
+    swap ? "Set-PSBreakpoint -Script ./package-release.ps1 -Variable productVersion -Mode Read -Action { Set-Content ./input.EXE 'replaced' } | Out-Null" : '',
+    './package-release.ps1 -Plan plan.json -Tag v1 -Installer ./input.EXE -PublishRoot . -OutputDirectory out',
+  ].join('\n')],{cwd:root,encoding:'utf8',env:{...process.env,ASSET:installer,GITHUB_OUTPUT:''}});
+  return {result,input,original,out:path.join(root,'out')};
+}
+
+test('WPF installer packaging keeps the validated bytes when the source changes', {skip:process.platform !== 'win32'}, t => {
+  const {result,input,original,out} = installerFixture(t,'Setup.exe',true);
+  assert.equal(result.status,0,result.stdout + result.stderr);
+  assert.equal(fs.readFileSync(input,'utf8').trim(),'replaced');
+  assert.deepEqual(fs.readdirSync(out).sort(),['SHA256SUMS.txt','Setup.exe']);
+  const digest = createHash('sha256').update(original).digest('hex');
+  assert.equal(createHash('sha256').update(fs.readFileSync(path.join(out,'Setup.exe'))).digest('hex'),digest);
+  assert.equal(fs.readFileSync(path.join(out,'SHA256SUMS.txt'),'utf8'),digest+'  Setup.exe\n');
+});
+
+test('WPF installer packaging rejects an EXE labeled as MSI', {skip:process.platform !== 'win32'}, t => {
+  const {result,out} = installerFixture(t,'Setup.msi');
+  assert.notEqual(result.status,0);
+  assert.match(normalizePwshOutput(result.stderr),/Installer extension/);
+  assert.equal(fs.existsSync(out),false);
+});
+
+test('WPF installer-only MSI checks the actual ProductVersion without installing', {skip:process.platform !== 'win32'}, t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(),'wpf-msi-package-'));
+  t.after(() => fs.rmSync(root,{recursive:true,force:true}));
+  copyReader(root);
+  fs.copyFileSync(path.join(skill,'templates/package-release.ps1.txt'),path.join(root,'package-release.ps1'));
+  const fixture = path.join(root,'actual.msi');
+  const create = spawnSync('pwsh',['-NoProfile','-Command', [
+    "$ErrorActionPreference = 'Stop'",
+    '$wi = New-Object -ComObject WindowsInstaller.Installer',
+    '$db = $wi.OpenDatabase($env:FIXTURE, 3)',
+    "$view = $db.OpenView('CREATE TABLE `Property` (`Property` CHAR(72) NOT NULL, `Value` CHAR(0) PRIMARY KEY `Property`)')",
+    '$view.Execute(); $view.Close(); [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($view)',
+    "$view = $db.OpenView('INSERT INTO `Property` (`Property`, `Value`) VALUES (''ProductVersion'', ''1.2.3'')')",
+    '$view.Execute(); $view.Close(); [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($view)',
+    '$db.Commit(); [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($db)',
+    '[void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($wi)',
+  ].join('\n')],{encoding:'utf8',env:{...process.env,FIXTURE:fixture}});
+  assert.equal(create.status,0,create.stdout + create.stderr);
+  const run = (version, dir, installer = 'Setup.msi') => {
+    fs.writeFileSync(path.join(root,'plan.json'),JSON.stringify({tag:'v'+version,version,installer,packages:[]}));
+    return spawnSync('pwsh',['-NoProfile','-File','package-release.ps1','-Plan','plan.json','-Tag','v'+version,
+      '-Installer',fixture,'-PublishRoot','.','-OutputDirectory',dir],{cwd:root,encoding:'utf8'});
+  };
+  const mislabeled = run('1.2.3','mislabeled','Setup.exe');
+  assert.notEqual(mislabeled.status,0);
+  assert.match(normalizePwshOutput(mislabeled.stderr),/Installer extension/);
+  assert.equal(fs.existsSync(path.join(root,'mislabeled')),false);
+  const wrong = run('1.2.4','wrong');
+  assert.notEqual(wrong.status,0,'An older MSI was packaged under a newer tag');
+  assert.match(normalizePwshOutput(wrong.stdout + wrong.stderr),/Expected product version 1\.2\.4[\s\S]*1\.2\.3/);
+  assert.deepEqual(fs.readdirSync(path.join(root,'wrong')),[]);
+  const correct = run('1.2.3','correct');
+  assert.equal(correct.status,0,correct.stdout + correct.stderr);
+  assert.deepEqual(fs.readFileSync(path.join(root,'correct/Setup.msi')),fs.readFileSync(fixture));
+  assert.equal(fs.readFileSync(path.join(root,'correct/SHA256SUMS.txt'),'utf8').trim().split('\n').length,1);
+});
+
 test('WPF publication validates the artifact, draft, latest and public assets', {
   skip: process.platform !== 'win32' && spawnSync('pwsh', ['-NoProfile', '-Command', 'exit']).error?.code === 'ENOENT',
 }, () => {
@@ -114,11 +210,19 @@ test('WPF publication validates the artifact, draft, latest and public assets', 
     fs.writeFileSync(path.join(root, 'test.ps1'), String.raw`
 param([string]$Phase)
 $fixture = Get-Content -LiteralPath "$PSScriptRoot/remote.json" -Raw | ConvertFrom-Json
-$draft = @{ id = 42; tag_name = 'v1.2.3'; draft = $true; prerelease = $false }
+$remoteDraft = @{ id = 42; tag_name = 'v1.2.3'; draft = $true; prerelease = $false }
+$manual = "  人工说明" + [char]13 + [char]10 + '## Notes $1  '
+$generated = "安装说明" + [char]10 + [char]10 + 'Changes "quoted"'
+switch ($env:CASE) {
+    'notes-manual' { $remoteDraft.body = $manual }
+    'notes-retry' { $remoteDraft.body = $generated }
+    'notes-empty' { $remoteDraft.body = '  ' }
+    'notes-new' { $remoteDraft.body = $null }
+}
 function gh {
     $global:LASTEXITCODE = 0
     switch ($args[1]) {
-        'repos/demo/Wpf/commits/tags%2Fv1.2.3' {
+        'repos/demo/Wpf/commits/refs%2Ftags%2Fv1.2.3' {
             $sha = if ($env:CASE -eq 'moved') { 'b' * 40 } else { $fixture.sha }
             @{ sha = $sha } | ConvertTo-Json -Compress
         }
@@ -132,16 +236,33 @@ function gh {
                 default { '[[],[{"id":42,"tag_name":"v1.2.3","draft":true,"prerelease":false}]]' }
             }
         }
+        'repos/demo/Wpf/releases/generate-notes' {
+            if ($env:CASE -notin 'notes-new','notes-empty','notes-late','notes-error' -or
+                $args -notcontains 'POST' -or $args -notcontains 'tag_name=v1.2.3' -or
+                $args -notcontains "target_commitish=$($fixture.sha)") { throw 'Unexpected notes generation' }
+            if ($env:CASE -eq 'notes-error') { $global:LASTEXITCODE = 1; return }
+            if ($env:CASE -eq 'notes-late') { $remoteDraft.body = $manual }
+            @{body='Changes "quoted"'} | ConvertTo-Json -Compress
+        }
         'repos/demo/Wpf/releases/42' {
             if ($args -contains 'PATCH') {
                 $latest = if ($env:CASE -in 'wrong-latest','promote','stable-ok') { 'true' } else { 'false' }
-                if ($args -notcontains 'draft=false' -or $args -notcontains "make_latest=$latest") { throw 'Incorrect publish request' }
+                if ($env:CASE -in 'notes-new','notes-empty') {
+                    $request = $input | ConvertFrom-Json
+                    if ($args -notcontains '--input' -or $request.draft -ne $false -or
+                        $request.make_latest -cne $latest -or $request.body -cne $generated) { throw 'Incorrect fallback notes' }
+                    $remoteDraft.body = $request.body
+                } elseif (($args -join ' ') -cne "api repos/demo/Wpf/releases/42 --method PATCH -F draft=false -f make_latest=$latest") {
+                    throw 'Incorrect publish request or unexpected draft body write'
+                }
+                if ($env:CASE -in 'notes-manual','notes-late' -and $remoteDraft.body -cne $manual) { throw 'Lost manual notes' }
+                if ($env:CASE -eq 'notes-retry' -and $remoteDraft.body -cne $generated) { throw 'Duplicated notes' }
                 New-Item -ItemType File -Path "$PSScriptRoot/published.txt" -Force | Out-Null
-                $draft.draft = $false
-                $draft | ConvertTo-Json -Compress
+                $remoteDraft.draft = $false
+                $remoteDraft | ConvertTo-Json -Compress
             } else {
-                if ($env:CASE -eq 'wrong-draft') { $draft.tag_name = 'v1.2.4' }
-                $draft | ConvertTo-Json -Compress
+                if ($env:CASE -eq 'wrong-draft') { $remoteDraft.tag_name = 'v1.2.4' }
+                $remoteDraft | ConvertTo-Json -Compress
             }
         }
         'repos/demo/Wpf/releases/42/assets?per_page=100' {
@@ -176,7 +297,7 @@ function gh {
 $options = @{ Phase = $Phase; Plan = 'plan.json'; Tag = 'v1.2.3'; Commit = $fixture.sha; AssetDirectory = "$PSScriptRoot/assets" }
 if ($env:CASE -eq 'preview') {
     $options.Prerelease = $true
-    $draft.prerelease = $true
+    $remoteDraft.prerelease = $true
 }
 if ($Phase -ne 'Guard') { $options.ReleaseId = '42' }
 if ($env:CASE -in 'wrong-latest','older','promote') { $options.MakeLatest = $true }
@@ -190,7 +311,8 @@ if ($env:CASE -eq 'conventional') {
 `);
     const run = (phase, mode, expected, published = false) => {
       fs.rmSync(mutation, {force: true});
-      const env = {...process.env, GITHUB_REPOSITORY: 'demo/Wpf', CASE: mode};
+      const env = {...process.env, GITHUB_REPOSITORY: 'demo/Wpf', CASE: mode,
+        WPF_RELEASE_NOTES_PREFIX: mode.startsWith('notes-') ? '安装说明\n' : ''};
 
       const result = spawnSync('pwsh', ['-NoProfile', '-File', path.join(root, 'test.ps1'), phase], {cwd:root, env, encoding: 'utf8'});
       const output = normalizePwshOutput(result.stdout + result.stderr);
@@ -216,6 +338,10 @@ if ($env:CASE -eq 'conventional') {
     run('Publish', 'wrong-download', /manifest does not describe/, true);
     run('Publish', 'changed-download-with-manifest', /Published asset differs from the verified draft/, true);
     run('VerifyDraft', 'valid');
+    run('VerifyDraft', 'notes-empty');
+    for (const mode of ['notes-new', 'notes-empty', 'notes-manual', 'notes-late', 'notes-retry'])
+      run('Publish', mode, null, true);
+    run('Publish', 'notes-error', /GitHub API failed/);
     run('VerifyDraft', 'conventional');
     run('Publish', 'preview', null, true);
     run('Publish', 'valid', null, true);
@@ -395,7 +521,9 @@ test('WPF package step checks the EXE version, preserves resources and runs the 
     fs.mkdirSync(path.join(root, 'tools'));
     copyReader(path.join(root,'tools'));
     fs.writeFileSync(path.join(root,'plan.json'),JSON.stringify(plan()));
-    fs.writeFileSync(path.join(root,'stale.json'),JSON.stringify(plan('v1.2.4','1.2.4')));
+    const stalePlan = plan('v1.2.4','1.2.4');
+    delete stalePlan.installer; // isolate the executable check from the installer check
+    fs.writeFileSync(path.join(root,'stale.json'),JSON.stringify(stalePlan));
     fs.copyFileSync(path.join(skill, 'templates/package-release.ps1.txt'), path.join(root, 'tools/package-release.ps1'));
     fs.copyFileSync(path.join(skill, 'templates/test-release-smoke.ps1.txt'), path.join(root, 'tools/test-release-smoke.ps1'));
     fs.copyFileSync(path.join(fixture, 'Xxx.exe'), path.join(root, 'Xxx-v1.2.3-setup.exe'));
@@ -420,7 +548,11 @@ test('WPF package step checks the EXE version, preserves resources and runs the 
       for (const form of ['', '-needs-dotnet10']) {
         const listing = run('tar', ['-t', '-f', `Xxx-v1.2.3-win-${arch}${form}.zip`]);
         assert.equal(listing.status, 0, listing.stderr);
-        assert.match(listing.stdout, /resources\/required.txt/);
+        const names = listing.stdout.trim().split(/\r?\n/);
+        assert.equal(names.filter(name => name === 'Xxx.exe').length, 1);
+        assert.ok(names.includes('resources/required.txt'));
+        assert.ok(names.includes('.hidden-resource'));
+        assert.ok(names.every(name => !name.startsWith('./')));
         assert.match(listing.stdout, /\.hidden-resource/);
         assert.doesNotMatch(listing.stdout, /\.pdb$/im);
       }
@@ -461,7 +593,7 @@ test('WPF package step checks the EXE version, preserves resources and runs the 
       function gh {
         $global:LASTEXITCODE = 0
         switch ($args[1]) {
-          'repos/demo/Wpf/commits/tags%2Fpreview%2F2026.12-rc.2' { @{sha='a'*40} | ConvertTo-Json }
+          'repos/demo/Wpf/commits/refs%2Ftags%2Fpreview%2F2026.12-rc.2' { @{sha='a'*40} | ConvertTo-Json }
           'repos/demo/Wpf/releases?per_page=100' { '[[]]' }
           default { throw 'Unexpected write or endpoint' }
         }
@@ -476,12 +608,22 @@ test('WPF package step checks the EXE version, preserves resources and runs the 
     assert.match(normalizePwshOutput(planSmoke.stderr),/Packaged smoke failed/);
     const withoutSmoke = run('pwsh', [...planArgs,'-Smoke:$false'], {...env,SMOKE_RESULT:'fail'});
     assert.equal(withoutSmoke.status,0,withoutSmoke.stderr);
-    const stale = run('pwsh', ['-NoProfile', '-File', 'package.ps1'], {...env, PLAN:'stale.json', TAG: 'v1.2.4'});
+    const stale = run('pwsh',['-NoProfile','-File','tools/package-release.ps1','-Plan','stale.json',
+      '-Tag','v1.2.4','-PublishRoot','src/Xxx.App/bin/Release','-OutputDirectory','stale-app-only'],env);
     assert.notEqual(stale.status, 0, 'An older EXE was packaged under a newer tag');
     assert.match(normalizePwshOutput(stale.stdout + stale.stderr), /Expected product version 1\.2\.4[\s\S]*1\.2\.3\+fixture/);
-    for (const name of ['Xxx-v1.2.4-setup.exe', 'Xxx-v1.2.4-win-x64.zip']) {
-      assert.equal(fs.existsSync(path.join(root, name)), false, name);
+    for (const name of ['Xxx-v1.2.4-win-x64.zip', 'SHA256SUMS.txt']) {
+      assert.equal(fs.existsSync(path.join(root,'stale-app-only',name)),false,name);
     }
+    // A correct older installer cannot be relabeled even without a portable ZIP.
+    const installerPlan = {tag:'v1.2.4',version:'1.2.4',installer:'Xxx-v1.2.4-setup.exe',packages:[]};
+    fs.writeFileSync(path.join(root,'installer-only.json'),JSON.stringify(installerPlan));
+    const staleInstaller = run('pwsh',['-NoProfile','-File','tools/package-release.ps1','-Plan','installer-only.json',
+      '-Tag',installerPlan.tag,'-Installer',env.INSTALLER,'-PublishRoot','.','-OutputDirectory','stale-installer-only'],env);
+    assert.notEqual(staleInstaller.status,0,'An older installer was packaged under a newer tag');
+    assert.match(normalizePwshOutput(staleInstaller.stdout + staleInstaller.stderr),/Expected product version 1\.2\.4[\s\S]*1\.2\.3\+fixture/);
+    assert.equal(fs.existsSync(path.join(root,'stale-installer-only',installerPlan.installer)),false);
+    assert.equal(fs.existsSync(path.join(root,'stale-installer-only/SHA256SUMS.txt')),false);
     const lowercase = run('pwsh', ['-NoProfile', '-File', 'package.ps1'], {...env, SMOKE_RESULT: 'ok'});
     assert.notEqual(lowercase.status, 0);
     assert.match(normalizePwshOutput(lowercase.stdout + lowercase.stderr), /Smoke failed:.*ok/s);

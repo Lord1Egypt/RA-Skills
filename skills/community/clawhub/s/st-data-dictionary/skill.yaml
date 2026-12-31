@@ -1,0 +1,52 @@
+name: data-dictionary
+version: 0.1.0
+summary: "Словарь данных"
+description: "определение типа колонки: int, float, money, date, bool, text. Применяй, когда задача из блока «Данные и аналитика»: словарь данных. Keywords: словарь данных, описание полей, схема."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "data_dictionary.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "определение типа колонки: int, float, money, date, bool, text"
+  - "минимум, максимум, среднее по числовым колонкам"
+  - "доля и количество пропусков, число уникальных значений"
+  - "частые значения и список пустых колонок"
+  - "вывод в JSON и запись в файл"
+triggers:
+  - "задача из блока «Данные и аналитика»: словарь данных;"
+  - "вход — локальный файл, сеть и API-ключи не нужны;"
+  - "нужно понятное объяснение и код выхода, а не «магия» без отчёта."

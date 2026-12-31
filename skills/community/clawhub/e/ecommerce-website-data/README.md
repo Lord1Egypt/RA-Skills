@@ -82,12 +82,20 @@ python3 scripts/query.py domain ooni.com
 # Historical GMV and traffic trends
 python3 scripts/query.py historical ooni.com
 
-# Installed apps/plugins
+# Installed apps/plugins on a store
 python3 scripts/query.py apps ooni.com
+
+# App marketplace analytics
+python3 scripts/query.py app-list --keyword klaviyo
+python3 scripts/query.py app-detail 1.klaviyo-email-marketing
 
 # LinkedIn contacts
 python3 scripts/query.py contacts ooni.com
 ```
+
+## Credits
+
+Calls spend AI credits from your plan's monthly balance (shared by all your tokens): `search` and `app-list` cost 1 credit + 1 per 10 records returned; `domain`, `historical`, `apps`, `contacts`, `app-categories`, `app-detail` and `app-history` cost 1 credit each; `usage` is free. The same command for the same domain or app is charged once per 24 hours, and empty or failed results are refunded. `apps <domain>` is plugins installed on a store. Run `python3 scripts/query.py usage` to check your balance.
 
 ## Data Coverage
 
@@ -129,7 +137,12 @@ Each domain profile includes 100+ data points across 6 key categories:
 | `/public/api/v1/domain/{domain}` | GET | Full analytics for a single domain |
 | `/public/api/v1/historical/{domain}` | GET | Monthly GMV and traffic history (2023+) |
 | `/public/api/v1/installed-apps/{domain}` | GET | Installed apps/plugins with vendor details |
+| `/public/api/v1/apps/categories` | GET | App marketplace categories |
+| `/public/api/v1/apps` | GET | List or search apps by category or keyword |
+| `/public/api/v1/apps/{appId}` | GET | App detail |
+| `/public/api/v1/apps/{appId}/install-history` | GET | Monthly install history for one app |
 | `/public/api/v1/contacts/{domain}` | GET | LinkedIn contacts (name, position, email) |
+| `/public/api/v1/usage` | GET | Credit balance, plan limits and prices (free) |
 
 ## Documentation
 

@@ -16,10 +16,10 @@ from collections import defaultdict
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
-    sys.path.insert(0, _HERE)
+    sys.path.append(_HERE)
 _SKILL_ROOT = os.path.dirname(_HERE)
 if _SKILL_ROOT not in sys.path:
-    sys.path.insert(0, _SKILL_ROOT)
+    sys.path.append(_SKILL_ROOT)
 
 from ca_core import (  # 共享常量与纯函数
     ALL_CUSTOM_MODELS,
@@ -675,7 +675,33 @@ def _extract_text_from_parts(raw):
                 out.append(p)
     return out
 
-def get_session_artifact_fingerprint(session_id, cwd):
+def _transcript_line_in_window(record, start_date=None, end_date=None):
+    """transcript 行是否落在报告窗口内（用于按窗口裁剪任务分类文本）。
+
+    行内时间戳字段实测为毫秒时间戳 `timestamp`；缺失或不可解析时不参与裁剪
+    （该记录所属会话本身已在窗口内，宁可保留也不误删）。
+    start_date / end_date 为 'YYYY-MM-DD'，缺省不裁剪。
+    """
+    if not start_date and not end_date:
+        return True
+    ts = record.get("timestamp")
+    if ts is None:
+        ts = record.get("createdAt") or record.get("created_at")
+    line_date = None
+    if isinstance(ts, (int, float)):
+        line_date = ts_to_date(ts if abs(ts) >= 1e11 else ts * 1000)
+    elif isinstance(ts, str):
+        line_date = iso_to_date(ts)
+    if not line_date:
+        return True
+    if start_date and line_date < start_date:
+        return False
+    if end_date and line_date > end_date:
+        return False
+    return True
+
+
+def get_session_artifact_fingerprint(session_id, cwd, start_date=None, end_date=None):
     """抽取会话的「生成物指纹」，含**已删除**的生成物。
 
     生成物来源（即使产物文件已物理删除，以下记录在 transcript 里仍保留）：
@@ -685,6 +711,7 @@ def get_session_artifact_fingerprint(session_id, cwd):
 
     返回形如 "[artifacts] imagegen videogen file.png file.mp4 ..." 的归一词串，
     供 classify_task 作为对话内容的补充信号；无任何生成物时为 ""。
+    start_date / end_date（YYYY-MM-DD）给定时只纳入窗口内的 transcript 行。
     """
     jl = _find_session_jsonl(session_id, cwd)
     if not jl:
@@ -695,6 +722,8 @@ def get_session_artifact_fingerprint(session_id, cwd):
             try:
                 m = json.loads(ln)
             except json.JSONDecodeError:
+                continue
+            if not _transcript_line_in_window(m, start_date, end_date):
                 continue
             if m.get("type") == "function_call":
                 blob = json.dumps(m, ensure_ascii=False)
@@ -717,11 +746,12 @@ def get_session_artifact_fingerprint(session_id, cwd):
         parts.append(fn)
     return " ".join(parts)
 
-def get_session_content(session_id, cwd, max_chars=3000):
+def get_session_content(session_id, cwd, max_chars=3000, start_date=None, end_date=None):
     """抽取会话对话文本（user/assistant 消息 + reasoning），截断以提速。
 
     对话内容存储于 ~/.workbuddy/projects/<cwd哈希>/<sessionId>.jsonl，
-    每行一条记录：
+    每行一条记录（start_date / end_date 给定时只纳入窗口内的行，
+    依行内毫秒时间戳 timestamp 判定，缺时间戳的行不参与裁剪）：
       - type=message：role=user/assistant，content 为文本片段列表
       - type=reasoning：助手思考，真实文本在 rawContent（content 常为 []）
 
@@ -738,6 +768,8 @@ def get_session_content(session_id, cwd, max_chars=3000):
             try:
                 m = json.loads(ln)
             except json.JSONDecodeError:
+                continue
+            if not _transcript_line_in_window(m, start_date, end_date):
                 continue
             t = m.get("type")
             if t == "message":

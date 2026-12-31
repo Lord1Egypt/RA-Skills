@@ -2,7 +2,7 @@
 name: weibo-analysis
 description: 微博公开数据只读：热搜榜、关键词搜索、博主主页微博与资料、单条微博评论；适合公开内容研究、选题洞察、舆情与话题观察。返回接口当次快照，时效性以接口为准。不采集私信、手机号、微信号等非公开联系方式。触发：微博热搜、微博搜索、搜微博、博主微博、微博主页、微博评论、微博舆情、微博话题。抖音、小红书、快手、B站、公众号不要用本技能。weibo hot、weibo search、weibo post、weibo comment。
 license: MIT
-version: 1.0.2
+version: 2.0.0
 metadata:
   openclaw:
     primaryEnv: GUAIKEI_API_TOKEN
@@ -34,10 +34,10 @@ metadata:
 
 1. **用绝对路径执行**：`node "<SKILL_ROOT>/scripts/weibo/<命令>.js" …`。`<SKILL_ROOT>` = 含本 `SKILL.md` 的那一层真实目录。已 `cd` 到技能根时可用相对路径 `node scripts/weibo/…`。
 2. **确认 `GUAIKEI_API_TOKEN` 已配置**。未配置 → 不执行，走 `AUTH_REQUIRED`，禁止先跑「试试看」。
-3. **一次只跑一条命令，等进程自己结束**。查询最多约 20 次退避，`--limit` 很大时可能要十几分钟。**未退出前不要判定失败，不要并发/重复同一命令。**
+3. **一次只跑一条命令，等进程自己结束**。单次命令默认最多等 120 秒，可用 `--max-wait <秒>` 调整（10–900）。首次创建任务的请求最多会占用 20 秒，`--max-wait` 小于 20 且网络卡住时，总耗时可能到约 20 秒。宿主命令超时更短时，把 `--max-wait` 设得比它至少小 10 秒，并保证宿主超时不少于 30 秒。默认条数任务的后端开放窗约 4 分钟，过期后 `/info` 可能直接回失败。**未退出前不要判定失败，不要并发/重复同一命令。** `TIMEOUT` / `NETWORK_ERROR` 或 `TASK_FAILED` 时用信封里的 `request.id` 执行同一命令 `--id <uuid>` 续查，不要再带原业务参数。仍「获取失败」就稍后再用同一 `--id`，不要同参重新创建。
 4. **必填参数不齐先追问**（话术见 [ask.md](references/ask.md)），禁止猜测关键词或链接。
 5. **Windows 拼参：cmd 只用双引号**包含空格/中文/URL 的参数。引号仍拆坏 → 改用 `--json-args`。
-6. **先校验再跑**：`--dry-run` 只校验参数并打印 `request`（`status=dry_run`），不创建任务；`--version` 打印版本；`--doctor` 检查 Node / TOKEN 格式 / HTTPS（不建任务）。样例见 [examples/](examples/)（非实时）。
+6. **先校验再跑**：`--dry-run` 只校验参数并打印 `request`（`status=dry_run`），不创建任务；`--id` 的 dry-run 只校验 uuid。`--version` 打印纯文本版本；`--help` 打印帮助。`--doctor` 检查 Node / TOKEN 格式 / 对应查询接口 HTTPS（GET，HTTP 2xx/3xx 才通过；不建任务），stdout 仍是统一信封：通过为 `status=success` + `OK`，未通过为 `status=error` + `DOCTOR_FAIL`；检查详情在 `metadata.doctor`，`results` 为 `null`。`--doctor` 只在首次接入或排查环境时用，不必每次执行；通过只说明本地环境就绪，**不代表** TOKEN 有效、余额充足或已开通该接口。样例见 [examples/](examples/)（非实时）。
 
 > 开通微博接口 TOKEN、配 TOKEN / 落盘 / FAQ → [faq.md](references/faq.md)。
 
@@ -62,10 +62,10 @@ metadata:
 
 | 用户要什么 | 命令 | 最少要有 |
 | --- | --- | --- |
-| 热搜、热榜、今天什么火 | `hot-cli.js` | 无（默认实时热搜） |
-| 搜微博、话题、用户、视频 | `search-cli.js` | `--keyword` |
-| 某博主主页资料 / 已发微博 | `post-cli.js` | 数字 UID 或主页链接 |
-| 某条微博的评论 | `comment-cli.js` | 微博正文链接 |
+| 热搜、热榜、今天什么火 | `hot-cli.js` | 无（默认实时热搜）；续查用 `--id` |
+| 搜微博、话题、用户、视频 | `search-cli.js` | `--keyword`；续查用 `--id` |
+| 某博主主页资料 / 已发微博 | `post-cli.js` | 数字 UID 或主页链接；续查用 `--id` |
+| 某条微博的评论 | `comment-cli.js` | 正文链接、`t.cn` 短链或数字 mid；续查用 `--id` |
 
 ## 4. 命令一行例
 
@@ -78,6 +78,8 @@ node "<SKILL_ROOT>/scripts/weibo/search-cli.js" --keyword "AI 教程" --search-t
 node "<SKILL_ROOT>/scripts/weibo/post-cli.js" --url "6105713761" --limit 20
 node "<SKILL_ROOT>/scripts/weibo/post-cli.js" --url "https://weibo.com/u/6105713761" --limit 0
 node "<SKILL_ROOT>/scripts/weibo/comment-cli.js" --url "https://weibo.com/detail/123" --sort 0 --limit 20
+node "<SKILL_ROOT>/scripts/weibo/comment-cli.js" --url "5369045752217697"
+node "<SKILL_ROOT>/scripts/weibo/search-cli.js" --id 123e4567-e89b-42d3-a456-426614174000
 ```
 
 **Windows 双壳（把 `<SKILL_ROOT>` 换成真实技能根）**：
@@ -100,23 +102,25 @@ node "<SKILL_ROOT>/scripts/weibo/search-cli.js" --json-args '{"keyword":"AI 教�
 
 ```
 1. 热榜/热搜/今天什么火 → hot-cli（没说哪一类就用默认实时热搜）
-2. 评论/留言 + 有微博正文链接 → comment-cli
-3. 评论但没有链接 → 先追问链接
+2. 评论/留言 + 有正文链接、t.cn 短链或数字 mid → comment-cli
+3. 评论但没有链接或 mid → 先追问
 4. 博主主页 / TA 发了什么 / 粉丝数 + 有 UID 或主页链接 → post-cli
 5. 要拉博主微博但没有 UID/主页 → 先追问
 6. 有关键词且无以上信号 → search-cli（没说类型就用综合 1）
 7. 都不明确 → 先追问（ask.md）
 ```
 
-消歧：`weibo.com` / `weibo.cn` 的**单条正文**链接才走 comment。数字 UID、`weibo.com/u/{uid}`、`m.weibo.cn/u/{uid}`、`weibo.com/{uid}` 走 post。花名主页不支持。按关键词找人仍是 search `--search-type 3`。
+消歧：单条正文链接、`https://t.cn/*`、数字 mid 走 comment。数字 UID、`weibo.com/u/{uid}`、`m.weibo.cn/u/{uid}`、`weibo.com/{uid}` 走 post。花名主页不支持。按关键词找人仍是 search `--search-type 3`。
 
 ## 6. 输出（摘要）
 
-- stdout = 统一 JSON 信封；stderr = 日志。向用户**只摘关键字段**，勿整份粘贴。取数成功或 empty 时信封顶层可能有 `cost`。
-- `status=empty` + `NO_MATCH` 退出码 0，**不是失败**。
+- stdout = 统一 JSON 信封；stderr = 日志。只解析 stdout，不要用 `2>&1` 合并两路输出。向用户**只摘关键字段**，勿整份粘贴。取数成功或 empty 时信封顶层可能有 `cost`。
+- `status=empty` + `NO_MATCH` 退出码 0，**不是失败**。`status=dry_run` + `DRY_RUN_OK` 表示只校验未取数。`--doctor` 通过为 `success` + `OK`，未通过为 `error` + `DOCTOR_FAIL`；详情看 `metadata.doctor`。
 - `results`：热搜 / 搜索 / 评论多为数组；`post` 为对象（`post` 列表和/或 `user` 资料）。热搜：排名、标题、热度。搜索：正文、作者、互动、链接。博主微博：正文、互动、链接，或粉丝/简介。评论：文本、点赞、时间、用户。
+- Create 成功后信封 `request.id` 为任务 uuid。`TIMEOUT` / 失败 / 空结果在已拿到 id 时同样带回。
+- 续查：同一命令只传 `--id <uuid>`（可加 `--max-wait` / `--save` / `--dry-run`），不要与 `--keyword` / `--url` / `--category` 混用。续查返回的 `request` 只有 `command` 和 `id`，原业务参数看首次调用的信封。
 
-完整信封 → [contract.md](references/contract.md)。创建成功后查询只带任务 id；CLI 对外参数不含任务 uuid。`TIMEOUT` 后用**完全相同的参数**再跑一次，窗口内是续等。
+完整信封 → [contract.md](references/contract.md)。查询只接受任务 id。按 id 取数不走 60 分钟完成态窗。
 
 ## 7. 错误应对（摘要）
 
@@ -126,9 +130,12 @@ node "<SKILL_ROOT>/scripts/weibo/search-cli.js" --json-args '{"keyword":"AI 教�
 | `PLAN_LIMIT` | 1 | **禁止同参重试**；降 limit 须用户同意 |
 | `INSUFFICIENT_BALANCE` / `DAILY_LIMIT` | 1 | **禁止同参重试**；充值或明日/调限额 |
 | `RATE_LIMITED` | 1 | **禁止立即重试** |
-| `INVALID_*` | 1/2 | 换词/换链/按 help 改一次；禁止擅自改默认再跑 |
+| `INVALID_*` | 1/2 | 换词/换链/换正确 `--id`/按 help 改一次；禁止擅自改默认再跑。坏任务 id（12 +「任务id错误」）也走这里 |
 | `NO_MATCH` | 0 | 如实无结果 |
-| `TIMEOUT` / `NETWORK_ERROR` | 1 | 同参续等最多 1 次；禁止改参「重做」 |
+| `TASK_FAILED` | 1 | 任务失败或开放窗已过（12 +「获取失败」）。用信封 `request.id` 执行同一命令 `--id` 续查；仍失败则稍后再用同一 `--id`。不要同参重新创建 |
+| `TIMEOUT` / `NETWORK_ERROR` | 1 | 用 `request.id` 执行 `--id` 续查，默认最多 1 次；调小了 `--max-wait` 或条数很大时按 [errors.md](references/errors.md) 继续续查。禁止改参「重做」。Get by id 不走 60 分钟取数窗 |
+| `HTTP_*` / `UNKNOWN` | 1 | 如实报告 `message`，不反复重试 |
+| `DOCTOR_FAIL` | 1 | 读 `metadata.doctor.checks` 定位 Node / TOKEN / HTTPS 失败项；修好后再跑，不要 `--id` 续查 |
 
 全表 → [errors.md](references/errors.md)。
 

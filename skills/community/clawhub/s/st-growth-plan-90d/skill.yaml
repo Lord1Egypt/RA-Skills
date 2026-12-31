@@ -1,0 +1,54 @@
+name: growth-plan-90d
+version: 0.1.0
+summary: "Growth Plan Fast — план достижения цели за минимальный срок"
+description: "Разрыв с целью и текущая недельная выручка. Применяй, когда нужен план достижения целевых цифр за минимальный срок. Keywords: план роста, продвижение, romi, ltv, цель."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "growth_plan_fast.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "Разрыв с целью и текущая недельная выручка"
+  - "Распределение бюджета по каналам по убыванию отдачи (ROMI)"
+  - "Насыщение канала: потолок лидов и затухание отдачи при росте бюджета"
+  - "Понедельный прогноз: бюджет, лиды, сделки, выручка, накопление, разрыв"
+  - "Экономика: CAC, ROMI, LTV, LTV/CAC, окупаемость CAC"
+  - "Риски: недостижимость цели, перебор бюджета, низкий ROMI, слабый LTV/CAC"
+triggers:
+  - "нужен план достижения целевых цифр за минимальный срок;"
+  - "есть бюджет по каналам и текущая выручка, а цель не закрывается;"
+  - "нужно посчитать недельный прогноз, разрыв с целью, CAC, ROMI, LTV и окупаемость;"
+  - "нужно понять, в какой канал вложить деньги первым и когда цель будет достигнута."

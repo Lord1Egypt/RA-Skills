@@ -27,7 +27,7 @@ $release = @{ AppName = 'App'; Tag = 'v1.2.3'; ZipTargets = @('x64', 'arm64'); P
 ./tools/publish-release.ps1 @release -Commit $env:GITHUB_SHA -AssetDirectory artifacts/release
 ```
 
-上例将 publish-x64 和 publish-arm64 中的 App.exe 及其资源打包为 App-v1.2.3-win-x64.zip 和 App-v1.2.3-win-arm64.zip。省略 ZipTargets 时，带安装器的常规调用默认核对 x64、arm64 及各自的 -needs-dotnet10 四份 ZIP，缺包报错。PortableOnly 默认只取 x64。其他组合用 ZipTargets 覆盖。可用 x64-compact 等后缀区分包型。含安装器时移除 PortableOnly，打包用 -Installer 指定源文件，输出 App-v1.2.3-setup.exe。产品版本默认取标签去掉数字前的 v，可用 -ExpectedProductVersion 覆盖。
+上例将 publish-x64 和 publish-arm64 中的 App.exe 及其资源打包为 App-v1.2.3-win-x64.zip 和 App-v1.2.3-win-arm64.zip。省略 ZipTargets 时，带安装器的常规调用默认核对 x64、arm64 及各自的 -needs-dotnet10 四份 ZIP，缺包报错。PortableOnly 默认只取 x64。其他组合用 ZipTargets 覆盖。可用 x64-compact 等后缀区分包型。含安装器时移除 PortableOnly，打包用 -Installer 指定源文件，输出 App-v1.2.3-setup.exe。产品版本默认取标签去掉数字前的 v，可用 -ExpectedProductVersion 覆盖。模板打包前核对每份应用 EXE 和安装器的实际 ProductVersion（MSI 只读查询 Property 表；接受正常构建元数据及 Inno 填充空格），不符或缺失即拒绝，不生成发布资产。自有打包脚本保留等效门禁，并用旧安装器错标新版本验证拒绝。 ZIP 打包按暂存目录的显式根条目归档（保留资源、隐藏文件），不得使用产生 `./` 前缀的 `tar -C <目录> .`。解包前直接核对 ZIP 内原始路径：应用 EXE 必须以清单指定的根文件名唯一存在，拒绝 `./` 前缀，避免便携包校验失败。
 
 ### 自定义命名
 
@@ -35,7 +35,8 @@ $release = @{ AppName = 'App'; Tag = 'v1.2.3'; ZipTargets = @('x64', 'arm64'); P
 
 - tag 与本次 Git 标签精确匹配。version 填 EXE 的产品版本，可省略构建元数据。executable 是应用文件名。
 - 每个 ZIP 指定 name、arch 和 PublishRoot 下的一级目录 directory。支持 x86、x64 和 arm64。同架构多包用不同的 variant 区分。profile 与 selfContained 供[构建核验](deployment-checks.md)选用。
-- checksums 指定摘要文件名，省略时使用 SHA256SUMS.txt。如包含安装器，在清单中指定 installer 文件名，打包时用 -Installer 提供来源。仅有安装器时设置 `"packages": []`，安装器版本另验。
+- checksums 指定摘要文件名，省略时使用 SHA256SUMS.txt。
+- 如包含安装器，在清单中指定 installer 文件名，用 -Installer 提供扩展名相同的源文件（忽略大小写）。模板在输出目录暂存一份副本，校验版本后将该副本移到发布路径，避免校验后再次读取已被替换的源文件。仅有安装器时设置 `"packages": []`，仍执行相同校验。
 
 ```powershell
 $tag = $env:GITHUB_REF_NAME
@@ -46,6 +47,8 @@ $tag = $env:GITHUB_REF_NAME
 打包时用 -NativeLibraries 和 -RequiredFiles 声明外置依赖。需要签名时加 -RequireSigning。执行烟测需提供同目录的[烟测脚本](../templates/test-release-smoke.ps1.txt)，常规命名和清单模式都默认对本机架构的 ZIP 执行烟测，确需跳过时传入 `-Smoke:$false` 并注明缺口。显式提供烟测标记或环境时也会执行。其他架构在对应主机上另验。使用[安装测试](../templates/test-installed-release.ps1.txt)时，在全新普通账户中传入 -ExecutableName，默认检查 ApplicationData 下的应用同名目录/settings.json。路径可用 -SettingsRelativePath 覆盖，使用本地目录时加 `-SettingsRoot LocalApplicationData`。
 
 GitHub 脚本使用 gh 和 GITHUB_REPOSITORY。默认 Guard 只读核对本地清单、标签提交及重复发布。草稿及上传由项目流程负责。用 `-Phase VerifyDraft -ReleaseId <编号>` 比对草稿、附件及摘要。预发布加 -Prerelease。仅获授权后才用 Publish 阶段公开对应草稿并下载复核。公开后的核验失败需报告，不自动重发。
+
+完整发布模板的打包、Guard 和 Publish 步骤共用单条 PowerShell 命令的静态检查，允许参数换序和行尾注释，拒绝未知或重复参数。`-ZipTargets` 接收字符串数组，可分别给每个目标加引号。整串加引号会被当成一个目标。Guard 和 Publish 都须指定 `-AssetDirectory`，与下载和上传使用同一目录。可写 `release-assets/.`、`./release-assets`、`$pwd/release-assets` 或 `$env:GITHUB_WORKSPACE/release-assets`。保留目录名大小写，避免使用父目录跳转。
 
 发布前确认测试与打包使用同一提交，跨任务传递本轮上传的构件 ID。签名应先于最终摘要计算。上传缺件时停止，草稿核验失败保留草稿。并发发布时按发布渠道串行处理，防止交错更新。检查脚本能跟踪直接的 needs 与步骤输出引用，仍需从实际运行记录核对提交和文件摘要。
 
@@ -75,3 +78,16 @@ Inno Setup 的 CloseApplications 处理安装阶段。卸载时主程序仍运�
 沿用稳定 AppId，在 [Setup] 下包含 [x64 指令](../templates/setup-x64.isi)，设置 `PrivilegesRequired=admin` 和 `DefaultDirName={autopf}\Xxx`。开始菜单使用 {commonprograms}。应用数据仍由普通权限的程序写入用户目录。不要在全用户卸载器包含 per-user-uninstall.isi。随附 test-installed-release.ps1 针对 HKCU，不能代替全用户验收。
 
 分别测空闲、运行中和资源占用。只提权安装和卸载，用普通权限启动已安装的 EXE。普通用户无法写入 Program Files 不能证明文件被占用。先独占读并关闭，再只读共享持有测试资源，确认第二次独占读发生共享冲突。检查安装日志中的管理权限和 64 位安装模式。用[部署记录](deployment-checks.md)核对版本、范围、公共快捷方式和用户数据。
+
+## 发布链故障定位
+
+- 以全新普通账号实际安装、启动与卸载。Start-Process -Credential -LoadUserProfile 不保证子进程的环境块来自该账号；安装测试模板在写任何文件前，从实际 access token 以 CreateEnvironmentBlock(inherit=false) 重建环境，按 SID 查 ProfileList 校验路径。不要用 runneradmin 的 APPDATA，也不要仅覆盖 TEMP。若校验失败应停止。
+- 模板对安装、应用烟测、卸载分别计算同一个配置哨兵的 SHA256；项目可用 -SettingsSentinel 传有效的非默认配置，验证迁移以及真实设置、库、备份、更新缓存均不受烟测干扰。安装器错误、退出码、卸载登记、EXE 残留、数据变更分别定位，失败时输出 Inno 的独立 /LOG 日志。仅在临时测试账户中执行。
+- 无交互的新账户或 hosted ARM64 runner 可能没有 Explorer 通知区。仅这些烟测调用 -NoShellTray；应用在 --smoke 内识别 WPF_SMOKE_NO_TRAY=1，仍检查托盘资源并构造、布局窗口，不能删掉托盘检查或吞异常。交互式 x64、已有真实托盘测试继续实际注册托盘。包内两种 ARM64 仍在原生主机运行。
+- Inno fixture 先写阶段日志、区分夹具与生产代码。若 WScript.Shell CreateShortcut 的自动化包装在提升或 runner 环境失败，用 PowerShell 调用原生 IShellLinkW/IPersistFile 预先创建实际 .lnk；生产卸载器仍按真实目标执行选择性清理，同时验证其他副本、账户及设置保留。任务计划 COM 使用生产同一 CLSID，不绕过检查。
+- 如果 Inno 版本可能影响故障，固定项目验证过的官方版本、下载路径及 SHA256，使用独立便携编译器并分别复验。不要把更新编译器当作已确认的根因。例如官方 Inno Setup 6.7.4 发布资产及摘要见 https://github.com/jrsoftware/issrc/releases/tag/is-6_7_4 。配套 fixture 和真实安装包使用同一编译器。无法复现时保留分阶段诊断。
+- GitHub 核对 tag 时使用 URL 编码后的完整 refs/tags/<tag>，确保带注释标签解析到提交且不与同名分支混淆；tags/<tag> 可能导致 422。与已验证源 SHA 严格相等；同样更新离线 mock，并测试移位标签拒绝、已公开版本拒绝。
+- 上传草稿时省略正文、正文文件和自动生成选项，`overwrite_files: false` 仅保护附件。将安装说明放在 Publish 步骤的 `WPF_RELEASE_NOTES_PREFIX`。脚本按上传返回的 ID 核对草稿，正文为空或仅有空白时才请求 GitHub 自动生成记录。发布前复读仍为空才一并写入，否则省略 `body`，保留人工说明。生成失败时停止发布。单独调用脚本且未设置前缀时保持原文。
+- 如启用签名，先签名再计算 SHA256。公开仓库自动生成构建来源证明。私有和内部仓库默认跳过证明，使用 GitHub Enterprise Cloud 且确认支持后，可将仓库 Actions 变量 `WPF_ATTEST_PRIVATE` 设为 `true` 启用。保留 build-release 的 `id-token: write` 和 `attestations: write`，启用后证明失败须阻止上传。
+- 无论是否生成证明，上传后都要按摘要、草稿 ID 与下载字节回读。构建来源证明不能替代 Authenticode 签名，未签名时如实说明。
+- 如需发布前试跑，优先复用现有 build-release + verify-arm64，显式指定待发布版本和不可变 commit SHA，仅上传 Actions artifact，禁止创建 tag、draft、Release，也不授予 contents:write。待实际 tag 精确指向同一 SHA 后，才能由正式发布任务校验并发布同一批产物；若正式任务重新构建，必须重新烟测和核对摘要。不为少数项目重复添加一套编译脚本。

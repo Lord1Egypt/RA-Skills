@@ -15,7 +15,7 @@ npx skills add docsor1212/aesthete-agent   # 30 秒接入；另有 skillhub / cl
 [![install](https://img.shields.io/badge/install-npx%20skills%20add%20docsor1212%2Faesthete--agent-blue)](https://github.com/docsor1212/aesthete-agent)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![palette library](https://img.shields.io/badge/palette%20library-119%20curated-orange)](#实证色板库)
-[![tests](https://img.shields.io/badge/tests-125%20passing-brightgreen)](tests/)
+[![tests](https://img.shields.io/badge/tests-445%20passing-brightgreen)](tests/)
 
 ## 为什么需要它
 
@@ -69,8 +69,6 @@ dsh plugin --profile web add github:docsor1212/dsh-aesthete-agent
 
 **ClawHub**（国际注册表）：
 
-**ClawHub**（国际注册表）：
-
 ```bash
 npx clawhub install aesthete-agent
 ```
@@ -106,7 +104,7 @@ python "$S" doctor                                              # 环境体检
 
 | 领域 | 亮点 |
 |---|---|
-| 引擎（38 个子命令） | match/search/harmony/ramp/mutate/roles/score/contrast/blind/matrix/semantic/slop/themes/theme/export(w3c·context·css·tailwind·prompt)/card/showcase/visualize/report/critique/doctor/selftest/house/extract/directions/scene/scaffold/check-image/evidence/tokens/audit/chartpal/typescale/qc/narrate/direction/patch/loop |
+| 引擎（40 个子命令） | match/search/harmony/ramp/mutate/roles/score/contrast/blind/matrix/semantic/slop/themes/theme/export(w3c·context·css·tailwind·prompt)/card/showcase/visualize/report/critique/doctor/selftest/house/extract/directions/scene/scaffold/check-image/evidence/tokens/audit/chartpal/typescale/qc/narrate/direction/patch/loop/direct/tokencheck |
 | 实证色板库 | 119 块精选色板，带点赞分层、风格标签、闸门旗标 |
 | 场景可视化 | 10 种真实前端场景 × 任意色板，明亮/暗色，`--variants` A/B 对比，`--svg` 槽位清单重着色 |
 | 命名主题包 | 8 个主题（配色 + 字体 + 语气 + 适用域），全部有出处 |

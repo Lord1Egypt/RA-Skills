@@ -1,0 +1,21 @@
+name: expense-categorizer
+slug: expense-categorizer
+version: 0.1.0
+category: finance
+subgroup: -
+description: "Разносит расходы из CSV по категориям, суммирует, отмечает нераспознанные. Keywords: расходы, csv, категории, отчёт."
+summary: "Expense Categorize — разбор расходов"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [finance, beta]

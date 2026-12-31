@@ -61,6 +61,10 @@ python engine/manifest.py --check   # CI/发版前复算,失败退出 1
 - 0.67:L2 语义视觉 diff 已建——`scripts/visual_diff.py` 区块色差+边缘能量、区域分类(整页/配色/字形密度/版式)、尺寸变化单列;真实页面实测:换 accent=minor,删整节=major。
 - 0.68:L3 成对竞技场 + 用户校准已建——`engine/arena.py` 盲序 A/B、Elo(1200/K32)、多评委投票、一致率;JSON 库可版本化。
 - 0.69:六个新世界已建——cinematic/product/longform/brandbook/docs/event,各一张成品页(w-*.html,1440+390 L1 PASS)+内容模型 JSON;manifest 扩到 12 世界。
+- 0.75:内容模型草稿 + 微文案已建——`engine/scaffold.py`(brief→12 世界 `aesthete.doc/1` 草稿,确定性,过 render.validate+wow)与 `engine/copy.py`(占位词/泛化 CTA/道歉式错误三条机械规则 + suggest_cta);样张 `scaffold-nocturne.html` 双端 L1 PASS。
+- 0.74:竞技场校准已建——静态盲选投票板(手机可投、localStorage、导出 JSON)+ import 回灌 + calibration(评委一致率/争议对);`docs/demo/arena.html` 六对。
+- 0.73:L4 修复适配器已建——`engine/repair.py` 七类发现→字面补丁,备份→应用→复检;坏页一轮 5 补丁后 P1/P2 归零;临时文件必须 `.html` 后缀。
+- 0.72:手机专门版式已建——渲染器页 ≤600px 重排:图版横滑带(scroll-snap)、表格转「标签:值」行、按钮全宽、hero 4:5 满幅、讲者 2 列、侧注加左线;表格 td 带 data-label。
 - 0.71:showcase 收录 12 世界——`#worlds` 十二卡(色带/骨架/入口)+Engine samples;`test_v07100` 覆盖闸:每个世界必须有链接且目标存在、meta 声明全部世界色。
 - 0.70:CLI + golden 已建——`engine/cli.py` 七子命令 + `tests/golden/pages.sha`(12 页字节锁)。0.63–0.70 弧线完成:注册表/概念卡/素材/渲染器/概念板/L1-L3/manifest/golden 全链。
 

@@ -26,14 +26,27 @@ honestly.
   command.
 - `import` takes a file path, never a key literal. `create` refuses if a key
   exists; `import` refuses to overwrite.
-- There is no backup, export or restore. The key files are the only copy.
-  Losing them loses the funds. There is no seed phrase and no recovery.
+- `export --network <net> --out <path>` copies one key to a `0600` file: it prints a
+  path and an address, never the hex, refuses an `--out` that exists (symlink
+  included), refuses one inside the state home or inside the wallet's keys directory
+  even when that directory is a symlink elsewhere, and creates the parent directories
+  it needs at `0700`. There is no `--force`. A copy is not tracked: nothing lists or
+  revokes one, so the human deletes it.
+- There is no backup system, no seed phrase and no recovery. The key files are the
+  only copy. Losing them loses the funds. `export` is a copy you make; the policy
+  file and the ledger are not exported.
 
 ## The ledger
 
 `ledger.jsonl` contains signed, broadcastable transactions. Treat it as
 sensitive as a key file: `0600`, never committed, never shared, never printed
 raw. It is gitignored in the repository.
+
+In `allowlist` mode this file is the allowlist, so removing a payee means appending
+to it, not editing it: `revoke <address>` writes one `revoked` row per open send to
+that payee on the active cluster. It recalls nothing that already landed, and the
+chain is never asked about a revoked row again — the command prints the hash so the
+human can check it with `status <hash>`.
 
 ## Approvals
 

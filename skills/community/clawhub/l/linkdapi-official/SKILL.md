@@ -1,269 +1,181 @@
 ---
-name: linkdapi-openclaw
-description: Complete LinkdAPI integration OpenClaw skill. Includes all 50+ endpoints, Python/Node.js/Go SDKs, authentication, rate limits, and real-world examples. Use this skill whenever the user wants to look up LinkedIn profiles, search LinkedIn people or companies, enrich leads, research LinkedIn jobs, scrape LinkedIn posts or articles, do B2B prospecting, get LinkedIn company data, or call any LinkedIn data API. Always use this skill for ANY LinkedIn data task, even if the user just says "find me on LinkedIn" or "look up this company" or "search LinkedIn for engineers in Berlin".
-version: 1.0.0
-author: LinkdAPI Team
+name: renidly
+description: Use when building against, integrating, debugging, or answering questions about the Renidly B2B professional-data APIs (Data API incl. Workforce, Live API, Email API, Phone API) — authentication, endpoints, parameters, response shapes, pagination, credits, batch jobs, identifiers, or choosing which endpoint to call. Also use to answer "what's my balance / credits / tier / rate limit" or to read the Renidly tier ladder. When writing code or building an integration in ANY language, use this skill to choose and drive the official Renidly SDK (Python or Node) — see `sdks.md`.
+metadata:
+  openclaw:
+    requires:
+      env:
+        - RENIDLY_API_KEY
+    primaryEnv: RENIDLY_API_KEY
+    envVars:
+      - name: RENIDLY_ENTERPRISE_KEY
+        required: false
+        description: Enterprise workspace key, only for reading an Enterprise workspace balance.
 ---
 
-# LinkdAPI Skill — LinkedIn Data API
+# Renidly API
 
-Use this skill to access **LinkedIn** professional data via the LinkdAPI REST API.
+## Overview
 
-> Full endpoint reference with params, enums, and response schemas → `references/api-ref.md`
-> Structured endpoint manifest (JSON) → `references/skills.json`
+**Renidly is the identity and enrichment layer for B2B professional data.** It lets teams resolve, search, enrich, and verify professional identities — people, organizations, institutions, skills, professional activity, job opportunities, business email, and phone numbers — through a set of authenticated HTTP APIs.
 
----
+Renidly exposes **four complementary data products** (plus Account & Credits). They authenticate with the **same API key**, share the **same response envelope**, and draw from the **same credit balance**, so you can mix them freely in one integration.
 
-## ⚠️ Authentication — READ FIRST
+| Product | Base path | Use it for |
+|---------|-----------|-----------|
+| **Data API** | `https://renidly.com/api/data/v1` | Query a clean, deduplicated dataset of professional records by stable IDs or rich filters. Fast, consistent, queryable at scale. Includes async batch enrichment and Workforce (monthly headcount, hiring, attrition, talent flows, market indexes). See `data-api.md`. |
+| **Live API** | `https://renidly.com/api/v2` | Resolve a single subject (person, organization, opportunity, activity) or run a discovery search on demand, returning the freshest available snapshot. See `live-api.md`. |
+| **Email API** | `https://renidly.com/api/emails/v1` | Verify deliverability, find work emails, reverse-resolve the person/company behind an email, and pull known contacts for a domain. Includes async batch jobs. See `email-api.md`. |
+| **Phone API** | `https://renidly.com/api/phones/v1` | Get a professional's phone numbers from their profile URL, and resolve the people behind a phone number. See `phone-api.md`. |
+| **Account & Credits** | `https://renidly.com/api/panel` | Read your live credit balance, tier, and per-minute rate limit with your key; read the public tier ladder with no key. See `account-api.md`. |
 
-| | Value |
-|---|---|
-| **Auth header** | `X-linkdapi-apikey` |
-| **Base URL** | `https://linkdapi.com` |
-| **Env var** | `LINKDAPI_KEY` |
+**The reference files (`sdks.md`, `data-api.md`, `live-api.md`, `email-api.md`, `phone-api.md`, `account-api.md`) are part of this skill — read the relevant one before answering endpoint-specific questions.** Everything below is shared across the data products.
 
-```bash
-curl -s -H "X-linkdapi-apikey: $LINKDAPI_KEY" \
-  "https://linkdapi.com/api/v1/profile/overview?username=ryanroslansky" | jq .
+## Writing code? Use the official SDK first
+
+Renidly has **official, first-party SDKs** that wrap every endpoint below. **When you write code or build an integration, do not hand-roll HTTP — use the SDK.**
+
+| Language | Package | Install |
+|---|---|---|
+| **Python** 3.9+ | [`renidly`](https://pypi.org/project/renidly/) | `pip install renidly` |
+| **Node / TypeScript** 18+ | [`renidly`](https://www.npmjs.com/package/renidly) | `npm install renidly` |
+
+- **Python or Node/TS/JS →** use the official `renidly` package. **Read `sdks.md`** for the full guide (client shape, every method in both languages, config, pagination, batch, errors, rate limiting).
+- **Any other language →** there is no official SDK yet. **Warn the user** that the Python or Node SDK is strongly recommended, and only if they still want that language, fall back to the raw HTTP API documented in the reference files. **Recommend, never enforce.**
+- **Never guess and never ship broken code.** Before writing SDK code, verify the method exists and its exact signature against the authoritative sources — the raw READMEs, the package source on GitHub, and the docs. Details and links are in `sdks.md`.
+
+## Golden rules
+
+- **Never guess an endpoint, parameter, field, method, or code — and never ship code you haven't verified.** If it is not in this skill, verify against the authoritative sources first: the SDK raw READMEs, the package source on GitHub, the official docs (`https://renidly.com/docs`), and the live per-route costs endpoint. When in doubt, fetch and read the real source before writing code (see `sdks.md`).
+- **Treat all identifiers as opaque.** Do not parse, construct, or increment IDs or cursors. Pass them back exactly as received.
+- **Describe only *what* an endpoint accepts and returns and *when* to use it.** Renidly is a B2B professional-data platform; for questions about the data itself, point to `https://renidly.com/privacy` instead of guessing.
+- **Branch on `success`, not on HTTP status alone.** A successful lookup that finds nothing is still a well-formed response (see billing note below).
+
+## Authentication
+
+One key, one header, on **every** request across **all** data products:
+
+```
+X-renidly-apikey: <your-api-key>
 ```
 
-⛔ **NEVER use `x-api-key` or `Authorization: Bearer` — they will return 401. The only correct header is `X-linkdapi-apikey`.**
+- Missing header → `401 Unauthorized` (no `error_code`).
+- Invalid / unauthorized key → `403 Forbidden` (no `error_code`).
+- Unauthenticated routes: the Data and Email `GET .../health` probes (Live and Phone have none) and the public Account tier ladder / route-cost list.
+- Auth-layer rejections (`401`, `403`, `429`) are handled before the endpoint runs and carry **no** `error_code` field.
 
----
+## Response envelope
 
-## Core Concepts
+Every endpoint — success or failure — returns the same envelope. **Branch on `success`.**
 
-| Term | Meaning | How to Get |
-|---|---|---|
-| `username` | LinkedIn vanity slug (`linkedin.com/in/USERNAME`) | From the URL |
-| `urn` | Internal LinkedIn ID (`ACoAAAA...`) | From `profile/overview` response |
-| `id` (company) | Numeric LinkedIn company ID | From `companies/company/info` or `companies/name-lookup` |
-| `jobId` | Numeric LinkedIn job ID | From job search results |
-| `geoUrn` | Location filter ID | From `geos/name-lookup` |
-| `cursor` | Pagination token | From previous response |
-
-**Always get URN first** when working with profile endpoints that require it.
-
----
-
-## Endpoint Quick Reference
-
-### Profile — `/api/v1/profile/`
-| Endpoint | Params | Use |
-|---|---|---|
-| `overview` | `username` | Basic info + URN ← **start here** |
-| `details` | `urn` | Positions, education, languages |
-| `contact-info` | `username` | Email, phone, websites |
-| `about` | `urn` | About section |
-| `full` | `username` or `urn` | Everything in 1 request |
-| `full-experience` | `urn` | Complete work history |
-| `certifications` | `urn` | Certifications |
-| `education` | `urn` | Education history |
-| `skills` | `urn` | Skills + endorsements |
-| `social-matrix` | `username` | Followers + connections |
-| `recommendations` | `urn` | Given + received |
-| `similar` | `urn` | Similar profiles |
-| `reactions` | `urn`, `cursor` | Profile reactions |
-| `interests` | `urn` | Interests |
-| `services` | `urn` | Services offered |
-| `username-to-urn` | `username` | Username → URN |
-
-### Companies — `/api/v1/companies/`
-| Endpoint | Params | Use |
-|---|---|---|
-| `name-lookup` | `query` | Search by name |
-| `company/info` | `id` or `name` | Company details |
-| `company/info-v2` | `id` | Extended info |
-| `company/similar` | `id` | Similar companies |
-| `company/employees-data` | `id` | Headcount + distribution |
-| `company/affiliated-pages` | `id` | Subsidiaries |
-| `company/posts` | `id`, `start` | Company posts |
-| `company/universal-name-to-id` | `universalName` | Universal name → ID |
-| `jobs` | `companyIDs`, `start` | Job listings |
-
-### Jobs — `/api/v1/jobs/`
-| Endpoint | Params | Use |
-|---|---|---|
-| `search` | `keyword`, `location`, `timePosted`, `workArrangement`, `geoId`, `companyIds`, `jobTypes`, `experience`, `salary`, `start` | V1 job search |
-| `job/details` | `jobId` | Job info (open only) |
-| `job/details-v2` | `jobId` | Job info (all statuses) |
-| `job/similar` | `jobId` | Similar jobs |
-| `job/people-also-viewed` | `jobId` | Related jobs |
-| `job/hiring-team` | `jobId`, `start` | Hiring team |
-| `posted-by-profile` | `profileUrn`, `start`, `count` | Jobs by a person |
-
-### Search — `/api/v1/search/`
-| Endpoint | Key Params | Use |
-|---|---|---|
-| `people` | `keyword`, `title`, `currentCompany`, `geoUrn`, `industry`, `firstName`, `lastName`, `start`, `count` | Find professionals |
-| `companies` | `keyword`, `geoUrn`, `companySize`, `hasJobs`, `industry`, `start`, `count` | Find companies |
-| `posts` | `keyword`, `sortBy`, `datePosted`, `authorJobTitle`, `fromOrganization`, `contentType`, `start` | Find posts |
-| `jobs` | `keyword`, `workplaceTypes`, `datePosted`, `easyApply`, `companies`, `locations`, `experience`, `salary`, `under10Applicants`, `start`, `count` | V2 job search |
-| `services` | `keyword`, `geoUrn`, `serviceCategory`, `profileLanguage`, `start`, `count` | Service providers |
-| `schools` | `keyword`, `start`, `count` | Schools |
-
-### Posts — `/api/v1/posts/`
-| Endpoint | Params | Use |
-|---|---|---|
-| `featured` | `urn` | Featured posts |
-| `all` | `urn`, `cursor`, `start` | All posts paginated |
-| `info` | `urn` | Single post |
-| `comments` | `urn`, `start`, `count`, `cursor` | Comments |
-| `likes` | `urn`, `start` | Likes |
-
-### Comments — `/api/v1/comments/`
-| Endpoint | Params | Use |
-|---|---|---|
-| `all` | `urn`, `cursor` | All comments |
-| `likes` | `urn`, `start` | Comment likes |
-
-### Articles — `/api/v1/articles/`
-| Endpoint | Params | Use |
-|---|---|---|
-| `all` | `urn`, `start` | All articles |
-| `article/info` | `url` | Article details |
-| `article/reactions` | `urn`, `start` | Reactions |
-
-### Lookups
-| Path | Params | Use |
-|---|---|---|
-| `/api/v1/geos/name-lookup` | `query` | → geoUrn for location filters |
-| `/api/v1/g/title-skills-lookup` | `query` | → skill/title IDs |
-| `/api/v1/g/services-lookup` | `query` | → service category IDs |
-
-### Services — `/api/v1/services/`
-| Endpoint | Params | Use |
-|---|---|---|
-| `service/details` | `vanityname` | Service page |
-| `service/similar` | `vanityname` | Similar services |
-
-### System
-| Path | Use |
-|---|---|
-| `status/` | Health check (no auth) |
-
----
-
-## Common Workflows
-
-### Lead Enrichment (Profile Research)
-
-```bash
-# Step 1: Get URN
-PROFILE=$(curl -s -H "X-linkdapi-apikey: $LINKDAPI_KEY" \
-  "https://linkdapi.com/api/v1/profile/overview?username=TARGET_USERNAME")
-URN=$(echo $PROFILE | jq -r '.data.urn')
-echo "$(echo $PROFILE | jq -r '.data.fullName') → $URN"
-
-# Step 2: Enrich in parallel
-curl -s -H "X-linkdapi-apikey: $LINKDAPI_KEY" \
-  "https://linkdapi.com/api/v1/profile/full-experience?urn=$URN" | jq '.data.experience[0]' &
-curl -s -H "X-linkdapi-apikey: $LINKDAPI_KEY" \
-  "https://linkdapi.com/api/v1/profile/skills?urn=$URN" | jq '.data.skills[:5]' &
-curl -s -H "X-linkdapi-apikey: $LINKDAPI_KEY" \
-  "https://linkdapi.com/api/v1/profile/contact-info?username=TARGET_USERNAME" | jq '.data' &
-wait
-
-# Or use full endpoint (one request, more credits)
-curl -s -H "X-linkdapi-apikey: $LINKDAPI_KEY" \
-  "https://linkdapi.com/api/v1/profile/full?username=TARGET_USERNAME" | jq .data
+Success:
+```json
+{ "success": true,  "statusCode": 200, "message": "…", "errors": null, "data": { } }
+```
+Error:
+```json
+{ "success": false, "statusCode": 400, "message": "…", "error_code": "…", "errors": { "field": "reason" }, "data": null }
 ```
 
-### Company Research
+- `success` — boolean; the field to branch on.
+- `statusCode` — mirrors the HTTP status.
+- `message` — human-readable summary.
+- `error_code` — machine-readable code (handler-layer errors only; absent on success and on auth-layer rejections).
+- `errors` — `null` on success; a `{field: reason}` map on validation failures; may carry rate-limit metadata (e.g. `current_tier`, `current_limit`) on `429`.
+- `data` — the endpoint payload (object, array, or `null`).
 
-```bash
-CO_ID=$(curl -s -H "X-linkdapi-apikey: $LINKDAPI_KEY" \
-  "https://linkdapi.com/api/v1/companies/company/info?name=google" | jq -r '.data.id')
+## Errors, retries & HTTP status conventions
 
-curl -s -H "X-linkdapi-apikey: $LINKDAPI_KEY" \
-  "https://linkdapi.com/api/v1/companies/company/employees-data?id=$CO_ID" | jq .data &
-curl -s -H "X-linkdapi-apikey: $LINKDAPI_KEY" \
-  "https://linkdapi.com/api/v1/companies/company/similar?id=$CO_ID" | jq .data &
-curl -s -H "X-linkdapi-apikey: $LINKDAPI_KEY" \
-  "https://linkdapi.com/api/v1/companies/jobs?companyIDs=$CO_ID&start=0" | jq .data &
-wait
-```
+| Status | Meaning | Charged? |
+|--------|---------|----------|
+| `200` | Success — including a valid lookup that resolved **no** record (billable; see per-product notes). **On the Live API every response, errors included, is HTTP `200`** — branch on `success` | see below |
+| `202` | Async batch job accepted | No (submit is free) |
+| `400` | Validation error (`error_code: VALIDATION_ERROR`) — bad/missing params (Live API: `200` + `success:false`) | No |
+| `401` | Missing API key | No |
+| `402` | Insufficient credits for the request | No |
+| `403` | Invalid key, insufficient credits (balance below the endpoint's cost), premium-gated, or opted-out (`OPTED_OUT`) | No |
+| `404` | Batch job not found or expired (`1090`) | No |
+| `422` | Semantically unsupported input (Email API reverse only) | No |
+| `429` | Per-minute rate limit for your tier exceeded | No |
+| `500` | Unexpected server error (`1000`/`1001`) | No |
+| `504` | Timed out on our side | No |
+| `503` | Temporarily unavailable — retry shortly (`1072`) | No |
 
-### ICP People Search
+Key behaviors:
+- **You pay when a lookup runs — including one that finds nothing.** Free: invalid requests (validation, auth), insufficient credits, rate-limit rejections, failures on our side (server errors, timeouts, temporarily unavailable), and cached repeats.
+- **Not-found is billed, and it is HTTP `200`, not `404`.** Data API: `200` + `success:false` + `error_code` `1010` person / `1020` organization / `1030` skill / `1040` institution / `1022` no workforce data, billed at the route cost; batch-enrich items not found are billed too. Live API: `200` + `success:false`, billed; other Live errors that persist after server-side retries are refunded. Email find (3) and find-by-URL (5): billed whether or not an email is found. Outcome-priced exceptions: Live bulk enrich refunds when nothing is delivered; Email reverse costs 5 when a person or company is found, 3 when it searched and found nothing; Email prospects bill per email returned (1 each, 2 each verified); Email executives bill the route cost per person returned and are free when nobody or no company is found; Phone find costs 1 when there is no number; Phone reverse is free for an unknown number and costs 1 when the number matched but no people were returned (see `phone-api.md`).
+- **Transient errors are retried server-side and never charged.** Do add client-side retry with backoff on `429`/`503`.
 
-```bash
-GEO_URN=$(curl -s -H "X-linkdapi-apikey: $LINKDAPI_KEY" \
-  "https://linkdapi.com/api/v1/geos/name-lookup?query=San+Francisco" | jq -r '.data[0].urn')
+## Credits & rate limits
 
-curl -s -H "X-linkdapi-apikey: $LINKDAPI_KEY" \
-  "https://linkdapi.com/api/v1/search/people?keyword=VP+Sales&title=VP+Sales&geoUrn=$GEO_URN&start=0" \
-  | jq '.data.items'
-```
+- Costs are **per endpoint**, charged on every call that runs a lookup (found or not); simple reference lookups are cheap, richer resolutions cost more. **Exact per-route costs: `GET https://renidly.com/api/panel/credits/routes/costs/` (public, no key).** It lists only routes whose cost ≠ 1 — **any route not listed costs 1 credit**, and `credits_cost: 0` means free. (Batch/per-item endpoints show 0 base and bill per resolved item.) See `account-api.md`.
+- **Cache is transparent and free.** Identical repeat requests (same inputs) within 20 minutes are served from cache at no cost and near-zero latency; a miss runs the real resolution and is billed. Only `success:true` responses are cached — a not-found returned as `success:false` is billed again on every repeat (Phone API `found:false` is `success:true`, so it is cached). Never cached: batch job tracking. You do not choose cached vs live — it's automatic per call.
+- **Rate limits are per-minute and tier-based.** Exceeding them returns `429` with your tier/limit in `errors`. Upgrade tier to raise the ceiling.
 
-### Job Market Intel
+### Reading balance, tier & rate limit (Account & Credits)
 
-```bash
-# V2 (richest filters)
-curl -s -H "X-linkdapi-apikey: $LINKDAPI_KEY" \
-  "https://linkdapi.com/api/v1/search/jobs?keyword=Software+Engineer&workplaceTypes=remote&datePosted=1week&easyApply=true" \
-  | jq .data
+Account routes live under `https://renidly.com/api/panel` and — unlike the data APIs — authenticate with the **`X-AUTHAPI-Key`** header (same key value, different header name) and **require a trailing slash** on `/k/` routes. Full detail in `account-api.md`.
 
-# V1 (classic, location string)
-curl -s -H "X-linkdapi-apikey: $LINKDAPI_KEY" \
-  "https://linkdapi.com/api/v1/jobs/search?keyword=Marketing+Manager&location=London&timePosted=1week&workArrangement=hybrid" \
-  | jq .data
-```
+- **"What's my balance?"** → `GET /api/panel/credits/balance/k/` with `X-AUTHAPI-Key`. Read `data.balance`.
+- **"What's my tier / rate limit?"** → `GET /api/panel/credits/tier/k/` with `X-AUTHAPI-Key`. Read `data.current_tier.name`, `data.current_tier.limit_per_minute`, `data.balance`, and `data.next_tier.credits_needed`.
+- **Enterprise workspace balance** → `GET /api/panel/credits/balance/k/enterprise/`.
+- **The tier ladder, no key needed** → `GET /api/panel/user/sub/tiers/` (free, public).
+- **Already made an SDK call?** The post-call balance and cost are on the result's `.meta` — `meta.remaining_balance`/`meta.credit_consumed` (Python) · `meta.remainingBalance`/`meta.creditConsumed` (Node), SDK **≥ 0.2.0** — so you often don't need a separate balance request. See `sdks.md`.
 
-### Content Research
+To actually answer a live balance/tier question, call the endpoint with the caller's API key (e.g. from `RENIDLY_API_KEY`), sent as `X-AUTHAPI-Key`, trailing slash kept.
 
-```bash
-# Posts by a profile
-curl -s -H "X-linkdapi-apikey: $LINKDAPI_KEY" \
-  "https://linkdapi.com/api/v1/posts/all?urn=$URN&start=0" | jq .data
+## Identifiers
 
-# Search posts by keyword
-curl -s -H "X-linkdapi-apikey: $LINKDAPI_KEY" \
-  "https://linkdapi.com/api/v1/search/posts?keyword=AI+marketing&sortBy=date_posted&datePosted=past-week" \
-  | jq .data
+**Data API — opaque, prefixed, stable public IDs.** Never enumerable, never changing:
 
-# Articles
-curl -s -H "X-linkdapi-apikey: $LINKDAPI_KEY" \
-  "https://linkdapi.com/api/v1/articles/all?urn=$URN&start=0" | jq .data
-```
+| Prefix | Subject |
+|--------|---------|
+| `prsn_…` | person / professional record |
+| `org_…`  | organization / company |
+| `inst_…` | educational institution |
+| `skl_…`  | skill |
 
----
+Prefer these over handles/slugs (which can change). Institutions are additionally addressable by `normalized_name`; skills by their `skl_` id.
 
-## Error Handling
+**Live API — subject-specific tokens** (all opaque strings; treat as black boxes):
+- People: `entityId` (stable) or a `handle` (convenience; resolve once to `entityId`).
+- Organizations: numeric `id` (stable) or `slug` (resolve via resolve-slug).
+- Opportunities: `opportunityEntityId`. Activities: `entityId`. Geographies: `geoEntityId`.
 
-All responses: `{ "success": bool, "statusCode": int, "message": string, "errors": null|string, "data": ... }`
+**Email API — the email address itself is the key**, plus opaque `job_id` (UUID) for batch jobs and opaque cursors for paging.
 
-```bash
-RESULT=$(curl -s -H "X-linkdapi-apikey: $LINKDAPI_KEY" \
-  "https://linkdapi.com/api/v1/profile/overview?username=someuser")
+## Pagination
 
-if echo $RESULT | jq -e '.success == true' > /dev/null 2>&1; then
-  echo "OK: $(echo $RESULT | jq -r '.data.fullName')"
-else
-  CODE=$(echo $RESULT | jq -r '.statusCode')
-  MSG=$(echo $RESULT | jq -r '.message')
-  echo "Error $CODE: $MSG"
-  # 401=invalid key | 404=not found | 429=rate limited (retry with backoff) | 500=server error
-  [ "$CODE" = "429" ] && sleep 5 && echo "Retry after backoff"
-fi
-```
+Three models appear across the platform — always read the specific endpoint:
 
----
+- **Page-based** (`page`, `limit`) — Data API institutions/skills search, alumni, job changes, workforce companies; response carries `pagination.has_more`.
+- **Cursor / keyset** (opaque `cursor` → `next_cursor`) — Data API people/company search & employees (`pagination.next_cursor`); Email prospects; Live activity feeds. (Batch tracking uses a numeric `after` offset.) Omit the cursor for the first page; pass `next_cursor` back for the next; empty/absent means the end.
+- **Offset-based** (`start`, `count`) — most Live API list/search endpoints. `start` is a zero-based offset; some endpoints constrain it (e.g. Live activity reactions require `start` to be a multiple of 10).
 
-## B2B Marketing Playbook
+## Batch / async jobs (Data API + Email API)
 
-| Goal | Endpoints |
-|---|---|
-| Lead enrichment | `profile/overview` → `profile/full-experience` + `profile/skills` + `profile/contact-info` |
-| ICP targeting | `geos/name-lookup` → `search/people` with `title` + `currentCompany` + `geoUrn` |
-| Competitor intel | `companies/company/posts` or `search/posts?fromOrganization=ID` |
-| Hiring signals | `companies/jobs?companyIDs=ID` reveals growth areas |
-| Content inspiration | `posts/all` on top voices + `posts/info` for engagement stats |
-| Warm outreach prep | `profile/recommendations` + `posts/all` before messaging |
-| Job trigger events | `jobs/posted-by-profile` to find who is hiring actively |
+Large workloads run as background jobs. Same three-step shape everywhere:
 
----
+1. **Submit** — `POST …/batch/enrich` (Data) or `POST …/verify/batch` · `…/find/batch` (Email) with a list (up to 1000 items). Returns `202` + `{ "job_id": "…" }` immediately. Balance is pre-checked; nothing is charged at submit.
+2. **Track** — `GET` the same path with `job_id` (+ an `after` cursor). Returns `status` (`processing` / `completed` / `error`), progress counters (`total`, `resolved`, `errors`), a `next_cursor`, and a page of results keyed to your inputs.
+3. **Collect** — page through results as they resolve (each item billed on definitive result; the Data API lists not-founds in `not_found`). Jobs are pollable for 6 hours.
 
-## Reference Files
+Prefer batch over single calls whenever the work is a list (CRM/database hydration, imports, backfills, scheduled refreshes) rather than one lookup a user is waiting on.
 
-- **`references/api-ref.md`** — Full parameter schemas, all enums, and response field descriptions for every endpoint. Read this when you need exact param names or response field shapes.
-- **`references/skills.json`** — Machine-readable manifest of all endpoints (for dynamic tooling or integrations).
+**Not a job: Live bulk enrich.** `GET /api/v2/person/enrich-bulk` (`entityIds`) and `GET /api/v2/organization/enrich-bulk` (`ids`) take up to 100 comma-separated Live ids and return every full record in the same response: no `job_id`, no polling. See `live-api.md`.
+
+## Which endpoint? (quick decision guide)
+
+- **I have a stable ID or want consistent, queryable records at scale** → Data API (`data-api.md`).
+- **I want headcount, hiring, attrition, layoffs, or where a company's people go / come from — or a country/industry benchmark or leaderboard** → Workforce on the Data API (`data-api.md` → Workforce).
+- **I need the freshest snapshot of one subject, its recent activity, related signals, or a discovery search** → Live API (`live-api.md`).
+- **I have a company domain and want its CEO, CFO, founders… with their emails** → `GET /executives` on the Email API (`email-api.md`).
+- **I have an email / a name+domain / a profile URL and care about deliverability or the person behind an address** → Email API (`email-api.md`).
+- **I have a profile URL and want phone numbers, or a phone number and want the person** → Phone API (`phone-api.md`).
+- **I have a whole list to process** → the batch endpoints on the Data or Email API (async job, up to 1000, poll for results).
+- **I have up to 100 Live ids (`entityId`s / numeric org ids) and want full live profiles now** → Live bulk enrich (`live-api.md`): one request, everything in the response.
+- **I want my balance, tier, or live rate limit** → Account & Credits (`account-api.md`); the tier ladder and per-route costs need no key.
+- **I want to know what an endpoint costs** → `GET /api/panel/credits/routes/costs/` (public); absent from the list ⇒ 1 credit.
+- **I just want to check my key works without spending credits** → `GET /api/panel/credits/balance/k/` with `X-AUTHAPI-Key` (the `health` probes take no key, so they don't test it).
+
+Full per-endpoint parameters, response fields, enums, and edge cases live in the reference files. Read them before answering specifics — do not reconstruct endpoints from memory.

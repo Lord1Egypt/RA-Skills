@@ -3,7 +3,7 @@
 """13 类业态移交节点模块——按业态取模板、与项目台账做对照。
 
 为什么要有这个脚本：
-    公司《施工管理手册》3.4.3 附了 13 张"业态移交节点模块"表，合计 2140 条节点，
+    公司企业工期管理制度3.4.3 附了 13 张"业态移交节点模块"表，合计 2140 条节点，
     每种业态的节点清单、管控级别、完成标准、验证资料都不同（住宅 87 条、
     医疗卫生 182 条、机场 167 条……）。此前本 skill 只有一套按住宅自拟的
     73 个节点，换业态（医院、厂房、商业）就得手改，等于没编。
@@ -83,7 +83,7 @@ def export(x, outdir, fmts=("xlsx",)):
         ws.row_dimensions[1].height = 28
 
         ws.merge_cells("A2:G2")
-        c = ws.cell(2, 1, f"来源：施工管理手册 2022 版《施工管理手册》表单模板｜"
+        c = ws.cell(2, 1, f"来源：企业工期管理制度表单模板｜"
                           f"{d['source']}｜管控级别 1/2/3 由公司统一定义，移交节点单列")
         c.font = Font(name="宋体", size=8)
         c.alignment = Alignment(wrap_text=True, vertical="center")
@@ -121,7 +121,7 @@ def export(x, outdir, fmts=("xlsx",)):
         from docx_writer import Docx
         doc = Docx(page="A3", orient="landscape")
         doc.title(f"{x['label']}业态移交节点模块", size=15,
-                  sub=f"共 {d['count']} 个节点｜来源 施工管理手册 2022 版《施工管理手册》表单模板")
+                  sub=f"共 {d['count']} 个节点｜来源 企业工期管理制度表单模板")
         rows = [heads] + [[n["no"], n["stage"], n["sub"], LEVEL_CN.get(n["level"], n["level"]),
                            n["name"], n["cat"], n["standard"], n["evidence"]] for n in d["nodes"]]
         doc.table(rows, widths_cm=[1.2, 2.0, 3.0, 1.8, 8.6, 1.9, 10.6, 7.0],

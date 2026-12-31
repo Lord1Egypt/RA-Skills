@@ -1,5 +1,5 @@
 #!/bin/bash
-# vllm-ascend PD 分离 routeserver 专用启动模板(RouteServer 单例,不运行 vllm serve,不消耗 NPU 卡,实例数只能为 1)
+# vllm-ascend PD 分离 routeserver 专用启动模板(RouteServer 单例,不运行 vllm serve,进程不使用 NPU 算力,实例数只能为 1)
 # RouteServer 由镜像提供(镜像内含 route-server/config_generator/模板/pipelines/metrics 及 bash),脚本不再携带任何二进制
 
 set -e
@@ -8,7 +8,7 @@ CUR_DIR=$(cd "$(dirname "$0")" && pwd)
 
 # ---------- routeserver 角色: RouteServer 单例,不运行 vllm serve ----------
 # RouteServer 推理编排前端: 接收客户端请求,PD 请求层编排(prefill 改写/decode 注入 KV)+ 调度 + 健康检查
-# routeserver 不消耗 NPU 卡,实例数只能为 1
+# routeserver 进程不使用 NPU 算力(专属池 0 卡/公共池 1 卡规格),实例数只能为 1
 # prefill/decode master 集合按部署模式推导(官网 PD 多 P = 外部 DP 语义: 每个 P 实例都是完整
 # API server,代理接收全部 prefiller 端点,pd_disaggregation 文档"--prefiller-ports: 所有 prefiller
 # 端口";仅单引擎跨实例 DP(组内 master+headless worker)时只有 head master 接受请求,其余实例为
@@ -29,7 +29,7 @@ PREFILLER_PORTS="${PREFILLER_PORTS_ENV:-}"
 DECODER_HOSTS="${DECODER_HOSTS_ENV:-}"
 DECODER_PORTS="${DECODER_PORTS_ENV:-}"
 if [ -n "${GLOBAL_RANK_TABLE_FILE_PATH:-}" ]; then
-    # 等待 rank table status=completed 再解析: routeserver(0 卡)秒级启动,读未完成的 rank table
+    # 等待 rank table status=completed 再解析: routeserver(专属池 0 卡/公共池 1 卡)秒级启动,读未完成的 rank table
     # 会漏注册后启动的实例(实测 PD 1P1D routeserver 只注册到一半 decoder);
     # 超时(600s)后退回 envs 兜底,envs 也为空则由下方错误分支退出
     _rt_waited=0

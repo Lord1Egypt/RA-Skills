@@ -80,6 +80,10 @@ installs the lock as it is, without comparing it to the declaration, and fails w
 when the lock is missing. The two can't be combined. `ohi lock --check` fails with `LOCK_OUTDATED`
 in the same cases as `sync --locked`, without catalog requests or writes.
 
+`add`, `sync` and `lock` refuse a lock with any URL outside `https://api.ohi.dev/files/packages/`,
+with `INVALID_PROJECT`, before any request. `--trust-lock-hosts` or `OHI_TRUST_LOCK_HOSTS=1`
+allows it. Only use them when the user trusts the project files.
+
 ## Revisions in a lock
 
 The lock keeps the revision it selected for each version. `sync`, `lock` and adding other

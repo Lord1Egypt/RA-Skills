@@ -1,0 +1,31 @@
+name: landing-page-anatomy
+version: 0.1.0
+summary: "Page Anatomy — карта страницы и чек-лист"
+description: "Даёт структуру страницы под задачу с лимитами слов, набор мета-тегов и чек-лист из 14 пунктов перед публикацией: SEO, доступность, производительность, форма. Keywords: page structure, seo checklist, content outline, структура страницы, чек-лист."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: true
+network: false
+dry_run: true
+npm_package: "landing-page-anatomy-spru"
+script: "page_anatomy.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3

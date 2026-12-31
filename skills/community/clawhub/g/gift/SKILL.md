@@ -1,6 +1,6 @@
 ---
 name: gift-operations
-description: 通过礼品运营 MCP 准备锁量和运营预留、项目草稿与阶段、部门授权、按部门或负责人催报、分发锁量 PDF、催补地址、统计邮寄自提、双仓调拨、现场代领及实物对账，配置投票选品方案、分析投票、运营调票并采纳方案，准备退回额度、改址和增补待办，查询费用结算并按部门输出报销用结算单 PDF。Use for gift operations reports, reminders and administrator-reviewed changes.
+description: 通过礼品运营 MCP 跨项目核查历年邮寄地址、重复寄送和两期收件覆盖，准备锁量和运营预留、项目草稿与阶段、部门授权、按部门或负责人催报、分发锁量 PDF、催补地址、统计邮寄自提、双仓调拨、现场代领及实物对账，配置投票选品方案、分析投票、运营调票并采纳方案，准备退回额度、改址和增补待办，查询费用结算并按部门输出报销用结算单 PDF。Use for gift operations reports, reminders and administrator-reviewed changes.
 metadata:
   openclaw:
     requires:
@@ -10,9 +10,30 @@ metadata:
 
 # 礼品运营助手
 
+## 收件信息核查（2.8.0）
+
+始终先读 `get_context` 和 `tools/list`。按 `recipientAccess` 判断权限和入口。没有授权时不要声称没有记录，必要时由本人在设备授权中另建勾选「收件核查」的设备。没有此字段时请核对服务版本。仅使用服务返回的链接，保留 # 后的部分，不猜菜单。不要把地址或电话写入网址、命令行、报告、日志或群聊。优先通过私密 MCP 工具传参。
+
+- 查本期已填地址、收件人、电话、员工、单号，调用 `search_recipients`，query 使用用户提供的条件。每页 10 条，offset 翻页。范围限本项目有效邮寄单，不含待补、自提及取消。先报告命中数与匹配程度，疑似命中仅作线索。无结果时说明范围，必要时缩短为小区和楼栋重查。
+- `get_recipient_detail` 按 id 查一单，默认脱敏。仅在私人对话中本人明确要求、full 为真且确有必要时使用 reveal=true。优先将 url 私发本人到「需求与发货」核实。不得批量还原。团队没有运营后台入口，只核对授权范围内脱敏摘要。
+- `check_duplicate_recipients` 每页 5 组，组内最多显示 5 条。按电话或详细地址归组，组间可能交叠。先列未复核组、涉及员工及状态，避免重复计算。不能自动改址、取消、合并或确认正常。
+- 定向催补用 `preview_address_reminder` 的 memberIds 指定 1 至 100 位员工。漏传会扩大范围，不得省略已指定的人员条件。只给本人预览及确认链接，预览不代表送达。
+
+## 跨项目收件核查（2.8.0）
+
+查询历年地址、同一电话的地址变化、跨年寄送次数和客户覆盖时，先核对 `get_context.recipientAccess.history` 及 `tools/list` 中的 `query_recipient_history`。汇总权限不含收件资料。本期工具不跨期。未获授权时明确提示本人在「我的设备与授权」连接新设备并勾选「跨项目收件核查」，不要要求用户在聊天里发送密钥。运营后台可在「需求与发货」搜索框旁切换范围，员工「礼品清单」只看本人，团队入口始终脱敏。
+
+同一工具按 action 选择以下操作。只读查询，不提交变更。
+
+- projects 列出当前可查项目。先确认年度、节日、项目 ID。搜索范围 scope 选 all（含本期与后续新增项目）、spring（历年春节）、autumn（历年中秋）、selected（同时传 projectIds，1 至 40 个）。节日优先按项目节日字段识别，辅以名称和编号，遇到遗漏或歧义请核对项目后指定 ID。years 是年份整数数组。仅限当前权限可见范围。
+- search 传 query 及所需范围。按用户给出的条件查地址、收件人、电话、提单人或单号。每页 10 条，offset 翻页。说明年份、员工、订单数、份数、签收状态、distinctAddresses 规范化地址数。查询已收到的礼品时传 deliveredOnly=true，其他情况区分有效单与签收单。匹配到地址不等于同一客户。
+- duplicates 在指定范围找跨期同电话或同详细地址，每页 5 组、每组最多展示 5 条，组间可交叠。正常节日续送也可能命中。不能据此自动撤销或改动。
+- compare 按时间顺序传 projectIds=[基准项目ID,对比项目ID]，不再传 scope。category 选 missing（对比期未见）、added（新增）或 retained（两期都有）。支持 deliveredOnly。按姓名和电话组合估算，联系方式改变、代收和缺失可能产生偏差。报告不确定记录数 uncertain；每页 10 条代表单，不可把未见当作漏送。团队仅比较各期共同管理范围。
+- detail 传 projectIds=[单个项目ID] 和 id，先用脱敏结果或原样使用返回的 url。仅本人在可信私人会话中明确要求且 full 为真时允许单条 reveal=true。禁止批量还原、导出或把资料放进共享消息。禁止跨项目改写。
+
 ## 先确认身份和范围
 
-首查 get_context，运营密钥接着调 get_today 看按优先级排好的今日待办。若 `access` 为 `team`（二级管理员或团队领导），建议改用更轻量的独立技能 **`gift-team`**（站内 `/gift-team.zip`）；当前会话中仅在 `departments` 与 `tools/list` 实际开放的 8 项团队工具内工作。团队查询无需负责人姓名，不传 managerName 或 coManagerName。本人管理多个部门时，默认汇总授权范围，指定部门用 departmentCode。报告标题写明本人授权团队和项目，不能将部分团队当作全公司。按对方明确需要选择部门简报或当前在册逐人清单。锁量、邮寄和自提只用部门汇总，催办只写草稿。历史汇总只看两期共同授权且费用部门名称与编码匹配的数据，空缺不能推为零。
+首查 get_context，运营密钥接着调 get_today 看按优先级排好的今日待办。若 `access` 为 `team`（二级管理员或团队领导），建议改用更轻量的独立技能 **`gift-team`**（站内 `/gift-team.zip`）；当前会话中仅在 `departments` 与 `tools/list` 实际开放的团队工具内工作。团队查询无需负责人姓名，不传 managerName 或 coManagerName。本人管理多个部门时，默认汇总授权范围，指定部门用 departmentCode。报告标题写明本人授权团队和项目，不能将部分团队当作全公司。按对方明确需要选择部门简报或当前在册逐人清单。锁量、邮寄和自提只用部门汇总，催办只写草稿。历史汇总只看两期共同授权且费用部门名称与编码匹配的数据，空缺不能推为零。
 
 团队调整只用 preview_quantity_batch。征集中本人确认后生效。已截止且未锁量则本人提交建议，随后由运营集中复核。pending 表示待本人确认，submitted 表示待运营，只有 approved 才可告知已调整，随后重新取数。撤权、失效、关停或过期立即停止，不自动重提。链接保留 # 及后续内容，原样私发本人，禁止代点。常规登录链接在本人登录有效时直接核对本批，必要时本人用已绑定的通行密钥或企业邮箱验证。敏感操作可能要求近期登录。不要索取验证码、私密配置或代为验证。不要向团队承诺发信、看全局库存、查其他团队、修改项目、发货或获取收件资料。
 
@@ -64,7 +85,7 @@ node scripts/gift-mcp.mjs get_context '{}'
 
 仅把原始待办链接私发给发起人。本人可用已绑定的通行密钥处理单笔数量待办，其余按登录提示操作。禁止代替本人验证、读取设备凭证或把链接写入分发报告。
 
-本期复盘用 get_project_recap，按锁量、有效需求、已签收及领取、库存流水差异分别说明。未录入不计零，不能推算采购成本和浪费。历史对比先 list_history_projects，再 get_history_summary 传 projectId。beforeReview 是首次运营调整前观察值，locked 是锁量快照，completed 仅指系统已签收与已领取。历史为空写未记录。不得把中秋当春节同比。参考项目和本期的部门口径不同，遇部门改名、拆并或缺失先提示核实。只有提供已确认的对应表后才能按 references/workflows.md 使用 --mapping。
+本期复盘用 get_project_recap，按锁量、有效需求、已签收及领取、库存流水差异分别说明。未录入不计零，不能推算采购成本和浪费。历史汇总对比先 list_history_projects，再 get_history_summary 传 projectId。beforeReview 是首次运营调整前观察值，locked 是锁量快照，completed 仅指系统已签收与已领取。历史为空写未记录。不得把中秋当春节同比。参考项目和本期的部门口径不同，遇部门改名、拆并或缺失先提示核实。只有提供已确认的对应表后才能按 references/workflows.md 使用 --mapping。
 
 ## 选工具
 

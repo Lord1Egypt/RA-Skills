@@ -440,7 +440,20 @@ async function main() {
     return readFileSync(outPath);
   }
 
-  function packIco(entries) {
+  async function packIco(entries) {
+    // WPF can drop indexed PNGs or reject RGB PNGs in a 32bpp directory.
+    // Keep the legacy DIBs and already-correct RGBA payloads unchanged.
+    const rgbaPng = (buf) => buf.length >= 33 && buf.readUInt32BE(0) === 0x89504e47 &&
+      buf.toString("ascii", 12, 16) === "IHDR" && buf[24] === 8 && buf[25] === 6;
+    for (const entry of entries) {
+      if (entry.dib) continue;
+      if (!rgbaPng(entry.buf)) {
+        entry.buf = await sharp(entry.buf).toColourspace("srgb").ensureAlpha()
+          .png({ compressionLevel: 9, palette: false }).toBuffer();
+      }
+      if (!rgbaPng(entry.buf) || entry.buf.readUInt32BE(16) !== entry.size || entry.buf.readUInt32BE(20) !== entry.size)
+        fail(`the ${entry.size}px ICO frame is not exact-size 8-bit RGBA PNG`);
+    }
     const header = Buffer.alloc(6);
     header.writeUInt16LE(0, 0); // reserved
     header.writeUInt16LE(1, 2); // type: icon
@@ -460,6 +473,57 @@ async function main() {
       offset += buf.length;
     });
     return Buffer.concat([header, dir, ...entries.map((e) => e.buf)]);
+  }
+
+  // png2icons 2.0.1 can overstate a final literal block's length in the
+  // legacy 16/32px PackBits RGB chunks. Rebuild just those chunks and their
+  // alpha masks; all modern PNG entries from png2icons are retained verbatim.
+  async function buildIcns(master) {
+    const icns = png2icons.createICNS(master, png2icons.BICUBIC2, 0);
+    if (!icns || icns.length < 8 || icns.toString("ascii", 0, 4) !== "icns" || icns.readUInt32BE(4) !== icns.length)
+      fail("png2icons could not build a valid .icns container");
+    const legacy = new Map();
+    for (const [size, rgbType, alphaType] of [[16, "is32", "s8mk"], [32, "il32", "l8mk"]]) {
+      const { data, info } = await sharp(master).resize(size, size).toColourspace("srgb").ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const count = size * size;
+      if (info.width !== size || info.height !== size || info.channels !== 4 || data.length !== count * 4)
+        fail(`could not decode the ${size}px ICNS frame as RGBA`);
+      const planes = Array.from({ length: 4 }, (_, c) => Buffer.from(Array.from({ length: count }, (_, p) => data[p * 4 + c])));
+      const blocks = [];
+      // ICNS RGB uses separate channel streams. Emit only literal blocks of
+      // 1–128 samples (control = length - 1); at 16/32px the few extra bytes
+      // are negligible and no run-length boundary can be misencoded.
+      for (const plane of planes.slice(0, 3)) {
+        for (let pos = 0; pos < count; pos += 128) {
+          const block = plane.subarray(pos, Math.min(pos + 128, count));
+          blocks.push(Buffer.from([block.length - 1]), block);
+        }
+      }
+      legacy.set(rgbType, Buffer.concat(blocks));
+      legacy.set(alphaType, planes[3]);
+    }
+    const header = Buffer.alloc(8);
+    header.write("icns", 0, "ascii");
+    const chunks = [header], seen = new Set();
+    for (let pos = 8; pos < icns.length;) {
+      if (pos + 8 > icns.length) fail("truncated ICNS chunk header");
+      const type = icns.toString("ascii", pos, pos + 4);
+      const len = icns.readUInt32BE(pos + 4);
+      if (len < 8 || pos + len > icns.length || seen.has(type)) fail("invalid or duplicate ICNS chunk");
+      seen.add(type);
+      if (legacy.has(type)) {
+        const payload = legacy.get(type), entry = Buffer.alloc(8);
+        entry.write(type, 0, "ascii");
+        entry.writeUInt32BE(8 + payload.length, 4);
+        chunks.push(entry, payload);
+        legacy.delete(type);
+      } else chunks.push(icns.subarray(pos, pos + len));
+      pos += len;
+    }
+    if (legacy.size) fail("missing ICNS legacy RGB or alpha chunk");
+    const result = Buffer.concat(chunks);
+    result.writeUInt32BE(result.length, 4);
+    return result;
   }
 
   const needsMaster =
@@ -522,7 +586,7 @@ async function main() {
             fail(`--ico-frame ${size} did not render an exact ${size}×${size} PNG`);
           entries.push({ size, buf });
         }
-        ico = packIco(entries);
+        ico = await packIco(entries);
         how = `exact frames: ${entries.map(({ size }) => size).join(", ")}px`;
         if (preset.kind === "app")
           warn("--ico-frame packs PNG entries; test embedded icons on target Windows versions (the default BMP path is more reliable before Windows 10)");
@@ -537,20 +601,30 @@ async function main() {
           { size: 128, buf: await png(masterBuf, 128) },
           { size: 256, buf: await png(masterBuf, 256) },
         ];
-        ico = packIco(entries);
+        ico = await packIco(entries);
         how = `16/32 from ${basename(opts.small)}, 48+ from the main mark`;
         if (preset.kind === "app")
           warn(
             `--small packs the .ico with PNG entries; for an icon embedded in a Windows executable, the BMP entries the default path writes render more reliably on Windows before 10`,
           );
       } else {
-        ico = png2icons.createICO(
+        const mixed = png2icons.createICO(
           masterBuf,
           png2icons.BICUBIC2,
           0,
           false,
           true,
         );
+        if (!mixed) fail("could not build the .ico");
+        // png2icons may select a palette even with quantization disabled.
+        // Rebuild offsets after normalizing just the embedded PNGs.
+        const entries = Array.from({ length: mixed.readUInt16LE(4) }, (_, i) => {
+          const p = 6 + i * 16;
+          const start = mixed.readUInt32LE(p + 12);
+          const buf = mixed.subarray(start, start + mixed.readUInt32LE(p + 8));
+          return { size: mixed[p] || 256, buf, dib: buf.readUInt32LE(0) === 40 };
+        });
+        ico = await packIco(entries);
         how = "";
       }
       if (!ico) fail("could not build the .ico");
@@ -562,8 +636,7 @@ async function main() {
     }
 
     if (preset.icns && want.has("icns")) {
-      const icns = png2icons.createICNS(masterBuf, png2icons.BICUBIC2, 0);
-      if (!icns) fail("png2icons could not build the .icns");
+      const icns = await buildIcns(masterBuf);
       writeFileSync(out(preset.icns), icns);
       note(preset.icns, `${(icns.length / 1024).toFixed(1)} KB`);
     }

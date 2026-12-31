@@ -1,14 +1,14 @@
 ---
 name: dataxapi-xiaohongshu
-description: "Public Xiaohongshu (RedNote) data through DataXAPI: videos, notes, images, topics, users, comments, PGY, Xiaohongshu Shop. 37 endpoints, from $0.0200 a call, a failed call is free. Use when the user asks about Xiaohongshu (RedNote) content, accounts, comments or trends, or gives a Xiaohongshu (RedNote) link, ID or account name. 通过 DataXAPI 取小红书的公开数据：视频、笔记、图片、话题、用户、评论、蒲公英、小红书商城。37 个接口，一次 $0.0200 起，失败不收费。用户问到小红书的内容、账号、评论或热点，或给出小红书的链接、编号、账号名时使用。"
+description: "Public Xiaohongshu (RedNote) data through DataXAPI: videos, notes, images, topics, users, comments, PGY, Xiaohongshu Shop. 42 endpoints, from $0.0150 a call, a failed call is free. Use when the user asks about Xiaohongshu (RedNote) content, accounts, comments or trends, or gives a Xiaohongshu (RedNote) link, ID or account name. 通过 DataXAPI 取小红书的公开数据：视频、笔记、图片、话题、用户、评论、蒲公英、小红书商城。42 个接口，一次 $0.0150 起，失败不收费。用户问到小红书的内容、账号、评论或热点，或给出小红书的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # 小红书数据 API · Xiaohongshu (RedNote) data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 37 Xiaohongshu (RedNote) endpoints, from $0.0200 a call, each at its own price (listed below). No Xiaohongshu (RedNote) account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 42 Xiaohongshu (RedNote) endpoints, from $0.0150 a call, each at its own price (listed below). No Xiaohongshu (RedNote) account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public Xiaohongshu (RedNote) data (小红书的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 37 Xiaohongshu (RedNote) endpoints with their prices and the questions each one answers. It was generated from catalog revision e9f16c6b1c2916d4.
+DataXAPI returns public Xiaohongshu (RedNote) data (小红书的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 42 Xiaohongshu (RedNote) endpoints with their prices and the questions each one answers. It was generated from catalog revision d47997e3f68b38b0.
 
 What one call returns: `xiaohongshu.notes.search` with `query=咖啡`, a recorded answer (15 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -96,7 +96,7 @@ curl -G "https://api.dataxapi.com/v1/xiaohongshu/notes/search" \
 
 ## Before you call
 
-- **IDs are 24 characters.** Notes, users, topics and products are named by 24 hexadecimal characters. A note's link ends in its ID (/explore/<id> or /discovery/item/<id>); short links and share texts are not taken.
+- **IDs are 24 characters.** Notes, users, topics and products are named by 24 hexadecimal characters. A note's link ends in its ID (/explore/<id> or /discovery/item/<id>); for note detail, you can also paste an xhslink.com short link or share text into `url`.
 - **Search returns an excerpt.** A search result is the card, not the note: its text is an excerpt and its title has lost its emoji. An account's note list gives the first 100 characters. Note detail has the whole text.
 - **A link that opens.** Search results carry a link with the access token the website asks for. An account's note list has no link: fetch the note by its ID to get one.
 - **No view counts.** Notes come without a view count: the platform does not give one.
@@ -143,6 +143,11 @@ curl -G "https://api.dataxapi.com/v1/xiaohongshu/notes/search" \
 | `xiaohongshu.diandian.get` | Xiaohongshu Diandian answers (小红书点点网页版回答) | Send a question to Diandian, Xiaohongshu's AI assistant, on the web and get the answer and the notes it cites. Official share links are included when available. | $0.12684 per call | one object |
 | `xiaohongshu.app.diandian.get` | Xiaohongshu Diandian app answers (小红书点点 App 回答) | Send a question to Diandian, Xiaohongshu's AI assistant, in its app and get the answer and the notes it cites. Options include full or mention-only screenshots. Collected while signed in. Account history may affect the answer. | $0.25356 per call; $0.02292 more for a full screenshot, only when delivered | one object |
 | `xiaohongshu.web.diandian.get` | Xiaohongshu Diandian web answers with screenshots (小红书点点网页版回答与截图) | Get Diandian’s web answer on Xiaohongshu with the titles and snippets of its sources. Options include full or mention-only screenshots. | $0.25356 per call; $0.02292 more for a full screenshot, only when delivered | one object |
+| `xiaohongshu.shop.sellers.get` | Xiaohongshu storefront profile (小红书店铺详情) | Get the shop name, lifetime units sold, followers and rating using shop.id. | $0.045 per call | one object |
+| `xiaohongshu.shop.sellers.products.list` | Xiaohongshu shop inventory (小红书店铺在售商品) | List a shop’s SPUs, SKUs, sales and prices before and after coupons in default order. | $0.045 per call | up to 50 |
+| `xiaohongshu.pgy.keywords.metrics` | Xiaohongshu PGY keyword overview (小红书蒲公英关键词大盘) | Read search interest, searchers, note counts, impressions, reads and 30-day changes for one term. | $0.045 per call | one object |
+| `xiaohongshu.pgy.live_creators.search` | Xiaohongshu livestream buyer search (小红书蒲公英直播买手搜索) | Find up to 20 live shopping hosts per page with schedules, bookings, product slots and commissions. | $0.045 per call | up to 20 |
+| `xiaohongshu.notes.breakout.list` | Xiaohongshu breakout notes by small creators (小红书低粉黑马爆文榜) | Get up to 50 breakout notes by smaller creators with follower counts, engagement, likes and saves. Yesterday’s chart updates daily at 18:00 UTC+8. Covers the past 30 days. | $0.015 per call | up to 50 |
 
 Each endpoint's whole contract (parameters, fields, a recorded response) is its page: https://dataxapi.com/apis/xiaohongshu/?ref=skills-dataxapi-xiaohongshu, one link per endpoint. To read it here, take its Markdown version, https://dataxapi.com/apis/xiaohongshu.md, which links each endpoint's.
 

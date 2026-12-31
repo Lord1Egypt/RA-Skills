@@ -1,0 +1,42 @@
+name: keyword-research
+version: 0.1.0
+summary: "Keyword Research — семантика страницы"
+description: "Собирает семантику страницы из видимого текста: частотность униграмм и биграмм, вес заголовков, title и description, плотность ключевых слов и рекомендации — какие термины вынести в title, где перебор. Keywords: семантика страницы, ключевые слова, частотность запросов, keyword research, что вынести в title."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: true
+network: false
+dry_run: true
+npm_package: "keyword-research-spru"
+script: "keyword_research.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "`--file FILE` — HTML-файл для разбора;"
+  - "`--out FILE` — сохранить Markdown-отчёт;"
+  - "`--json` — вывод в JSON;"
+  - "`--demo` — офлайн-пример;"
+  - "`--self-test` — самопроверка."
+triggers:
+  - "понять, какие термины реально есть на странице, без обращения к внешним сервисам;"
+  - "найти перебор плотности: где ключевое слово повторяется слишком часто;"
+  - "решить, что вынести в title и description;"
+  - "собрать ядро запросов перед правкой текста."

@@ -1,0 +1,21 @@
+{
+  "name": "sceneloom-brief",
+  "version": "0.1.0",
+  "description": "Read-only daily brief reviewer and HyperFrames HTML composition safety-check helper for local SceneLoom workspaces.",
+  "license": "MIT",
+  "entry": "SKILL.md",
+  "permissions": {
+    "filesystem": "read-only",
+    "network": false,
+    "publish": false,
+    "spend": false
+  },
+  "inputs": [
+    "SceneLoom-review.json",
+    "sample-composition.html"
+  ],
+  "outputs": [
+    "text-brief",
+    "validation-report"
+  ]
+}

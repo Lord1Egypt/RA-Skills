@@ -3,7 +3,7 @@
 const api = require("../api/content-square");
 const utils = require("../utils/utils");
 const { assertContentSquareOptions } = require("../validate/content-square");
-const { buildHelp } = require("../utils/args");
+const { buildHelp, taskControlFlags } = require("../utils/args");
 const { runCommand, CliFail } = require("../utils/runCommand");
 
 const toInt = (v) => Number(v);
@@ -143,6 +143,7 @@ const SCHEMA = {
       transform: toInt,
       desc: "条数 1-1000；省略则按次默认34、包月默认10。勿擅自加大",
     },
+    ...taskControlFlags(),
     "--save": {
       key: "save",
       type: "boolean",
@@ -193,7 +194,6 @@ runCommand({
     } catch (error) {
       throw new CliFail("INVALID_ARGS", error.message, 2, {
         command: "content-square",
-        ...parsed,
       });
     }
     utils.printInfo(
@@ -204,11 +204,12 @@ runCommand({
       ctx: opts,
     };
   },
-  async execute(token, prepared) {
-    const params = prepared.ctx;
-    const taskId = await api.createContentSquareTask(token, params);
-    utils.printSuccess("内容广场任务创建成功, 正在拉取...");
-    return api.getContentSquareTask(token, params, taskId);
+  create(token, prepared) {
+    return api.createContentSquareTask(token, prepared.ctx);
+  },
+  createOk: "内容广场任务创建成功, 正在拉取...",
+  getById(token, id) {
+    return api.getContentSquareTask(token, null, id);
   },
   isEmpty(results) {
     return !Array.isArray(results) || results.length === 0;
@@ -217,6 +218,7 @@ runCommand({
   successMessage: "内容广场任务完成",
   logFilename(prepared, startTime) {
     const p = prepared.ctx;
+    if (p.resume) return `${startTime}_${prepared.request.id}_cs.json`;
     return `${startTime}_t${p.type}_${p.industry || p.category || "all"}_${p.limit || 0}_cs.json`;
   },
   stderrMessage(_prepared, _results, envelope) {

@@ -1,12 +1,8 @@
 {
  "files": {
-  "references/a11y-guide.md": {
-   "bytes": 2611,
-   "sha256": "6d00016693c1607d1a913704af34d7ca463bd3fa51b75d8d71ec0c2815a56a05"
-  },
   "references/changelog.md": {
-   "bytes": 37785,
-   "sha256": "0e8b02a858da51a5e3a47dfd4c3937c1adf43ac9d250d862dd59b83963bb6b44"
+   "bytes": 37720,
+   "sha256": "ebea2471ce07ba6ecb40176db6bf72162b7536d92b1ea976787fdc9bcc579403"
   },
   "references/faq.md": {
    "bytes": 16765,
@@ -17,56 +13,24 @@
    "sha256": "3e92d2f8cc9c49d249cd4a2a5cf921fedf71d10b12bf86806a3110816cea7696"
   },
   "references/cheatsheet.md": {
-   "bytes": 8162,
-   "sha256": "d20e4de87d7145c9a18a0b96f808e0821726191c203bd355f346cd39b06fee0c"
+   "bytes": 8365,
+   "sha256": "2e91b3713fd402f38c4e42e173b8982999b24dc6779fb9d1b7ba7e21efd1085e"
   },
   "references/limits.md": {
    "bytes": 19765,
    "sha256": "967ee9571e5fcccf2cae416a66276d3b5a341712fd45ee2cb4a1855a0c331ff6"
   },
-  "references/scenario-cards.md": {
-   "bytes": 8864,
-   "sha256": "64927d4c0855d19327a12934cdf0b4e27acf287a5602c966ca0c165d0d0387ac"
-  },
   "references/pitfalls.md": {
    "bytes": 22868,
    "sha256": "abaae3db6a1ca1c66e57841b2a60bc7b7d05cccebbea38108f6f52a3f1c42713"
-  },
-  "references/combo-guide.md": {
-   "bytes": 4028,
-   "sha256": "e6753b1b0ca7c068d7fad096e6612f15ad85bb187ea19adda57c1e2c3d96b800"
   },
   "references/quickstart.md": {
    "bytes": 5300,
    "sha256": "7dca06ad2a0dbbe9b41e88bf070b68fa5a8b3d98cc1deaf528d8532c3f1aa1c5"
   },
-  "references/branding.md": {
-   "bytes": 3163,
-   "sha256": "e4b34ad7c2809ef657afea6da9bf56bb4dd2c72a9922776f9e0fa70f4ed850fe"
-  },
-  "references/reverse-engineering-colors.md": {
-   "bytes": 3252,
-   "sha256": "ba92b515f598f21c9170d7fb711ea7d5788381ec19fc7cb848509de464c006a5"
-  },
-  "references/prompt-cards.md": {
-   "bytes": 11219,
-   "sha256": "14d664158a4425f9b2a19af0a5ed469cef86e894c370bfec166f4ce75408975b"
-  },
-  "references/reviewer-cases.md": {
-   "bytes": 4409,
-   "sha256": "ba45259d6643e0c1768619b2cc007ed6b63f97101859c4f99e0f020bb27c9dea"
-  },
-  "references/v1.5-upgrade-analysis.md": {
-   "bytes": 4725,
-   "sha256": "5e901931348c7cb3510b3c1a1c8f112b85415a881cb7e996ed406b63251d251a"
-  },
   "references/color-guide.md": {
    "bytes": 9021,
    "sha256": "b1a3ac91987d3f8b14cee09fb3d283d9fdaf0a68d4d9a907adbd5624ee6027a3"
-  },
-  "references/advanced.md": {
-   "bytes": 12579,
-   "sha256": "973c23c938ae8615e45dae15bff0aa97ca6e251444ebf1e101a840f0abbfbce2"
   },
   "references/layout-guide.md": {
    "bytes": 2591,
@@ -77,8 +41,8 @@
    "sha256": "c36e81eaf56fe0229f4bf2fa69291b7dcb0cb4d46672b9bd602f7e57ab01a48a"
   },
   "references/case-gallery.md": {
-   "bytes": 57628,
-   "sha256": "f26d9a523ca0ff53f01431f0466b685bf4dbf5372eefe282e973e0139495f33b"
+   "bytes": 60782,
+   "sha256": "3f023e322461c9d986cc875d61e41de6a344555d5d0f29014cb20fe6d8065e67"
   },
   "references/python-api.md": {
    "bytes": 6003,
@@ -91,10 +55,6 @@
   "references/chart-types.md": {
    "bytes": 17540,
    "sha256": "1784cfe36265e1ca6d2c81a2de1f2a68ab58ce07337a6939422beacd7a0e071c"
-  },
-  "references/clinical-lab-trends.md": {
-   "bytes": 4209,
-   "sha256": "51213551649578e6effc72ee05d3ebe87e29cb1e40fc64f283decd36da365ff6"
   },
   "references/data-formats.md": {
    "bytes": 29743,

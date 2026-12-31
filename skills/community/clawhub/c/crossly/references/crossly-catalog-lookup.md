@@ -110,8 +110,8 @@ Scope `listings:read`. SDK `crossly.taxonomy.*`.
 | --- | --- | --- |
 | `GET /v1/taxonomy/{platform}/categories` (`?parent=`) | `categories(platform)` | A marketplace's own tree, top level or one level down. |
 | `GET /v1/taxonomy/{platform}/categories/{id}/children` | `children(platform, id)` | Direct children. |
-| `GET /v1/taxonomy/{platform}/categories/{id}/aspects` | `aspects(platform, id)` | eBay item specifics, Etsy properties, fixed enums on session marketplaces. |
-| `GET /v1/taxonomy/{platform}/suggest?q=` | `suggest(platform, q)` | Categories matching a phrase: eBay live, harvested trees for Poshmark, Mercari, Depop, Grailed, Vinted, Whatnot, Vestiaire, OfferUp, Facebook, Curtsy. Etsy answers an empty list. |
+| `GET /v1/taxonomy/{platform}/categories/{id}/aspects` | `aspects(platform, id)` | eBay item specifics, Etsy properties, fixed enums on Poshmark, Mercari, Depop and similar marketplaces. |
+| `GET /v1/taxonomy/{platform}/suggest?q=` | `suggest(platform, q)` | Categories matching a phrase: eBay live, stored category trees for Poshmark, Mercari, Depop, Grailed, Vinted, Whatnot, Vestiaire, OfferUp, Facebook, Curtsy. Etsy answers an empty list. |
 | `GET /v1/taxonomy/{platform}/required-fields` (`?categoryId=`) | `requiredFields(platform, …)` | Everything the seller must fill before crossposting there. |
 | `GET /v1/taxonomy/ebay/charities?q=` | `ebayCharities(…)` | `charityOrgId` for `overrides.ebay.charityId`. |
 

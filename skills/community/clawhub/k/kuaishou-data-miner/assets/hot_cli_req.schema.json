@@ -1,0 +1,51 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "title": "快手热榜 - 命令行入参",
+    "description": "按类目获取快手热榜。省略 category 时为 default（热榜）。显式非法类目、中文别名或大小写变体直接失败，不会改成默认榜。可用 id 单独续查。",
+    "properties": {
+        "category": {
+            "type": "string",
+            "description": "热榜类目：default=热榜；fun=文娱榜；social=社会榜；useful=有用榜；challenge=挑战榜。只接受这些英文键，大小写敏感",
+            "enum": [
+                "default",
+                "fun",
+                "social",
+                "useful",
+                "challenge"
+            ],
+            "default": "default"
+        },
+        "id": {
+            "type": "string",
+            "description": "续查已创建任务的 36 位 uuid。与 category 等业务参数互斥"
+        },
+        "max_wait": {
+            "type": "integer",
+            "description": "本次命令最长等待秒数。到时仍未完成则返回 TIMEOUT 与任务 id",
+            "minimum": 10,
+            "maximum": 900,
+            "default": 120
+        }
+    },
+    "additionalProperties": false,
+    "oneOf": [
+        {
+            "not": {
+                "required": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "required": [
+                "id"
+            ],
+            "not": {
+                "required": [
+                    "category"
+                ]
+            }
+        }
+    ]
+}

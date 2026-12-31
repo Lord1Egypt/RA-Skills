@@ -1,4 +1,12 @@
 (async () => {
+  const main = document.querySelector('main');
+  const INITIAL_REVEAL_TIMEOUT_MS = 180;
+  const LOADING_STATUS_DELAY_MS = 300;
+  function revealMain() {
+    main?.removeAttribute('data-pending');
+  }
+  const initialRevealTimer = setTimeout(revealMain, INITIAL_REVEAL_TIMEOUT_MS);
+  try {
   const context = await window.mearl.ready();
   const messagesFor = locale => String(locale || '').toLowerCase().startsWith('zh') ? {
     title: '标签管理', refresh: '刷新', tabs: '标签页', mearl: 'Mearl 标签',
@@ -48,6 +56,14 @@
   let mearlCount = 0;
   let groups = [];
   let pendingCloseGroupId = null;
+  let refreshSequence = 0;
+  let loadingStatusTimer = null;
+
+  function clearLoadingStatusTimer() {
+    if (loadingStatusTimer === null) return;
+    clearTimeout(loadingStatusTimer);
+    loadingStatusTimer = null;
+  }
 
   const icons = {
     ungroup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>',
@@ -141,9 +157,15 @@
   }
 
   async function refresh() {
-    setStatus(copy.loading);
+    const sequence = ++refreshSequence;
+    clearLoadingStatusTimer();
+    loadingStatusTimer = setTimeout(() => {
+      loadingStatusTimer = null;
+      if (refreshSequence === sequence) setStatus(copy.loading);
+    }, LOADING_STATUS_DELAY_MS);
     try {
       const result = await window.mearl.invoke('summary', {});
+      if (refreshSequence !== sequence) return;
       document.getElementById('tab-count').textContent = String(result.count);
       document.getElementById('mearl-count').textContent = String(result.mearlCount);
       mearlCount = result.mearlCount;
@@ -153,7 +175,10 @@
       setBusy(busy);
       setStatus('');
     } catch (error) {
+      if (refreshSequence !== sequence) return;
       setStatus(error instanceof Error ? error.message : String(error), 'error');
+    } finally {
+      if (refreshSequence === sequence) clearLoadingStatusTimer();
     }
   }
 
@@ -222,4 +247,8 @@
     renderGroups();
   });
   await refresh();
+  } finally {
+    clearTimeout(initialRevealTimer);
+    revealMain();
+  }
 })();

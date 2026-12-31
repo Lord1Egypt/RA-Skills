@@ -125,7 +125,7 @@ const RULES = [
   /* ---------------- 运行环境 ---------------- */
   rule('eaddrinuse', /EADDRINUSE|address already in use|Port \d+ is already in use|Port \d+ was already in use/,
     '端口被占用', '报错里的端口已被其他进程监听，服务起不来', '换端口，或者结束占用端口的进程',
-    { cmd: 'node scripts/port-check.mjs 3000 --kill', script: 'port-check.mjs',
+    { cmd: 'node scripts/port-check.mjs 3000  # 先只报告并核对 PID/进程名，确认是本人开发服务后再显式加 --kill', script: 'port-check.mjs',
       sample: 'Error: listen EADDRINUSE: address already in use :::3000' }),
   rule('eacces', /EACCES: permission denied/,
     '权限不足', '不要用 sudo 装包；1024 以下端口普通用户不能监听；目录属主可能不对',

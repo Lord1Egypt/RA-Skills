@@ -114,6 +114,9 @@ const htmlFile = ("" + (baseName) + ".report.html");
 const desktop = Boolean(args.flags.desktop);
 r.info(("" + "目标: " + (target)));
 r.info(("" + "设备: " + (desktop ? 'desktop' : 'mobile')));
+if (process.env.FDA_LH_NO_SANDBOX === '1') {
+  r.warn('已显式禁用 Chrome 沙箱（FDA_LH_NO_SANDBOX=1）：被测页面脚本将以当前账户权限运行，仅用于受信任的本地目标');
+}
 r.info('正在运行（项目内未装 lighthouse 时首次会下载 lighthouse@12.2.1，请耐心等待）…');
 
 // 优先用项目本地的 lighthouse；没有时用 Node 自带 npm 的 npx-cli.js（固定 12.2.1）。
@@ -137,7 +140,8 @@ const cliArgs = [
   '--output=json',
   '--output=html',
   ("" + "--output-path=" + (baseName)),
-  '--chrome-flags=--headless=new --no-sandbox',
+  // 默认保留 Chrome 沙箱；仅在明确 opt-in 时禁用（禁用后页面脚本与本机账户同权限，风险自负）
+  '--chrome-flags=--headless=new' + (process.env.FDA_LH_NO_SANDBOX === '1' ? ' --no-sandbox' : ''),
   ...(desktop ? ['--preset=desktop'] : []),
   '--quiet',
 ];

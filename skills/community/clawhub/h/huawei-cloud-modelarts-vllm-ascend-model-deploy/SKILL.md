@@ -57,7 +57,7 @@ version: 1.3.0
 | 华为云账号 | 已开通 ModelArts / OBS / SWR 并实名认证;提供 OBS AK/SK 与 Endpoint | 用户确认 |
 | OBS 桶 | 存放模型权重与部署脚本,建议同区域 | 用户提供桶名与区域 |
 | SWR 镜像仓库 | 存放 vllm-ascend 推理镜像 | 用户提供组织名 |
-| 昇腾 NPU 资源池 | 专属池(资源池 ID、自定义规格、多机能力)或公共池(免 ID、仅预置规格、可能排队);均需芯片型号与卡数 | 用户提供池类型/ID/芯片型号(**950 须细分**)/卡数 |
+| 昇腾 NPU 资源池 | 专属池(资源池 ID、自定义规格、多机能力、资源不足排队)或公共池(免 ID、仅预置规格、资源不足立即 8118);均需芯片型号与卡数 | 用户提供池类型/ID/芯片型号(**950 须细分**)/卡数 |
 | ModelArts 域名 | `modelarts.<region>.myhuaweicloud.com`,与资源池同区域(方式 A 才需要) | 用户确认 |
 | 工作空间名 | 服务所属工作空间(方式 A 由 infer2 skill 处理,方式 B 控制台选择) | 用户确认 |
 | 部署形式 + 节点数 | 3 形式之一 + 可用节点数 ≥ 最小节点数(见 1.3c) | 模型文档核对 + 用户确认 |
@@ -93,7 +93,7 @@ version: 1.3.0
 > **核心规范(强制)**: 三种形式 `single` / `multi_node` / `pd`;**第一推理单元(`unit_configs[0]`)不得是 worker 或 decode**——必须是 master(single/multi_node)或 routeserver(pd),否则平台请求无处落地。
 > **1.3a 部署形式**: 按模型文档线索给出推荐 + AskUserQuestion 三选一(节点不足时隐藏不可行项);PD 三角色 routeserver / prefill / decode,启动顺序**先 P 后 D 最后 RouteServer**。
 > **1.3b 副本数与实例数**: 单元副本数 R(`group_count`)与实例数 N(`count`)两维正交,默认 R=1、N 按形态自适应(multi_node: master=1 / worker=N-1;pd: routeserver=1、prefill 与 decode = 跨节点数);先探测池容量 M,再按 M 推 N 候选并让用户选(禁止钉死计算结果)。
-> **1.3c 节点汇总确认**: single = ceil(TP/单节点卡数)、multi_node = ceil(TP×N/单节点卡数)、pd = ceil((TP_prefill+TP_decode)/单节点卡数)(按卡数装箱取下限,**禁止按角色相加**);routeserver 不额外占 NPU 节点;节点数必须按 `GET /pools/{id}/nodes` 实测,卡余量不足仅排队不阻断。
+> **1.3c 节点汇总确认**: single = ceil(TP/单节点卡数)、multi_node = ceil(TP×N/单节点卡数)、pd = ceil((TP_prefill+TP_decode)/单节点卡数)(按卡数装箱取下限,**禁止按角色相加**);**专属池** routeserver 用 `custom_spec card=0` 不额外占 NPU 节点,**公共池** routeserver 用 1 卡 NPU 规格、按 P+D+1 卡汇总;专属池节点数必须按 `GET /pools/{id}/nodes` 实测,卡余量不足仅排队不阻断。
 > **1.3d 记录**: `DEPLOY_FORM` + `NNODES` + `UNIT_REPLICAS` + `INSTANCE_COUNT` + PD 角色分配;`DEPLOY_FORM` 仅方案记录项,**不注入 envs、不写进脚本**。
 > 3 形式对比、层级概念、超模板能力判定(PP/PCP/DCP 多节点): 见 `references/deployment-form-decision.md`。
 
@@ -172,7 +172,7 @@ version: 1.3.0
 
 ### 4.2 选择部署方式(与池类型同批确认)
 
-> AskUserQuestion: 方式 A(API 自动)/ 方式 B(控制台手动),同批确认 `POOL_TYPE`——**专属池**: 传 `--pool-id`、flavor 查池、routeserver 用 `custom_spec card=0`;**公共池**: 不传 pool_id、不支持自定义规格、可能排队、跨节点网络与亲和不保证。
+> AskUserQuestion: 方式 A(API 自动)/ 方式 B(控制台手动),同批确认 `POOL_TYPE`——**专属池**: 传 `--pool-id`、flavor 查池、routeserver 用 `custom_spec card=0`,`async_scheduling` 默认 `true`(资源不足排队);**公共池**: 不传 pool_id、不支持自定义规格(PD routeserver 改选 1 卡 NPU 预置规格: `ascend.npu=1` 且芯片与 P/D 一致)、`async_scheduling` 默认 `false`(资源不足立即 8118,不排队)、跨节点网络与亲和不保证。
 > **方式 A 依赖检查(强制)**: 先查 `huawei-cloud-modelarts-infer2-management` 是否安装,缺失**必须**运行 `python -B scripts/install_skill_dependency.py huawei-cloud-modelarts-infer2-management` 代装;仅退出码 1 时才让用户选择(自装 / 等价直连 / 改方式 B),并记录 `DEP_SKILL_INFER2`。
 
 ### 4.3 预热加速确认(强制 gate,禁止跳过)
@@ -191,7 +191,7 @@ version: 1.3.0
 
 > 本 skill 构建请求体,委托 infer2 skill 调用: 写 `/tmp/create_service_body.json` → `--dryrun` 复核 → AskUserQuestion 展示摘要确认 → `create_infer_service --body-file` → 记录 id / status / 端点。
 > **必填与易错项(A1~A11)**: 顶层平铺(`name` / `type` / `group_configs[]` / `runtime_config`);`workspace_id` 放 body 顶层;`unit_configs[].flavor` 必填(pd routeserver 用 `custom_spec` card=0);`secret_type: agency`;`service_invoke.port=8080` 且与脚本一致;健康检查 `failure_threshold=300` / `initial_delay_seconds=60` / `period_seconds=60`;`service_limit` 三项(`request_timeout=300` / `request_size_limit=20` / `rate_limit`)+ `group_configs[].weight=100`;`deploy_timeout_minutes=300`;OBS 目录地址一律以 `/` 结尾。
-> **A5**: 950 系列经 `--chip-model a5` 注入 `workload_type="LWS"` 等字段;`async_scheduling=true` 所有芯片默认注入。**8006 / 8118**: 不自动停服务,查占用清单告知用户,换新服务名(加 `-2`),禁止 DELETE。
+> **A5**: 950 系列经 `--chip-model a5` 注入 `workload_type="LWS"` 等字段。**8006 / 8118**: 不自动停服务,查占用清单告知用户,换新服务名(加 `-2`),禁止 DELETE。
 > A1~A11 逐条细则、请求体骨架、错误码处置: 见 `references/api-deploy-rules.md` §三与 §四。
 
 ### 4.6 部署形式 → 配置映射
@@ -208,7 +208,7 @@ version: 1.3.0
 
 > 扩缩容 `update_infer_deployment_scale`;事件 `list_infer_service_events`;运行日志 `service-log`(**默认 `--source ws`**,每 pod 一条 `/log` WebSocket、无需 hcloud;仅服务已开 LTS 且本机装有 hcloud 时才用 `--source lts`);启停 `start_infer_service` / `stop_infer_service`。
 > **新建服务默认不开启 LTS(强制)**: 请求体不传 `lts_strategy`/`log_configs`,参照已有服务时只对照结构与必填字段、禁止照搬 LTS/secret/traffic 等策略字段(见 `references/api-deploy-rules.md` A12)。
-> **禁止未经用户明确确认调 stop / DELETE**;资源不足不阻断(排队);服务名占用(8006)换新名;禁止 skill 主动 stop 触发实例重建(步骤 6 修复闭环除外,见 `references/post-deploy-monitor.md` §六)。
+> **禁止未经用户明确确认调 stop / DELETE**;资源不足时专属池排队不阻断、公共池立即 8118;服务名占用(8006)换新名;禁止 skill 主动 stop 触发实例重建(步骤 6 修复闭环除外,见 `references/post-deploy-monitor.md` §六)。
 > 操作表与错误码见 `references/api-deploy-rules.md` §五。
 
 ## 步骤 5: 验证服务就绪与获取调用端点
@@ -238,7 +238,7 @@ version: 1.3.0
 - 一切决策点先用 AskUserQuestion 与用户确认,禁止替用户决策。
 - 镜像 tag 与启动参数一律以 vllm-ascend 模型文档为准(不可达时按降级机制披露);生成产物前重新 Read/grep 模板与 SKILL.md,确定性取值不凭记忆填。
 - AK/SK 经环境变量传递;IAM token / endpoint / workspace 由 `huawei-cloud-modelarts-infer2-management` skill 处理。
-- 部署失败重试前先查资源池可用卡数;资源不足时 `async_scheduling=true` 已默认注入排队(不阻断创建);**8118 仅在 async_scheduling 未生效时发生**——查占用清单告知用户,由用户决定是否释放(禁止 skill 自动 stop/DELETE)。
+- 部署失败重试前先查资源池可用卡数;资源不足时按池类型处理: 专属池 `async_scheduling` 默认 `true`,进入排队(不阻断创建);公共池默认 `false`,立即 8118——查占用清单告知用户,由用户决定是否释放(禁止 skill 自动 stop/DELETE)。
 
 ## 常见问题排查
 

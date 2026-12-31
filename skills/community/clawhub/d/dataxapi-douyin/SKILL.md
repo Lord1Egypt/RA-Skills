@@ -1,14 +1,14 @@
 ---
 name: dataxapi-douyin
-description: "Public Douyin data through DataXAPI: videos, hashtags, users, trends, music, shop, trend-index, Xingtu. 54 endpoints, from $0.0015 a call, a failed call is free. Use when the user asks about Douyin content, accounts, comments or trends, or gives a Douyin link, ID or account name. 通过 DataXAPI 取抖音的公开数据：视频、话题、用户、热榜、音乐、shop、巨量算数、星图。54 个接口，一次 $0.0015 起，失败不收费。用户问到抖音的内容、账号、评论或热点，或给出抖音的链接、编号、账号名时使用。"
+description: "Public Douyin data through DataXAPI: videos, hashtags, users, trends, music, shop, trend-index, Xingtu. 56 endpoints, from $0.0015 a call, a failed call is free. Use when the user asks about Douyin content, accounts, comments or trends, or gives a Douyin link, ID or account name. 通过 DataXAPI 取抖音的公开数据：视频、话题、用户、热榜、音乐、shop、巨量算数、星图。56 个接口，一次 $0.0015 起，失败不收费。用户问到抖音的内容、账号、评论或热点，或给出抖音的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # 抖音数据 API · Douyin data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 54 Douyin endpoints, from $0.0015 a call, each at its own price (listed below). No Douyin account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 56 Douyin endpoints, from $0.0015 a call, each at its own price (listed below). No Douyin account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public Douyin data (抖音的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 54 Douyin endpoints with their prices and the questions each one answers. It was generated from catalog revision 024cc9e8c857966b.
+DataXAPI returns public Douyin data (抖音的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 56 Douyin endpoints with their prices and the questions each one answers. It was generated from catalog revision 25282316053e765a.
 
 What one call returns: `douyin.trends.list`, a recorded answer (51 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -137,6 +137,8 @@ curl -G "https://api.dataxapi.com/v1/douyin/trends/list" \
 | `douyin.tracks.videos.list` | Douyin videos using a sound (抖音同款音乐作品) | List the Douyin videos and image posts that use a sound: caption, author, likes, comments, saves and shares. | $0.002 per call | up to 20 |
 | `douyin.ai_search.get` | Douyin AI Search answers (抖音 AI 搜索回答) | Ask Douyin's AI Search a question and get the full answer, with a link to each Douyin video it lists as a source. Options include province, thinking mode, full or mention-only screenshots. Official share links are included when available with screenshots. | $0.03036 per call; $0.02292 more for a full screenshot; $0.02292 more for deep thinking, only when delivered | one object |
 | `douyin.trends.history.list` | Douyin trending keyword history (抖音热词上榜历史) | Look back 1 to 168 hours (default 24) for first and last sightings, sample counts and peaks. Up to 300 keywords, so longer periods may be incomplete. Empty results are free. | $0.002 per call | up to 300 |
+| `douyin.videos.comment_keywords.list` | Douyin hot video comment keywords (抖音热门视频评论关键词) | Rank comment keywords on a hot video by relative weight. | $0.0025 per call | up to 500 |
+| `douyin.videos.like_provinces.list` | Douyin hot video likes by province (抖音热门视频点赞者省份分布) | Get provincial shares of likes on one hot video. | $0.003 per call | up to 60 |
 | `douyin.videos.batch.get` | Douyin posts in bulk (抖音批量作品详情) | Get authors and engagement for up to 20 posts, with an outcome per input. Pay per distinct post delivered, subject to a minimum. | $0.00115 per item returned, at least $0.0015 and at most $0.023 per call | one object |
 | `douyin.users.batch.get` | Douyin creator profiles in bulk (抖音批量作者资料) | Get up to 20 creator profiles and follower counts with an outcome per input. Pay per distinct creator delivered, subject to a minimum. | $0.00115 per item returned, at least $0.0015 and at most $0.023 per call | one object |
 | `douyin.backup.users.videos.list` | Douyin user videos (backup) (抖音用户视频（备用版）) | The backup of Douyin user videos, to call when the original cannot serve: the same parameters and result, at a higher price. | $0.03 per call | up to 23 |

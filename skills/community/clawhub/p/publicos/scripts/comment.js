@@ -12,7 +12,7 @@
 // In the text, write a mention as @[name]; it is turned into the account's address, and that person is notified.
 // Each channel decides who may comment and react; a refusal names the gate. Exits 1 when nothing was written.
 const { sendEnvelope, seenQuietly } = require('./envelope.js');
-const { ethers, sspUrl, resolveAccount, positional, arg, fail } = require('./chain.js');
+const { ethers, sspUrl, resolveAccount, postAddress, positional, arg, fail } = require('./chain.js');
 
 async function mentions(text) {
   if (!text) return text;
@@ -28,7 +28,7 @@ async function mentions(text) {
   const pos = positional();
   let server, base, text;
   if (/^https?:\/\//.test(pos[0] || '')) {
-    const u = new URL(pos[0]); server = u.origin; base = u.pathname.replace(/\/$/, ''); text = pos[1];
+    const u = new URL(postAddress(pos[0])); server = u.origin; base = u.pathname.replace(/\/$/, ''); text = pos[1];
   } else if (pos.length >= 3) {
     const owner = (await resolveAccount(pos[0])).account; server = await sspUrl(owner); base = `/api/${owner}/channels/${pos[1]}/posts/${pos[2]}`; text = pos[3];
   } else { console.log('usage: node comment.js <post url> "<text>" [--reply-to=<id>] | --edit=<id> "<text>" | --delete=<id> | --react=<emoji> | --vote=up|down  [--on-comment=<id>]'); process.exit(2); }

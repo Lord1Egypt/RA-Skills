@@ -30,11 +30,11 @@ def bundle(args):
 def build_parser():
     parser = argparse.ArgumentParser(description="商场数据查询")
     commands = parser.add_subparsers(dest="command", required=True)
-    find = commands.add_parser("search", help="按名称找商场，不扣积分")
+    find = commands.add_parser("search", help="按名称找商场，不扣 Credit")
     find.add_argument("--name", required=True)
     find.add_argument("--city", default="")
     find.set_defaults(action=search)
-    get = commands.add_parser("bundle", help="取一家商场的完整数据包，成功一次扣 10 积分")
+    get = commands.add_parser("bundle", help="取一家商场的完整数据包，成功一次扣 10 Credit")
     get.add_argument("--mall-id", required=True)
     get.add_argument("--radius", type=int, choices=(500, 1000, 2000, 3000), default=1000)
     get.add_argument("--output", required=True, help="新文件名；已有文件不会覆盖")

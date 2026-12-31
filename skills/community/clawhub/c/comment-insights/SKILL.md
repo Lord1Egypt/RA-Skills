@@ -25,7 +25,7 @@ curl -sG https://api.socialscraper.ai/v1/comments -H "Authorization: Bearer $SOC
   --data-urlencode "target=https://www.youtube.com/watch?v=UF8uR6Z6KLc" -d total=100 -d sort=top
 ```
 
-`null` means not known, never 0; `meta.missing` says why. An error with `retryable: true`: wait `details.retry_after` seconds and ask again, three times at most. A failed or empty call is free. The next page is the same call with `cursor` set to the answer's `page.cursor`, while `page.has_more`; each page is paid. Status 202 with `job`: ask `https://api.socialscraper.ai` + `job.url` every 5 seconds until it is done.
+`null` means not known, never 0; `meta.missing` says why. An error with `retryable: true`: wait `details.retry_after` seconds, or 2 where it is not given, and ask again, three times at most. A failed or empty call is free. The next page is the same call with `cursor` set to the answer's `page.cursor`, while `page.has_more`; each page is paid. Status 202 with `job`: ask `https://api.socialscraper.ai` + `job.url` every 5 seconds until it is done.
 
 ## Steps
 

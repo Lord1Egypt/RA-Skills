@@ -1,0 +1,47 @@
+name: meeting-notes-summarizer
+version: 0.1.0
+summary: "Конспекты встреч RU"
+description: "Meeting notes, transcript and action items from a Russian meeting. Применяй, когда прислали запись или расшифровку встречи, созвона, планёрки, совещания. Keywords: meeting notes, minutes, transcript, action items, decisions."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: false
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "по умолчанию сетевых вызовов нет; режим --audio обращается к ASR-сервису только при явно заданном --asr-url или переменной окружения MEETING_NOTES_ASR_URL (opt-in)"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "interview_notes.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+triggers:
+  - "Прислали запись или расшифровку встречи, созвона, планёрки, совещания."
+  - "Просят: «сделай конспект», «что решили», «кто что должен и к какому сроку»,"
+  - "Прислали аудио (ogg, mp3, m4a, wav) встречи на русском."
+  - "Нужно завести задачи из разговора в трекер или в CRM."

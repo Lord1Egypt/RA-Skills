@@ -1,11 +1,12 @@
 /**
  * stdout 信封。成功/错误/空结果均 write + drain 后再结束。
- * 成功路径：先落盘（可选）→ 刷 stdout → stderr 提示 → exit(0)。
+ * 成功路径：先落盘（可选）→ 刷 stdout → stderr 提示 → exit(0)。空结果同样可落盘。
  */
 const constants = require("../config/constants");
 const log = require("./log");
 const utils = require("./utils");
 const { formatBeijingTime } = require("./time");
+const { publicErrorCode } = require("./errors");
 
 /**
  * @param {object} payload
@@ -50,7 +51,7 @@ function buildEnvelope({
 }) {
   const envelope = {
     status,
-    error_code: errorCode,
+    error_code: publicErrorCode(errorCode),
     message,
     timestamp: formatBeijingTime(new Date()),
     request,
@@ -100,7 +101,7 @@ function emitError(command, code, message, exitCode, startTime, request) {
   writeJsonAndExit(
     buildEnvelope({
       status: "error",
-      errorCode: code,
+      errorCode: publicErrorCode(code),
       message,
       request: request || { command },
       startTime,
@@ -109,29 +110,41 @@ function emitError(command, code, message, exitCode, startTime, request) {
   );
 }
 
-function emitEmpty(message, startTime, request, cost) {
-  writeJsonAndExit(
-    buildEnvelope({
-      status: "empty",
-      errorCode: "NO_MATCH",
-      message,
-      request,
-      startTime,
-      cost,
-    }),
-    0,
-  );
+/**
+ * @param {string} message
+ * @param {number} startTime
+ * @param {object} request
+ * @param {number} [cost]
+ * @param {{ logFilename?: string, save?: boolean }} [opts]
+ */
+async function emitEmpty(message, startTime, request, cost, opts = {}) {
+  const envelope = buildEnvelope({
+    status: "empty",
+    errorCode: "NO_MATCH",
+    message,
+    request,
+    startTime,
+    cost,
+  });
+  if (opts.logFilename) {
+    await log.taskWrite(
+      opts.logFilename,
+      JSON.stringify(envelope, null, 2),
+      opts.save,
+    );
+  }
+  writeJsonAndExit(envelope, 0);
 }
 
 function emitUncaught(command, error) {
   writeJsonAndExit(
     buildEnvelope({
       status: "error",
-      errorCode: error.code || "UNKNOWN",
-      message: error.message || "未知错误",
+      errorCode: publicErrorCode(error && error.code),
+      message: (error && error.message) || "未知错误",
       request: { command },
     }),
-    error.name === "AuthError" ? 3 : 1,
+    error && error.name === "AuthError" ? 3 : 1,
   );
 }
 

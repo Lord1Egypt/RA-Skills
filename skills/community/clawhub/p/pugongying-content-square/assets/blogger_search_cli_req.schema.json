@@ -1,0 +1,246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "蒲公英找博主请求体（--json-args / POST /api/pugongying/blogger-search/find）",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "range": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "min": { "type": "number", "minimum": 0, "maximum": 1000000000000 },
+        "max": { "type": "number", "minimum": 0, "maximum": 1000000000000 }
+      }
+    },
+    "percentRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "min": { "type": "number", "minimum": 0, "maximum": 100 },
+        "max": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "tagList": {
+      "type": "array",
+      "maxItems": 30,
+      "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+    }
+  },
+  "properties": {
+    "keyword": { "type": "string", "maxLength": 50 },
+    "search_type": { "type": "integer", "enum": [0, 1] },
+    "column": {
+      "type": "string",
+      "enum": [
+        "comprehensiverank",
+        "fansCount",
+        "price",
+        "clickNum",
+        "mEngagementNum",
+        "accumCommonImpMedinNum30d",
+        "accumPicCommonImpMedinNum30d",
+        "accumVideoCommonImpMedinNum30d",
+        "pictureClickMidNum",
+        "videoClickMidNum",
+        "pictureInterMidNum",
+        "videoInterMidNum",
+        "thousandLikePercent30",
+        "pictureThousandLikePercent30",
+        "videoThousandLikePercent30",
+        "hundredLikePercent30",
+        "pictureHundredLikePercent30",
+        "videoHundredLikePercent30",
+        "videoFinishRate",
+        "accumCoopImpMedinNum30d",
+        "readMidCoop30",
+        "interMidCoop30",
+        "mCpuvNum30d",
+        "picturePrice",
+        "videoPrice",
+        "pictureReadCost",
+        "videoReadCost",
+        "inviteReply48hNumRatio",
+        "fans30GrowthRate",
+        "fansActiveIn28dLv",
+        "fansEngageNum30dLv",
+        "kliveCnt30d",
+        "avgLiveViewerNum",
+        "avgAgmv90d"
+      ]
+    },
+    "sort": { "type": "string", "enum": ["desc", "asc"] },
+    "limit": { "type": "integer", "minimum": 1, "maximum": 1000 },
+    "goal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "market_target": {
+          "type": "string",
+          "enum": [
+            "estimateAllCpm",
+            "mAccumImpNum",
+            "readCost",
+            "mValidRawReadFeedNum",
+            "estimateEngageCost",
+            "mEngagementNum90d",
+            "estimateCpuv",
+            "mCpuvNum"
+          ]
+        }
+      }
+    },
+    "blogger": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "content_tag": { "$ref": "#/$defs/tagList" },
+        "personal_tags": { "$ref": "#/$defs/tagList" },
+        "feature_tags": { "$ref": "#/$defs/tagList" },
+        "content_theme": { "$ref": "#/$defs/tagList" },
+        "audience20": { "$ref": "#/$defs/tagList" },
+        "note_scene": { "$ref": "#/$defs/tagList" },
+        "consumer_behavior": { "$ref": "#/$defs/tagList" },
+        "industry_crowd": {
+          "type": "array",
+          "maxItems": 30,
+          "items": { "type": "string", "pattern": "^[0-9]+$", "maxLength": 64 }
+        },
+        "location": { "$ref": "#/$defs/tagList" },
+        "gender": { "type": "string", "enum": ["男", "女"] },
+        "signed": { "type": "integer", "enum": [0, 1] }
+      }
+    },
+    "fans": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "count": { "$ref": "#/$defs/range" },
+        "age": { "type": "integer", "enum": [1, 2, 3, 4, 5] },
+        "gender": { "type": "integer", "enum": [1, 2] },
+        "marital_status": { "type": "integer", "enum": [0, 1] },
+        "consumption_level": { "type": "integer", "enum": [0, 1, 2] },
+        "child_age": {
+          "type": "array",
+          "maxItems": 30,
+          "items": { "type": "integer", "enum": [0, 2, 3, 4, 5, 6, 7, 8] }
+        },
+        "device_price": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "string",
+            "enum": [
+              "0-999",
+              "1000-1999",
+              "2000-2999",
+              "3000-3999",
+              "4000-4999",
+              "5000-5999",
+              "6000-6999",
+              "7000-7999",
+              "8000+"
+            ]
+          }
+        },
+        "device_brand": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "string",
+            "enum": ["苹果", "华为", "OPPO", "VIVO", "荣耀", "小米", "一加", "魅族", "中兴", "联想"]
+          }
+        },
+        "location": { "$ref": "#/$defs/tagList" }
+      }
+    },
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "imp_median": { "$ref": "#/$defs/range" },
+        "read_median": { "$ref": "#/$defs/range" },
+        "inter_median": { "$ref": "#/$defs/range" },
+        "thousand_like_percent": { "$ref": "#/$defs/percentRange" },
+        "note_type": { "type": "integer", "enum": [1, 2] }
+      }
+    },
+    "coop": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pic_price": { "$ref": "#/$defs/range" },
+        "video_price": { "$ref": "#/$defs/range" },
+        "order_count": { "$ref": "#/$defs/range" },
+        "reply_48h_ratio": { "$ref": "#/$defs/percentRange" },
+        "industry": {
+          "type": "string",
+          "enum": [
+            "美妆个护",
+            "食品饮料",
+            "母婴",
+            "3c及电器",
+            "日用百货",
+            "服装配饰",
+            "互联网",
+            "生活服务",
+            "家居建材",
+            "汽车"
+          ]
+        },
+        "imp_median": { "$ref": "#/$defs/range" },
+        "read_median": { "$ref": "#/$defs/range" },
+        "inter_median": { "$ref": "#/$defs/range" },
+        "cpuv": { "$ref": "#/$defs/range" },
+        "estimate_cpuv": { "$ref": "#/$defs/range" },
+        "pic_cpm": { "$ref": "#/$defs/range" },
+        "video_cpm": { "$ref": "#/$defs/range" },
+        "pic_read_price": { "$ref": "#/$defs/range" },
+        "video_read_price": { "$ref": "#/$defs/range" },
+        "pic_engage_cost": { "$ref": "#/$defs/range" },
+        "video_engage_cost": { "$ref": "#/$defs/range" }
+      }
+    },
+    "live": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "live_count": { "$ref": "#/$defs/range" },
+        "avg_viewer": { "$ref": "#/$defs/range" },
+        "avg_gmv": { "$ref": "#/$defs/range" }
+      }
+    },
+    "flags": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "is_star": { "type": "boolean" },
+        "high_quality": { "type": "boolean" },
+        "new_high_quality": { "type": "boolean" },
+        "note_and_live": { "type": "boolean" },
+        "exclude_low_active": { "type": "boolean" },
+        "exclude_fans_down": { "type": "boolean" },
+        "industry_first": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "industry_second": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "activity_codes": { "$ref": "#/$defs/tagList" }
+      }
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+      "description": "续查任务 uuid。与业务参数二选一"
+    },
+    "max_wait": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 900,
+      "default": 120,
+      "description": "本次命令最长等待秒数。到时仍未完成则返回 TIMEOUT 与任务 id。首次创建请求最多占 20 秒，小于 20 时总耗时可能到约 20 秒"
+    },
+    "dry_run": { "type": "boolean" },
+    "save": { "type": "boolean" }
+  },
+  "if": { "required": ["id"] },
+  "then": { "propertyNames": { "enum": ["id", "max_wait", "dry_run", "save"] } }
+}

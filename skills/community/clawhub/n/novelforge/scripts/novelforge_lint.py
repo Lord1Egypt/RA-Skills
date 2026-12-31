@@ -158,57 +158,19 @@ def _read_json(path):
 
 
 def run_blueprint_lint(file_path, project_root=None):
-    blueprint = _read_json(file_path)
-    errors = []
-    if not isinstance(blueprint, dict):
-        errors.append({"rule": "blueprint.schema", "problem": "blueprint must be an object"})
-    else:
-        if not _path_safe_identifier(blueprint.get("id")):
-            errors.append({"rule": "blueprint.id", "problem": "blueprint id is required"})
-        dependencies = blueprint.get("dependencies")
-        if not isinstance(dependencies, dict):
-            errors.append({"rule": "blueprint.dependencies", "problem": "dependencies object is required"})
-        else:
-            allowed = {"entities", "hooks", "relations", "events"}
-            unknown = set(dependencies) - allowed
-            if unknown:
-                errors.append({"rule": "blueprint.dependencies", "problem": "unknown dependency fields: {}".format(sorted(unknown))})
-            for key, values in dependencies.items():
-                if not isinstance(values, list) or any(not _path_safe_identifier(value) for value in values):
-                    errors.append({"rule": "blueprint.dependencies", "problem": "dependency values must be string lists: {}".format(key)})
-        if "scene_types" in blueprint and (
-            not isinstance(blueprint["scene_types"], list)
-            or any(not isinstance(value, str) or not value for value in blueprint["scene_types"])
-        ):
-            errors.append({"rule": "blueprint.scene_types", "problem": "scene_types must be non-empty strings"})
-        if "state" in blueprint and not isinstance(blueprint["state"], dict):
-            errors.append({"rule": "blueprint.state", "problem": "state must be an object"})
-        if "scenes" in blueprint:
-            scenes = blueprint["scenes"]
-            if not isinstance(scenes, list):
-                errors.append({"rule": "blueprint.scenes", "problem": "scenes must be a list"})
-            else:
-                for scene in scenes:
-                    required = ("id", "location", "characters", "goal", "pressure", "information_change", "exit_state")
-                    if (
-                        not isinstance(scene, dict)
-                        or not _path_safe_identifier(scene.get("id"))
-                        or not isinstance(scene.get("location"), str)
-                        or not isinstance(scene.get("characters"), list)
-                        or any(not isinstance(value, str) for value in scene["characters"])
-                        or any(not isinstance(scene.get(key), str) for key in required[3:])
-                    ):
-                        errors.append({"rule": "blueprint.scenes", "problem": "scene entries are invalid"})
-                        break
-        if "settlement" in blueprint:
-            settlement = blueprint["settlement"]
-            if (
-                not isinstance(settlement, dict)
-                or not isinstance(settlement.get("changes", []), list)
-                or not isinstance(settlement.get("next_question", ""), str)
-            ):
-                errors.append({"rule": "blueprint.settlement", "problem": "settlement is invalid"})
-    return {"status": "FAIL" if errors else "PASS", "errors": errors, "warnings": []}
+    skill_root = Path(__file__).resolve().parents[1]
+    if str(skill_root) not in sys.path:
+        sys.path.insert(0, str(skill_root))
+    from novelforge_engine.blueprint import BlueprintError, read_blueprint_document, validate_blueprint_document
+
+    path = Path(file_path)
+    try:
+        blueprint = read_blueprint_document(path)
+        chapter = blueprint.get("id") if isinstance(blueprint, dict) and isinstance(blueprint.get("id"), str) else path.stem
+        validate_blueprint_document(blueprint, chapter)
+    except (OSError, ValueError, TypeError, BlueprintError) as exc:
+        return {"status": "FAIL", "errors": [{"rule": "blueprint.schema", "problem": str(exc)}], "warnings": []}
+    return {"status": "PASS", "errors": [], "warnings": []}
 
 
 def run_milestone_lint(file_path, project_root=None):

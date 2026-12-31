@@ -1,0 +1,21 @@
+name: pdf-report-builder
+slug: pdf-report-builder
+version: 0.1.0
+category: content
+subgroup: -
+description: "Верстает PDF-отчёт из Markdown, CSV или JSON: A4, встроенный шрифт с кириллицей, заголовки, списки, таблицы, многостраничная вёрстка. Только стандартная библиотека. Keywords: pdf report, markdown to pdf, отчёт pdf, вёрстка pdf. Keywords: pdf…"
+summary: "PDF Report — отчёт в PDF из Markdown/CSV/JSON"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [content, beta]

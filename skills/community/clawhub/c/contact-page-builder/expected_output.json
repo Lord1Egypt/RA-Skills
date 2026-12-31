@@ -1,0 +1,35 @@
+{
+  "skill": "contact-page-builder",
+  "command": "node scripts/render.mjs --input sample_input.json --out out/",
+  "files": [
+    "preview.html",
+    "snippets/contact.html",
+    "snippets/contact.tailwind.html",
+    "snippets/ContactMap.tsx",
+    "hangzhou-contact.md"
+  ],
+  "stacks": [
+    "html",
+    "tailwind",
+    "react"
+  ],
+  "checks": {
+    "contains": [
+      "platform=pc",
+      "src=contact-page-builder",
+      "https://www.amap.com/ssr/embed-tool",
+      "纸间工作室",
+      "黄龙国际中心",
+      "联系我们"
+    ],
+    "embedForms": [
+      "place",
+      "nav"
+    ],
+    "iframeCount": {
+      "min": 1,
+      "max": 1
+    },
+    "navLinksMin": 1
+  }
+}

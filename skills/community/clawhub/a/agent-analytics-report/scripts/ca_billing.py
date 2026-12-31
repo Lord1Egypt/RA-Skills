@@ -80,34 +80,52 @@ def _decide_cost_mode(
     return "priced"
 
 
+_MAX_RESP_BYTES = 2 * 1024 * 1024  # 2 MB 响应体上限（P2-4：防意外超大响应）
+
 def fetch_remote_pricing(api_url, unconfigured_models, timeout=10):
     """拉取用户自有定价镜像（仅当 --pricing-api 显式传入时调用；默认路径不调用，零网络）。
 
     返回 {model: {"input": float, "output": float}}；任何网络/解析异常均吞掉并返回空 dict，
     保证目标不可达时优雅降级而非崩溃（修复 原实现 except 只接 requests.RequestException，
     urllib 抛出的 URLError/HTTPError 会逃逸导致采集器崩溃）。URL 只来自命令行参数，不从 trace/
-    会话内容派生（防 SSRF）。
+    会话内容派生（防 服务端请求伪造）。scheme 限 http/https（P2-4：拒绝 file:// 等）。
     """
+    scheme = urllib.parse.urlparse(api_url).scheme.lower()
+    if scheme not in ("http", "https"):
+        _label = scheme or "（空）"
+        print(f"[WARN] --pricing-api URL scheme 须为 http/https，收到「{_label}」，跳过联网检索", file=sys.stderr)
+        return {}
     network_estimates = {}
+    resp_body = None
+    try:
+        with urllib.request.urlopen(api_url, timeout=timeout) as resp:
+            resp_body = resp.read(_MAX_RESP_BYTES)
+            if len(resp_body) >= _MAX_RESP_BYTES:
+                print(f"[WARN] 定价镜像响应超过 {_MAX_RESP_BYTES // 1024 // 1024} MB 上限，截断处理", file=sys.stderr)
+    except (urllib.error.URLError, urllib.error.HTTPError) as e:
+        print(f"[WARN] 定价镜像不可达（{e}），降级为零联网估算", file=sys.stderr)
+        return network_estimates
+    if resp_body is None:
+        return network_estimates
+    try:
+        remote = json.loads(resp_body.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        print(f"[WARN] 定价镜像响应解析失败（{e}），降级为零联网估算", file=sys.stderr)
+        return network_estimates
+    if not isinstance(remote, dict):
+        print("[WARN] 定价镜像响应格式非法（非 dict），降级为零联网估算", file=sys.stderr)
+        return network_estimates
+    models_map = remote.get("models", {})
+    if not isinstance(models_map, dict):
+        models_map = {}
     for model in sorted(unconfigured_models):
-        try:
-            with urllib.request.urlopen(api_url, timeout=timeout) as resp:
-                remote = json.loads(resp.read().decode("utf-8"))
-            if not isinstance(remote, dict):
-                raise ValueError("定价镜像响应不是 dict")
-            models_map = remote.get("models", {})
-            if not isinstance(models_map, dict):
-                models_map = {}
-            rm = (
-                models_map.get(normalize_model(model))
-                or models_map.get(model)
-            )
-            if rm and "input" in rm and "output" in rm:
+        rm = models_map.get(normalize_model(model)) or models_map.get(model)
+        if rm and "input" in rm and "output" in rm:
+            try:
                 network_estimates[model] = {"input": float(rm["input"]),
-                                           "output": float(rm["output"])}
-        except (urllib.error.URLError, urllib.error.HTTPError, ValueError, KeyError,
-                AttributeError, TypeError) as e:
-            print(f"[WARN] 联网检索 {model} 失败（已降级，不影响报告）：{e}", file=sys.stderr)
+                                            "output": float(rm["output"])}
+            except (KeyError, ValueError, TypeError) as e:
+                print(f"[WARN] 模型 {model} 定价解析失败（已降级）：{e}", file=sys.stderr)
     return network_estimates
 
 
@@ -319,7 +337,7 @@ def apply_pricing_lookup(result, args, unconfigured):
                 "https://duckduckgo.com/html/?q="
                 + urllib.parse.quote(f"{model} API pricing")
             )
-    # ── 安全守卫（防 SSRF + 默认离线）──
+    # ── 安全守卫（防 服务端请求伪造 + 默认离线）──
     # 仅当用户「显式传入 --pricing-api <URL>」时才拉取**用户自己的**定价镜像；
     # URL 只来自命令行参数，绝不从 trace / 会话内容派生。目标不可达时由
     # fetch_remote_pricing 统一接 urllib 自身异常并优雅降级（修复 隐私边界）。

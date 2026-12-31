@@ -1,0 +1,39 @@
+{
+  "status": "success",
+  "softmax_confidence": 0.7134,
+  "ratio_confidence": 0.3412,
+  "labels_ratio": {
+    "0": 0.6588,
+    "1": 0.0521,
+    "2": 0.2891
+  },
+  "segment_labels": [
+    {
+      "text": "他把茶碗推过去，指节在案上轻轻一叩。",
+      "label": 0,
+      "conf": 0.1221,
+      "order": 1,
+      "position": [
+        0,
+        18
+      ]
+    },
+    {
+      "text": "夜色像被谁拧了一把，浓得化不开。",
+      "label": 2,
+      "conf": 0.8317,
+      "order": 2,
+      "position": [
+        20,
+        16
+      ]
+    }
+  ],
+  "usage": {
+    "total_tokens": 47
+  },
+  "msg": "",
+  "makers_models_usage": {
+    "total_tokens": 41
+  }
+}

@@ -26,7 +26,7 @@
 // again the current version is checked: signed by a key of YOUR account, at this very address, and only the fields above
 // are carried over (editable() below). Anything else is refused and nothing is signed. Exits 1 when nothing was written.
 const { sendEnvelope, signObject, seenQuietly } = require('./envelope.js');
-const { ethers, sspUrl, resolveAccount, getJson, positional, arg, flag, fail } = require('./chain.js');
+const { ethers, sspUrl, resolveAccount, getJson, postAddress, positional, arg, flag, fail } = require('./chain.js');
 const { mediaObject } = require('./media.js');
 const { hashOf, verifyPost } = require('./verify.js');
 const crypto = require('crypto');
@@ -58,6 +58,7 @@ async function readPost(url) {
 }
 
 async function pointer(url) { // {url, hash}: the post as its server states it, bound by the hash of its signed object
+  url = postAddress(url);
   const { status, body } = await readPost(url.replace(/[?#].*$/, ''));
   if (status !== 200 || !body.id) throw new Error(`could not read the post at ${url} (HTTP ${status}${status === 401 || status === 403 ? ': a private channel you may not read' : ''})`);
   const p = { url: body.url || url };

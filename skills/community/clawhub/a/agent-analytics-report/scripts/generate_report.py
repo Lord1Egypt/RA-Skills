@@ -3305,6 +3305,16 @@ def _cost_hidden_banner(fmt, data):
                 f"{layer}：{row.get('traces', 0)} 条 / {row.get('tokens', 0)} token"
             )
     layer_line = "；".join(layer_rows)
+    # 会话累计口径脚注（OpenCode 类数据源只回传会话级累计 token，整笔按创建日归属）
+    _cum = meta.get("session_window_attribution") or {}
+    _cum_line = ""
+    if _cum.get("traces"):
+        _cum_line = (
+            f"会话累计口径：{_cum.get('sessions', 0)} 个会话 / "
+            f"{_cum.get('traces', 0)} 条 trace / {_cum.get('tokens', 0)} token "
+            "来自只回传会话级累计用量的数据源（OpenCode 类），整笔按会话创建日归属，"
+            "报告窗口内实际增量无法拆分。"
+        )
     if is_generic or is_dumate:
         # generic / dumate 报告全篇零金额符号——连「不提供金额」的解释也不出现 ¥
         if is_dumate:
@@ -3327,6 +3337,8 @@ def _cost_hidden_banner(fmt, data):
                 f"            <p>ℹ️ <b>通用数据源 token 分层</b>：{layer_line}。"
                 f"{notice}</p>"
             )
+        if is_generic and _cum_line:
+            lines.append(f"            <p>ℹ️ {_cum_line}</p>")
         return lines + ["        </div>"]
     lines = [
         f"> ℹ️ **计价模式：tokens_only（仅用量，不计价）**",
@@ -3337,6 +3349,8 @@ def _cost_hidden_banner(fmt, data):
     ]
     if is_generic and layer_line:
         lines += [">", f"> ℹ️ **通用数据源 token 分层**：{layer_line}。", f"> {notice}"]
+    if is_generic and _cum_line:
+        lines += [">", f"> ℹ️ {_cum_line}"]
     return lines + [""]
 
 
@@ -4891,7 +4905,12 @@ def main():
         skill_usage = skeleton["skill_usage"]
         outputs = skeleton["outputs"]
         memory_logs = skeleton["memory_logs"]
-        collector.collect_task_types(db_data["sessions"])
+        collector.collect_task_types(
+            db_data["sessions"],
+            source=live_args.source,
+            start_date=start_date,
+            end_date=end_date,
+        )
         print(f"[INFO] 实时报告数据源：{live_args.source}", file=sys.stderr)
 
         total_tokens = sum(t["total_tokens"] for t in traces)

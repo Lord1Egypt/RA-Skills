@@ -28,22 +28,30 @@ the vLLM engine it also collects the **Ray dashboard port** (default 8265) — i
 control plane. A bearer token is stored **encrypted** into
 `~/.inference-aiops/secrets.enc` **only if the API requires one**. Example config:
 
+Use HTTPS listeners or a TLS gateway for remote services. Verify the certificate
+against a trusted CA and use the host and port covered by that deployment.
+Keep credentials off plaintext HTTP connections.
+
 ```yaml
 targets:
   - name: prod                 # vLLM + Ray Serve control plane
     host: 10.0.0.20
     engine: vllm
-    scheme: http
+    scheme: https
     ray_port: 8265
     vllm_port: 8000            # vLLM engine port (legacy key; == engine_port)
     verify_ssl: true           # validate the server certificate
   - name: sg                    # SGLang (single-process, no Ray)
     host: 10.0.0.21
     engine: sglang
+    scheme: https
+    verify_ssl: true
     engine_port: 30000         # SGLang default
   - name: edge                  # TGI (single-process, no Ray)
     host: 10.0.0.22
     engine: tgi
+    scheme: https
+    verify_ssl: true
     engine_port: 8080          # TGI default
 ```
 
@@ -55,12 +63,12 @@ control-plane call.
 
 ## 4. Non-interactive use (MCP server / CI / cron)
 
-If a token is stored, export the master password so the encrypted store unlocks
-without a prompt (no token stored → nothing to export):
-
-```bash
-export INFERENCE_AIOPS_MASTER_PASSWORD='your-master-password'
-```
+If the server needs to unlock `secrets.enc`, inject `INFERENCE_AIOPS_MASTER_PASSWORD`
+at launch from a secret manager or a protected launcher. Check that the MCP
+client passes it to the server. Keep the value out of client JSON, shell
+history and logs. Restrict access to the process environment and its children.
+Client settings, legacy files and backups can contain plaintext even when
+the store is encrypted. Rotate exposed credentials and secure or remove old copies.
 
 ## 5. Laptop self-test (~80% of the tool, free)
 
@@ -79,11 +87,10 @@ real GPU thermal/throttle telemetry, and multi-node drain (see
 
 ## Credential security (when a token is used)
 
-- The token is **never** written to disk in plaintext. It lives only in
+- The token is stored in
   `~/.inference-aiops/secrets.enc`, encrypted with Fernet (AES-128-CBC + HMAC),
-  the key derived from your master password via scrypt. Only a per-store random
-  salt and the ciphertext are on disk (chmod 600); the master password is never
-  stored.
+  the key derived from your master password via scrypt. The store holds only a per-store random
+  salt and the ciphertext (chmod 600); the store does not save the master password.
 - A legacy plaintext env var `INFERENCE_<TARGET_NAME_UPPER>_TOKEN` is still
   honoured as a fallback with a deprecation warning — migrate with
   `inference-aiops secret migrate`.

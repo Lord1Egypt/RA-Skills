@@ -1,5 +1,5 @@
 {
   "name": "agent-analytics-report",
-  "version": "2.0.6",
+  "version": "2.0.8",
   "note": "本发布包不含任何升级端点或遥测 URL；报告生成与采集全程离线，不上传本地数据。本地自定义模型一律写在 scripts/pricing.local.json，不进本发布包。"
 }

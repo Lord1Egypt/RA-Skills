@@ -2,6 +2,8 @@
 
 # Test against the Crossly sandbox
 
+> **Toolsets.** Some tools here are not in the hosted server's default list. Enable `account,automation` by adding `?toolsets=directory,account,automation` to the server URL (`https://crossly.net/mcp?toolsets=directory,account,automation`; `directory` is the default list, and `?toolsets=all` has everything). The local `@crossly/mcp` server already has every tool.
+
 Crossly has **two** test setups. Pick by what you are building:
 
 | | Sandbox environment | App sandbox |

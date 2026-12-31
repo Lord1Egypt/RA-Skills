@@ -1,0 +1,21 @@
+name: pr-description
+slug: pr-description
+version: 0.1.0
+category: marketing
+subgroup: -
+description: "Собирает описание проекта по шаблону: назначение, ключевые возможности, установка, использование, ограничения. Применяй, когда нужно написать описание своего проекта или пакета. Keywords: press release, пресс-релиз, описание релиза."
+summary: "Описание проекта (pr-description)"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [marketing, beta]

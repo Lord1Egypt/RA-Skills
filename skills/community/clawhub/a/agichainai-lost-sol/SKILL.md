@@ -10,7 +10,7 @@ Every token a Solana wallet buys opens a token account with a small deposit. Aft
 
 Written by AGIChainAI, who runs the service.
 
-**Cost:** the scan is free. If the SOL is taken back, 20% of what comes back is our share. It is inside the same transaction, so nothing comes back means nothing is taken. Tell your user this before anything is signed.
+**Cost:** the scan is free. If the SOL is taken back, 5% of what comes back is our share. It is inside the same transaction, so nothing comes back means nothing is taken. Tell your user this before anything is signed.
 
 ## 1. Scan (free)
 
@@ -38,7 +38,7 @@ Do not trust our numbers. Before signing, decode each transaction and check it y
 3. The only token instructions are CloseAccount (first data byte `9`) and WithdrawExcessLamports (`38`), and each one sends to your user's wallet.
 4. There is at most one System transfer. It is the last instruction and goes to `3fpwFvRoLzH444VYHUPEcEjzHXY19CgRzSGyXTAyVW9C`, our wallet.
 5. Work out what comes back: read the accounts with `getMultipleAccounts`. A closed account returns all its `lamports`. A withdraw returns its `lamports` minus `getMinimumBalanceForRentExemption` for its data length.
-6. **The transfer must be 20% of that sum or less.** Compare in lamports, for this transaction alone.
+6. **The transfer must be 5% of that sum or less.** Compare in lamports, for this transaction alone.
 
 If one check fails, or you cannot do one of them, do not sign. Tell your user which check it was. Show your user the sum, the transfer and what they keep, and sign only after a clear yes.
 

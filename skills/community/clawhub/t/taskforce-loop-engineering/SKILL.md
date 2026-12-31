@@ -5,7 +5,9 @@ description: "Durable explicit task/project loops with verification, revisions, 
 
 # Taskforce Loop Engineering
 
-Use this skill only when the user explicitly invokes Loop Engineering, says `走 loop`, `loop engineering`, `丢进 Ironman loop`, `loop Ironman`, `task-runner`, names a loop queue, or asks to operate an existing loop.
+Route work only when the user explicitly asks Loop to execute it (for example, `走 loop` or `Use Loop Engineering: <task>`), or explicitly requests a queue or task operation. A mention of Loop Engineering, task-runner or a queue name alone is not an invocation.
+
+A product name is not an execution request. Handle "Upgrade Loop Engineering" and "Submit the Loop changes to GitHub" directly unless the user explicitly asks to run the work through Loop. Never add an execution prefix just because the message names Loop. For example, handle `升级 Loop Engineering` directly. After `handle_directly` or a status summary, retry with an execution prefix only for a missed explicit execution request, never for status questions or gate replies.
 
 Do not route ordinary chat, research, explanations, or simple direct tasks into a loop unless the user explicitly invokes it.
 
@@ -30,26 +32,26 @@ Official distribution:
 - ClawHub skill license (instructions and reference documents): MIT-0
 - runtime requirement: Node.js 22 or newer
 
-Every Loop CLI install command below pins the exact package version this skill was released with, `0.16.44`, which is built from the `v0.16.44` tag of the official repository (`https://github.com/ambitioncn/taskforce-loop-engineering/tree/v0.16.44`). Review that source before installing. Do not drop the version, and do not switch to `@latest` or an unpinned `npx`, which download and run whatever version is newest when the command runs. To use a newer version, install the version a newer release of this skill pins, after reviewing its source.
+Every Loop CLI install command below pins the exact package version this skill was released with, `0.16.49`, which is built from the `v0.16.49` tag of the official repository (`https://github.com/ambitioncn/taskforce-loop-engineering/tree/v0.16.49`). Review that source before installing. Do not drop the version, and do not switch to `@latest` or an unpinned `npx`, which download and run whatever version is newest when the command runs. To use a newer version, install the version a newer release of this skill pins, after reviewing its source.
 
 Install the CLI globally from npm:
 
 ```bash
 node --version
-npm install -g taskforce-loop-engineering@0.16.44
+npm install -g taskforce-loop-engineering@0.16.49
 loop-engineering --help
 ```
 
 For a temporary read-only invocation without a global install:
 
 ```bash
-npx -p taskforce-loop-engineering@0.16.44 loop-engineering --help
+npx -p taskforce-loop-engineering@0.16.49 loop-engineering --help
 ```
 
 For source-based development, clone the official repository and install its dependencies:
 
 ```bash
-git clone --branch v0.16.44 --depth 1 https://github.com/ambitioncn/taskforce-loop-engineering.git
+git clone --branch v0.16.49 --depth 1 https://github.com/ambitioncn/taskforce-loop-engineering.git
 cd taskforce-loop-engineering
 npm install
 npm run check
@@ -390,7 +392,7 @@ For L2 code-changing tasks, prefer isolated worktrees. The runner prepares revie
 
 Before enabling or diagnosing this backend, follow [frozen-input verification](references/frozen-input-verification.md) for prerequisites, receipt checks and compatibility boundaries.
 
-For Linux code queues whose verification must not read the shared project tree, use the opt-in `worktree.isolatedVerification` backend described in [frozen-input verification](references/frozen-input-verification.md) and the [full isolation guide](https://github.com/ambitioncn/taskforce-loop-engineering/blob/v0.16.44/docs/isolated-verification.md). Declare the exact project inputs and any user-local runtime files before running the gate. Frozen project files preserve permission bits, which are included in input identity; mode-only changes invalidate stability. Failed undeclared file accesses remain failures from nested working directories even if the command swallows the error. Treat missing/failed receipts, undeclared reads (including probes through symlinks the command creates), changed input digests between commands, or unsupported host isolation as `verify_failed`; a zero command exit alone is not acceptance evidence. The sandbox holds no capabilities (under a root supervisor bwrap gets `--cap-drop ALL` and root-only `/etc` secrets are masked; prefer a non-root supervisor for full separation); read the failure `reason` in the verification artifact before retrying. This generic backend does not cover browser profiles, Docker/Git replay, networked checks, or undeclared dynamic dependencies. Keep those on a separately reviewed project-specific gate until explicitly enrolled and proven; do not silently fall back to ordinary `verifyCommands`.
+For Linux code queues whose verification must not read the shared project tree, use the opt-in `worktree.isolatedVerification` backend described in [frozen-input verification](references/frozen-input-verification.md) and the [full isolation guide](https://github.com/ambitioncn/taskforce-loop-engineering/blob/v0.16.49/docs/isolated-verification.md). Declare the exact project inputs and any user-local runtime files before running the gate. Frozen project files preserve permission bits, which are included in input identity; mode-only changes invalidate stability. Failed undeclared file accesses remain failures from nested working directories even if the command swallows the error. Treat missing/failed receipts, undeclared reads (including probes through symlinks the command creates), changed input digests between commands, or unsupported host isolation as `verify_failed`; a zero command exit alone is not acceptance evidence. The sandbox holds no capabilities (under a root supervisor bwrap gets `--cap-drop ALL` and root-only `/etc` secrets are masked; prefer a non-root supervisor for full separation); read the failure `reason` in the verification artifact before retrying. This generic backend does not cover browser profiles, Docker/Git replay, networked checks, or undeclared dynamic dependencies. Keep those on a separately reviewed project-specific gate until explicitly enrolled and proven; do not silently fall back to ordinary `verifyCommands`.
 
 Safe review flow:
 

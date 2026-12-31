@@ -59,7 +59,7 @@ Each event carries `view` (a title, a sentence, fields, failure advice and who d
 ## Open one event
 
 - `GET /v1/action-log/{id}`: the event with `correlationId`, `actorType`, `oauthAppId` (when an app did it), `platform`, `accountSlot`, `targetType`/`targetId`, `status`, `httpStatus`, `errorClass`, `errorMessage`, `latencyMs`, and `view.steps` (plus `view.children` for a bulk job). SDK `crossly.actionLog.get(id)`.
-- `GET /v1/action-log/{id}/calls`: the outbound marketplace HTTP calls under it, oldest first: platform, operation, method, host, status, latency, error class and message, proxy and recipe id. URL paths, bodies and query hashes are never returned. SDK `calls(id)`.
+- `GET /v1/action-log/{id}/calls`: the outbound marketplace HTTP calls under it, oldest first: platform, operation, method, host, status, latency, error class and message and recipe id. URL paths, bodies and query hashes are never returned. SDK `calls(id)`.
 
 Quote an event's `correlationId` (and an API error's `correlationId`) when you contact Crossly support.
 

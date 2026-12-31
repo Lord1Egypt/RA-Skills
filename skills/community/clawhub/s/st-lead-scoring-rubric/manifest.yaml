@@ -1,0 +1,22 @@
+name: lead-scoring-rubric
+slug: lead-scoring-rubric
+version: 0.1.0
+category: sales
+subgroup: -
+description: "Определяет уровень лида: горячий от 70, тёплый от 40. Применяй, когда понять, кого звать первым. Keywords: лиды, скоринг лидов, приоритет заявок, горячие лиды."
+summary: "Lead Score — оценка лидов"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [sales, beta]
+disclaimer: "Оценивает лид по входным признакам."

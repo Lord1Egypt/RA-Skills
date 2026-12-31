@@ -1,14 +1,3 @@
----
-name: progress-selfcheck
-description: "Provides periodic progress self-checks with Feishu notifications, task ledger management, auto-reactivation of stale tasks, and summary reporting for OpenClaw."
-source: ClawHub
-version: 1.0.0
-tags: []
-compatible: [claude-code, openai-agents, hermes-agent, any-llm]
----
-
-# progress-selfcheck
-
 # progress-selfcheck-skill
 
 ## What this skill does

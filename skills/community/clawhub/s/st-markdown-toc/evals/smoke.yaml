@@ -1,0 +1,8 @@
+skill: markdown-toc
+version: 0.1.0
+command: python3 scripts/markdown_toc.py --demo
+expect_exit_code: 0
+expect_stdout_sha256: ""
+expect_no_stderr: true
+expect_runtime_seconds_max: 20
+expect_read_only: false

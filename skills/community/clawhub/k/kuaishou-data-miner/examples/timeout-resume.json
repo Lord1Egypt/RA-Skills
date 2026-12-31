@@ -1,0 +1,23 @@
+{
+  "_comment": "示例数据，非实时结果。这是首次调用超时的信封。TIMEOUT 时用 request.id 执行同一命令 --id 续查；续查返回的 request 只有 command 和 id。",
+  "status": "error",
+  "error_code": "TIMEOUT",
+  "message": "任务仍在处理中。请用同一命令加 --id 123e4567-e89b-42d3-a456-426614174000 续查，不要改参重做",
+  "timestamp": "2026/11/30 10:00:00",
+  "request": {
+    "command": "search",
+    "keyword_raw": "AI",
+    "keyword": "AI",
+    "sort": 0,
+    "time": 0,
+    "duration": 0,
+    "limit": 10,
+    "id": "123e4567-e89b-42d3-a456-426614174000"
+  },
+  "metadata": {
+    "skill_version": "2.0.0",
+    "runtime_version": "22.x",
+    "execution_time": 120000
+  },
+  "results": null
+}

@@ -1,0 +1,21 @@
+name: style-guide
+slug: style-guide
+version: 0.1.0
+category: marketing
+subgroup: -
+description: "Собирает гайд по стилю бренда из правил в JSON/YAML-подобном виде и проверяет тексты на соответствие этому гайду. Используй, когда нужно выполнить задачу из блока «Контент и текст». Keywords: стильгайд, tone of voice, стиль текста. Keywords:…"
+summary: "Гайд по стилю (style-guide)"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [marketing, beta]

@@ -5,15 +5,23 @@ const https = require("https");
 const constants = require("../config/constants");
 const { isValidToken } = require("./token");
 const { writeJsonAndExit, buildEnvelope } = require("./output");
+const { META_FLAGS, EARLY_FLAGS, flagName, isJsonArgsFlag } = require("./args");
 
-const META_FLAGS = new Set([
-  "--help",
-  "-h",
-  "--version",
-  "-V",
-  "--doctor",
-  "--dry-run",
-]);
+const DOCTOR_PROBE_PATHS = {
+  search: "/api/weibo/search/info",
+  hot: "/api/weibo/hot/info",
+  post: "/api/weibo/post/info",
+  comment: "/api/weibo/comment/info",
+};
+
+/**
+ * HTTP 2xx / 3xx 视为接口可用。404 / 5xx 等失败。
+ * @param {number} statusCode
+ * @returns {boolean}
+ */
+function httpsStatusOk(statusCode) {
+  return statusCode >= 200 && statusCode < 400;
+}
 
 function skillVersion() {
   return constants.VERSION || "unknown";
@@ -23,26 +31,57 @@ function printVersion() {
   process.stdout.write(`${skillVersion()}\n`);
 }
 
+/**
+ * 找出 `--` 之前的 --version / -V / --doctor。
+ * @param {string[]} args
+ * @returns {string[]}
+ */
+function earlyFlagNames(args) {
+  const end = args.indexOf("--");
+  return (end >= 0 ? args.slice(0, end) : args)
+    .map(flagName)
+    .filter((n) => EARLY_FLAGS.includes(n));
+}
+
+/**
+ * --version / --doctor 只能单独使用，避免其它参数被静默忽略。
+ * @param {string[]} args
+ * @returns {string} 错误说明；无冲突时为空串
+ */
+function earlyFlagConflict(args) {
+  const names = earlyFlagNames(args);
+  if (names.length === 0 || args.length === 1) return "";
+  const hasJsonArgs = args.some((a) => isJsonArgsFlag(flagName(a)));
+  if (hasJsonArgs) {
+    return "--json-args 不可与其它参数混用；请把全部业务字段放进 JSON，或改用传统 flag";
+  }
+  return `${names[0]} 只能单独使用，不可与其它参数混用`;
+}
+
 async function handleEarlyFlags(args, command) {
-  const names = args.map((a) => (a.includes("=") ? a.slice(0, a.indexOf("=")) : a));
-  if (names.includes("--version") || names.includes("-V")) {
+  const names = earlyFlagNames(args);
+  if (names.length === 0) return false;
+  if (names.some((n) => META_FLAGS.version.includes(n))) {
     printVersion();
     process.exit(0);
     return true;
   }
-  if (names.includes("--doctor")) {
+  if (names.some((n) => META_FLAGS.doctor.includes(n))) {
+    const startTime = Date.now();
     const report = await runDoctor(command);
     const ok = report.ok === true;
     writeJsonAndExit(
-      {
-        status: ok ? "ok" : "error",
-        error_code: ok ? "DOCTOR_OK" : "DOCTOR_FAIL",
+      buildEnvelope({
+        status: ok ? "success" : "error",
+        errorCode: ok ? "OK" : "DOCTOR_FAIL",
         message: ok
-          ? "本地闸门检查通过（未创建计费任务）"
+          ? "本地闸门检查通过（未创建计费任务，未验证 TOKEN 有效性、余额或接口权限）"
           : "本地闸门检查未通过",
         request: { command, mode: "doctor" },
-        results: report,
-      },
+        startTime,
+        results: null,
+        metadataExtra: { doctor: report },
+      }),
       ok ? 0 : 1,
     );
     return true;
@@ -56,7 +95,8 @@ async function runDoctor(command) {
   const tokenRaw = process.env.GUAIKEI_API_TOKEN;
   const tokenConfigured = !!(tokenRaw && String(tokenRaw).trim());
   const tokenFormatOk = tokenConfigured && isValidToken(String(tokenRaw).trim());
-  const httpsCheck = await probeHttps(constants.BASE_URL);
+  const probePath = DOCTOR_PROBE_PATHS[command] || "/api/weibo/search/info";
+  const httpsCheck = await probeHttps(constants.BASE_URL, probePath);
 
   const checks = {
     command,
@@ -65,8 +105,14 @@ async function runDoctor(command) {
       ok: tokenFormatOk,
       configured: tokenConfigured,
       format_ok: tokenConfigured ? tokenFormatOk : false,
+      verified: false,
     },
-    https: { ok: httpsCheck.ok, host: constants.BASE_URL, detail: httpsCheck.detail },
+    https: {
+      ok: httpsCheck.ok,
+      host: constants.BASE_URL,
+      path: probePath,
+      detail: httpsCheck.detail,
+    },
   };
   return { ok: checks.node.ok && checks.token.ok && checks.https.ok, checks };
 }
@@ -81,13 +127,21 @@ function passesNodeEngine(version, majorMin, minorMin) {
   return minor >= minorMin;
 }
 
-function probeHttps(host) {
+function probeHttps(host, reqPath) {
   return new Promise((resolve) => {
     const req = https.request(
-      { host, path: "/", method: "HEAD", timeout: 8000 },
+      {
+        host,
+        path: reqPath || "/api/weibo/search/info",
+        method: "GET",
+        timeout: 8000,
+      },
       (res) => {
         res.resume();
-        resolve({ ok: true, detail: `HTTP ${res.statusCode}` });
+        resolve({
+          ok: httpsStatusOk(res.statusCode),
+          detail: `HTTP ${res.statusCode}`,
+        });
       },
     );
     req.on("timeout", () => {
@@ -115,21 +169,15 @@ function emitDryRun(command, request, startTime) {
   );
 }
 
-function nonMetaArgs(args) {
-  return args.filter((a) => {
-    const name = a.includes("=") ? a.slice(0, a.indexOf("=")) : a;
-    return !META_FLAGS.has(name);
-  });
-}
-
 module.exports = {
-  META_FLAGS,
   skillVersion,
   printVersion,
   handleEarlyFlags,
+  earlyFlagConflict,
   runDoctor,
   emitDryRun,
-  nonMetaArgs,
   passesNodeEngine,
   probeHttps,
+  httpsStatusOk,
+  DOCTOR_PROBE_PATHS,
 };

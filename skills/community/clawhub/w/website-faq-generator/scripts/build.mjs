@@ -97,6 +97,7 @@ build((text, name) => {
   }).replace(/[<>&\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))
   const page = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Frequently asked questions</title>
 <style>

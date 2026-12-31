@@ -52,7 +52,7 @@ python3 <INFER2> --region <R> --project-id <PID> --workspace-id <WS> \
 | 事件特征 | 阶段/类别 | 指向 |
 |---------|----------|------|
 | `Stopping deployment` | 人为停止 | 平台/用户侧操作,询问用户后按需 `start` 沿用原 id(避 8006 重名) |
-| `FailedScheduling` / 资源不足 | 调度 | 资源池可用卡数不足 → 平台排队/等资源 |
+| `FailedScheduling` / 资源不足 | 调度 | 专属池(默认排队)等资源释放;公共池(默认不排队)创建即 8118 |
 | `ErrImagePull` / `ImagePullBackOff` | 拉镜像 | 镜像类(§5 I 类) |
 | `CrashLoopBackOff` / `BackOff` / `Killing` | 容器崩溃 | 读该 pod 日志定根因 |
 | `Unhealthy` | 探针 | 探针参数/路径/端口与启动脚本是否一致 |

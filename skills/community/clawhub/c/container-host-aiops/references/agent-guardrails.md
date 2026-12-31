@@ -15,10 +15,10 @@ Whether a write should happen is your decision, or the account's. The tool does
 not gate it — there is no read-only switch and no approval prompt to configure.
 The two right places to control read vs write:
 
-- **The account you connect with.** Give it a Docker socket mounted read-only,
-  or a Portainer account without write scope. A write then fails at the server,
-  which is the only place the permission actually lives — no skill-side flag can
-  be argued around by a model, but a revoked permission cannot be.
+- **Server authorization.** A read-only Docker socket mount (`:ro`) still
+  allows requests to the daemon. Treat socket access as privileged. For
+  observation, enforce permissions at the daemon or use a Portainer account
+  without write scope. Verify the effective policy independently.
 - **Your agent's system prompt.** If you want an observe-only session, tell the
   model not to call the write tools (they are clearly tagged `[WRITE]`).
 
@@ -87,8 +87,7 @@ container host are unusually cheap to invoke and unusually expensive to undo
 (`prune_volumes` deletes data no undo token can bring back):
 
 ```bash
-# e.g. mount the Docker socket read-only for the container running this tool,
-# or use a Portainer account without write scope. Then:
+# With server-side permissions verified, check connectivity only.
 container-host-aiops doctor
 ```
 

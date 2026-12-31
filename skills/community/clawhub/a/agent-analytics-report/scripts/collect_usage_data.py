@@ -32,12 +32,12 @@ from collections import defaultdict
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
-    sys.path.insert(0, _HERE)
+    sys.path.append(_HERE)
 
 # 技能根目录（scripts/ 的上一级），用于导入 adapters/ 下的多 Agent 数据源适配器
 _SKILL_ROOT = os.path.dirname(_HERE)
 if _SKILL_ROOT not in sys.path:
-    sys.path.insert(0, _SKILL_ROOT)
+    sys.path.append(_SKILL_ROOT)
 
 from ca_core import (
     ALL_CUSTOM_MODELS,

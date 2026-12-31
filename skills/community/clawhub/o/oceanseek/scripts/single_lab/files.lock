@@ -1,0 +1,9 @@
+compose docker.tgz a50076d372d3bbe955664707af1a4ce4f5df6b2d896e68b12ecc74e724d1db31 https://mirrors.aliyun.com/docker-ce/linux/static/stable/x86_64/docker-26.1.3.tgz https://download.docker.com/linux/static/stable/x86_64/docker-26.1.3.tgz
+compose compose.rpm 8a6b50d1b063abff373efa00eed87ad572d2e2057b17ee0fba95364b63e0eaf4 https://mirrors.aliyun.com/docker-ce/linux/centos/8/x86_64/stable/Packages/docker-compose-plugin-2.24.7-1.el8.x86_64.rpm https://download.docker.com/linux/centos/8/x86_64/stable/Packages/docker-compose-plugin-2.24.7-1.el8.x86_64.rpm
+compose compose.yaml afa9b36d86eb8b3566ef92457bf2e6414a40b571cfdace6f6213ac24fe177853 https://mirrors.aliyun.com/oceanbase/docker/oceanseek/compose.yaml
+helm k3s 5cd49f0faca5b2ea4355d4761e7b1445b8aa05cd50e612fd9c370551db49e5e2 https://rancher-mirror.rancher.cn/k3s/v1.35.10-k3s1/k3s https://github.com/k3s-io/k3s/releases/download/v1.35.10%2Bk3s1/k3s
+helm k3s-airgap-images-amd64.tar.gz 0acc2140b72a00d72d160a5551d506f54d5cc57a6153aa66e2da2f426cbd12ca https://rancher-mirror.rancher.cn/k3s/v1.35.10-k3s1/k3s-airgap-images-amd64.tar.gz https://github.com/k3s-io/k3s/releases/download/v1.35.10%2Bk3s1/k3s-airgap-images-amd64.tar.gz
+helm helm.tgz ceb5ab7ba9f8e973a79c23fe68b5932dbf4f943cb2de0679aaf54e68794a9ffd https://get.helm.sh/helm-v3.22.2-linux-amd64.tar.gz
+helm oceanseek-1.0.3.tgz 029dfe2eada1c16cc50f0a93513d160cf7732cf88726a96a27256e9b5132647e https://github.com/oceanbase/ob-operator/releases/download/oceanseek-1.0.3/oceanseek-1.0.3.tgz
+helm LICENSE-ob-operator.txt 6f939ba8edeeacacbb6b7ac852a7ffb0ca0d16f9ceb05af8c1a777fb94cfb605 https://raw.githubusercontent.com/oceanbase/ob-operator/oceanseek-1.0.3/LICENSE
+helm THIRD-PARTY-NOTICES.md 16de6545120573b7f3cafa513bc29fea1fd3665b5f50c3a0a6067d8372ec04be https://raw.githubusercontent.com/oceanbase/ob-operator/oceanseek-1.0.3/scripts/oceanseek/THIRD-PARTY-NOTICES.md

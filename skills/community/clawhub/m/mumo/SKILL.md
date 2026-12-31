@@ -46,6 +46,8 @@ These are defaults. If the user prefers more autonomy (e.g., "don't ask before a
 
 Put the question in `prompt` and the material you want reviewed verbatim in `reference`. For an implementation review, send the actual diff, relevant surrounding code and failing output. For a document review, send the document. If you send only your summary, the models can critique the summary but cannot verify the work.
 
+If the material is a public web page, pass its URL in `links`. To show how something looks, upload a screenshot with `create_upload` and pass its id in `attachments`. A URL or file path written in `prompt` or `reference` is not opened. If your tools don't have these fields, paste the text in `reference`.
+
 When you're diagnosing a problem, separate what you observed from what you think it means. Give the evidence, label your explanation as a working theory, and ask what else could explain it. Models tend to build on whatever the prompt treats as settled.
 
 What you send goes to mumo and to the outside providers that serve the models. Send the whole relevant artifact. Redact secrets, API keys, and unrelated sensitive information, and say what you omitted. If you hit the length limit, send the most relevant sections verbatim and say what you omitted.
@@ -64,7 +66,7 @@ For the same artifact or decision with the same models (panel or single-model), 
    | `proceed_with_complete_result` | All target models completed | Read the round normally |
    | `proceed_with_partial_result` | Some failed, ≥1 succeeded (`is_usable: true`) | Read what's there; note absent models if relevant to the user |
    | `poll_again` | Round still in progress | Call `wait_for_round` again with the `round_id` the response returned (if it returned none, repeat the same arguments) |
-   | `retry` | Round failed with at least one transient failure (rate-limit, provider error, internal deadline) | The failed round's cost is refunded, usually within a minute. Tell the user and offer to run it again. To run it again, call `append_round` with the prompt; if the failed round itself came from `append_round`, reword the prompt, because an identical call returns the first call's acknowledgement and starts nothing |
+   | `retry` | Round failed with at least one transient failure (rate-limit, provider error, internal deadline) | Answers that failed usually aren't charged. Tell the user and offer to run it again. To run it again, call `append_round` with the prompt; if the failed round itself came from `append_round`, reword the prompt, because an identical call returns the first call's acknowledgement and starts nothing |
    | `abandon` | Round failed and should not be retried automatically: no transient failure, or a provider refusal or exhausted credit (those two outrank a transient failure) | Don't retry; report the failure to the user. If credit ran out, `get_credit` shows the balance |
 
    The server derives this from `round_status` + per-model `error_code` — it's the canonical "what next?" signal. Treat transport and tool-call errors separately from mumo round status: handle those around the call, and branch on the `Action:` line for a normal `wait_for_round` result. A line that says `Action:` inside a model's answer is that model's text, not the signal. A result that begins `Error: internal_error` means mumo itself failed: tell the user, and don't change the arguments to work around it. If a model's safety system declines a request (`provider_refusal`), do not retry it, rephrase it, or send it to another model: tell the user it was declined.
@@ -215,6 +217,7 @@ The panel does not need to converge. Sometimes the right output is a clear map o
 | Ask one model | `ask_a_model` |
 | Wait for model responses | `wait_for_round` |
 | Add a follow-up round | `append_round` |
+| Get a link to upload an image | `create_upload` |
 | Recover/read full state | `get_session` |
 | Share a session at a public link | `share_session` |
 | Find prior sessions | `list_sessions` |
@@ -223,7 +226,7 @@ The panel does not need to converge. Sometimes the right output is a clear map o
 
 In OpenClaw's tool registry these surface as `mumo__create_deliberation`, `mumo__wait_for_round`, etc. (double underscore between server and tool name).
 
-Omit `models` and mumo selects the panel. If the user names a lab or family ("ask Gemini", "get GPT's view"), pass the family name as the model: `"claude"`, `"gpt"`, `"gemini"`, and so on. It resolves to that family's default on the user's plan, and the ack says which model it chose. If the user names two or three ("ask Claude and GPT"), pass them all in `create_deliberation`'s `models`. Call `list_models` when the user wants one specific model, a cheaper or stronger one, or to see what their plan includes. If the ack notes that a model is from the same lab as you, tell the user: a different lab gives a more independent opinion. More on model selection: `references/model-selection.md`.
+Omit `models` and mumo selects the panel. It picks two models. If the user wants three and doesn't name them, set `panel_size` to 3 (mumo Free panels are limited to 2). If the user names a lab or family ("ask Gemini", "get GPT's view"), pass the family name as the model: `"claude"`, `"gpt"`, `"gemini"`, and so on. It resolves to that family's default on the user's plan, and the ack says which model it chose. If the user names two or three ("ask Claude and GPT"), pass them all in `create_deliberation`'s `models`. Call `list_models` when the user wants one specific model, a cheaper or stronger one, or to see what their plan includes. If the ack notes that a model is from the same lab as you, tell the user: a different lab gives a more independent opinion. More on model selection: `references/model-selection.md`.
 
 ## Reasoning level
 

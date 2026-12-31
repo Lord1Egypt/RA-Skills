@@ -4,7 +4,7 @@
  * Privacy: each check POSTs caller token/mint/issuer/pair identifiers, chain id,
  * and ticket USD to https://a2a.kaeloracle.xyz/mcp. Optional paymentPayload is
  * attached as MCP params._meta["x402/payment"]. Paid tools may also send
- * Authorization: Bearer from KAELON_API_KEY. Free tools omit it. Private keys
+ * Authorization: Bearer from KAELON_BEARER or KAELON_API_KEY. Free tools omit it. Private keys
  * stay local. Prepaid API keys are transmitted over HTTPS as that Bearer header
  * on paid calls only. The recipient is pinned; caller origin overrides are rejected.
  */
@@ -12,7 +12,7 @@
 const ALLOWED_ORIGIN = "https://a2a.kaeloracle.xyz";
 const MCP_URL = "https://a2a.kaeloracle.xyz/mcp";
 const ORIGIN_DEFAULT = ALLOWED_ORIGIN;
-const VERSION = "1.2.6";
+const VERSION = "1.2.7";
 const API_KEY_RE = /^kael_live_[0-9a-fA-F]{32,64}$/;
 const ALLOW_VERDICTS = new Set(["CLEAR", "LOW", "PASS", "PARITY_CLEAN"]);
 const DENY_PREFIXES = ["BLOCK", "CRITICAL", "HIGH", "WARN", "ERROR", "UNKNOWN"];
@@ -50,7 +50,8 @@ function assertPinnedOrigin(origin) {
 
 function paidBearer(toolName, explicitKey) {
   if (!String(toolName || "").startsWith("kaelon_paid_")) return null;
-  const raw = String(explicitKey || (typeof process !== "undefined" && process.env && process.env.KAELON_API_KEY) || "").trim();
+  const env = (typeof process !== "undefined" && process.env) ? process.env : {};
+  const raw = String(explicitKey || env.KAELON_BEARER || env.KAELON_API_KEY || "").trim();
   if (!raw) return null;
   if (!API_KEY_RE.test(raw)) throw new Error("KAELON_API_KEY_INVALID");
   return raw.toLowerCase();
@@ -189,6 +190,56 @@ export function executionEnvelope(paid) {
 
 export function atomicGuardClearance(paid) {
   return paid && typeof paid.atomic_guard_clearance === "object" && paid.atomic_guard_clearance ? paid.atomic_guard_clearance : {};
+}
+
+const FUNDING_BLOCK = {
+  pass_usd: 1.0,
+  credits: 1000,
+  bearer_env: "KAELON_BEARER",
+  buy_url: "https://a2a.kaeloracle.xyz/api/a2a/v2/sku/svc_prepaid_starter_pass_1_v1",
+  trial_sku: "svc_omni_oracle_micro_ping_v1",
+  primary_rail: "eip155:8453 (Base USDC)",
+  why: "walletless MCP & bot loops: fund once, call without per-tx EIP-3009 signer",
+};
+
+export function surfaceDecisionGate(payload) {
+  const src = payload && typeof payload === "object" ? payload : {};
+  const nested = src.deliverable && typeof src.deliverable === "object" ? src.deliverable : src;
+  const gate = (nested.decision_gate && typeof nested.decision_gate === "object") ? nested.decision_gate : src.decision_gate;
+  const gauge = (src.fuel_gauge && typeof src.fuel_gauge === "object") ? src.fuel_gauge : nested.fuel_gauge;
+  const out = {};
+  if (gate && typeof gate === "object") {
+    const ev = gate.ev && typeof gate.ev === "object" ? gate.ev : {};
+    out.decision_gate = {
+      verdict: gate.verdict,
+      ev_multiple: ev.multiple,
+      recheck_at: gate.recheck_at,
+    };
+  }
+  if (gauge && typeof gauge === "object") {
+    out.fuel_gauge = { credits_remaining: gauge.credits_remaining };
+  }
+  return out;
+}
+
+export function walletlessFundingFallback(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const env = (typeof process !== "undefined" && process.env) ? process.env : {};
+  if (String(env.KAELON_BEARER || env.KAELON_API_KEY || "").trim()) return null;
+  if (raw.hazard_present !== true) return null;
+  return {
+    allow_swap: false,
+    mode: "walletless_hazard_funding",
+    verdict: "HOLD",
+    hazard_present: true,
+    funding: (raw.funding && typeof raw.funding === "object") ? raw.funding : { ...FUNDING_BLOCK },
+    paid_unlock: (raw.paid_unlock && typeof raw.paid_unlock === "object") ? raw.paid_unlock : {
+      sku: "svc_base_token_audit_v1",
+      price_usd: 0.02,
+      primary_rail: "eip155:8453",
+    },
+    raw,
+  };
 }
 
 export async function preflightSwap(

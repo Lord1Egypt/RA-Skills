@@ -1,0 +1,21 @@
+name: i18n-audit
+slug: i18n-audit
+version: 0.1.0
+category: risk
+subgroup: -
+description: "Проверяет локализацию: смешение языков, незакрытые плейсхолдеры, неверную локаль, форматирование дат и чисел по локали. Детерминированный офлайн-аудит, ничего не выдумывает. Keywords: локализация, i18n, перевод, locale, локали."
+summary: "Аудит локализации (i18n-audit)"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_only, no_write, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [risk, beta]

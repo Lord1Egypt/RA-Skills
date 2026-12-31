@@ -43,7 +43,7 @@ html, body {
   background: var(--surface-primary);
   color: var(--text-primary);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -131,7 +131,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   border: 1px solid transparent;
   border-radius: 5px;
   background: color-mix(in srgb, var(--text-secondary) 8%, transparent);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
 }
 .sidebar-search input:hover {
   background: color-mix(in srgb, var(--text-secondary) 11%, transparent);
@@ -194,7 +194,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   padding: 10px 4px 3px 8px;
 }
 .section-title {
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -204,7 +204,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   gap: 4px;
 }
 .section-count {
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -270,7 +270,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   padding: 12px 8px;
   color: var(--text-secondary);
 }
-.empty-state .muted { font-size: 11px; }
+.empty-state .muted { font-size: 0.6875rem; }
 
 .sidebar-footer {
   display: flex;
@@ -288,7 +288,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   height: 24px;
   padding: 0 6px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--text-secondary);
   white-space: nowrap;
 }
@@ -358,14 +358,14 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   min-height: 26px;
   border-radius: 5px;
   padding: 0 10px;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-weight: 500;
   white-space: nowrap;
 }
 .primary-button.compact, .secondary-button.compact {
   min-height: 24px;
   padding: 0 9px;
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .primary-button {
   color: var(--action-primary-text);
@@ -414,7 +414,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   width: 100%;
   justify-content: flex-start;
   padding: 5px 12px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 500;
   color: var(--warning);
   text-align: left;
@@ -430,7 +430,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   gap: 3px;
   max-height: 88px;
   overflow-y: auto;
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .conflict-list li {
   display: flex;
@@ -439,7 +439,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   gap: 8px;
 }
 .conflict-domain { font-family: var(--mono); font-weight: 500; }
-.conflict-detail { color: var(--text-secondary); font-size: 10.5px; }
+.conflict-detail { color: var(--text-secondary); font-size: 0.65625rem; }
 
 .empty-detail {
   display: flex;
@@ -482,9 +482,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   gap: 8px;
   min-width: 0;
 }
-.system-heading h2 { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.system-heading h2 { font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
 .system-heading .muted {
-  font-size: 11px;
+  font-size: 0.6875rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -501,7 +501,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   border: 1px solid transparent;
   border-radius: 4px;
   background: transparent;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 .title-input:hover,
@@ -540,7 +540,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   align-items: center;
   height: 20px;
   padding: 0 7px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 500;
   color: var(--text-secondary);
 }
@@ -571,7 +571,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   border: 1px solid var(--border);
   border-radius: 4px;
   background: var(--surface-primary);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-family: var(--mono);
 }
 .text-field:focus {
@@ -595,7 +595,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   background: var(--surface-secondary);
   color: color-mix(in srgb, var(--text-secondary) 65%, transparent);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 1.65;
   text-align: right;
   white-space: pre;
@@ -612,7 +612,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   resize: none;
   background: transparent;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   line-height: 1.65;
   outline: none;
   white-space: pre;
@@ -645,7 +645,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   flex: none;
 }
 .meta-chip {
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--text-secondary);
   padding: 0 5px;
   line-height: 18px;
@@ -678,7 +678,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   background: var(--surface-primary);
   color: var(--text-secondary);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 .snippet-chip:hover:not(:disabled) {
   border-color: var(--accent);
@@ -692,7 +692,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   gap: 8px;
   flex: none;
 }
-.footer-buttons .muted { font-size: 10.5px; white-space: nowrap; }
+.footer-buttons .muted { font-size: 0.65625rem; white-space: nowrap; }
 
 .confirm-dialog {
   width: min(320px, calc(100vw - 24px));
@@ -704,7 +704,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: roun
   box-shadow: 0 12px 32px rgb(0 0 0 / 20%);
 }
 .confirm-dialog::backdrop { background: rgb(0 0 0 / 36%); }
-.confirm-dialog p { line-height: 1.5; margin-bottom: 12px; font-size: 12px; }
+.confirm-dialog p { line-height: 1.5; margin-bottom: 12px; font-size: 0.75rem; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 6px; }
 .danger-btn { background: var(--danger); color: var(--action-primary-text); }
 .danger-btn:hover:not(:disabled) { opacity: .9; background: var(--danger); }

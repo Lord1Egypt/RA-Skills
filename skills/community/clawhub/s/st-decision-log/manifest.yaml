@@ -1,0 +1,21 @@
+name: decision-log
+slug: decision-log
+version: 0.1.0
+category: ops
+subgroup: -
+description: "Ведёт журнал решений в JSONL: контекст, варианты, решение, владелец, дата. Keywords: журнал решений, jsonl, история."
+summary: "Decision Log — журнал решений"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_only, no_write, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [ops, beta]

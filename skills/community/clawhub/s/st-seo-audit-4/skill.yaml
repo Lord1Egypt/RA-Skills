@@ -1,0 +1,69 @@
+name: seo-audit-4
+slug: seo-audit-4
+version: 1.0.0
+summary: "SEO-аудит за 4 шага: технический аудит, структура и семантика, контент и PDF-отчёт для клиента."
+description: "Рецепт из пяти навыков S.T.: технический аудит страницы, разбор структуры и семантики, проверка контента и сборка PDF-отчёта. Офлайн, без API-ключей, детерминированно."
+category: marketing
+subgroup: recipes
+modes: [cli, npm, mcp]
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только файл, указанный вызывающим (--file), только на чтение"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+components:
+  - seo-audit
+  - landing-page-anatomy
+  - keyword-research
+  - content-audit
+  - pdf-report-builder
+script: "seo_audit_4.py"
+npm_package: "@szhmi/st-skills"
+entry_script: "recipes/seo-audit-4/scripts/seo_audit_4.py"
+capabilities:
+  - "4 шага: аудит → структура и семантика → контент → PDF"
+  - "приоритеты замечаний P0-P2 и итоговый балл"
+  - "PDF-отчёт, готовый отдать клиенту"
+triggers:
+  - " seo-аудит"
+  - " техническое SEO"
+  - " аудит страницы"
+  - " отчёт по SEO"
+  - " что переписать на странице"
+input_schema:
+  type: object
+  properties:
+    html:
+      type: string
+    file:
+      type: string
+    keywords:
+      type: array
+      items:
+        type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  properties:
+    overall_score:
+      type: integer
+    critical_total:
+      type: integer
+    steps:
+      type: array
+    markdown:
+      type: string
+    pdf:
+      type: object
+exit_codes:
+  0: "критичных замечаний нет"
+  1: "ошибка ввода"
+  2: "есть критичные замечания"

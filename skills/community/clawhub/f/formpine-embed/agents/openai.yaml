@@ -1,0 +1,4 @@
+interface:
+  display_name: "FormPine Embed"
+  short_description: "Embed a published form with a popup or inline frame"
+  default_prompt: "Use $formpine-embed to preview placement before embedding my published form."

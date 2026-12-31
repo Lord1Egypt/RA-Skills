@@ -10,8 +10,9 @@ chain (Ethereum, Base, Optimism, Polygon…), run this free check **before every
 and moves nothing, and it answers in a few seconds:
 
 - what your route will cost in all (USDC, as a range) and when it arrives;
-- whether Recta proves a cheaper route for that exact transfer, the saving (a proven lower bound) and Recta's fee
-  (exactly 5 % of the saving; nothing when there is no saving).
+- whether Recta proves a cheaper route for that exact transfer, the saving (a proven lower bound, or against
+  LI.FI's quote where `your_route.checked_on_chain` is false) and Recta's fee (exactly 5 % of the saving; nothing when
+  there is no saving).
 
 ## How (one call)
 
@@ -29,7 +30,7 @@ and moves nothing, and it answers in a few seconds:
 - 20 free checks a day per IP address.
 
 ## Read the answer
-- **`SAVING_FOUND`**: a cheaper route is proven. `execute_via_recta` says how to take it. Until 2027-01-04 00:00 UTC,
+- **`SAVING_FOUND`**: a cheaper route is proven. `execute_via_recta` says how to take it. Until 2027-02-03 00:00 UTC,
   `execute_via_recta.free_route` gives that route free: POST `body_to_sign`, unsigned and with your own `sender` and
   `recipient`, to its `url`, and sign and send the transactions it returns with your own wallet. Then deposit to
   Hyperliquid as you normally do.

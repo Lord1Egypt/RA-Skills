@@ -2,7 +2,7 @@
 name: upload-post
 description: "Publish and schedule content to 15+ social platforms through one Upload-Post API call: TikTok, Instagram, YouTube, LinkedIn, Facebook, X, Threads, Pinterest, Bluesky, Discord, Telegram, Mastodon, WordPress, Google Business Profile and more. Use when posting or scheduling videos, photo carousels, text or documents across several platforms at once, checking upload status, retrying, editing or deleting published posts, answering comments and DMs (Instagram, WhatsApp, Messenger, Bluesky), setting up comment-to-DM automations, finding the best time to post, pulling analytics, or running ads (X, LinkedIn, TikTok, Pinterest, ChatGPT)."
 allowed-tools: Read, Write, Bash(curl:*), Bash(jq:*)
-version: "1.4.0"
+version: "1.5.0"
 author: Upload-Post <support@upload-post.com>
 license: MIT
 compatibility: "Works in Claude Code, OpenClaw and any agent runtime supporting the Agent Skills spec. Requires curl on PATH and the UPLOAD_POST_API_KEY environment variable (optionally UPLOAD_POST_PROFILE). No local media tooling needed — uploads are server-side."
@@ -420,8 +420,22 @@ curl -X POST "https://api.upload-post.com/api/uploadposts/posts/repost" \
 - **Edit** works on Facebook, LinkedIn, X, YouTube, Google Business and Telegram. Instagram
   and TikTok posts cannot be edited after publishing.
 - **Unpublish** works on Facebook, YouTube, X, LinkedIn, Pinterest, Bluesky, Google Business,
-  Telegram and Threads (numeric media id, 100 deletions per account per 24 h). Not on
-  Instagram, TikTok or Reddit.
+  Telegram, Threads (numeric media id, 100 deletions per account per 24 h) and Instagram
+  (posts, Reels, Stories and whole carousels; an account on the older connection answers
+  `400 instagram_reconnect_required` with a `connect_url` to open once). Not on TikTok or Reddit.
+- **Like on Instagram**: `POST /uploadposts/instagram/likes` with `profile` and `media_id` or
+  `comment_id`; `DELETE` takes the like back. Same connection requirement.
+
+## Facebook Live and lead forms
+
+- **Live**: `POST /uploadposts/facebook/live-videos` (`user`, `title`, `status` = `LIVE_NOW`,
+  `UNPUBLISHED` or `SCHEDULED_UNPUBLISHED` with `planned_start_time`) returns `stream_server` and
+  `stream_key` for OBS. The key is a secret. Facebook asks for a Page with 100+ followers and an
+  account older than 60 days. End it with `end_live_video: true` on `/live-videos/{video_id}`.
+- **Leads**: `GET /uploadposts/facebook/lead-forms` lists the Page's instant forms and starts the
+  `lead_received` webhook; `GET /uploadposts/facebook/leads?form_id=` reads the answers. They need
+  Facebook connected with leads access (`POST /uploadposts/oauth/facebook/start` with
+  `facebook_leads: true`); until then they answer `403 leads_reconnect_required`.
 
 ## Comments
 

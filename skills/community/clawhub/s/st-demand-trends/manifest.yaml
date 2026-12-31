@@ -1,0 +1,21 @@
+name: demand-trends
+slug: demand-trends
+version: 0.1.0
+category: content
+subgroup: -
+description: "Тренд по методу наименьших квадратов с наклоном за период. Применяй, когда нужно понять, как меняется спрос: тренд, сезонность, отклонения и прогноз. Keywords: спрос, тренды, сезонность, прогноз спроса."
+summary: "Demand Trends — спрос, тренд, прогноз"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [content, beta]

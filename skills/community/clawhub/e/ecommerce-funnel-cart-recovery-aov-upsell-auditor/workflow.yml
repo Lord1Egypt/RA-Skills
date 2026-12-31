@@ -1,0 +1,25 @@
+name: E-Commerce Funnel Auditor Verification
+
+on:
+  push:
+    paths:
+      - "app.py"
+      - "SKILL.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run isolated self-tests
+        run: python3 app.py --self-test

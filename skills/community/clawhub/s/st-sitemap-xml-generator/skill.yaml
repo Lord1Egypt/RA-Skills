@@ -1,0 +1,52 @@
+name: sitemap-xml-generator
+version: 0.1.0
+summary: "Sitemap Gen — карта сайта"
+description: "Читает <title> и meta description каждой страницы. Применяй, когда собрать sitemap.xml для сайта. Keywords: sitemap.xml, карта сайта, seo."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "sitemap_gen.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "Обходит папку рекурсивно и собирает все .html-страницы"
+  - "Читает <title> и meta description каждой страницы"
+  - "Проставляет <changefreq> и <priority> по глубине пути"
+  - "Ищет дубли URL, пустые title и отсутствие description"
+  - "Проверяет внутренние ссылки на несуществующие файлы"
+triggers:
+  - "собрать sitemap.xml для сайта"
+  - "найти битые внутренние ссылки"
+  - "проверить заголовки страниц"

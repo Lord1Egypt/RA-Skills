@@ -2,7 +2,7 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
     "title": "命令输出信封",
-    "description": "三个命令 stdout 的统一结构。成功、空结果、错误都使用本信封。stderr 只有日志，不是本结构。",
+    "description": "各命令 stdout 的统一结构。成功、空结果、错误、dry-run、--doctor 都使用本信封。stderr 只有日志，不是本结构。--version 打印纯文本，--help 打印帮助，二者不是本信封。",
     "required": [
         "status",
         "error_code",
@@ -15,12 +15,40 @@
     "properties": {
         "status": {
             "type": "string",
-            "enum": ["success", "empty", "error"],
-            "description": "success 为有结果；empty 为没有匹配内容，退出码仍为 0；error 为失败"
+            "enum": ["success", "empty", "error", "dry_run"],
+            "description": "success 为有结果或 --doctor 通过；empty 为没有匹配内容，退出码仍为 0；error 为失败（含 --doctor 未通过）；dry_run 为只校验未取数"
         },
         "error_code": {
             "type": "string",
-            "description": "OK、NO_MATCH、INVALID_KEYWORD、INVALID_URL、INVALID_ARGS、AUTH_REQUIRED、AUTH_ERROR、PLAN_LIMIT、INSUFFICIENT_BALANCE、RATE_LIMITED、DAILY_LIMIT、TIMEOUT、NETWORK_ERROR、HTTP_5xx、HTTP_429、API_ERROR，或接口 errcode 的十进制字符串。按 errmsg 判别：14 多为包月条数；15 多为余额；2 为短时限流；18 为日消费上限"
+            "anyOf": [
+                {
+                    "enum": [
+                        "OK",
+                        "NO_MATCH",
+                        "DRY_RUN_OK",
+                        "DOCTOR_FAIL",
+                        "INVALID_KEYWORD",
+                        "INVALID_URL",
+                        "INVALID_ARGS",
+                        "AUTH_REQUIRED",
+                        "AUTH_ERROR",
+                        "PLAN_LIMIT",
+                        "INSUFFICIENT_BALANCE",
+                        "RATE_LIMITED",
+                        "DAILY_LIMIT",
+                        "TASK_FAILED",
+                        "TIMEOUT",
+                        "NETWORK_ERROR",
+                        "HTTP_5xx",
+                        "API_ERROR",
+                        "UNKNOWN"
+                    ]
+                },
+                {
+                    "pattern": "^HTTP_[1-5][0-9]{2}$"
+                }
+            ],
+            "description": "稳定错误码，或 HTTP_<三位状态码>（如 HTTP_404、HTTP_410）。HTTP 5xx 统一为 HTTP_5xx，HTTP 429 为 RATE_LIMITED。未登记的内部错误码归为 UNKNOWN。PLAN_LIMIT 须有包月文案；无包月文案的 errcode 14 为 API_ERROR。errcode 12 须结合 errmsg：获取失败 → TASK_FAILED；任务id错误或请提供参数 → INVALID_ARGS。RATE_LIMITED 对应短时提交过多（常为 errcode 2）；DAILY_LIMIT 对应日消费上限（errcode 18）。--doctor 通过为 OK，未通过为 DOCTOR_FAIL"
         },
         "message": {
             "type": "string",
@@ -32,13 +60,18 @@
         },
         "request": {
             "type": "object",
-            "description": "本次实际使用的参数。参数尚未解析成功时只有 command",
+            "description": "本次实际使用的参数。参数尚未解析成功时只有 command。Create 成功或 --id 续查后含任务 uuid。--id 续查时只有 command 和 id",
             "required": ["command"],
+            "additionalProperties": false,
             "properties": {
                 "command": {
                     "type": "string",
-                    "enum": ["search", "post", "comment"],
+                    "enum": ["search", "post", "comment", "hot"],
                     "description": "命令名"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "任务 uuid。Create 成功后或 --id 续查时出现"
                 },
                 "keyword_raw": {
                     "type": "string",
@@ -71,6 +104,14 @@
                 "limit": {
                     "type": "number",
                     "description": "搜索、评论为 1-10000；作品为 0-10000。参数尚未通过校验时可能仍是用户传入的原值"
+                },
+                "category": {
+                    "type": "string",
+                    "description": "热榜：default 热榜，fun 文娱，social 社会，useful 有用，challenge 挑战"
+                },
+                "mode": {
+                    "type": "string",
+                    "description": "--doctor 时为 doctor"
                 }
             }
         },
@@ -83,6 +124,10 @@
                 "execution_time": {
                     "type": "number",
                     "description": "本次执行耗时，毫秒。未捕获异常时为 0"
+                },
+                "doctor": {
+                    "type": "object",
+                    "description": "仅 --doctor 时出现。含 ok 与 checks（node / token / https）。checks.token.verified 固定为 false，表示只校验 TOKEN 格式，未验证有效性、余额或接口权限"
                 }
             }
         },
@@ -91,7 +136,7 @@
             "description": "可选。取数成功或 empty 时，后端返回的本次花费估算（estimate）：包月固定为 1，按次为计费条数×单价。处理中、错误、或上游未返回时省略该字段；创建任务阶段不会有 cost"
         },
         "results": {
-            "description": "error 与 empty 时为 null。搜索、评论成功时为数组。作品成功时为对象，含 post 和 user",
+            "description": "error、empty、dry_run 以及 --doctor 时为 null。搜索、评论、热榜成功时为数组。作品成功时为对象，含 post 和 user",
             "oneOf": [
                 { "type": "null" },
                 { "type": "array", "items": { "type": "object" } },

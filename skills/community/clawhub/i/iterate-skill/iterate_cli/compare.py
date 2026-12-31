@@ -118,7 +118,11 @@ def build_comparison(
     config = load_onboarding_config(project_root) if config_exists else None
     if not config_exists:
         status = CONFIG_MISSING
-    elif config is None:
+    elif config is None or not config:
+        # ``load_onboarding_config`` returns ``{}`` for an empty/comment-only
+        # file (it is present, not corrupt), but there is nothing to compare
+        # against: treat it as unusable and point at `doctor --fix` (which
+        # seeds defaults) instead of reporting every suggestion as a gap.
         status = CONFIG_UNUSABLE
     else:
         status = CONFIG_OK

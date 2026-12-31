@@ -1,0 +1,46 @@
+name: markdown-toc
+version: 0.1.0
+summary: "Оглавление Markdown (markdown-toc)"
+description: "Строит оглавление для Markdown-файла или папки документов: заголовки, якоря, уровни вложенности, вставка между маркерами. Используй, когда нужно выполнить задачу из блока «Операционка». Keywords: markdown, оглавление, toc, структура документа.…"
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только файл, указанный вызывающим (--file), только на чтение"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "markdown_toc.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+triggers:
+  - "у документа появились разделы и нужен кликабельный оглавление"
+  - "надо собрать оглавление по папке с документацией"
+  - "нужно проверить, что якоря совпадают с заголовками"

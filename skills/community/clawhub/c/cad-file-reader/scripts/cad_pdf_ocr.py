@@ -160,6 +160,149 @@ def _sysrun(args: list[str], timeout: int = 300) -> tuple[int, str, str]:
     return proc.returncode, proc.stdout, proc.stderr
 
 
+# ---- 渲染后端统一（0.70.0）：pdftoppm → pypdfium2 → sips（仅单页兜底） ----
+# 背景：2026-12-28 实测部分机器无 pdftoppm 且 pymupdf 无预编译轮子，但 pypdfium2
+# 可用；渲染链按顺序回退，全缺时明确报错，绝不静默失败。
+SIPS_BIN = shutil.which("sips") or "/usr/bin/sips"
+
+RENDERER_ORDER_AUTO = ("pdftoppm", "pdfium", "sips")
+RENDERER_INSTALL_HINTS = {
+    "pdftoppm": "brew install poppler（无 brew 时下载 poppler 官方静态包并把 bin 加入 PATH）",
+    "pdfium": "python3 -m pip install pypdfium2（纯 Python 轮子，含 pdfium 动态库）",
+    "sips": "macOS 自带 /usr/bin/sips（仅支持第 1 页兜底渲染）",
+}
+
+
+class RendererUnavailable(RuntimeError):
+    """渲染后端未安装（区别于渲染执行失败）。"""
+
+
+def _pdftoppm_ok() -> bool:
+    return Path(PDETOPPM).is_file() and os.access(PDETOPPM, os.X_OK)
+
+
+def _render_pdftoppm(pdf: Path, page: int, workdir: Path, dpi: int) -> Path:
+    if not _pdftoppm_ok():
+        raise RendererUnavailable(f"pdftoppm 不可用（{PDETOPPM}）")
+    prefix = workdir / f"page-{page}"
+    rc, out, err = _sysrun(
+        [PDETOPPM, "-png", "-r", str(dpi), "-f", str(page), "-l", str(page), str(pdf), str(prefix)],
+        timeout=180,
+    )
+    if rc != 0:
+        raise RuntimeError(f"pdftoppm 渲染第 {page} 页失败: {err.strip() or out.strip()}")
+    images = sorted(workdir.glob(f"page-{page}-*.png"))
+    if not images:
+        raise RuntimeError(f"第 {page} 页渲染无 PNG")
+    return images[0]
+
+
+def _render_pdfium(pdf: Path, page: int, workdir: Path, dpi: int) -> Path:
+    try:
+        import pypdfium2 as pdfium_mod
+    except ImportError as exc:
+        raise RendererUnavailable(f"pypdfium2 未安装（pip install pypdfium2）: {exc}") from exc
+    doc = pdfium_mod.PdfDocument(str(pdf))
+    try:
+        if page < 1 or page > len(doc):
+            raise RuntimeError(f"页码越界：{page}/{len(doc)}")
+        pil = doc[page - 1].render(scale=dpi / 72.0).to_pil()
+    finally:
+        doc.close()
+    if pil.mode != "RGB":
+        pil = pil.convert("RGB")
+    out = workdir / f"page-{page}.png"
+    pil.save(out)
+    return out
+
+
+def _pdf_page_size_pt(pdf: Path) -> tuple[float, float] | None:
+    """sips 兜底时从 PDF 原始字节读 MediaBox（宽松解析，读不到返回 None）。"""
+    try:
+        raw = pdf.read_bytes()
+    except OSError:
+        return None
+    m = re.search(rb"/MediaBox\s*\[\s*([\d.+-]+)\s+([\d.+-]+)\s+([\d.+-]+)\s+([\d.+-]+)\s*\]", raw)
+    if not m:
+        return None
+    x0, y0, x1, y1 = (float(v) for v in m.groups())
+    return abs(x1 - x0), abs(y1 - y0)
+
+
+def _render_sips(pdf: Path, page: int, workdir: Path, dpi: int) -> Path:
+    if page != 1:
+        raise RuntimeError("sips 仅支持单页兜底（只渲染第 1 页），其余页请用 pdftoppm/pypdfium2")
+    sips = SIPS_BIN if Path(SIPS_BIN).is_file() else shutil.which("sips")
+    if not sips:
+        raise RendererUnavailable("sips 不存在（非 macOS 环境）")
+    out = workdir / f"page-1.png"
+    rc, out_text, err = _sysrun([sips, "-s", "format", "png", str(pdf), "--out", str(out)], timeout=120)
+    if rc != 0 or not out.is_file():
+        raise RuntimeError(f"sips 渲染失败: {err.strip() or out_text.strip()}")
+    # sips 对 PDF 出 RGBA（透明底），直接转灰度会全黑（2026-12-28 实测）；
+    # 统一合成到白底再落盘，保证 OCR 拿到的是正常图纸底色
+    try:
+        from PIL import Image as _PILImage
+        _im = _PILImage.open(out)
+        if _im.mode == "RGBA":
+            _bg = _PILImage.new("RGB", _im.size, "white")
+            _bg.paste(_im, mask=_im.split()[3])
+            _bg.save(out)
+    except Exception:  # noqa: BLE001 - 白底合成失败不阻断，保留原始渲染
+        pass
+    # sips 默认按 72dpi 出图；能读到页面物理尺寸时重采样到目标 dpi，保证 bbox 换算口径一致
+    page_pt = _pdf_page_size_pt(pdf)
+    if page_pt:
+        target_w = max(1, int(round(page_pt[0] / 72.0 * dpi)))
+        rc2, _, err2 = _sysrun([sips, "--resampleWidth", str(target_w), str(out)], timeout=120)
+        if rc2 != 0:
+            raise RuntimeError(f"sips 重采样失败: {err2.strip()}")
+    return out
+
+
+def render_pdf_page(pdf: Path, page: int, workdir: Path, dpi: int = 200,
+                    renderer: str = "auto") -> tuple[Path, str]:
+    """按渲染链渲染单页；返回 (PNG 路径, 实际使用的后端)。
+
+    renderer=auto：pdftoppm → pypdfium2 → sips（仅第 1 页）顺序回退；
+    指定单后端时不可用/失败直接抛错。全部后端缺失时抛「缺渲染后端」并列装法。
+    """
+    if renderer == "auto":
+        order = RENDERER_ORDER_AUTO
+    elif renderer in RENDERER_ORDER_AUTO:
+        order = (renderer,)
+    else:
+        raise RuntimeError(f"未知渲染后端：{renderer}（可选 auto/pdftoppm/pdfium/sips）")
+    errors: list[str] = []
+    missing: list[str] = []
+    for backend in order:
+        try:
+            if backend == "pdftoppm":
+                img = _render_pdftoppm(pdf, page, workdir, dpi)
+            elif backend == "pdfium":
+                img = _render_pdfium(pdf, page, workdir, dpi)
+            else:
+                img = _render_sips(pdf, page, workdir, dpi)
+            return img, backend
+        except RendererUnavailable as exc:
+            missing.append(str(exc))
+            errors.append(f"{backend}: {exc}")
+            continue
+        except RuntimeError as exc:
+            # 执行失败（非缺装）：auto 模式继续回退，指定后端时直接抛
+            errors.append(f"{backend}: {exc}")
+            if renderer != "auto":
+                raise RuntimeError(f"渲染后端 {backend} 失败：{exc}") from exc
+            continue
+    if missing and all(backend for backend in order):
+        hint = "；".join(f"{k}：{RENDERER_INSTALL_HINTS[k]}" for k in order)
+        raise RuntimeError(
+            f"缺渲染后端：pdftoppm / pypdfium2 / sips 均不可用，无法渲染扫描页。装法：{hint}。"
+            f"逐后端明细：{' | '.join(errors)}"
+        )
+    raise RuntimeError(f"渲染第 {page} 页失败（全部后端）：" + " | ".join(errors))
+
+
 def _file_hash(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as fh:
@@ -196,27 +339,14 @@ def classify(pdf: Path, out_dir: Path, cache_dir: Path, force: bool) -> dict:
     return entry
 
 
-def render_pdf_page(pdf: Path, page: int, workdir: Path, dpi: int = 200) -> Path:
-    prefix = workdir / f"page-{page}"
-    rc, out, err = _sysrun(
-        [PDETOPPM, "-png", "-r", str(dpi), "-f", str(page), "-l", str(page), str(pdf), str(prefix)],
-        timeout=180,
-    )
-    if rc != 0:
-        raise RuntimeError(f"pdftoppm 渲染第 {page} 页失败: {err.strip() or out.strip()}")
-    images = sorted(workdir.glob(f"page-{page}-*.png"))
-    if not images:
-        raise RuntimeError(f"第 {page} 页渲染无 PNG")
-    return images[0]
-
-
-def ocr_config(dpi: int, deskew: bool, binarize: bool, auto_rotate: bool) -> dict:
+def ocr_config(dpi: int, deskew: bool, binarize: bool, auto_rotate: bool, renderer: str = "auto") -> dict:
     """规范化 OCR 配置；fingerprint 覆盖所有影响识别结果的参数（缓存键前置修复）。"""
     cfg = {
         "dpi": int(dpi),
         "deskew": bool(deskew),
         "binarize": bool(binarize),
         "auto_rotate": bool(auto_rotate),
+        "renderer": str(renderer),  # 渲染后端影响像素结果，进参数指纹（变化即失效旧缓存）
         "lang": OCR_LANG if OCR_FORCE_LANG else "auto",
     }
     cfg["fingerprint"] = hashlib.sha256(
@@ -283,8 +413,10 @@ def ocr_page_cached(pdf: Path, page: int, cache_dir: Path, force: bool, digest: 
         except (json.JSONDecodeError, OSError):
             pass
     with tempfile.TemporaryDirectory(prefix="cad-pdf-page-") as tmp:
-        image = render_pdf_page(pdf, page, Path(tmp), dpi=cfg.get("dpi", 200))
+        image, backend_used = render_pdf_page(pdf, page, Path(tmp), dpi=cfg.get("dpi", 200),
+                                              renderer=cfg.get("renderer", "auto"))
         lines, runtime = ocr_lines(image, cfg)
+    runtime["renderer"] = backend_used
     payload = {"page": page, "fingerprint": fp, "runtime": runtime, "lines": lines}
     cache_dir.mkdir(parents=True, exist_ok=True)
     page_cache.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -296,12 +428,12 @@ def _review_image_name(pdf: Path, page: int) -> str:
     return f"{stem}-p{page}.png"
 
 
-def page_review_image(pdf: Path, page: int, review_dir: Path) -> Path | None:
+def page_review_image(pdf: Path, page: int, review_dir: Path, renderer: str = "auto") -> Path | None:
     """把指定页渲染成 PNG 并保留到 review_dir；失败返回 None（不阻断主流程）。"""
     try:
         review_dir.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="cad-pdf-review-") as tmp:
-            img = render_pdf_page(pdf, page, Path(tmp))
+            img, _backend = render_pdf_page(pdf, page, Path(tmp), renderer=renderer)
             dest = review_dir / _review_image_name(pdf, page)
             shutil.copy2(img, dest)
             return dest
@@ -617,6 +749,8 @@ def text_based_candidates(entry: dict, out_dir: Path, source: str, source_format
 def scanned_candidates(pdf: Path, entry: dict, source: str, cache_dir: Path, source_format: str, max_workers: int, force: bool, digest: str, cfg: dict, selected_pages: set[int] | None = None, review_dir: Path | None = None) -> tuple[list[dict], list[dict], dict]:
     """扫描页候选：逐页渲染+OCR（线程池并行），带页面级缓存；selected_pages 非空时只处理指定页。
 
+    渲染后端由 cfg["renderer"] 决定（auto=pdftoppm→pypdfium2→sips 回退），
+    实际使用的后端记入每页 runtime 与 cache_stats["renderers_used"]。
     review_dir 非空时，OCR 失败页、无有效文字页、整页低置信页会把原图 PNG 保留到
     review_dir（同时写入同页候选的 review_image），供人眼或多模态复核。
     """
@@ -627,6 +761,7 @@ def scanned_candidates(pdf: Path, entry: dict, source: str, cache_dir: Path, sou
     cache_stats = {
         "cache_hits": 0, "page_total": len(pages), "selected_pages": sorted(pages),
         "ocr_config": cfg, "rotated_pages": [], "uncertain_lines": 0,
+        "renderers_used": [],
     }
     review_pages: dict[int, dict] = {}
     page_screenshots = 0
@@ -635,7 +770,7 @@ def scanned_candidates(pdf: Path, entry: dict, source: str, cache_dir: Path, sou
         nonlocal page_screenshots
         if review_dir is None or page_screenshots >= MAX_REVIEW_PAGES_PER_PDF:
             return None
-        img = page_review_image(pdf, page, review_dir)
+        img = page_review_image(pdf, page, review_dir, renderer=cfg.get("renderer", "auto"))
         if img is None:
             return None
         page_screenshots += 1
@@ -657,6 +792,9 @@ def scanned_candidates(pdf: Path, entry: dict, source: str, cache_dir: Path, sou
             if meta and meta.get("cache_hit"):
                 cache_stats["cache_hits"] += 1
             runtime = (meta or {}).get("runtime") or {}
+            backend_used = runtime.get("renderer")
+            if backend_used and backend_used not in cache_stats["renderers_used"]:
+                cache_stats["renderers_used"].append(backend_used)
             page_rotated = bool(runtime.get("rotation_applied"))
             if page_rotated:
                 cache_stats["rotated_pages"].append({
@@ -831,6 +969,9 @@ def main() -> int:
     parser.add_argument("--classify-only", action="store_true", help="只分类不 OCR")
     parser.add_argument("--no-text", action="store_true", help="跳过文本页候选")
     parser.add_argument("--pages", default=None, metavar="1,3-5", help="只处理指定 1-based 页码（逗号/连字符）；默认全部页")
+    parser.add_argument("--renderer", choices=["auto", "pdftoppm", "pdfium", "sips"], default="auto",
+                        help="扫描页渲染后端：auto=pdftoppm→pypdfium2→sips 顺序回退（默认 auto）；"
+                             "sips 仅第 1 页兜底；全缺时报「缺渲染后端」并列出装法")
     parser.add_argument("--force", action="store_true", help="忽略两级缓存，重新解析/渲染")
     parser.add_argument("--review-out", default=None, metavar="DIR",
                         help="复核截图输出目录（默认 <out-dir>/_review）")
@@ -846,7 +987,7 @@ def main() -> int:
                         help="调用 image-ocr 的 --auto-rotate；检测到旋转时清空该页 bbox 并标注")
     args = parser.parse_args()
     ocr_dpi = max(100, min(400, args.ocr_dpi))
-    cfg = ocr_config(ocr_dpi, args.ocr_deskew, args.ocr_binarize, args.ocr_auto_rotate)
+    cfg = ocr_config(ocr_dpi, args.ocr_deskew, args.ocr_binarize, args.ocr_auto_rotate, args.renderer)
 
     pdfs: list[Path] = []
     for raw in args.inputs:

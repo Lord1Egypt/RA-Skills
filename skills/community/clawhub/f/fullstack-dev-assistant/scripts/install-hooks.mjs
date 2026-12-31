@@ -2,12 +2,13 @@
 /**
  * 安装 Git pre-commit 钩子：提交前只检查本次变更，几秒内拦截明显问题。
  *
- * 用法:
- *   node install-hooks.mjs              # 安装 pre-commit（doctor --changed）
- *   node install-hooks.mjs --full       # 钩子跑完整 doctor
- *   node install-hooks.mjs --dry-run    # 只显示将写入的内容
- *   node install-hooks.mjs --uninstall  # 卸载（只删除本工具生成的钩子）
- *   node install-hooks.mjs --force      # 覆盖已存在的其他 pre-commit
+ * 用法（默认只预览、不写文件；确认后必须显式 --install 才写入）:
+ *   node install-hooks.mjs                        # 预览将写入的 pre-commit（不写盘）
+ *   node install-hooks.mjs --install              # 确认安装 pre-commit（doctor --changed）
+ *   node install-hooks.mjs --install --full       # 钩子跑完整 doctor
+ *   node install-hooks.mjs --uninstall            # 卸载（只删除本工具生成的钩子）
+ *   node install-hooks.mjs --uninstall --dry-run  # 预览将删除的钩子
+ *   node install-hooks.mjs --install --force      # 覆盖已存在的其他 pre-commit（先备份）
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -106,9 +107,13 @@ if (hasFlag('uninstall')) {
   process.exit(0);
 }
 
-if (hasFlag('dry-run')) {
+// 默认只预览不写盘：写钩子会长期影响之后的每次提交，必须由用户显式加 --install/--write 才执行
+if (hasFlag('dry-run') || !(hasFlag('install') || hasFlag('write'))) {
   r.note('将写入:');
   content.split('\n').forEach((line) => r.note(("" + "  " + (line))));
+  if (!(hasFlag('install') || hasFlag('write'))) {
+    r.note('当前为预览模式（未写入任何文件）。确认要在仓库内安装 pre-commit 钩子，请加 --install 重新运行。');
+  }
   r.done({ failExit: false });
   process.exit(0);
 }

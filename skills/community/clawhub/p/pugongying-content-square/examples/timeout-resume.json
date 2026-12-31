@@ -1,0 +1,21 @@
+{
+  "status": "error",
+  "error_code": "TIMEOUT",
+  "message": "任务仍在处理中。请用 blogger-search-cli.js 加 --id 123e4567-e89b-42d3-a456-426614174000 续查，不要改参重做",
+  "timestamp": "2026/12/28 17:00:00",
+  "request": {
+    "command": "blogger-search",
+    "keyword": "咖啡",
+    "search_type": 1,
+    "column": "comprehensiverank",
+    "sort": "desc",
+    "limit": 10,
+    "id": "123e4567-e89b-42d3-a456-426614174000"
+  },
+  "metadata": {
+    "skill_version": "1.1.0",
+    "runtime_version": "22.23.4",
+    "execution_time": 120000
+  },
+  "results": null
+}

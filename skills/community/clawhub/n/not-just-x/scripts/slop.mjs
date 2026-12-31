@@ -4,15 +4,19 @@
 //   node slop.mjs draft.md --mode academic      general (default), content, product, career, academic, code, ux, docs, prompt, data, education, formal
 //   node slop.mjs draft.md --json               the same as JSON
 //   node slop.mjs draft.md --lang id            force en, id or zh instead of auto-detecting
+//   node slop.mjs draft.md --preset caption     pick a mode by job name; caption, email, listing, landing, cv, paper, code-comment and more
+//   node slop.mjs draft.md --only en-*,id-*     run only matching rule ids or trailing-* prefixes (--rules is an alias)
+//   node slop.mjs draft.md --skip en-triads     drop matching rules; both flags take a comma list
+//   node slop.mjs --list-rules --preset paper   show which rules apply to a mode, preset and language
 //   node slop.mjs before.md after.md            both scores side by side
 //   cat draft.md | node slop.mjs -              reads standard input (also --stdin)
-// A .notjustx.json in the working directory or a parent can set mode, lang and failOn.
+// A .notjustx.json in the working directory or a parent can set mode, preset, lang, failOn, only and skip.
 // It never changes the text. A low score means that none of the known patterns were found, not that the text is good,
 // and a high score is no proof that a machine wrote it. People write like this too.
 import { existsSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { isMain } from "./cli.mjs";
-import { LANGUAGES, loadConfig } from "./config.mjs";
+import { LANGUAGES, PRESETS, flagValue, loadConfig, parseSelectors, positionals } from "./config.mjs";
 import { languages, sentences } from "./voice.mjs";
 import shared from "../rules/shared.mjs";
 import en from "../rules/en.mjs";
@@ -21,6 +25,34 @@ import zh from "../rules/zh.mjs";
 
 export const MODES = ["general", "content", "product", "career", "academic", "code", "ux", "docs", "prompt", "data", "education", "formal"];
 export const RULES = [...shared, ...en, ...id, ...zh];
+
+const matchesSelector = (id, selector) => selector === id || (selector.endsWith("*") && id.startsWith(selector.slice(0, -1)));
+
+// Resolve --only/--rules and --skip selectors against the rule list once, so a typo fails loudly instead of emptying the report.
+export function resolveSelection({ only, skip } = {}) {
+  const allow = parseSelectors(only), deny = parseSelectors(skip);
+  if (!allow.length && !deny.length) return { rules: RULES, only: allow, skip: deny };
+  for (const [name, selectors] of [["only", allow], ["skip", deny]]) for (const selector of selectors) {
+    if (!RULES.some((rule) => matchesSelector(rule.id, selector))) throw new Error(`Unknown rule selector in ${name}: ${selector}`);
+  }
+  let rules = allow.length ? RULES.filter((rule) => allow.some((selector) => matchesSelector(rule.id, selector))) : [...RULES];
+  if (deny.length) rules = rules.filter((rule) => !deny.some((selector) => matchesSelector(rule.id, selector)));
+  if (!rules.length) throw new Error("The only and skip selectors leave no rules");
+  return { rules, only: allow, skip: deny };
+}
+
+// The rules that can fire for a mode and, when given, a language. Used by --list-rules.
+export function applicableRules({ mode = "general", lang, only, skip } = {}) {
+  return resolveSelection({ only, skip }).rules.filter((rule) => (!rule.lang || !lang || rule.lang === lang) && !rule.notIn?.includes(mode) && (!rule.onlyIn || rule.onlyIn.includes(mode)));
+}
+
+export function selectionNote(selection) {
+  if (!selection) return "";
+  const picked = selection.only.length ? `only ${selection.only.join(", ")}` : "all rules";
+  const skipped = selection.skip.length ? `, skipping ${selection.skip.join(", ")}` : "";
+  return `Rules limited: ${picked}${skipped}. The score counts only these rules.`;
+}
+
 const WEIGHTS = join(import.meta.dirname, "../rules/weights.json");
 const SLASH = new Set([".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".java", ".c", ".h", ".cc", ".cpp", ".cs", ".go", ".rs", ".swift", ".kt", ".php", ".dart", ".scala", ".css", ".scss"]);
 const HASH = new Set([".py", ".rb", ".sh", ".bash", ".yml", ".yaml", ".toml", ".r", ".pl", ".ps1", ".tf", ".ex", ".exs"]);
@@ -52,8 +84,8 @@ function document(source, file, mode) {
   return { source, file, text, body, mode, languages: languages(body), sentences: list, words: wordCount(body), paragraphs: body.split(/\n\s*\n/).map((p) => p.trim()).filter((p) => /\p{L}/u.test(p)), headings: [...text.matchAll(/^#{1,6} (.*)$/gm)].map((m) => ({ text: m[1], index: m.index })) };
 }
 
-export function inspect(source, { file = "", mode = "general", lang } = {}) {
-  const doc = document(source, file, mode), findings = [], features = {};
+export function inspect(source, { file = "", mode = "general", lang, only, skip } = {}) {
+  const selection = resolveSelection({ only, skip }), doc = document(source, file, mode), findings = [], features = {};
   if (lang) { if (!LANGUAGES.includes(lang)) throw new Error(`Unknown language: ${lang}`); doc.languages = [lang]; }
   const lineStarts = [0];
   for (let i = source.indexOf("\n"); i >= 0; i = source.indexOf("\n", i + 1)) lineStarts.push(i + 1);
@@ -65,7 +97,7 @@ export function inspect(source, { file = "", mode = "general", lang } = {}) {
   // Quoted words are somebody else's, or an example. They are not to be edited, so they are not findings
   const quoted = mode === "code" ? [] : [...source.matchAll(/“[^”\n]{2,300}”|(?<![\p{L}\d])"[^"\n]{2,300}"(?![\p{L}\d])/gu)].map((m) => [m.index, m.index + m[0].length]).filter(([a, b]) => b - a < source.trim().length * 0.8);
   const own = (h) => h.index == null || !quoted.some(([a, b]) => h.index >= a && h.index + String(h.quote).length <= b);
-  for (const rule of RULES) {
+  for (const rule of selection.rules) {
     if ((rule.lang && !doc.languages.includes(rule.lang)) || rule.notIn?.includes(mode) || (rule.onlyIn && !rule.onlyIn.includes(mode))) continue;
     let hits = rule.find ? [...(rule.headings ? doc.text : doc.body).matchAll(rule.find)].map((m) => ({ index: m.index + (m[0].length - m[0].trimStart().length), quote: m[0] })) : rule.measure(doc) ?? [];
     hits = hits.filter(own);
@@ -76,7 +108,12 @@ export function inspect(source, { file = "", mode = "general", lang } = {}) {
     const scored = weightOf(rule, doc.languages[0]) > 0.05;
     for (const h of hits) findings.push({ rule: rule.id, line: h.index == null ? null : lineOf(h.index), quote: String(h.quote).replace(/\s+/g, " ").trim().slice(0, 160), why: rule.why, fix: rule.fix, strength: rule.strength, scored });
   }
-  return { language: doc.languages[0], mode, words: doc.words, score: mode === "code" ? null : score(features, doc), findings: findings.sort((a, b) => (a.line ?? 0) - (b.line ?? 0)), features };
+  const ruleHits = Object.entries(features).map(([id, count]) => {
+    const rule = RULES.find((item) => item.id === id);
+    return { id, count, strength: rule.strength, scored: weightOf(rule, doc.languages[0]) > 0.05 };
+  }).sort((a, b) => b.count - a.count || a.id.localeCompare(b.id));
+  const limited = selection.only.length || selection.skip.length ? { selection: { only: selection.only, skip: selection.skip } } : {};
+  return { language: doc.languages[0], mode, ...limited, words: doc.words, score: mode === "code" ? null : score(features, doc), findings: findings.sort((a, b) => (a.line ?? 0) - (b.line ?? 0)), features, ruleHits };
 }
 
 // How often a pattern shows up per 250 words, flattened so that ten repeats do not count ten times as much as one
@@ -96,7 +133,8 @@ export const verdict = ({ score, findings }) => (findings.some((f) => f.strength
 // The findings as text, one entry per pattern with up to four quotes, so that the reader sees the habit and not a list of repeats
 export function report(r, head = true) {
   const out = head ? [r.score == null ? `${r.findings.length} finding${r.findings.length === 1 ? "" : "s"} in ${r.words} words of comments and text. Code gets no score, see references/mediums/code/core.md` : `slop score ${r.score} of 100, ${verdict(r)} signs (${r.words} words, ${r.language}, ${r.mode} mode)`] : [];
-  if (r.score != null && r.words < 80) out.push("Short text: the score is unreliable below about 80 words, so look at the findings instead.");
+  if (r.score != null && r.words < 80) out.push(`Short text: the score is unreliable below about 80 ${r.language === "zh" ? "characters" : "words"}, so look at the findings instead.`);
+  if (r.selection) out.push(selectionNote(r.selection));
   const groups = new Map(); for (const f of r.findings) groups.set(f.rule, [...(groups.get(f.rule) ?? []), f]);
   const show = (list) => { for (const g of list) out.push(`  ${g[0].rule}${g.length > 1 ? ` (${g.length}x)` : ""}: ${g[0].why} ${g[0].fix}`, ...g.slice(0, 4).map((f) => `    ${f.line ? `line ${f.line}` : "whole text"}: "${f.quote}"`)); };
   const all = [...groups.values()], rest = r.score == null ? [] : all.filter((g) => !g[0].scored);
@@ -106,20 +144,44 @@ export function report(r, head = true) {
 }
 
 if (isMain(import.meta.url)) {
+  const usage = `Usage: node slop.mjs <file|-> [second file] [--mode ${MODES.join("|")}] [--preset ${Object.keys(PRESETS).join("|")}] [--lang ${LANGUAGES.join("|")}] [--stdin] [--json] [--fail-on 0..100] [--only ids] [--skip ids] [--list-rules]`;
+  const fail = (message) => { if (message) console.error(`not-just-x: ${message}`); console.error(usage); process.exit(1); };
   let config = { file: null };
   try { config = loadConfig(process.cwd(), { modes: MODES }); } catch (e) { console.error(`not-just-x: ${e.message}`); process.exit(1); }
-  const args = process.argv.slice(2), json = args.includes("--json"), stdin = args.includes("--stdin");
-  const at = args.indexOf("--mode"), langAt = args.indexOf("--lang"), failAt = args.indexOf("--fail-on");
-  const cliMode = at >= 0 ? args[at + 1] : undefined, cliLang = langAt >= 0 ? args[langAt + 1] : undefined;
-  const mode = cliMode ?? config.mode, lang = cliLang ?? config.lang;
-  const failRaw = failAt >= 0 ? args[failAt + 1] : config.failOn;
-  const failOn = failRaw === undefined || failRaw === null || failRaw === "" ? null : Number(failRaw);
-  const files = args.filter((x, i) => !x.startsWith("--") && (at < 0 || i !== at + 1) && (langAt < 0 || i !== langAt + 1) && (failAt < 0 || i !== failAt + 1));
-  if (stdin) { if (files.length) { console.error("not-just-x: --stdin cannot be combined with file paths"); process.exit(1); } files.push("-"); }
-  if (!files.length || (mode && !MODES.includes(mode)) || (lang && !LANGUAGES.includes(lang)) || (failOn !== null && (!Number.isFinite(failOn) || failOn < 0 || failOn > 100))) {
-    console.error(`Usage: node slop.mjs <file|-> [second file] [--mode ${MODES.join("|")}] [--lang ${LANGUAGES.join("|")}] [--stdin] [--json] [--fail-on 0..100]`); process.exit(1);
+  const args = process.argv.slice(2), json = args.includes("--json"), stdin = args.includes("--stdin"), list = args.includes("--list-rules");
+  const cliMode = flagValue(args, "--mode"), cliPreset = flagValue(args, "--preset"), cliLang = flagValue(args, "--lang");
+  const onlyFlag = flagValue(args, "--only", "--rules"), skipFlag = flagValue(args, "--skip"), failFlag = flagValue(args, "--fail-on");
+  if (cliMode === null) fail("Missing value for --mode");
+  if (cliPreset === null) fail("Missing value for --preset");
+  if (cliLang === null) fail("Missing value for --lang");
+  if (onlyFlag === null) fail("Missing value for --only");
+  if (skipFlag === null) fail("Missing value for --skip");
+  if (failFlag === null) fail("Missing value for --fail-on");
+  if (cliMode !== undefined && cliPreset !== undefined) fail("Use either --mode or --preset, not both");
+  if (cliMode !== undefined && !MODES.includes(cliMode)) fail(`Unknown mode: ${cliMode}`);
+  if (cliPreset !== undefined && !(cliPreset in PRESETS)) fail(`Unknown preset: ${cliPreset}`);
+  if (cliLang !== undefined && !LANGUAGES.includes(cliLang)) fail(`Unknown language: ${cliLang}`);
+  const presetName = cliPreset ?? (cliMode === undefined ? config.preset : undefined);
+  const mode = cliMode ?? config.mode ?? (presetName ? PRESETS[presetName].mode : undefined), lang = cliLang ?? config.lang;
+  const onlyRaw = onlyFlag !== undefined ? onlyFlag : config.only, skipRaw = skipFlag !== undefined ? skipFlag : config.skip;
+  let only, skip;
+  try { ({ only, skip } = resolveSelection({ only: onlyRaw, skip: skipRaw })); } catch (e) { fail(e.message); }
+  if (list) {
+    const shownMode = mode ?? "general", rules = applicableRules({ mode: shownMode, lang, only, skip });
+    if (json) console.log(JSON.stringify({ mode: shownMode, preset: presetName ?? null, lang: lang ?? null, total: RULES.length, rules: rules.map((r) => ({ id: r.id, language: r.lang ?? "shared", strength: r.strength, onlyIn: r.onlyIn ?? null, notIn: r.notIn ?? [] })) }, null, 2));
+    else {
+      console.log(`${rules.length} of ${RULES.length} rules apply to ${shownMode} mode${lang ? ` for ${lang}` : ""}${presetName ? ` (${presetName} preset)` : ""}. Pass --only ids or --skip ids to choose a subset; * at the end of a selector matches a prefix.`);
+      for (const r of rules) console.log(`  ${r.id} [${r.lang ?? "shared"}] strength ${r.strength}: ${r.why}`);
+    }
+    process.exit(0);
   }
-  const results = files.map((f) => { const ext = extname(f).toLowerCase(); return { file: f, ...inspect(readFileSync(f === "-" ? 0 : f, "utf8"), { file: f, mode: mode ?? (SLASH.has(ext) || HASH.has(ext) ? "code" : "general"), lang }) }; });
+  const failRaw = failFlag !== undefined ? failFlag : config.failOn;
+  const failOn = failRaw === undefined || failRaw === null || failRaw === "" ? null : Number(failRaw);
+  if (failOn !== null && (!Number.isFinite(failOn) || failOn < 0 || failOn > 100)) fail(`--fail-on must be 0..100, got: ${failRaw}`);
+  const files = positionals(args);
+  if (stdin) { if (files.length) fail("--stdin cannot be combined with file paths"); files.push("-"); }
+  if (!files.length) fail("No input file. Pass a file, - for stdin, or --list-rules.");
+  const results = files.map((f) => { const ext = extname(f).toLowerCase(); return { file: f, ...inspect(readFileSync(f === "-" ? 0 : f, "utf8"), { file: f, mode: mode ?? (SLASH.has(ext) || HASH.has(ext) ? "code" : "general"), lang, only, skip }) }; });
   if (json) console.log(JSON.stringify(results.length === 1 ? results[0] : results, null, 2));
   else for (const r of results) console.log(`${results.length > 1 ? `${r.file}: ` : ""}${report(r)}`);
   if (failOn !== null && results.some((r) => r.score != null && r.score >= failOn)) process.exitCode = 2;

@@ -1,0 +1,390 @@
+#!/usr/bin/env python3
+"""agent-runner — multi-CLI agent orchestrator with:
+  1. Foreground/background handoff (O_EXCL atomic claim so replies are never duplicated)
+  2. Memory-aware execution & Linux oom_score_adj management for 2 GB ARM64 hosts
+  3. Per-window JSONL live event stream for local web dashboards (`boxlive`)
+  4. Pluggable IM / webhook delivery when a turn finishes in the background
+
+Usage:
+  agent-runner --agent <profile> [--win <name>] [--wait 150] "<prompt>"
+  agent-runner --win <name> --status
+  agent-runner --win <name> --stop
+  agent-runner --win <name> --history [N]
+"""
+import argparse
+import errno
+import json
+import os
+import re
+import shlex
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+try:
+    import tomllib
+except ImportError:
+    tomllib = None
+
+
+def load_config(path: Path) -> dict:
+    if path.exists() and tomllib is not None:
+        return tomllib.loads(path.read_text(encoding="utf-8"))
+    return {}
+
+
+def expand(p: str) -> Path:
+    return Path(os.path.expandvars(os.path.expanduser(p))).resolve()
+
+
+def avail_mem_mb() -> int:
+    try:
+        with open("/proc/meminfo", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("MemAvailable:"):
+                    return int(line.split()[1]) // 1024
+    except OSError:
+        pass
+    return 1024
+
+
+def set_oom_score_adj(pid: int, score: int) -> None:
+    """Best-effort Linux oom_score_adj tuning (non-root can raise score 0..1000)."""
+    try:
+        Path(f"/proc/{pid}/oom_score_adj").write_text(str(score), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def try_atomic_claim(claim_file: Path, owner: str) -> bool:
+    """Atomically claim reply delivery via O_CREAT | O_EXCL to prevent duplicate sends."""
+    try:
+        fd = os.open(str(claim_file), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        try:
+            os.write(fd, f"{owner} {time.time():.3f}\n".encode("utf-8"))
+        finally:
+            os.close(fd)
+        return True
+    except OSError as exc:
+        if exc.errno == errno.EEXIST:
+            return False
+        raise
+
+
+def append_event(stream_file: Path, event: dict) -> None:
+    event.setdefault("ts", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+    try:
+        with stream_file.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(event, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
+def fire_hook(hook_cmd: str, win: str, message: str, event: str = "turn_complete") -> bool:
+    if not hook_cmd:
+        return False
+    env = os.environ.copy()
+    env.update({
+        "AGENTBOX_EVENT": event,
+        "AGENTBOX_WINDOW": win,
+        "AGENTBOX_TITLE": f"agentbox [{win}]",
+        "AGENTBOX_MESSAGE": message,
+    })
+    try:
+        res = subprocess.run(hook_cmd, shell=True, env=env, capture_output=True, text=True, timeout=60)
+        return res.returncode == 0
+    except Exception:
+        return False
+
+
+def build_command(profile: dict, prompt: str, stateless: bool = False) -> list[str]:
+    cmd_bin = profile.get("command")
+    if not cmd_bin:
+        raise ValueError("agent profile is missing 'command'")
+    template = profile.get("stateless_args" if stateless else "args") or ["{prompt}"]
+    argv = [cmd_bin]
+    replaced = False
+    for token in template:
+        if "{prompt}" in token:
+            argv.append(token.replace("{prompt}", prompt))
+            replaced = True
+        else:
+            argv.append(token)
+    if not replaced:
+        argv.append(prompt)
+    return argv
+
+
+def is_pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def cmd_status(state_dir: Path, win: str) -> int:
+    lock_file = state_dir / f"{win}.lock.json"
+    info = {"window": win, "running": False, "mem_available_mb": avail_mem_mb()}
+    if lock_file.exists():
+        try:
+            data = json.loads(lock_file.read_text(encoding="utf-8"))
+            pid = int(data.get("pid", 0))
+            if pid and is_pid_alive(pid):
+                info["running"] = True
+                info.update(data)
+                info["elapsed_sec"] = round(time.time() - data.get("started", time.time()), 1)
+        except Exception:
+            pass
+    print(json.dumps(info, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_stop(state_dir: Path, win: str) -> int:
+    lock_file = state_dir / f"{win}.lock.json"
+    if not lock_file.exists():
+        print(f"window '{win}' is idle")
+        return 0
+    try:
+        data = json.loads(lock_file.read_text(encoding="utf-8"))
+        pid = int(data.get("pid", 0))
+        if pid and is_pid_alive(pid):
+            os.kill(pid, signal.SIGTERM)
+            print(f"sent SIGTERM to window '{win}' (pid {pid})")
+        else:
+            print(f"window '{win}' already stopped")
+    finally:
+        lock_file.unlink(missing_ok=True)
+    return 0
+
+
+def cmd_history(state_dir: Path, win: str, limit: int) -> int:
+    stream_file = state_dir / f"{win}.jsonl"
+    if not stream_file.exists():
+        print(f"no history for window '{win}'")
+        return 0
+    lines = stream_file.read_text(encoding="utf-8", errors="replace").splitlines()[-limit:]
+    for line in lines:
+        print(line)
+    return 0
+
+
+def run_worker_body(
+    argv: list[str],
+    cwd: Path,
+    win: str,
+    agent_name: str,
+    prompt: str,
+    state_dir: Path,
+    turn_id: str,
+    hook_cmd: str,
+    oom_adj: int,
+) -> int:
+    lock_file = state_dir / f"{win}.lock.json"
+    result_file = state_dir / f"{win}.{turn_id}.result.json"
+    detached_file = state_dir / f"{win}.{turn_id}.detached"
+    claim_file = state_dir / f"{win}.{turn_id}.claimed"
+    stream_file = state_dir / f"{win}.jsonl"
+
+    lock_file.write_text(
+        json.dumps(
+            {
+                "pid": os.getpid(),
+                "win": win,
+                "agent": agent_name,
+                "turn_id": turn_id,
+                "started": time.time(),
+                "prompt_preview": prompt[:120],
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    append_event(stream_file, {"type": "user", "win": win, "agent": agent_name, "text": prompt})
+
+    env = os.environ.copy()
+    env["AGENTBOX_WINDOW"] = win
+    env["AGENTBOX_AGENT"] = agent_name
+
+    rc = 1
+    output_text = ""
+    try:
+        proc = subprocess.Popen(
+            argv,
+            cwd=str(cwd),
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        if oom_adj > 0:
+            set_oom_score_adj(proc.pid, oom_adj)
+        stdout_data, _ = proc.communicate()
+        rc = proc.returncode
+        output_text = (stdout_data or "").strip()
+    except OSError as exc:
+        output_text = f"[agent-runner error] failed to start {argv[0]!r}: {exc}"
+        rc = 127
+    finally:
+        lock_file.unlink(missing_ok=True)
+
+    payload = {
+        "turn_id": turn_id,
+        "rc": rc,
+        "output": output_text,
+        "finished": time.time(),
+    }
+    tmp = result_file.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, result_file)
+    append_event(
+        stream_file,
+        {"type": "assistant", "win": win, "agent": agent_name, "rc": rc, "text": output_text[:4000]},
+    )
+
+    # Give foreground a brief window to claim synchronous delivery unless it already detached.
+    if not detached_file.exists():
+        grace_end = time.time() + 1.5
+        while time.time() < grace_end:
+            if claim_file.exists() or detached_file.exists():
+                break
+            time.sleep(0.02)
+
+    # Attempt to claim background delivery. If foreground already claimed it, do nothing.
+    if try_atomic_claim(claim_file, "background"):
+        msg = output_text or f"(window '{win}' finished with rc={rc}, no output)"
+        fire_hook(hook_cmd, win, msg, event="turn_complete")
+        result_file.unlink(missing_ok=True)
+        detached_file.unlink(missing_ok=True)
+        claim_file.unlink(missing_ok=True)
+
+    return rc
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument(
+        "--config",
+        default=os.environ.get("AGENTBOX_CONFIG", os.path.expanduser("~/.agentbox/config.toml")),
+        help="Path to AgentBox config.toml",
+    )
+    parser.add_argument("--agent", default="claude", help="Agent profile name in config.toml")
+    parser.add_argument("--win", default="", help="Logical window name (default: same as --agent)")
+    parser.add_argument("--wait", type=int, default=-1, help="Foreground wait budget in seconds before background handoff")
+    parser.add_argument("--stateless", action="store_true", help="Use stateless args if configured")
+    parser.add_argument("--cmd", default="", help="Override command string (for testing or ad-hoc agents)")
+    parser.add_argument("--hook", default="", help="Override background notification hook command")
+    parser.add_argument("--status", action="store_true", help="Show window status")
+    parser.add_argument("--stop", action="store_true", help="Stop running task in window")
+    parser.add_argument("--history", type=int, nargs="?", const=20, help="Print last N JSONL events for window")
+    parser.add_argument("prompt", nargs="*", help="Prompt text (or pass via AGENTBOX_PROMPT / stdin)")
+    args = parser.parse_args(argv)
+
+    cfg = load_config(Path(args.config))
+    core = cfg.get("core", {})
+    guard = cfg.get("memory_guard", {})
+    state_dir = expand(os.environ.get("AGENTBOX_STATE_DIR", core.get("state_dir", "~/.agentbox/state")))
+    state_dir.mkdir(parents=True, exist_ok=True)
+
+    win = args.win or os.environ.get("AGENTBOX_WINDOW") or args.agent
+    if not re.fullmatch(r"[\w.-]+", win):
+        sys.stderr.write(f"invalid window name: {win!r}\n")
+        return 2
+
+    if args.status:
+        return cmd_status(state_dir, win)
+    if args.stop:
+        return cmd_stop(state_dir, win)
+    if args.history is not None:
+        return cmd_history(state_dir, win, args.history)
+
+    prompt = " ".join(args.prompt).strip() or os.environ.get("AGENTBOX_PROMPT", "").strip()
+    if not prompt and not sys.stdin.isatty():
+        prompt = sys.stdin.read().strip()
+    if not prompt:
+        parser.error("prompt is required")
+
+    lock_file = state_dir / f"{win}.lock.json"
+    if lock_file.exists():
+        try:
+            existing = json.loads(lock_file.read_text(encoding="utf-8"))
+            if is_pid_alive(int(existing.get("pid", 0))):
+                sys.stderr.write(f"window '{win}' is already busy (pid {existing['pid']}); use --stop or another --win\n")
+                return 1
+        except Exception:
+            pass
+        lock_file.unlink(missing_ok=True)
+
+    min_mb = int(guard.get("standby_keep_mb", 250))
+    mem_now = avail_mem_mb()
+    if mem_now < min_mb:
+        sys.stderr.write(f"[memory-guard] warning: MemAvailable is low ({mem_now} MB < {min_mb} MB)\n")
+
+    if args.cmd:
+        cmd_argv = shlex.split(args.cmd) + [prompt]
+        cwd = Path.cwd()
+        oom_adj = 0
+    else:
+        profile = cfg.get("agents", {}).get(args.agent)
+        if not profile:
+            sys.stderr.write(f"unknown agent profile '{args.agent}' (configure [agents.{args.agent}] in {args.config} or pass --cmd)\n")
+            return 2
+        cmd_argv = build_command(profile, prompt, stateless=args.stateless)
+        cwd = expand(profile.get("workspace", core.get("primary_workspace", "~/work")))
+        cwd.mkdir(parents=True, exist_ok=True)
+        oom_adj = 0  # Active foreground/claimed worker stays at 0; standby uses higher oom_score_adj
+
+    wait_budget = args.wait if args.wait >= 0 else int(core.get("wait_budget_sec", 150))
+    hook_cmd = args.hook or os.environ.get("AGENTBOX_NOTIFY_HOOK") or str(cfg.get("notify", {}).get("hook_cmd", "")).strip()
+    turn_id = f"{int(time.time() * 1000)}-{os.getpid()}"
+    result_file = state_dir / f"{win}.{turn_id}.result.json"
+    detached_file = state_dir / f"{win}.{turn_id}.detached"
+    claim_file = state_dir / f"{win}.{turn_id}.claimed"
+
+    # Fork a detached worker so it survives IM bridge timeouts
+    pid = os.fork()
+    if pid == 0:
+        os.setsid()
+        devnull = os.open(os.devnull, os.O_RDWR)
+        for fd in (0, 1, 2):
+            os.dup2(devnull, fd)
+        if devnull > 2:
+            os.close(devnull)
+        rc = run_worker_body(cmd_argv, cwd, win, args.agent, prompt, state_dir, turn_id, hook_cmd, oom_adj)
+        os._exit(rc)
+
+    # Parent waits up to wait_budget seconds for synchronous delivery
+    deadline = time.time() + wait_budget
+    while time.time() < deadline:
+        if result_file.exists():
+            if try_atomic_claim(claim_file, "foreground"):
+                data = json.loads(result_file.read_text(encoding="utf-8"))
+                out = data.get("output", "")
+                if out:
+                    print(out)
+                result_file.unlink(missing_ok=True)
+                claim_file.unlink(missing_ok=True)
+                return int(data.get("rc", 0))
+            return 0
+        time.sleep(0.05)
+
+    # Timed out in foreground -> signal handoff to background worker
+    detached_file.write_text(str(time.time()), encoding="utf-8")
+    if result_file.exists() and try_atomic_claim(claim_file, "foreground"):
+        data = json.loads(result_file.read_text(encoding="utf-8"))
+        out = data.get("output", "")
+        if out:
+            print(out)
+        result_file.unlink(missing_ok=True)
+        detached_file.unlink(missing_ok=True)
+        claim_file.unlink(missing_ok=True)
+        return int(data.get("rc", 0))
+
+    print(f"[{win}] still working in background (exceeded {wait_budget}s wait budget); final reply will be delivered when ready.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

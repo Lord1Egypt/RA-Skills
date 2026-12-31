@@ -77,6 +77,7 @@ primary delivery.
 
 ## Always
 
+- **Media send-failure retry policy (user-mandated, 2026-12-30):** if a media send fails, errors, or the receipt shows the media was not delivered (e.g. "Media upload failed", "⚠️ Media failed", media skipped/text-only fallback), retry the SAME file with waits of **10s, 20s, 40s, 80s, 160s — at most 5 retries** (run each wait as a foreground `exec sleep`, never backgrounded). Only after all 5 retries fail may you give up on the media: still deliver the text, and note the media failure at the end. The same policy applies to text-message send failures. Rationale: bridge-connection instability (e.g. WhatsApp 499/408 watchdog storms) makes uploads transiently fail while the plugin itself does NOT auto-retry them (verified in @openclaw/whatsapp source: only disconnect-class errors retry; no config knob).
 - Deliver in the **user's original request session/thread** — not a separate
   topic/group/thread unless explicitly told.
 - The `MEDIA:` line is a **channel protocol directive** — the channel parses it, strips it, and delivers the file; it is **not** 'sending a raw path'. What is forbidden is pasting a **bare** file path, ComfyUI URL, or host info as visible message text (the user cannot act on it, and it leaks host-structure details). Paths travel only through the `MEDIA:` directive line or the channel's attachment field, never as free text.

@@ -2,8 +2,8 @@
 name: find-link-targets
 description: Use when the user asks BacklinkGPT to find pages that could link to their site, or as the sourcing step of the BacklinkGPT onboarding or daily routine. General SEO or backlink questions that do not involve BacklinkGPT do not qualify. Finds real pages and saves them to BacklinkGPT's prospect memory. Covers pages AI answers cite (list_ai_visibility_targets, or create_ai_overview_check for Google's AI Overviews), competitor link gaps (find_link_intersection, list_site_backlinks, list_site_top_pages), roundups and alternatives pages (research_keywords to pick the queries, search_serp), Search Console queries near page 1, unlinked mentions and nofollow upgrades, articles whose figures the user's own data can refresh, podcasts and interview series, dedupe, and saving with create_prospect or import_prospects. Works with the user's own SEO data when the workspace runs no metered tools. BacklinkGPT never hunts on its own, so the pages come from the agent.
 metadata:
-  version: "3.3.0"
-  updated: "2026-12-29"
+  version: "3.3.1"
+  updated: "2026-12-30"
 ---
 
 # Find link targets

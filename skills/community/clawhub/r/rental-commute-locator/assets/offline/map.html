@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>离线地图</title>
+  <link rel="stylesheet" href="/maplibre-gl.css">
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+    #map { position: absolute; inset: 0; }
+    #header {
+      position: absolute; top: 16px; left: 16px; z-index: 5;
+      max-width: min(760px, calc(100vw - 32px));
+      padding: 13px 16px 11px;
+      border: 1px solid rgba(0, 0, 0, .13);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, .93);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, .16);
+      color: #1f2328;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif;
+    }
+    #header h1 { margin: 0; font-size: 21px; line-height: 1.25; }
+    #header .subtitle { margin: 5px 0 0; color: #57606a; font-size: 12.5px; line-height: 1.45; }
+    #header .legend { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 9px; font-size: 12px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .swatch { width: 14px; height: 10px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .24); }
+    .swatch.dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, .2); }
+    #footer {
+      position: absolute; right: 12px; bottom: 10px; z-index: 5;
+      padding: 4px 8px; border-radius: 4px;
+      background: rgba(255, 255, 255, .88); color: #57606a;
+      font: 11px/1.4 "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    }
+    .p-marker { position: relative; width: 1px; height: 1px; overflow: visible; }
+    .p-marker .dot {
+      position: absolute; left: -6px; top: -6px; width: 12px; height: 12px;
+      box-sizing: border-box; border-radius: 50%; border: 2px solid #fff;
+      background: var(--c); box-shadow: 0 0 0 1px rgba(0, 0, 0, .35);
+    }
+    .p-marker .tag {
+      position: absolute; left: 9px; top: -9px; white-space: nowrap;
+      padding: 1px 5px; border-radius: 4px;
+      background: rgba(255, 255, 255, .9); color: #1f2328;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, .12);
+      font: 12px/1.35 "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    }
+    .p-marker.company .dot { left: -8px; top: -8px; width: 16px; height: 16px; box-shadow: 0 0 0 2px rgba(215, 38, 61, .25), 0 0 0 1px rgba(0, 0, 0, .35); }
+    .p-marker.company .tag { font-weight: 700; }
+    .p-marker.place .tag {
+      left: 0; top: -8px; transform: translateX(-50%);
+      border: 0; background: rgba(255, 255, 255, .66);
+      color: #4b5563; font-size: 14px;
+    }
+    .p-marker.hub .tag { font-weight: 700; color: #9a5700; }
+    .p-marker.rent .tag {
+      font-weight: 700; color: #4b2d6f;
+      background: rgba(255, 255, 255, .94);
+    }
+    .p-marker.line_label .tag {
+      top: -10px; padding: 1px 4px; border-radius: 3px;
+      background: rgba(255, 255, 255, .76); box-shadow: none;
+      font-size: 11px; font-weight: 700;
+    }
+    .p-marker.market .tag, .p-marker.supermarket .tag, .p-marker.mall .tag {
+      font-size: 11px; line-height: 1.3;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div id="header" hidden>
+    <h1></h1>
+    <p class="subtitle"></p>
+    <div class="legend"></div>
+  </div>
+  <div id="footer"></div>
+  <script src="/maplibre-gl.js"></script>
+  <script src="/pmtiles.js"></script>
+  <script src="/basemaps.js"></script>
+  <script>
+    window.__MAP_IDLE = false;
+    window.__MAP_ERROR = null;
+    window.addEventListener('error', (event) => {
+      window.__MAP_ERROR = String(event.message || event.error || 'script error');
+    });
+    window.addEventListener('unhandledrejection', (event) => {
+      window.__MAP_ERROR = String(event.reason || 'unhandled rejection');
+    });
+
+    const POINT_STYLE = {
+      company: { color: '#d7263d', label: '公司', radius: 8 },
+      station: { color: '#1f6fb2', label: '上车站', radius: 6 },
+      alight: { color: '#78b7e8', label: '下车站', radius: 6 },
+      hub: { color: '#f08c00', label: '换乘大站', radius: 7 },
+      interchange: { color: '#858585', label: '普通换乘站（已核验）', radius: 6 },
+      interchange_unverified: { color: '#858585', label: '换乘站（大站未判定）', radius: 6 },
+      residence: { color: '#6a4c93', label: '居民聚集区', radius: 7 },
+      rent: { color: '#6a4c93', label: '住宅组团（一房月租标注）', radius: 8 },
+      line_label: { color: 'transparent', label: '地铁线路', radius: 0 },
+      market: { color: '#2a9d8f', label: '菜市场', radius: 6 },
+      supermarket: { color: '#1d70b8', label: '超市', radius: 6 },
+      mall: { color: '#e76f51', label: '购物中心', radius: 6 }
+    };
+    const AREA_STYLE = {
+      clean: { color: '#2e9d5b', outline: '#17643a', label: '优先区域', opacity: 0.35 },
+      hub_fallback: { color: '#f4a261', outline: '#a15c00', label: '仅大站上车备选', opacity: 0.43 },
+      clean_light: { color: '#2e9d5b', outline: '#17643a', label: '优先区域（浅底）', opacity: 0.17 },
+      hub_fallback_light: { color: '#f4a261', outline: '#a15c00', label: '仅大站上车备选（浅底）', opacity: 0.24 },
+      residential: { color: '#7b5aa6', outline: '#5b3f83', label: '居民聚集区', opacity: 0.28 },
+      other: { color: '#8a8a8a', outline: '#5a5a5a', label: '其他', opacity: 0.2 }
+    };
+    const DEFAULT_LEGEND = [
+      'clean', 'hub_fallback', 'company', 'station', 'alight',
+      'hub', 'interchange', 'interchange_unverified', 'residence', 'rent',
+      'market', 'supermarket', 'mall'
+    ];
+
+    function pointElement(point) {
+      const style = POINT_STYLE[point.kind] || POINT_STYLE.station;
+      const element = document.createElement('div');
+      element.className = 'p-marker ' + point.kind;
+      if (point.kind !== 'place' && point.kind !== 'line_label') {
+        const dot = document.createElement('span');
+        dot.className = 'dot';
+        dot.style.setProperty('--c', point.color || style.color);
+        element.appendChild(dot);
+      }
+      if (point.label && point.show_label !== false) {
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        tag.textContent = String(point.label);
+        if (point.label_color) tag.style.color = String(point.label_color);
+        element.appendChild(tag);
+      }
+      return element;
+    }
+
+    function boundsFromScene(scene) {
+      let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
+      const eat = (lon, lat) => {
+        if (!Number.isFinite(lon) || !Number.isFinite(lat)) return;
+        west = Math.min(west, lon); east = Math.max(east, lon);
+        south = Math.min(south, lat); north = Math.max(north, lat);
+      };
+      const walkGeometry = (geometry) => {
+        if (!geometry) return;
+        if (geometry.type === 'GeometryCollection') {
+          (geometry.geometries || []).forEach(walkGeometry);
+          return;
+        }
+        const walk = (value) => {
+          if (!Array.isArray(value)) return;
+          if (typeof value[0] === 'number') eat(value[0], value[1]);
+          else value.forEach(walk);
+        };
+        walk(geometry.coordinates);
+      };
+      (scene.areas || []).forEach((area) => walkGeometry(area.geometry));
+      (scene.lines || []).forEach((line) => {
+        for (const segment of (line.segments || [])) {
+          for (const point of segment) eat(Number(point[0]), Number(point[1]));
+        }
+      });
+      (scene.points || []).forEach((point) => eat(Number(point.lon), Number(point.lat)));
+      return Number.isFinite(west) ? [[west, south], [east, north]] : null;
+    }
+
+    function buildHeader(scene, presentAreaKinds, presentPointKinds) {
+      const header = document.getElementById('header');
+      header.querySelector('h1').textContent = String(scene.title || '离线地图');
+      header.querySelector('.subtitle').textContent = String(scene.subtitle || '');
+      if (!scene.subtitle) header.querySelector('.subtitle').hidden = true;
+      const legend = header.querySelector('.legend');
+      const requested = Array.isArray(scene.legend) ? scene.legend : DEFAULT_LEGEND;
+      const seen = new Set();
+      for (const kind of requested) {
+        if (seen.has(kind)) continue;
+        seen.add(kind);
+        const isArea = Object.prototype.hasOwnProperty.call(AREA_STYLE, kind);
+        const style = isArea ? AREA_STYLE[kind] : POINT_STYLE[kind];
+        if (!style) continue;
+        if (isArea && !presentAreaKinds.has(kind)) continue;
+        if (!isArea && !presentPointKinds.has(kind)) continue;
+        const item = document.createElement('span');
+        item.className = 'legend-item';
+        const swatch = document.createElement('span');
+        swatch.className = 'swatch' + (isArea ? '' : ' dot');
+        swatch.style.background = style.color;
+        item.appendChild(swatch);
+        item.appendChild(document.createTextNode(style.label));
+        legend.appendChild(item);
+      }
+      for (const line of (scene.lines || [])) {
+        if (!line.show_in_legend) continue;
+        const item = document.createElement('span');
+        item.className = 'legend-item';
+        const swatch = document.createElement('span');
+        swatch.className = 'swatch';
+        swatch.style.background = String(line.color || '#777777');
+        item.appendChild(swatch);
+        item.appendChild(document.createTextNode(String(line.legend_name || line.name || '地铁线路')));
+        legend.appendChild(item);
+      }
+      header.hidden = false;
+      document.getElementById('footer').textContent = String(
+        scene.footer || '离线底图 © OpenStreetMap contributors（ODbL）'
+      );
+    }
+
+    function labelLayout(map, records) {
+      const mapRect = document.getElementById('map').getBoundingClientRect();
+      const reserved = [];
+      for (const element of [
+        document.getElementById('header'),
+        document.getElementById('footer'),
+        document.querySelector('.maplibregl-ctrl-scale')
+      ]) {
+        if (!element) continue;
+        const rect = element.getBoundingClientRect();
+        reserved.push({
+          left: rect.left - mapRect.left,
+          top: rect.top - mapRect.top,
+          right: rect.right - mapRect.left,
+          bottom: rect.bottom - mapRect.top
+        });
+      }
+      const overlaps = (a, b) =>
+        !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
+      const priorities = {
+        company: 0, rent: 1, hub: 2, alight: 3, interchange: 4,
+        station: 5, market: 6, supermarket: 7, mall: 8, place: 9,
+        line_label: 10
+      };
+      const points = records.map((record) => {
+        const pixel = map.project([record.lng, record.lat]);
+        const style = POINT_STYLE[record.kind] || POINT_STYLE.station;
+        return { ...record, x: pixel.x, y: pixel.y, radius: style.radius || 6 };
+      });
+      const dotBoxes = points.map((point) => ({
+        left: point.x - point.radius,
+        top: point.y - point.radius,
+        right: point.x + point.radius,
+        bottom: point.y + point.radius
+      }));
+      const placed = [...reserved];
+      for (const point of points
+        .filter((item) => item.tag)
+        .sort((a, b) => (priorities[a.kind] ?? 9) - (priorities[b.kind] ?? 9))) {
+        const tag = point.tag;
+        const width = tag.offsetWidth;
+        const height = tag.offsetHeight;
+        const gap = 4;
+        const r = point.radius;
+        const preferred = Array.isArray(point.label_offset)
+          ? [point.label_offset]
+          : [];
+        const candidates = preferred.concat([
+          [r + gap, -height / 2],
+          [-r - gap - width, -height / 2],
+          [-width / 2, -r - gap - height],
+          [-width / 2, r + gap],
+          [r * 0.7 + 2, -r * 0.7 - height - 2],
+          [-r * 0.7 - width - 2, -r * 0.7 - height - 2],
+          [r * 0.7 + 2, r * 0.7 + 2],
+          [-r * 0.7 - width - 2, r * 0.7 + 2]
+        ]);
+        let selected = null;
+        for (const [dx, dy] of candidates) {
+          const left = point.x + dx;
+          const top = point.y + dy;
+          const box = { left, top, right: left + width, bottom: top + height };
+          if (box.left < 4 || box.top < 4 || box.right > mapRect.width - 4 || box.bottom > mapRect.height - 4) {
+            continue;
+          }
+          if (placed.some((other) => overlaps(box, other))) continue;
+          if (dotBoxes.some((other, index) => index !== points.indexOf(point) && overlaps(box, other))) continue;
+          selected = { dx, dy, box };
+          break;
+        }
+        if (!selected && point.force_label) {
+          const dx = preferred.length ? preferred[0][0] : r + gap;
+          const dy = preferred.length ? preferred[0][1] : -height / 2;
+          selected = { dx, dy, box: { left: point.x + dx, top: point.y + dy, right: point.x + dx + width, bottom: point.y + dy + height } };
+        }
+        if (!selected) {
+          tag.style.display = 'none';
+          continue;
+        }
+        tag.style.left = selected.dx + 'px';
+        tag.style.top = selected.dy + 'px';
+        placed.push(selected.box);
+      }
+    }
+
+    (async () => {
+      try {
+        const scene = await fetch('/scene.json', { cache: 'no-store' }).then((response) => response.json());
+        const protocol = new pmtiles.Protocol();
+        maplibregl.addProtocol('pmtiles', protocol.tile);
+        const baseLayers = basemaps.layers('protomaps', basemaps.namedFlavor(scene.flavor || 'light'));
+        const areas = (scene.areas || []).map((area) => ({
+          type: 'Feature',
+          properties: { kind: area.kind || 'clean' },
+          geometry: area.geometry
+        }));
+        const presentAreaKinds = new Set((scene.areas || []).map((area) => area.kind || 'clean'));
+        const presentPointKinds = new Set((scene.points || []).map((point) => point.kind || 'station'));
+        const sources = {
+          protomaps: {
+            type: 'vector',
+            url: 'pmtiles://' + location.origin + '/city.pmtiles',
+            attribution: '© OpenStreetMap contributors'
+          }
+        };
+        const layers = [...baseLayers];
+        const lineFeatures = [];
+        for (const line of (scene.lines || [])) {
+          const segments = (line.segments || []).filter((segment) => Array.isArray(segment) && segment.length >= 2);
+          if (!segments.length) continue;
+          lineFeatures.push({
+            type: 'Feature',
+            properties: {
+              name: line.name || '',
+              ref: line.ref || '',
+              color: line.color || '#777777',
+              width: Number(line.width) || 2.5,
+              opacity: line.opacity === undefined ? 0.96 : Number(line.opacity),
+              casing_opacity: line.casing_opacity === undefined ? 0.86 : Number(line.casing_opacity)
+            },
+            geometry: { type: 'MultiLineString', coordinates: segments }
+          });
+        }
+        if (lineFeatures.length) {
+          sources.lines = {
+            type: 'geojson',
+            data: { type: 'FeatureCollection', features: lineFeatures }
+          };
+          layers.push({
+            id: 'metro-lines-casing', type: 'line', source: 'lines',
+            layout: { 'line-join': 'round', 'line-cap': 'round' },
+            paint: {
+              'line-color': '#ffffff',
+              'line-width': ['+', ['get', 'width'], 2],
+              'line-opacity': ['get', 'casing_opacity']
+            }
+          });
+          layers.push({
+            id: 'metro-lines', type: 'line', source: 'lines',
+            layout: { 'line-join': 'round', 'line-cap': 'round' },
+            paint: {
+              'line-color': ['get', 'color'],
+              'line-width': ['get', 'width'],
+              'line-opacity': ['get', 'opacity']
+            }
+          });
+        }
+        if (areas.length) {
+          sources.areas = { type: 'geojson', data: { type: 'FeatureCollection', features: areas } };
+          layers.push({
+            id: 'offline-overlay-areas-fill', type: 'fill', source: 'areas',
+            paint: {
+              'fill-color': ['match', ['get', 'kind'],
+                'hub_fallback', AREA_STYLE.hub_fallback.color,
+                'clean_light', AREA_STYLE.clean_light.color,
+                'hub_fallback_light', AREA_STYLE.hub_fallback_light.color,
+                'residential', AREA_STYLE.residential.color,
+                'other', AREA_STYLE.other.color,
+                AREA_STYLE.clean.color],
+              'fill-opacity': ['match', ['get', 'kind'],
+                'hub_fallback', AREA_STYLE.hub_fallback.opacity,
+                'clean_light', AREA_STYLE.clean_light.opacity,
+                'hub_fallback_light', AREA_STYLE.hub_fallback_light.opacity,
+                'residential', AREA_STYLE.residential.opacity,
+                'other', AREA_STYLE.other.opacity,
+                AREA_STYLE.clean.opacity]
+            }
+          });
+          layers.push({
+            id: 'offline-overlay-areas-outline', type: 'line', source: 'areas',
+            paint: {
+              'line-color': ['match', ['get', 'kind'],
+                'hub_fallback', AREA_STYLE.hub_fallback.outline,
+                'clean_light', AREA_STYLE.clean_light.outline,
+                'hub_fallback_light', AREA_STYLE.hub_fallback_light.outline,
+                'residential', AREA_STYLE.residential.outline,
+                'other', AREA_STYLE.other.outline,
+                AREA_STYLE.clean.outline],
+              'line-width': 2.2
+            }
+          });
+        }
+
+        buildHeader(scene, presentAreaKinds, presentPointKinds);
+        const options = {
+          container: 'map',
+          style: { version: 8, name: 'Offline city basemap', sources, layers },
+          attributionControl: false,
+          antialias: true,
+          maxZoom: 15,
+          canvasContextAttributes: { preserveDrawingBuffer: true }
+        };
+        if (Array.isArray(scene.center) && Number.isFinite(Number(scene.zoom))) {
+          options.center = scene.center;
+          options.zoom = Number(scene.zoom);
+        } else {
+          const bounds = boundsFromScene(scene);
+          if (bounds) {
+            options.bounds = bounds;
+            options.fitBoundsOptions = {
+              padding: { top: 170, bottom: 55, left: 30, right: 30 },
+              duration: 0,
+              maxZoom: 14
+            };
+          }
+        }
+        const map = new maplibregl.Map(options);
+        map.addControl(new maplibregl.ScaleControl({ maxWidth: 130, unit: 'metric' }), 'bottom-left');
+        map.on('error', (event) => console.error('map error', event && event.error));
+
+        let overlaysAdded = false;
+        const finish = () => {
+          if (!window.__MAP_IDLE) {
+            if (!window.__LABELS_LAID_OUT) {
+              window.__LABELS_LAID_OUT = true;
+              labelLayout(map, markerRecords);
+            }
+            window.__MAP_IDLE = true;
+            document.body.dataset.idle = 'true';
+          }
+        };
+        const markerRecords = [];
+        map.on('idle', () => {
+          if (overlaysAdded && map.loaded()) finish();
+        });
+        map.on('load', () => {
+          for (const point of (scene.points || [])) {
+            const lng = Number(point.lon);
+            const lat = Number(point.lat);
+            if (!Number.isFinite(lng) || !Number.isFinite(lat)) continue;
+            const element = pointElement(point);
+            new maplibregl.Marker({ element, anchor: 'center' })
+              .setLngLat([lng, lat]).addTo(map);
+            if (element.querySelector('.tag')) {
+              markerRecords.push({
+                lng,
+                lat,
+                kind: point.kind || 'station',
+                force_label: Boolean(point.force_label),
+                label_offset: point.label_offset,
+                tag: element.querySelector('.tag')
+              });
+            }
+          }
+          overlaysAdded = true;
+          setTimeout(() => {
+            if (map.loaded()) finish();
+          }, 800);
+        });
+      } catch (error) {
+        window.__MAP_ERROR = String(error && error.stack || error);
+        console.error(error);
+      }
+    })();
+  </script>
+</body>
+</html>

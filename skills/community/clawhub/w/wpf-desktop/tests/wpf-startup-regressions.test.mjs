@@ -264,6 +264,11 @@ test('WindowBounds clamps into multi-monitor work areas and preserves pre-maximi
         var small = WindowBounds.Clamp(new Rect(50, 50, 800, 600), new[] { new Rect(0, 0, 640, 480) }, new Size(900, 700));
         if (small != new Rect(0, 0, 640, 480)) throw new Exception("Failed small work area clamp: " + small);
 
+        // At 150% DPI, adding and subtracting the full width can round below Left.
+        var fractional = new Rect(1366 / 1.5, 0, 1920 / 1.5, 720);
+        var full = WindowBounds.Clamp(new Rect(950, 10, 1600, 900), new[] { fractional });
+        if (full != fractional) throw new Exception("Failed fractional work area clamp: " + full);
+
         foreach (var invalid in new[] {
           new SavedWindowBounds(0, 0, -1, 400, true), new SavedWindowBounds(0, 0, 400, -1, true),
           new SavedWindowBounds(double.NaN, 0, 400, 300, true), new SavedWindowBounds(0, 0, double.PositiveInfinity, 300, true)

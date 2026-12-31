@@ -2,7 +2,7 @@
 name: motor-powerstage-design
 displayName: 功率级选型计算
 description: "L0/L1 power-stage calculations: brake resistor (with chopper turn-on voltage validation), sampling window, MOSFET voltage margin, DC bus capacitor sizing, two-phase current reconstruction (Clarke/Park). Every result cites its source; missing inputs stay UNVERIFIED."
-version: 1.2.6
+version: 1.2.8
 license: MIT-0
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep
 examples_en:

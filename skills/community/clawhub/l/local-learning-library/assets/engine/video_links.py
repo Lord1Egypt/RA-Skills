@@ -1,7 +1,7 @@
 """Local video links and directory index; videos are never copied."""
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
-import html, re, shlex
+import html, re
 from bs4 import BeautifulSoup
 import reading_quality as quality
 
@@ -49,8 +49,7 @@ def audit_video_index(root,source,items,soups):
     return {'video_files':sum(r['kind']=='video' for r in live),'downloads':sum(r['kind']=='temporary' for r in live),'video_directories':len(groups),'video_index_entries':len(entries),'errors':errors}
 
 NOTICE = '点击视频标题，在新标签页打开本地视频播放；也可点击“打开所在目录”查看对应文件夹。视频仍保留在原教程目录。'
-HELP = ('本地阅读请双击项目HTML打开；视频链接使用本机文件路径，网页服务可能阻止访问本地文件。MP4通常可直接播放，TS等格式或编码可能需要用本机播放器打开。若播放或目录链接被拦截，请复制目录路径，'
-        '或在项目文件夹中双击“打开视频所在目录.command”，从列表选择视频后在 Finder 打开目录。'
+HELP = ('本地阅读请双击项目HTML打开；视频链接使用本机文件路径，网页服务可能阻止访问本地文件。MP4通常可直接播放，TS等格式或编码可能需要用本机播放器打开。若播放或目录链接被拦截，请复制目录路径。'
         '链接仅适用于这台电脑，原视频文件夹需保留原位。文件存在不代表已验证下载完整或可播放。')
 
 def help_html():
@@ -103,17 +102,6 @@ def allowed_video_link(el,url,b):
     path=Path(unquote(u.path)).resolve()
     return path.is_relative_to(b.SRC.resolve()) and path.is_file() and media_kind(path)=='video'
 
-def finder_launcher(rows,b):
-    # Uses macOS built-ins. No Python/runtime/server or protocol registration.
-    def apple(s):return '"'+s.replace('\\','\\\\').replace('"','\\"').replace('\n','\\n').replace('\r','\\r')+'"'
-    labels=[Path(r['source']).name+' — '+str(Path(r['source']).parent) for r in rows]
-    script='choose from list {'+', '.join(apple(x) for x in labels)+'} with title "打开视频所在目录" with prompt "选择视频：在 Finder 打开其所在目录（不会播放视频）" OK button name "打开目录" cancel button name "取消"'
-    text='#!/bin/zsh\n# Generated local Finder entry; source videos are never modified.\n'
-    text+='choice=$(/usr/bin/osascript -e '+shlex.quote(script)+') || exit 0\n[[ "$choice" == "false" ]] && exit 0\ncase "$choice" in\n'
-    for label,row in zip(labels,rows):
-        text+=shlex.quote(label)+')\n  /usr/bin/open '+shlex.quote(str((b.SRC/row['source']).parent))+'\n  ;;\n'
-    return text+'esac\n'
-
 def write_index(rows,b):
     origin=b.OUT/'全部视频链接.md'
     ready=sum(r['kind']=='video' for r in rows)
@@ -130,7 +118,6 @@ def write_index(rows,b):
         text+=f'[本目录课程资料]({b.relurl(chapter,origin)})\n\n'+video_table(in_group(rows,group),b)+'\n\n'
         text+='<details><summary>原目录完整路径</summary><p>'+html.escape(str(b.SRC/group))+'</p></details>\n\n'
     origin.write_text(text)
-    launcher=b.OUT/'打开视频所在目录.command';launcher.write_text(finder_launcher(rows,b));launcher.chmod(0o755)
     return origin
 
 def decorate(soup,rows,group,b,collapsed=False):

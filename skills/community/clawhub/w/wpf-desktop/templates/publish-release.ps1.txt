@@ -49,7 +49,7 @@ function Read-GitHubJson {
 }
 
 function Assert-TagCommit {
-    $ref = [Uri]::EscapeDataString("tags/$Tag")
+    $ref = [Uri]::EscapeDataString("refs/tags/$Tag") # Fully qualified ref peels annotated tags, without branch ambiguity.
     $source = Read-GitHubJson "repos/$repo/commits/$ref"
     if ($source.sha -cne $Commit) { throw "Tag $Tag no longer points to the verified commit $Commit" }
 }
@@ -104,11 +104,15 @@ function Assert-Promotion {
 Assert-Promotion
 if ($Phase -eq 'Guard') { return }
 if (!$ReleaseId) { throw 'Publish requires a verified upload release ID' }
-$draft = Read-GitHubJson "$endpoint/$ReleaseId"
-if ([string]$draft.id -cne $ReleaseId -or $draft.tag_name -cne $Tag -or
-    $draft.draft -ne $true -or $draft.prerelease -ne [bool]$Prerelease) {
-    throw "Expected the unpublished draft with matching prerelease status for $Tag"
+function Read-VerifiedDraft {
+    $item = Read-GitHubJson "$endpoint/$ReleaseId"
+    if ([string]$item.id -cne $ReleaseId -or $item.tag_name -cne $Tag -or
+        $item.draft -ne $true -or $item.prerelease -ne [bool]$Prerelease) {
+        throw "Expected the unpublished draft with matching prerelease status for $Tag"
+    }
+    return $item
 }
+$draft = Read-VerifiedDraft
 
 $pages = Read-GitHubJson "$endpoint/$ReleaseId/assets?per_page=100" --paginate --slurp
 $assets = @(foreach ($page in $pages) { $page })
@@ -124,10 +128,26 @@ foreach ($name in $files) {
 }
 
 if ($Phase -eq 'VerifyDraft') { return }
+$fallback = $null
+if ($env:WPF_RELEASE_NOTES_PREFIX -and [string]::IsNullOrWhiteSpace($draft.body)) {
+    $notes = Read-GitHubJson "$endpoint/generate-notes" --method POST -f "tag_name=$Tag" -f "target_commitish=$Commit"
+    if ($null -eq $notes.body) { throw 'Missing generated release notes' }
+    $fallback = $env:WPF_RELEASE_NOTES_PREFIX.TrimEnd() + "`n`n" + $notes.body
+}
 Assert-TagCommit
 Assert-Promotion
 $promote = $MakeLatest.IsPresent.ToString().ToLowerInvariant()
-$published = Read-GitHubJson "$endpoint/$ReleaseId" --method PATCH -F draft=false -f "make_latest=$promote"
+if ($fallback) { $draft = Read-VerifiedDraft }
+if ($fallback -and [string]::IsNullOrWhiteSpace($draft.body)) {
+    # Pass multiline notes on stdin, outside the command line and its length limit.
+    $payload = @{ draft = $false; make_latest = $promote; body = $fallback } | ConvertTo-Json -Compress
+    $response = $payload | gh api "$endpoint/$ReleaseId" --method PATCH --input -
+    if ($LASTEXITCODE) { throw 'GitHub API failed to publish with release notes' }
+    $published = ConvertFrom-Json -InputObject ($response -join [char]10)
+} else {
+    # Never send an existing draft body back to GitHub.
+    $published = Read-GitHubJson "$endpoint/$ReleaseId" --method PATCH -F draft=false -f "make_latest=$promote"
+}
 if ([string]$published.id -cne $ReleaseId -or $published.tag_name -cne $Tag -or $published.draft -ne $false -or
     $published.prerelease -ne [bool]$Prerelease) {
     throw "GitHub did not return the expected published release for $Tag"

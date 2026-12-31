@@ -1,0 +1,16 @@
+{
+  "slug": "wedding-invitation",
+  "event_type": "婚礼",
+  "city": "上海",
+  "title": "林知夏 & 周予安",
+  "subtitle": "诚邀您见证我们的重要时刻",
+  "date": "2026 年 12 月 27 日",
+  "time": "17:30 入场 · 18:30 仪式",
+  "venue": "和平饭店",
+  "note": "请于 12 月 20 日前回复是否出席 · 期待与您相聚",
+  "modes": [
+    "walk",
+    "bus",
+    "car"
+  ]
+}

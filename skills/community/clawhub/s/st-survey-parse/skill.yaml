@@ -1,0 +1,46 @@
+name: survey-parse
+version: 0.1.0
+summary: "Разбор анкет (survey-parse)"
+description: "Разбирает анкеты из CSV или JSONL: нормализует ответы (да/нет, 1/0, свободный текст), считает доли ответов и собирает сводку по. Применяй, когда после сбора заявок или опроса есть сырой файл ответов. Keywords: опрос, анкета, разбор ответов, csv."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только файл, указанный вызывающим (--file), только на чтение"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "survey_parse.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+triggers:
+  - "после сбора заявок или опроса есть сырой файл ответов"
+  - "нужно посчитать доли «да/нет» и собрать сводку по вопросам"
+  - "ответы приходят с разными вариантами записи одного значения"

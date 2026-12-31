@@ -71,6 +71,7 @@ def write_assets(root):
  (folder/'搜索.js').write_text(SEARCH_JS)
 
 def write_search(root,index,stylesheet):
+ import html
  import os,hashlib
  def rel(p):
   from urllib.parse import quote
@@ -78,6 +79,6 @@ def write_search(root,index,stylesheet):
  def asset(p):return rel(p)+'?v='+hashlib.sha256(p.read_bytes()).hexdigest()[:12]
  data=json.dumps(pack_index(index),ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
  (root/'site/_资源/索引.js').write_text('window.COURSE_SEARCH_DATA='+data+';')
- page=f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="{asset(stylesheet)}">{branding.head(root,root/'搜索.html')}<title>全文搜索 · {branding.library_title(root)}</title></head><body><div class="layout search-layout"><main><a href="开始阅读.html">← 返回课程</a><h1>全文搜索</h1><p>搜索资料库的正文与代码，点击结果直达对应段落。索引保存在本地，断网可用。原页图片中的文字须以OCR识别结果为准。</p><form id="search-form" class="search-form"><label for="query">关键词</label><input id="query" disabled type="search" placeholder="例如：课程里的关键词" autocomplete="off"><button type="submit" disabled>搜索</button></form><p id="search-status" role="status" aria-live="polite">输入课程内容或代码关键词；多个词用空格分隔。</p><div id="search-results"></div><noscript>全文搜索需要启用浏览器JavaScript；教程正文仍可通过目录阅读。</noscript></main></div><script src="{asset(root/'site/_资源/索引.js')}"></script><script src="{asset(root/'site/_资源/搜索.js')}"></script></body></html>'''
+ page=f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="{asset(stylesheet)}">{branding.head(root,root/'搜索.html')}<title>全文搜索 · {html.escape(branding.library_title(root))}</title></head><body><div class="layout search-layout"><main><a href="开始阅读.html">← 返回课程</a><h1>全文搜索</h1><p>搜索资料库的正文与代码，点击结果直达对应段落。索引保存在本地，断网可用。原页图片中的文字须以OCR识别结果为准。</p><form id="search-form" class="search-form"><label for="query">关键词</label><input id="query" disabled type="search" placeholder="例如：课程里的关键词" autocomplete="off"><button type="submit" disabled>搜索</button></form><p id="search-status" role="status" aria-live="polite">输入课程内容或代码关键词；多个词用空格分隔。</p><div id="search-results"></div><noscript>全文搜索需要启用浏览器JavaScript；教程正文仍可通过目录阅读。</noscript></main></div><script src="{asset(root/'site/_资源/索引.js')}"></script><script src="{asset(root/'site/_资源/搜索.js')}"></script></body></html>'''
  (root/'搜索.html').write_text(page)
  return {'documents':len(index),'blocks':sum(len(x['blocks']) for x in index),'index_bytes':len(('window.COURSE_SEARCH_DATA='+data+';').encode())}

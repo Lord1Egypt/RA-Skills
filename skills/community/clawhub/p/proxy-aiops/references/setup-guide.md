@@ -22,7 +22,7 @@ proxy-aiops init
 
 The wizard asks for: target name → platform (`traefik` / `caddy` / `haproxy`)
 → API base URL (per-platform default offered) → TLS verification (default ON;
-answer No only for self-signed lab certs) → credentials:
+trust the issuing CA for lab certificates) → credentials:
 
 - **haproxy**: Data Plane API username + password (password stored encrypted —
   required).
@@ -48,34 +48,47 @@ health/info endpoint: traefik `/api/version`, caddy `/config/`, haproxy
   "mcpServers": {
     "proxy-aiops": {
       "command": "uvx",
-      "args": ["--from", "proxy-aiops", "proxy-aiops-mcp"],
-      "env": { "PROXY_AIOPS_MASTER_PASSWORD": "your-master-password" }
+      "args": [
+        "--from",
+        "proxy-aiops==0.13.6",
+        "proxy-aiops-mcp"
+      ]
     }
   }
 }
 ```
 
-MCP clients do not inherit your shell profile: set
-`PROXY_AIOPS_MASTER_PASSWORD` in the `env` block whenever any target has a
-stored secret, and `PROXY_AIOPS_CONFIG` / `PROXY_AIOPS_HOME` if you relocated
-state.
+If the server needs to unlock `secrets.enc`, inject `PROXY_AIOPS_MASTER_PASSWORD`
+at launch from a secret manager or a protected launcher. Check that the MCP
+client passes it to the server. Keep the value out of client JSON, shell
+history and logs. Restrict access to the process environment and its children.
+Client settings, legacy files and backups can contain plaintext even when
+the store is encrypted. Rotate exposed credentials and secure or remove old copies.
+
+Pass `PROXY_AIOPS_CONFIG` and `PROXY_AIOPS_HOME` to the process if you relocated state.
+
 
 ## Config file
 
 `~/.proxy-aiops/config.yaml`:
 
+Use HTTPS listeners or a TLS gateway for remote services. Verify the certificate
+against a trusted CA and use the host and port covered by that deployment.
+Keep credentials off plaintext HTTP connections.
+
 ```yaml
 targets:
   - name: edge1
     platform: traefik
-    base_url: http://192.0.2.10:8080
+    base_url: https://192.0.2.10:8080
     verify_ssl: true
   - name: caddy1
     platform: caddy
-    base_url: http://127.0.0.1:2019
+    base_url: http://127.0.0.1:2019  # token-free loopback only
   - name: lb1
     platform: haproxy
-    base_url: http://192.0.2.20:5555
+    base_url: https://192.0.2.20:5555
+    verify_ssl: true
     username: dpapi
 ```
 

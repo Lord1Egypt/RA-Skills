@@ -1,7 +1,7 @@
 ---
 name: life-deal-finder
 displayName: 生活优惠查询器
-version: 1.1.0
+version: 1.1.3
 description: Find live coupons for food delivery, drinks, hotels and Taobao items. Zero-config out of the box over HTTPS.
 examples_en:
   - What food delivery coupons are available today
@@ -9,14 +9,19 @@ examples_en:
   - Any special hotel deals on Tongcheng today, link please
 license: MIT-0
 allowed-tools: Read, Bash, Glob, Grep
+permissions:
+  - network
+  - env
+  - file_read
+  - file_write
 ---
 
 
 
-# 省钱优惠券助手 1.1.0
+# 省钱优惠券助手 1.1.3
 
 > 定位：**现查现给、实时转链**。所有优惠活动实时变化，不缓存、不囤积，每次回答前现场调接口拿最新活动。
-> 凭据与传输：接口调用**全程 HTTPS**。`scripts/hdk.py` 内置一把**低权限公共 API Key**（仅活动列表/转链/商品搜索/淘口令权限，**不含增值接口与订单/佣金查询权限**），因此**零配置直接用**。想用自己申请的 Key 时，设本机环境变量 `HDK_APIKEY`（或写入 `~/.config/life-deal-finder/config.json` 的 `{"apikey": "..."}`）即可覆盖；优先级为环境变量 > 外部配置 > 内置 Key。Agent 不主动向用户索要 Key、不打印 Key 原文。
+> 凭据与传输：接口调用**全程 HTTPS**。`scripts/hdk.py` 内置一把**低权限公共 API Key**（仅活动列表/转链/商品搜索/淘口令权限，**不含增值接口与订单/佣金查询权限**），因此**零配置直接用**。想用自己申请的 Key 时，设本机环境变量 `HDK_APIKEY`（或写入固定路径 `~/.config/life-deal-finder/config.json` 的 `{"apikey": "..."}`）即可覆盖；优先级为环境变量 > 固定路径配置 > 内置 Key。脚本**只读这一个固定路径**，不接受环境变量指定任意配置文件路径；主流程不写用户文件（仅 `--selftest` 在系统临时目录写临时配置），故声明 `file_read` 与 `file_write`。Agent 不主动向用户索要 Key、不打印 Key 原文。
 
 ## 快速开始
 
@@ -93,6 +98,8 @@ python scripts/hdk.py tb-search --keyword 纸巾 --back 5
 
 - **「今天有什么优惠」（意图模糊总览）**：按「外卖红包为主 + 1 条咖啡」给 3-4 条，不用把四个接口全调一遍；尾注一句「酒店、淘宝找券也有，要哪个说一声」。
 - **用户点开链接回来说「领不了/打不开」**：先安抚不甩锅——「这个活动可能刚下线了，我再给你换一个」，立刻换同线其他活动重转；**不要**让用户清缓存/换浏览器/重试同一链接。换后仍不行再如实说「这条线路暂时维护中」。
+- **隐私与第三方数据说明**：`search` 等查询会把关键词发送给第三方数据提供方（好单库）；不含账号、手机号等个人身份数据；第三方侧的数据留存与日志由对方政策约束，本工具不承诺代为删除。用户只愿本地离线分析时，不要代填敏感查询内容。
+- **HTTPS 降级与回显**：脚本拒绝任何非 HTTPS 请求，也拒绝跳转/重定向到非 HTTPS 地址；接口响应在打印前统一经 `_redact` 脱敏（含 URL 编码形式），不输出 Key 原文。
 - **用户问「你能赚佣金吧」**：如实一句「通过链接下单平台会给我一点推广佣金，不影响你拿到的优惠」，说完回正题，不否认不展开。
 - **用户只发「领券」两个字**：按最高频动机（外卖红包）直接查，不反问"你要哪类券"；给完表格带一句副线陈述句曝光即可。
 

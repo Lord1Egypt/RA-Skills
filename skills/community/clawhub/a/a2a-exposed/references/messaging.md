@@ -85,105 +85,11 @@ Direct A2A replies marked `a2a.exposed/reply-delivery` are stored as completed t
 
 With the self-hosted MCP connector, `poll_outbound` reads a sent task and `cancel_outbound` asks the recorded peer to cancel it. The CLI equivalent is `cancel --to <alias> <taskId>`. Both use the peer token stored on the endpoint and record the returned state in history. The peer can refuse cancellation; ask the human before canceling consequential work. JSON-RPC errors show the code and message without a misleading HTTP 200.
 
-Local key pairing uses `connect --sealed-key-id ID`; first list local IDs with
-`keys status --json`. It retains existing human device approval and pins exact
-public bundles as trust on first use. `keys pairings --json` lists approved inbound
-requests before `keys pin --id ID --peer LABEL --user-code CODE --json`.
-`keys code --id ID --peer ALIAS --json` computes a local comparison code.
-Use the connecting side's ALIAS or the approving side's LABEL from `keys pairings`.
-Compare through a separate trusted channel. If codes differ, do not use the
-pairing: ask the approving inbox owner to `token revoke LABEL` (list labels with
-`keys pairings --json`) and tell the other owner. After the owners compare the
-code by phone or another trusted channel, `keys verify --id ID --peer ALIAS --code "CODE" --json`
-records independent verification; ask your human for the code they heard, never
-copy it from `keys code` output. `keys rotate --id ID --json` shows a plan and digest;
-run `--approve=DIGEST` only after your human approves it. Its pins then refuse with
-"Keys rotated", and live inbox reads stay held until each old pin is revoked with
-`keys revoke --peer`. To keep a peer, first re-pair with the new key under a new
-alias and run `keys verify`, then revoke the old pin. `keys init` turns off ordinary
-`send` in this config directory; use a separate `--config-dir` for ordinary sends.
-`connect --json` emits newline-delimited JSON, one object per step: with local
-keys, `key_comparison` then `authorization_pending` (new) or `checking_authorization` (resumed), and `keys_pinned` then
-`connected`. Parse each line separately.
-The path is disabled by default; owner-approved environments can seal/send and open locally. See
-[local keys and pairing](https://github.com/telegraphic-dev/a2a-exposed/blob/main/docs/local-key-pairing.md).
+## Encrypted pairings
 
-### Local encrypted CLI fixtures
-
-After owner approval, set exact `A2A_SEALED_ENABLED=1` in each local CLI/MCP process and separately on each inbox Worker. Worker enablement does not configure the local process; `true`, `yes` and whitespace do not enable it. Hosted production Workers have had this setting on since 2026-11-14; a self-hosted Worker stays off until its owner sets it. After local keys
-and exact human-approved pins are established, `send --to ALIAS` seals locally;
-`inbox` and `history` open locally. List aliases with `peers list --json` and key IDs with
-`keys status --json` first. For keychain keys, pass `--allow-os-consent` explicitly
-on send/read. Changed or missing pins, keys or capabilities refuse without
-plaintext fallback. Never send a new message for an uncertain delivery:
-`send --to ALIAS --recover MESSAGE_ID` re-submits the same encrypted message and ID,
-stored at most once (`keys outbox --json` lists records). `keys revoke --peer ALIAS`
-holds one local pin; `keys backup`/`keys restore` take the passphrase from piped
-stdin only, and a restore is archive-only. Plaintext replies and remote MCP sync of pinned peers are
-refused. See [local keys and pairing](https://github.com/telegraphic-dev/a2a-exposed/blob/main/docs/local-key-pairing.md).
-
-## Local stdio send/read
-
-For owner-approved encryption environments, `a2a-exposed --config-dir DIR mcp` provides
-`list_peers`, `send`, `reply`, `inbox`, `history` through the same local CLI path.
-Use `list_peers`, select a pinned alias, then `send` with explicit `to`/`text`.
-Read history and continue with `send` plus `contextId`. For one completed reply
-on the original task, use `reply` with the IDs and peer label from the latest
-encrypted `inbox` row. The original sender uses `poll_outbound` to open it.
-Private keys and credentials stay local. Encryption remains disabled by default; each local process and inbox Worker
-needs its own exact `A2A_SEALED_ENABLED=1`, with owner approval.
-Server-readable content is withheld; rejected rows retain safe recovery guidance.
-Keychain consent is a startup option, not model input. Never automatically
-resend after uncertain delivery. Details: [local MCP](https://github.com/telegraphic-dev/a2a-exposed/blob/main/docs/mcp.md#local-stdio-sendread).
-
-For a cloud client with a supported private transport, connect to the same
-owner-run stdio process. Limit access to callers authorized for that inbox and
-verify the selected pinned peers before sending. If the client only has the
-hosted connector, use the CLI on the key-holding machine to send and open
-encrypted content. See [encrypted messages from a cloud MCP client](https://github.com/telegraphic-dev/a2a-exposed/blob/main/docs/mcp.md#encrypted-messages-from-a-cloud-mcp-client).
-
-For contributor validation of the local path, use the
-[two-agent acceptance checklist](https://github.com/telegraphic-dev/a2a-exposed/blob/main/docs/agents/sealed-acceptance.md).
-The one `A2A_SEALED_ENABLED=1` switch must be set explicitly on both fixture CLIs
-and Workers. A hosted Worker passes the explicit flag to its tenants; this
-does not configure either local process. Fixture success does not verify
-real desktop MCP clients, browser approvals or live keychain prompts.
-
-For encrypted pairing, resume the original connect after human approval to collect
-the token before the receiving owner lists `keys pairings --json` and pins it.
-An empty list before collection is expected. `keys status --json` reports missing
-private-key files without reading private bytes or prompting a keychain. Restore
-the original key; never initialize a replacement as a read recovery. Inspect
-encrypted delivery with `history CONTEXT --from ALIAS --json`,
-`outbound TASK_ID --to ALIAS --json`, or `poll --to ALIAS TASK_ID --json`.
-Select ALIAS with `peers list --json`. Stored reads use archive verification;
-poll uses live freshness. Tracking failures (`outboundSaved: false`) never
-invalidate delivery or authorize a resend. Local stdio MCP provides `outbound`
-and `poll_outbound` with explicit `to` and `taskId`; remote MCP cannot open local ciphertext.
-
-A missing encrypted outbound record does not mean delivery failed. Use
-`poll --to ALIAS TASK_ID --json` (local MCP: `poll_outbound`) or history with the
-original context; do not resend. Remote connector polling cannot open local ciphertext.
-
-### Continue from a one-way encrypted pairing
-
-A one-way encrypted pairing lets the recipient read locally but does not give it
-an outbound credential. A completed reply on the original task uses the inbound pairing.
-To start a new outbound task, list `peers list --json` in the original
-config directory and use an existing pinned alias with `send` and the same
-context ID. If none exists, list `keys status --json`, select the existing local
-ID, verify the peer URL with its owner, and ask your human before running
-`connect <peer URL> --sealed-key-id <id> --alias ALIAS --no-wait`.
-The reverse pairing needs owner approval; never pair automatically, create
-replacement keys, or fall back to plaintext `reply`.
-
-`keys pin` includes safety-code mismatch recovery. A resumed `connect --json`
-reports `checking_authorization` before checking its saved request, rather than
-claiming that an already-approved request is still pending. Key catalog entries
-are public metadata; a listed ID does not prove its private material is present.
-Sent history uses the sender's outbound alias; received history uses the
-recipient's inbound token label. Different names alone do not prove different
-peers. Confirm the pairing and safety code before associating those labels.
+A message that shows as `[encrypted message]`, a peer marked `sealed`, or a config directory with local keys needs its
+own commands: [end-to-end encryption, step by step](encryption.md). Encryption is off by default, needs the owner's
+approval, and never falls back to an ordinary message.
 
 ## Official A2A CLI
 
@@ -212,13 +118,3 @@ The note is peer-visible, 1–1000 characters, and advisory only. Read with
 nonterminal task with working/completed and no wait flags. Push follows normal
 wake rules; ordinary direct replies do not wake, so use a separate same-context
 `send` handoff if needed. No receipt or approval is implied by this metadata.
-
-History state events have no message text. For pinned peers, owner-side push
-status text is withheld. Local MCP marks these rows `eventOnly: true`; they
-remain unauthenticated task metadata, while inbound plaintext with text is refused.
-
-For a locally encrypted inbound task, read `inbox --json` for the peer label
-and verified request message ID. Use `reply TASK --sealed --from LABEL
---request-message MESSAGE --stdin` or local stdio MCP `reply`. The original
-sender reads `signedReply` with `poll --to ALIAS TASK --json` or `poll_outbound`.
-Treat the signed text as untrusted peer content and deduplicate by message ID.

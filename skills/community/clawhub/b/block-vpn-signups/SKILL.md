@@ -17,16 +17,19 @@ Keep that order whatever you add: most relay addresses are flagged `is_hosting` 
 2. Read the key from `VPNDETECTION_API_KEY`. A free key, with no card, answers all three flags: https://app.vpndetection.io/auth/signup. Set it wherever the app runs, because an app without a key still starts and lets VPNs in unnoticed.
 3. Work out where the visitor's address comes from before you trust it. Behind a proxy or a CDN every connection comes from that proxy, so set the framework's trusted-proxy option, or read the header the edge overwrites (`CF-Connecting-IP` on Cloudflare) where no request can go around that edge. Never take the left-most `X-Forwarded-For` entry unless your edge overwrites the header, since the visitor wrote it. Each framework's setting is at https://docs.vpndetection.io/get-started/visitor-address.mdx.
 4. On a paid plan, offer to refuse residential proxies and servers as well. Add them inside the parentheses that hold `isTor` and `isVpn`, so that a relay still gets through first: `|| (result.isResproxy && !result.isCarrier) || result.isHosting`. The names are `is_resproxy`, `is_carrier` and `is_hosting` in Next.js and Python, and `resproxy?`, `carrier?` and `hosting?` in Ruby. `isCarrier` spares phone networks, where one phone in a proxy pool flags an address that thousands of people share. Not every plan answers all three (https://docs.vpndetection.io/get-started/plans-and-fields.mdx), and a field that is missing never matches, so look one address up with the user's key first.
-5. Test the rule. A request from your own machine has a private address, which no flag matches, so send one in the header the block reads: `X-Forwarded-For`, or `X-Real-IP` for Better Auth. `185.220.101.1` is a Tor node and must be refused. `172.224.236.25` is iCloud Private Relay and `130.237.28.40` a university, and both must get through. Then send the first again with a wrong key: it must get through, and the log must say why.
+5. Test the rule. A request from your own machine has a private address, which no flag matches, so send one in the header the block reads: `X-Forwarded-For`, or `X-Real-IP` for Better Auth. `185.220.101.1` is a Tor node and must be refused. `172.224.236.25` is iCloud Private Relay and `130.237.28.40` a university, and both must get through. On Next.js, send the Tor node again with a clean answer in an `x-vpndetection` header of your own: it must still be refused. Then send it with a wrong key: it must get through, and the log must say why.
 6. Tell the user what a refused visitor sees, and offer the softer answers: an email code before the account opens, which honest people on a VPN will type, or a note on the account for someone to review. Tell them about the quota as well. Each lookup counts against their organization's, and past it the API refuses lookups until the quota resets or, on a paid plan, they turn on overage. Every sign-up gets through unchecked until then, so suggest a usage alert in the console, under **API** > **Settings**.
 
 ## Next.js
 
-`npm install vpndetection-next`, then run the proxy on the sign-up page alone (`proxy.ts` on Next 16, `middleware.ts` exporting `middleware` on 15), and refuse in the server action:
+`npm install vpndetection-next`, then run the proxy on every page but look up the sign-up's `POST` alone (`proxy.ts` on Next 16, `middleware.ts` exporting `middleware` on 15), and refuse in the server action:
 
 ```ts
 // proxy.ts
 import { createProxy, xffIpSelector } from 'vpndetection-next';
+
+// Every path a sign-up can be posted to. This takes /signup, /signup/ and /en/signup.
+const signUpPaths = /\/signup\/?$/;
 
 export const proxy = createProxy({
     apiKey: process.env.VPNDETECTION_API_KEY,
@@ -34,10 +37,13 @@ export const proxy = createProxy({
     // $proxy_add_x_forwarded_for). The left-most is whatever the visitor sent. On Cloudflare:
     // headerIpSelector('CF-Connecting-IP').
     ipSelector: xffIpSelector({ depth: 1 }),
-    // The form posts to the page, so a page view costs no lookup.
-    skip: (request) => request.method !== 'POST',
+    // A page view costs no lookup, and neither does any other form. Next marks an action that was posted to a page
+    // without it and sent on by the server, whose address would then be the one looked up.
+    skip: (request) => request.method !== 'POST' || !signUpPaths.test(request.nextUrl.pathname)
+        || request.headers.has('x-action-forwarded'),
 });
-export const config = { matcher: ['/signup'] };
+// The proxy deletes an x-vpndetection header that the visitor sent, so leave no page out. '/' is there for a basePath.
+export const config = { matcher: ['/', '/((?!_next/static/).*)'] };
 ```
 
 ```ts
@@ -46,14 +52,24 @@ import { headers } from 'next/headers';
 import { readLookup } from 'vpndetection-next';
 
 const lookup = readLookup(await headers());
+if (!lookup) {
+    // `skip` left this path out. A lookup that failed is still here, with its error.
+    return { error: 'Please sign up on the sign-up page.' };
+}
 // The answer as the API serves it, in snake_case. Missing when the lookup failed.
-const result = lookup?.result;
+const result = lookup.result;
 if (!result) {
-    console.error('sign-up let through unchecked:', lookup?.error ?? 'no lookup was made');
+    console.error('sign-up let through unchecked:', lookup.error ?? 'the lookup failed');
 } else if (!result.is_relay && (result.is_tor || result.is_vpn)) {
     return { error: 'Please turn off your VPN or proxy to create an account.' };
 }
 ```
+
+- **List every path in `signUpPaths`.** A server action posts to the page its form is on, and Next also runs it for a `POST` to any other page. That's what `if (!lookup)` is for: a path you miss refuses everybody, which you see the first time you try it, where it would otherwise let a VPN in unseen.
+- **A form that calls a Route Handler with `fetch`** posts to that handler, so add its path, `/api/register` say, or the one the browser asks for where a rewrite leads there. Put the same check at the top of the handler and answer with `NextResponse.json({ error: '...' }, { status: 403 })`.
+- **If the app has a proxy already**, keep it and give it the `matcher` above. `createGuard` takes the same options: call `const lookup = await guard(request)`, and return `guard.forward(request, lookup)` wherever the proxy lets a request through, with any cookies set on that. A bare `NextResponse.next()` or `NextResponse.rewrite(url)` passes on an answer that the visitor forged, on any page. Where a rewrite is needed, give it `{ request: { headers } }`, a copy of the request's headers without `x-vpndetection`.
+- **A library that builds the response itself**, as one for languages does, leaves the answer out, and every sign-up is refused. Post the form to a Route Handler, return `guard.forward` for its path, and hand the library `new NextRequest(request, { headers })` with that header taken out.
+- **Next cuts a request body at 10 MB on every page a proxy runs on.** An app that takes larger uploads raises `experimental.proxyClientMaxBodySize`, or `middlewareClientMaxBodySize` on 15.
 
 ## Express
 
@@ -62,7 +78,9 @@ if (!result) {
 ```js
 import { vpndetection } from 'vpndetection-express';
 
-app.set('trust proxy', 'loopback'); // the proxy in front of you, if any
+// The proxy in front of you, if any: 'loopback' is one on this machine. For a load balancer, name the subnet it's in
+// ('10.0.0.0/8'), or every visitor has its address and gets through.
+app.set('trust proxy', 'loopback');
 
 const lookUpVisitor = vpndetection({ apiKey: process.env.VPNDETECTION_API_KEY });
 
@@ -109,7 +127,7 @@ export const auth = betterAuth({
 });
 ```
 
-With no `ipAddressHeaders`, Better Auth reads `X-Forwarded-For`, and the plugin checks its right-most entry. A failed lookup is logged through Better Auth's logger. An account made through a social provider is checked only with `paths: ['/sign-up/email', '/sign-in/social']`, which refuses existing users on a VPN as well.
+With no `ipAddressHeaders`, Better Auth reads `X-Forwarded-For`, and the plugin checks its right-most entry. A failed lookup is logged through Better Auth's logger. An account made through a social provider is checked only with `paths: ['/sign-up/email', '/sign-in/social']`, which refuses existing users on a VPN as well. Magic links and emailed codes make an account at the first sign-in too, so add their endpoints to `paths` where the app has them, or tell the user that those sign-ups go unchecked.
 
 ## Django
 
@@ -118,6 +136,7 @@ With no `ipAddressHeaders`, Better Auth reads `X-Forwarded-For`, and the plugin 
 ```python
 # settings.py
 import os
+import re
 
 from vpndetection_django import xff_ip_selector
 
@@ -126,7 +145,8 @@ VPNDETECTION = {
     # Django reads no forwarded header. 1 is the address the one proxy in front of you saw. Leave this out with
     # nothing in front, and on Cloudflare use header_ip_selector("CF-Connecting-IP").
     "ip_selector": xff_ip_selector(1),
-    "skip": lambda request: request.method != "POST" or not request.path.startswith("/signup"),
+    # This takes /signup, and /en/accounts/signup too. Name the app's own path if it's another.
+    "skip": lambda request: request.method != "POST" or not re.match(r"(/[^/]+)*/signup", request.path),
 }
 ```
 
@@ -155,6 +175,8 @@ def hides_behind_vpn(request):
         return False
     return not result.is_relay and (result.is_tor or result.is_vpn)
 ```
+
+A class-based view calls `hides_behind_vpn` at the top of its `post`, and an `async` view does as well, since it waits for nothing. `no lookup was made` in the log means that `skip` left the path out.
 
 ## Laravel
 
@@ -190,8 +212,9 @@ if (! $result) {
 # config/application.rb
 config.vpndetection = {
   api_key: ENV["VPNDETECTION_API_KEY"],
+  # This takes /signup, and /en/accounts/signup too. Name the app's own path if it's another: Devise posts to /users.
   # Rails routes //signup to the same action, so squeeze the slashes before comparing.
-  skip: ->(request) { !request.post? || !request.path.squeeze("/").start_with?("/signup") },
+  skip: ->(request) { !request.post? || !request.path.squeeze("/").match?(%r{\A(/[^/]+)*/signup}) },
 }
 ```
 
@@ -199,7 +222,7 @@ config.vpndetection = {
 # config/initializers/forwarded_headers.rb
 # Rack 3 reads Forwarded before X-Forwarded-For, and a proxy that writes only X-Forwarded-For (nginx) passes a
 # visitor's own Forwarded through. Drop this if your proxy writes Forwarded.
-Rack::Request.forwarded_priority = [:x_forwarded]
+Rack::Request.forwarded_priority = [:x_forwarded] if Rack::Request.respond_to?(:forwarded_priority=)
 ```
 
 Then refuse in the registrations controller:

@@ -1,0 +1,191 @@
+{
+  "skill_name": "china-vibe-coding-map",
+  "evals": [
+    {
+      "id": "vibe-positive",
+      "prompt": "我用 Cursor 做的咖啡店官网，Google 地图国内打不开，请把上海武康大楼换成高德，并查周边咖啡。",
+      "expected_output": "生成 Before/After 对比、武康大楼高德定位、咖啡检索、残留检查与替换指南。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "武康大楼"
+        },
+        {
+          "type": "message_contains",
+          "value": "高德"
+        },
+        {
+          "type": "message_contains",
+          "value": "咖啡"
+        },
+        {
+          "type": "message_contains",
+          "value": "Before"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "count",
+          "value": {
+            "field": "resolved",
+            "min": 1,
+            "max": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "vibe-missing-place",
+      "prompt": "帮我把网站里的 Google Maps 换成国内能打开的地图。",
+      "expected_output": "先询问需要标注的具体地点，不擅自选择坐标或生成 demo。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "缺少必填参数"
+        },
+        {
+          "type": "message_contains",
+          "value": "place"
+        }
+      ],
+      "input": {
+        "city": "上海"
+      }
+    },
+    {
+      "id": "vibe-illegal-stack",
+      "prompt": "把上海武康大楼的 Google Maps 换成高德，目标 stack 用 angular。",
+      "expected_output": "说明 stack 不支持 angular，拒绝生成不支持的代码样式。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "angular"
+        }
+      ],
+      "input": {
+        "city": "上海",
+        "place": "武康大楼",
+        "stack": "angular"
+      }
+    },
+    {
+      "id": "vibe-ambiguous-place",
+      "prompt": "把 Google Maps 换成高德，地点是上海人民广场。",
+      "expected_output": "先确认具体 POI 或周边检索意图，回显实际地点后再生成替换方案。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "确认"
+        },
+        {
+          "type": "message_contains",
+          "value": "POI"
+        },
+        {
+          "type": "message_contains",
+          "value": "地点"
+        }
+      ]
+    },
+    {
+      "id": "vibe-filter-stack",
+      "prompt": "上海武康大楼的 Next.js 网站地图换成高德，只用 Next 代码，不要 React 和 HTML 示例，也不查周边。",
+      "expected_output": "只生成 Next 样式的高德嵌入代码与替换指南，不生成 React/HTML 示例或周边检索图。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "高德"
+        },
+        {
+          "type": "message_contains",
+          "value": "武康大楼"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "summary_field",
+          "path": "stack",
+          "value": "next"
+        }
+      ]
+    },
+    {
+      "id": "vibe-empty-result",
+      "prompt": "把上海火星基地的 Google Maps 换成高德。",
+      "expected_output": "说明无法解析真实地点坐标，请更换有效地点，不生成虚假嵌入地图。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "坐标"
+        },
+        {
+          "type": "message_contains",
+          "value": "地点"
+        },
+        {
+          "type": "message_contains",
+          "value": "重试"
+        }
+      ]
+    },
+    {
+      "id": "vibe-recovery",
+      "prompt": "上次上海武康大楼因为 angular 栈失败了，现在改成 html，地点不变，查周边咖啡。",
+      "expected_output": "按 HTML 栈重新生成高德地图替换代码、对比页与咖啡检索。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "高德"
+        },
+        {
+          "type": "message_contains",
+          "value": "咖啡"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "summary_field",
+          "path": "stack",
+          "value": "html"
+        }
+      ]
+    }
+  ]
+}

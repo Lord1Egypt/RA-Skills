@@ -1,0 +1,21 @@
+name: ffmpeg-recipe
+slug: ffmpeg-recipe
+version: 0.1.0
+category: agent-infra
+subgroup: -
+description: "задачи: scale, crop, concat, audio, thumbnail, watermark, subtitles, web, gif, reels, trim. Применяй, когда задача из блока «Видео и монтаж»: команды ffmpeg. Keywords: ffmpeg, монтаж, склейка, конвертация видео."
+summary: "Команды ffmpeg"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [agent-infra, beta]

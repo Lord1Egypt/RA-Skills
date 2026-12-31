@@ -4,7 +4,8 @@
       python scripts/wordcount_check.py               # 自动扫 ./other/_draft_*.html
 在 Phase 5.2 每个写作 agent 写完草稿后运行，两种检查全部通过才算完成。
 """
-import re, sys, glob, os
+import re, sys, glob, os, argparse
+from scan_html import check_code_balance, check_block_in_code, check_suspicious_close, check_code_strong_cross
 
 BLOCK_TAGS = {'p','table','div','h3','h4','h5','blockquote','ul','ol'}
 
@@ -17,49 +18,50 @@ def valid_chars(text):
     return cn + pn
 
 def check_code_tags(html, filepath):
-    """检查 <code> 标签完整性，失败返回错误消息列表"""
-    errors = []
-    opens = len(re.findall(r'<\s*code[^>]*>', html, re.I))
-    closes = len(re.findall(r'</\s*code\s*>', html, re.I))
-    if opens != closes:
-        errors.append(f"<code> 开 {opens} != 闭 {closes}，差额 {opens-closes}")
-    for m in re.finditer(r'<\s*code[^>]*>(.*?)</\s*code\s*>', html, re.S|re.I):
-        inner = m.group(1)
-        for tag in BLOCK_TAGS:
-            if re.search(rf'<\s*{tag}[\s>]', inner, re.I):
-                errors.append(f"<code> 内嵌套块级 <{tag}> —— 会导致等宽字体泄漏")
-                break
-    return errors
+    return [item[2] for check in (check_code_balance, check_block_in_code,
+                                  check_suspicious_close, check_code_strong_cross)
+            for item in check(html, filepath)]
+
 
 def main():
-    if len(sys.argv) > 1:
-        targets = sys.argv[1:]
-    else:
-        targets = glob.glob('./other/_draft_*.html') + glob.glob('./other/_draft_ch_*.html')
-        if not targets:
-            targets = glob.glob('_draft_*.html') + glob.glob('_draft_ch_*.html')
-
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--min-chars", type=int, default=11000)
+    parser.add_argument("files", nargs="*")
+    args = parser.parse_args()
+    if args.min_chars < 0:
+        parser.error("--min-chars must be nonnegative")
+    targets = args.files or glob.glob("./other/_draft_*.html") or glob.glob("_draft_*.html")
+    targets = sorted(set(targets))
     if not targets:
-        print("[跳过] 未找到草稿文件"); return 0
-
+        print("[FAIL] 未找到草稿文件")
+        return 1
     all_ok = True
     for fp in targets:
-        if not os.path.exists(fp): continue
-        html = open(fp, encoding='utf-8', errors='ignore').read()
+        if not os.path.isfile(fp):
+            print(f"[FAIL] 文件不存在: {fp}")
+            all_ok = False
+            continue
+        try:
+            with open(fp, encoding="utf-8") as f:
+                html = f.read()
+        except (OSError, UnicodeError) as e:
+            print(f"[FAIL] {fp}: {e}")
+            all_ok = False
+            continue
         vc = valid_chars(html)
         print(f"[{fp}] 有效中文字数: {vc}")
-        if vc < 11000:
-            print(f"  ❌ 不足 11,000 字 (差 {11000-vc})")
+        if vc < args.min_chars:
+            print(f"[FAIL] 不足 {args.min_chars:,} 字 (差 {args.min_chars-vc})")
             all_ok = False
-
         errors = check_code_tags(html, fp)
+        for error in errors:
+            print(f"[FAIL] {error}")
         if errors:
-            for e in errors: print(f"  ❌ {e}")
             all_ok = False
         else:
-            print(f"  ✅ <code> 标签检查通过")
-
+            print("[PASS] code 标签检查通过")
     return 0 if all_ok else 1
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     sys.exit(main())

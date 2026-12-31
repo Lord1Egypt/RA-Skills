@@ -5,7 +5,7 @@ description: Use when the user asks to read, organize, draft, forward, autoreply
 
 # gogcli-mcp-gmail
 
-Extended Gmail MCP server via [gogcli](https://github.com/openclaw/gogcli) — 81 tools: 8 auth + 6 base Gmail + 66 extra dedicated Gmail tools + `gog_upload_slots`.
+Extended Gmail MCP server via [gogcli](https://github.com/openclaw/gogcli) — 83 tools: 8 auth + 6 base Gmail + 68 extra dedicated Gmail tools + `gog_upload_slots`.
 
 - **Source:** [github.com/chrischall/gogcli-mcp](https://github.com/chrischall/gogcli-mcp)
 
@@ -47,6 +47,8 @@ Extended Gmail MCP server via [gogcli](https://github.com/openclaw/gogcli) — 8
 | `gog_gmail_thread_get` | Get a thread with all messages |
 | `gog_gmail_thread_modify` | Modify labels on a thread |
 | `gog_gmail_thread_attachments` | List all attachments in a thread (fetch each with `gog_gmail_attachment`) |
+| `gog_gmail_thread_ids` | List every message in a thread by ID, date, sender and subject, without bodies |
+| `gog_gmail_export_raw` | Save one message as an .eml file on the gog server |
 
 ### Labels
 | Tool | What it does |

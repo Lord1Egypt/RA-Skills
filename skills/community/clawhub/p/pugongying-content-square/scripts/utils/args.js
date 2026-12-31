@@ -2,9 +2,75 @@
  * 通用 CLI 参数解析器
  */
 
+const constants = require("../config/constants");
+
+/** 不进入业务 schema 的元参数，解析、闸门与帮助文本共用。 */
+const META_FLAGS = {
+  help: ["--help", "-h"],
+  version: ["--version", "-V"],
+  doctor: ["--doctor"],
+  jsonArgs: ["--json-args"],
+};
+
+/** 须在 parseArgs 之前单独处理的元参数。 */
+const EARLY_FLAGS = [...META_FLAGS.version, ...META_FLAGS.doctor];
+
+/**
+ * 取 `--flag=value` 中的 flag 名。
+ * @param {string} arg
+ * @returns {string}
+ */
+function flagName(arg) {
+  const eq = arg.indexOf("=");
+  return eq > 0 ? arg.slice(0, eq) : arg;
+}
+
+function isHelpFlag(name) {
+  return META_FLAGS.help.includes(name);
+}
+
+function isJsonArgsFlag(name) {
+  return META_FLAGS.jsonArgs.includes(name);
+}
+
 function isNumberToken(value) {
   // 业务数字参数均为整数（对齐 schema integer / 后端 FlexInt）
   return /^-?\d+$/.test(value);
+}
+
+/**
+ * --max-wait / max_wait：10–900 的整数秒。
+ * @param {unknown} raw
+ * @returns {number}
+ */
+function parseMaxWait(raw) {
+  const s =
+    typeof raw === "number" || typeof raw === "string" ? String(raw) : "";
+  const n = isNumberToken(s) ? Number(s) : NaN;
+  if (!(n >= constants.MAX_WAIT_MIN && n <= constants.MAX_WAIT_MAX)) {
+    throw new Error(
+      `--max-wait 须为 ${constants.MAX_WAIT_MIN}-${constants.MAX_WAIT_MAX} 的整数秒，收到: ${JSON.stringify(raw)}`,
+    );
+  }
+  return n;
+}
+
+/** 异步任务命令共用的续查与等待上限 flag */
+function taskControlFlags() {
+  return {
+    "--id": {
+      key: "id",
+      type: "string",
+      desc: "续查已创建任务的 uuid；不可与业务参数混用",
+    },
+    "--max-wait": {
+      key: "max_wait",
+      type: "number",
+      default: constants.MAX_WAIT_DEFAULT,
+      transform: parseMaxWait,
+      desc: `本次命令最长等待秒数 ${constants.MAX_WAIT_MIN}-${constants.MAX_WAIT_MAX}；到时返回 TIMEOUT 与任务 id；小于 20 时首次创建请求仍可能占到约 20 秒`,
+    },
+  };
 }
 
 /**
@@ -118,25 +184,17 @@ function applySchemaFromObject(obj, schema) {
  * @returns {{ raw: string } | null}
  */
 function extractJsonArgsPayload(args) {
-  let hasJsonArgs = false;
-  for (const arg of args) {
-    const name = arg.indexOf("=") > 0 ? arg.slice(0, arg.indexOf("=")) : arg;
-    if (name === "--json-args") {
-      hasJsonArgs = true;
-      break;
-    }
-  }
-  if (!hasJsonArgs) return null;
+  if (!args.some((arg) => isJsonArgsFlag(flagName(arg)))) return null;
 
   let raw;
   let seen = false;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     const eq = arg.indexOf("=");
-    const name = eq > 0 ? arg.slice(0, eq) : arg;
+    const name = flagName(arg);
     const inline = eq > 0 ? arg.slice(eq + 1) : undefined;
 
-    if (name !== "--json-args") {
+    if (!isJsonArgsFlag(name)) {
       throw new Error(
         "--json-args 不可与其它参数混用（含 --dry-run）；请改用传统 flag，或把 dry_run 等字段一并写入 JSON",
       );
@@ -183,6 +241,9 @@ function parseCliArgs(args, schema) {
       : "。Windows / PowerShell 请优先用传统 flag；--json-args 仅适合 bash、cmd，或由进程直接传入完整 argv（勿经 PowerShell 再包一层引号）";
     throw new Error("--json-args JSON 无效: " + e.message + winHint);
   }
+  if (typeof schema.jsonArgsParser === "function") {
+    return schema.jsonArgsParser(obj);
+  }
   return applySchemaFromObject(obj, schema);
 }
 
@@ -205,7 +266,11 @@ function parseArgs(args, schema) {
   let positionalSet = false;
 
   for (const def of Object.values(schema.flags)) {
-    if (def.default !== undefined) result[def.key] = def.default;
+    if (def.multiple) {
+      result[def.key] = Array.isArray(def.default) ? [...def.default] : [];
+    } else if (def.default !== undefined) {
+      result[def.key] = def.default;
+    }
   }
 
   let i = 0;
@@ -220,7 +285,7 @@ function parseArgs(args, schema) {
       continue;
     }
 
-    if (!noMoreFlags && (arg === "--help" || arg === "-h")) {
+    if (!noMoreFlags && isHelpFlag(arg)) {
       result._help = true;
       return result;
     }
@@ -245,7 +310,9 @@ function parseArgs(args, schema) {
 
     if (matched) {
       const { flag, def } = matched;
-      if (seen.has(def.key)) throw new Error(`参数 ${flag} 重复指定`);
+      if (!def.multiple && seen.has(def.key)) {
+        throw new Error(`参数 ${flag} 重复指定`);
+      }
       if (schema.positionalKey === def.key && positionalSet) {
         throw new Error(
           `位置参数 "${result[def.key]}" 与 ${flag} 重复, 请只保留一种写法`,
@@ -274,7 +341,12 @@ function parseArgs(args, schema) {
         ) {
           throw new Error(`参数 ${flag} 需要数字，收到: "${rawValue}"`);
         }
-        result[def.key] = transformed;
+        if (def.multiple) {
+          if (!Array.isArray(result[def.key])) result[def.key] = [];
+          result[def.key].push(transformed);
+        } else {
+          result[def.key] = transformed;
+        }
       }
     } else if (noMoreFlags || !arg.startsWith("-")) {
       if (!schema.positionalKey) {
@@ -324,16 +396,14 @@ function buildHelp(schema, usage, examples = []) {
     const defHint = def.default !== undefined ? ` (默认 ${def.default})` : "";
     lines.push(`  ${flag}\t${alias}\t${placeholder}\t${def.desc}${defHint}`);
   }
-  lines.push("  --help\t-h\t\t显示帮助信息");
-  lines.push("  --version\t-V\t\t打印技能版本（stdout）后退出");
+  const { help, version, doctor, jsonArgs } = META_FLAGS;
+  lines.push(`  ${help[0]}\t${help[1]}\t\t显示帮助信息`);
+  lines.push(`  ${version[0]}\t${version[1]}\t\t打印技能版本（stdout）后退出；须单独使用`);
   lines.push(
-    "  --doctor\t\t\t检查 Node / TOKEN 格式 / HTTPS 连通；stdout 仍为统一 JSON 信封（status=doctor，不创建计费任务）",
+    `  ${doctor[0]}\t\t\t检查 Node / TOKEN 格式 / 接口 HTTPS 可达（404/410/5xx 为失败）；stdout 仍为统一 JSON 信封（status=doctor，不创建计费任务，不验证 TOKEN 有效性）；须单独使用`,
   );
   lines.push(
-    "  --dry-run\t\t\t只校验参数并打印 request 信封，不创建任务、不消耗额度",
-  );
-  lines.push(
-    "  --json-args\t\t<json>\t一次性传入全部参数的 JSON（与其它 flag 互斥）。Windows/PowerShell 请优先用传统 flag；本项适合 bash/cmd 或 Agent 直接 spawn",
+    `  ${jsonArgs[0]}\t\t<json>\t一次性传入全部参数的 JSON（与其它 flag 互斥）。Windows/PowerShell 请优先用传统 flag；本项适合 bash/cmd 或 Agent 直接 spawn`,
   );
   if (examples.length > 0) {
     lines.push("\r\n示例:");
@@ -343,10 +413,17 @@ function buildHelp(schema, usage, examples = []) {
 }
 
 module.exports = {
+  META_FLAGS,
+  EARLY_FLAGS,
+  flagName,
+  isHelpFlag,
+  isJsonArgsFlag,
   parseArgs,
   parseCliArgs,
   applySchemaFromObject,
   readValueAfterFlag,
   buildHelp,
   parseBooleanFlagValue,
+  parseMaxWait,
+  taskControlFlags,
 };

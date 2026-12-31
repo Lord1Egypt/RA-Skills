@@ -1,0 +1,22 @@
+{
+ "_chart_type": "bar",
+ "_command": "python3 scripts/gen_figure.py -t bar -d templates/118-bar-tip-per-head-day.json -o bar_tip_day.pdf --cjk --show-values",
+ "_note": "柱状图：人均小费按星期（244 单聚合）。",
+ "_insight": "周五人均最高（1.33）、周日次之——聚合视角直答『哪天赚得多』。误用警示：均值隐藏分布。要点：show_values 直标。",
+ "labels": [
+  "Thur",
+  "Fri",
+  "Sat",
+  "Sun"
+ ],
+ "series": {
+  "人均小费（美元）": [
+   1.18,
+   1.33,
+   1.21,
+   1.21
+  ]
+ },
+ "show_values": true,
+ "y_label": "人均小费（美元）"
+}

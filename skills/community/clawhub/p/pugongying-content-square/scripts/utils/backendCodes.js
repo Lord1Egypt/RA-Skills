@@ -1,5 +1,5 @@
 /**
- * 后端数字 errcode → Skill 稳定 error_code（封闭枚举，不把裸数字透出给信封）。
+ * 后端数字 errcode → Skill 稳定 error_code（稳定码，不把裸数字透出给信封）。
  * 内容广场：包月超限多为 14 +「获取量受限」文案；余额 / 频控 / 日限 / 鉴权与平台其它接口共用码表。
  * 注意：业务 errcode 410 = TOKEN 状态异常，不是「接口下线 / 任务过期」。
  */
@@ -8,7 +8,7 @@ const { MONTHLY_CONTENT_SQUARE_MAX } = require("../config/constants");
 
 const PLAN_LIMIT_RE =
   /包月TOKEN|获取量受限|搜索量受限|作品量受限|评论量受限|最多支持\d+条/;
-// 匹配上游 errmsg（可能含官网域名），仅作分类，不向用户复述域名
+// 匹配上游 errmsg（可能含域名），仅作分类，不向用户复述域名
 const BALANCE_RE = /余额可能不足|TOKEN余额|请通过www\.guaikei\.com充值/;
 const RATE_RE = /短时间内请勿提交过多/;
 const DAY_LIMIT_RE = /今日消费已达每日上限|每日消费限额|每日上限/;
@@ -17,7 +17,7 @@ const TOKEN_EXPIRED_RE = /TOKEN已过期|请通过www\.guaikei\.com延期/;
 const FEATURE_CLOSED_RE = /^Method Not Allowed$/i;
 
 const PLAN_LIMIT_FALLBACK =
-  `当前 TOKEN 套餐单次条数超限（内容广场包月最多 ${MONTHLY_CONTENT_SQUARE_MAX} 条）。请降低 --limit，或升级按量套餐`;
+  `当前 TOKEN 套餐单次条数超限（蒲公英内容广场、找博主包月单次均最多 ${MONTHLY_CONTENT_SQUARE_MAX} 条）。请降低 --limit，或升级按量套餐`;
 
 const TOKEN_DISABLED_MSG =
   "GUAIKEI_API_TOKEN 已停用或状态异常，请检查 TOKEN 或联系客服（不是接口下线）";
@@ -46,8 +46,8 @@ function mapBackendApiError(errcode, errmsg) {
     );
   }
 
-  // 内容广场包月超限：errcode 14（errmsg 缺失时仍稳定）
-  if (errcode === 14 || errcode === 16) {
+  // 包月超限：errcode 14（errmsg 缺失时仍稳定）；16 为入库失败，不误报 PLAN_LIMIT
+  if (errcode === 14) {
     return new ApiError("PLAN_LIMIT", msg || PLAN_LIMIT_FALLBACK, true);
   }
 

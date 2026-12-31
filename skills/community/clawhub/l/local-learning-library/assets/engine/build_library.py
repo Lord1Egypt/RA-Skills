@@ -10,7 +10,7 @@ from urllib.parse import quote, unquote, urlsplit
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import pymupdf
-import pypandoc
+import pypandoc, tempfile, zipfile
 import markdown
 from bs4 import BeautifulSoup
 from PIL import Image
@@ -64,9 +64,12 @@ def textdecode(b):
         try: return b.decode(enc),enc
         except UnicodeError: pass
     raise ValueError('Cannot decode source without replacement characters')
+def helper_env():
+    return {'PATH':'/usr/bin:/bin','HOME':str(WORK),'TMPDIR':str(WORK),'LANG':'en_US.UTF-8'}
+
 def ocr(path):
     if not hasattr(thread_state,'ocr'):
-        thread_state.ocr=subprocess.Popen([str(WORK/'ocr')],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+        thread_state.ocr=subprocess.Popen([str(OCR_BINARY)],cwd=WORK,env=helper_env(),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
     p=thread_state.ocr
     p.stdin.write(json.dumps({'path':str(path)})+'\n');p.stdin.flush()
     response=p.stdout.readline()
@@ -90,13 +93,26 @@ def convert(item):
         elif ext in {'.docx','.doc'}:
             use=src
             if ext=='.doc':
-                temp=WORK/'legacy-doc';temp.mkdir(exist_ok=True)
-                cmd=['soffice','-env:UserInstallation=file://'+str(WORK/'lo-profile'),'--headless','--convert-to','docx','--outdir',str(temp),str(src)]
-                proc=subprocess.run(cmd,capture_output=True,text=True,timeout=180)
+                if not ALLOW_DOC:raise ValueError('DOC 需用户确认 --allow-doc 和 macOS 隔离工具，或先另存为 DOCX')
+                temp=Path(tempfile.mkdtemp(dir=WORK))
+                office='/Applications/LibreOffice.app/Contents/MacOS/soffice'
+                cmd=['/usr/bin/sandbox-exec','-p','(version 1)(allow default)(deny network*)',office,'-env:UserInstallation='+(temp/'profile').as_uri(),'--headless','--convert-to','docx','--outdir',str(temp),str(src)]
+                proc=subprocess.run(cmd,cwd=WORK,env=helper_env(),capture_output=True,text=True,timeout=180)
                 use=temp/(src.stem+'.docx')
                 if proc.returncode or not use.exists(): raise RuntimeError(proc.stdout+proc.stderr)
                 meta['legacy_conversion']='LibreOffice DOC → DOCX → Pandoc GFM'
-            body=pypandoc.convert_file(str(use),'gfm',extra_args=['--wrap=none','--extract-media='+str(assets)])
+            # Reject links to external media before extraction. Use the bundled
+            # converter directly, ignoring PATH and PYPANDOC_PANDOC overrides.
+            import xml.etree.ElementTree as ET
+            with zipfile.ZipFile(use) as z:
+                for part in z.namelist():
+                    if part.startswith('/') or '..' in Path(part).parts or chr(92) in part:raise ValueError('DOCX 路径越界')
+                    if part.endswith('.rels'):
+                        for rel in ET.fromstring(z.read(part)):
+                            target=unquote(rel.get('Target','')).strip()
+                            if (rel.get('TargetMode','').lower()=='external' or urlsplit(target).scheme or target.startswith(('//',chr(92)))) and not rel.get('Type','').endswith('/hyperlink'):raise ValueError('拒绝外部 DOCX 资源')
+            pandoc=Path(pypandoc.__file__).parent/'files'/('pandoc.exe' if os.name=='nt' else 'pandoc')
+            body=subprocess.run([str(pandoc),'--sandbox','--from=docx','--to=gfm','--wrap=none','--extract-media='+str(assets),str(use)],cwd=WORK,env=helper_env(),check=True,capture_output=True,text=True,timeout=180).stdout
             # Pandoc may emit raw absolute paths or percent-encoded paths.
             body=body.replace(quote(str(assets),safe='/'),relurl(assets,md)).replace(str(assets),relurl(assets,md))
             from docx import Document
@@ -207,20 +223,49 @@ def site_build(results,items):
         target=mapping[str(md)];target.parent.mkdir(parents=True,exist_ok=True)
         rendered=markdown.markdown(md.read_text().replace('<details>','<details markdown="1">'),extensions=['tables','fenced_code','toc','md_in_html','sane_lists'])
         soup=BeautifulSoup(rendered,'html.parser')
-        for el in list(soup.find_all(['script','iframe','object','embed'])):el.decompose()
-        for el in soup.find_all(True):
-            for att in list(el.attrs):
-                if att.lower().startswith('on'):del el[att]
+        # Only passive document markup may pass into the reader. Controls,
+        # scripts and CSS are supplied separately by the bundled templates.
+        allowed=set("a img p div span article section nav h1 h2 h3 h4 h5 h6 ul ol li dl dt dd br hr blockquote pre code kbd samp var em i strong b del s u ins mark sup sub small abbr table thead tbody tfoot tr td th caption details summary figure figcaption button".split())
+        if md==mdindex:allowed.update(('form','label','input'))
+        attrs=set("id class title alt colspan rowspan start open lang dir aria-label".split())
+        for el in list(soup.find_all(True)):
+            if el.name not in allowed:
+                el.unwrap()
+                continue
+            keep=attrs.copy()
+            if md==mdindex and el.name in ('form','label','input'):
+                keep.update('for type name placeholder required role'.split())
+                if el.name=='form':
+                    keep.update(('action','method'))
+                    el['action']='搜索.html'
+                    el['method']='get'
+            if el.name=='a':keep.add('href')
+            if el.name=='img':keep.add('src')
+            if str(md) not in by_md:
+                keep.update('data-copy-folder data-video-play data-video-folder data-learning-home data-learning-latest data-learning-description data-task-source type'.split())
+            el.attrs={k:v for k,v in el.attrs.items() if k in keep}
             for attr in ['href','src']:
                 if not el.has_attr(attr):continue
-                link=el[attr];u=urlsplit(link)
-                if u.scheme.lower() in {'javascript','data','file'}:
-                    if attr!='href' or not (video_links.allowed_folder_link(el,link,sys.modules[__name__]) or video_links.allowed_video_link(el,link,sys.modules[__name__])):del el[attr]
+                link=el.attrs.pop(attr)
+                try:u=urlsplit(link)
+                except ValueError:continue
+                path=unquote(u.path)
+                if u.netloc or '\\' in path or any(ord(c)<32 for c in path):continue
+                if u.scheme:
+                    if u.scheme=='file' and attr=='href' and (video_links.allowed_folder_link(el,link,sys.modules[__name__]) or video_links.allowed_video_link(el,link,sys.modules[__name__])):el[attr]=link
                     continue
-                if u.scheme or u.netloc or not u.path:continue
-                absolute=Path(os.path.abspath(md.parent/unquote(u.path)))
+                if not path:
+                    if attr=='href' and u.fragment:el[attr]='#'+u.fragment
+                    continue
+                if Path(path).is_absolute():continue
+                absolute=Path(os.path.abspath(md.parent/path))
+                if not absolute.is_relative_to(OUT):continue
                 destination=mapping.get(str(absolute),absolute)
+                if attr=='src' and (destination.suffix.lower() not in {'.jpg','.jpeg','.png','.webp','.gif'} or not any(destination.is_relative_to(OUT/d) for d in ('docs','attachments'))):continue
+                if destination.is_relative_to(OUT/'attachments') and destination.suffix.lower() not in {'.jpg','.jpeg','.png','.webp','.gif','.txt','.pdf','.docx','.doc'}:continue
                 el[attr]=relurl(destination,target)+('#'+u.fragment if u.fragment else '')
+            if el.name=='img' and not el.has_attr('src'):
+                el.replace_with('［离线版未载入图片：'+str(el.get('alt',''))+'］')
         for img in soup.find_all('img'):
             # Word's inch-based width/height distorts images in a narrow column.
             reader.normalize_image_layout(img)
@@ -285,6 +330,5 @@ def site_build(results,items):
     metrics=web_reading.write_search(OUT,search_index,stylesheet)
     (OUT/'reports/全文搜索清单.json').write_text(json.dumps(metrics,ensure_ascii=False,indent=2))
     shutil.copy2(index,OUT/'index.html')
-    reader.update_archive_link_targets(OUT)
     (OUT/'reports/阅读辅助清单.json').write_text(json.dumps(reading_aid_stats,ensure_ascii=False,indent=2))
 

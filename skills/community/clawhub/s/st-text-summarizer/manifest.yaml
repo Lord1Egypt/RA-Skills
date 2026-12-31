@@ -1,0 +1,21 @@
+name: text-summarizer
+slug: text-summarizer
+version: 0.1.0
+category: content
+subgroup: -
+description: "Считает частотность значимых слов и ранжирует предложения. Применяй, когда сжать длинный документ до тезисов. Keywords: суммаризация, краткое содержание, конспект."
+summary: "Summarize — выжимка текста"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [content, beta]

@@ -11,6 +11,23 @@ const iconDimensions = new Map([
   ["128x128.png", 128], ["128x128@2x.png", 256],
 ]);
 
+function checkBitfields(frame, header, bits) {
+  // BI_BITFIELDS stores RGB at byte 40, either following BITMAPINFOHEADER
+  // or inside the extended header. V3 and later can also specify alpha.
+  if (frame.length < 52) throw new Error("truncated ICO bitmap color masks");
+  let used = 0;
+  for (const offset of header >= 56 ? [40, 44, 48, 52] : [40, 44, 48]) {
+    const mask = frame.readUInt32LE(offset);
+    if (offset === 52 && mask === 0) continue;
+    if (!mask || mask >= 2 ** bits || (used & mask) !== 0)
+      throw new Error("invalid or overlapping ICO bitmap color masks");
+    let run = mask;
+    while ((run & 1) === 0) run >>>= 1;
+    if ((run & (run + 1)) !== 0) throw new Error("non-contiguous ICO bitmap color mask");
+    used |= mask;
+  }
+}
+
 async function icoFrames(buffer, sharp, exactSizes) {
   if (buffer.length < 6 || buffer.readUInt32LE(0) !== 0x10000)
     throw new Error("invalid ICO header");
@@ -29,12 +46,30 @@ async function icoFrames(buffer, sharp, exactSizes) {
       const meta = await image.metadata();
       if (meta.format !== "png" || meta.width !== width || meta.height !== height)
         throw new Error("ICO PNG dimensions disagree with the directory");
+      if (buffer.readUInt16LE(entry + 6) === 32 && (frame[24] !== 8 || frame[25] !== 6))
+        throw new Error("32bpp ICO frames require 8-bit RGBA PNG; RGB PNG and indexed PNG can fail in WPF");
       await image.stats();
     } else {
       const header = frame.readUInt32LE(0);
-      if (frame.length < 40 || header < 40 || header > frame.length ||
+      // Windows INFO, V2, V3, V4 and V5 DIB layouts.
+      if (![40, 52, 56, 108, 124].includes(header) || header > frame.length ||
           frame.readInt32LE(4) !== width || frame.readInt32LE(8) !== height * 2)
         throw new Error("invalid ICO bitmap header or dimensions");
+      const bits = frame.readUInt16LE(14), compression = frame.readUInt32LE(16);
+      const declared = buffer.readUInt16LE(entry + 6);
+      const bitfields = compression === 3 && (bits === 16 || bits === 32);
+      if (frame.readUInt16LE(12) !== 1 || ![1, 4, 8, 16, 24, 32].includes(bits) ||
+          (declared && declared !== bits) || (compression !== 0 && !bitfields))
+        throw new Error("invalid or unsupported ICO bitmap encoding");
+      if (bitfields) checkBitfields(frame, header, bits);
+      // BITMAPINFOHEADER stores BI_BITFIELDS masks after the header. Later
+      // headers include them. XOR pixels and AND mask rows align independently.
+      const colors = frame.readUInt32LE(32) || (bits <= 8 ? 2 ** bits : 0);
+      if (bits <= 8 && colors > 2 ** bits) throw new Error("invalid ICO bitmap palette");
+      const start = header + (bitfields && header === 40 ? 12 : 0) + colors * 4;
+      const stride = depth => Math.ceil(width * depth / 32) * 4;
+      if (frame.length < start + height * (stride(bits) + stride(1)))
+        throw new Error("truncated ICO bitmap pixels or AND mask");
     }
     if (width === height) sizes.push(width);
     else if (exactSizes) throw new Error("expected square ICO frames");

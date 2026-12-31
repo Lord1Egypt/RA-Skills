@@ -1,6 +1,6 @@
 ---
 name: bias-lens
-description: Use when the user asks to check a text, draft, article, message or conversation for cognitive biases, cognitive distortions or logical fallacies, or to scan, highlight or flag reasoning that looks biased. Matches each reasoning step against a regularly updated bias catalog, quotes the flagged passages and gives a concrete check for each. Not for stereotype or fairness audits of content about groups, AI model or dataset bias, political-bias ratings of news outlets, risk-of-bias ratings of research studies, or fact-checking claims against sources. Needs python3 and read-only access to a free public catalog API; the client never sends the text being checked.
+description: Use when the user asks to check a text, draft, article, forecast, message or conversation for cognitive biases, cognitive distortions or logical fallacies, or to scan, highlight or flag reasoning that looks biased. Matches each reasoning step against a regularly updated bias catalog, quotes the flagged passages and gives a concrete check for each. Not for stereotype or fairness audits of content about groups, AI model or dataset bias, political-bias ratings of news outlets, risk-of-bias ratings of research studies, or fact-checking claims against sources. Needs python3 and read-only access to a free public catalog API; the client never sends the text being checked.
 metadata: {"openclaw": {"requires": {"bins": ["python3"]}}}
 allowed-tools: Read Bash(python3:*)
 ---
@@ -11,7 +11,7 @@ Read a text, map its reasoning, and match each reasoning step against the bias c
 
 ## 1. Map the reasoning
 
-Before you open the catalog, list the text's reasoning moves. Each move needs an exact quote (copied verbatim, so it can be highlighted), a one-line paraphrase of what it does, and its speaker when there is more than one. For long texts, read contiguous sections and keep a compact map with timestamps or line/paragraph references so coverage and later decisions can be checked. The moves to look for:
+Before you open the catalog, list the text's reasoning moves. Each move needs an exact quote (copied verbatim, so it can be highlighted), a one-line paraphrase of what it does, and its speaker when there is more than one. For long texts, read contiguous sections and keep a compact map with timestamps or line/paragraph references so coverage and later decisions can be checked. For web pages and PDFs, confirm that footnotes, collapsed sections and appendices made it into what you read, since page extraction often drops them. Read each note with the sentence it hangs on: a caveat there can remove a finding. If the main text states something flatly and only a note doubts it, report that under **Outside the catalog** as a matter of presentation. Name any part you did not read in the coverage note. The moves to look for:
 
 - **Claim:** something stated as true.
 - **Inference:** "X, so Y". Write down the hidden step that links them.
@@ -25,7 +25,7 @@ Skip moves that are plain facts, instructions or feelings with no inference atta
 
 ## 2. Check context and ownership
 
-Before matching, review each move in its surrounding argument and mark it as current reasoning, past reasoning later corrected, someone else's reported reasoning, or a joke or rhetorical move. Count overlapping segments and repeated arguments once. A text that *explains* a bias is not committing it.
+Before matching, review each move in its surrounding argument and mark it as current reasoning, past reasoning later corrected, someone else's reported reasoning, or a joke or rhetorical move. Count overlapping segments and repeated arguments once, after comparing the evidence and caveats at each occurrence, including attached notes. Keep any correction with the version or speaker that made it. A text that *explains* a bias is not committing it.
 
 For conversations, review each speaker separately, including interviewers: their assertions, explanations and endorsed premises are eligible, while asking a question or testing another person's position does not establish endorsement. Track qualifications and corrections across that speaker's turns; another speaker's objection is context, not a retraction on their behalf. Do not assign a reported third party's reasoning to the person recounting it.
 
@@ -33,7 +33,9 @@ For each candidate argument, spell out the link from evidence to conclusion and 
 
 Only current, endorsed reasoning becomes a main finding. Keep useful self-reported past reasoning that is explicitly corrected for **Self-corrections**, with both the earlier step and the correction; assess the earlier step using what was knowable then, and do not present it as the speaker's current belief. When someone voices a position to rebut it, assess the rebuttal, not the voiced position.
 
-**Judge a dated text by its own date.** Note when it was written, and test each move against what was knowable then. If you know how the story ended, set that aside: a decision that turned out badly is not evidence that the reasoning was biased. If a pattern only becomes visible with later knowledge, it is not a finding. Mention it in the report as hindsight to resist, citing `hindsight-bias` or `outcome-bias`.
+In fiction, scenarios and narrative forecasts, events in the story are premises, not claims to match. A character's flawed reasoning is depicted, not endorsed, so list it under **Left out**. Look for the author's own moves where they argue that an event is plausible: forewords, explanatory boxes, footnotes, and narration that answers "why?". Treat joint authors as one speaker.
+
+**Judge a dated text by its own date.** Note when it was written, and test each move against what was knowable then. Passages added later carry their own date; when they revise the original, put both under **Self-corrections**. If you know how the story ended, set that aside: a decision that turned out badly is not evidence that the reasoning was biased. If a pattern only becomes visible with later knowledge, it is not a finding. Mention it in the report as hindsight to resist, citing `hindsight-bias` or `outcome-bias`.
 
 ## 3. Smart search
 
@@ -45,7 +47,7 @@ Entries tagged `[fallacy]` are flaws in an argument's structure, not thinking ha
 
 For each inference, estimate, attribution or comparison, find candidates by **mechanism, not topic**. A text about money is not automatically mental accounting. Ask what shortcut would produce this exact step. Shortlist two or three candidates per move at most.
 
-Then run `python3 <skill-dir>/scripts/bias_lens.py detail <id> [<id> ...]` for the shortlist. Each description contains a qualification sentence saying what the bias is *not*. If the qualification fits the passage, drop the candidate. Use the `related` links to choose between neighbours, and name the runner-up when the call is close.
+Then run `python3 <skill-dir>/scripts/bias_lens.py detail <id> [<id> ...]` for the shortlist. Check the description and examples for limits on the match. If none are explicit, ask what would distinguish this move from a reasonable one. Drop the candidate if an exclusion applies or the defining step is missing. Use the `related` links to choose between neighbours, and name the runner-up when the call is close.
 
 If a move looks flawed but no entry in the live index fits, say so in one line instead of forcing a match. Do not replace mechanism matching with substring search, which finds topics rather than reasoning steps.
 
@@ -66,7 +68,7 @@ Strength: clear / possible
 - **Step** names the inference in the text, not a trait of the writer. When the text's main conclusion rests on this step, say so; a slip in a side remark matters less than one the argument depends on.
 - **Check** is a concrete test the reader can run, in the spirit of the catalog examples. Not a confession, not "be aware of your biases".
 - **Strength:** `clear` when the passage only makes sense with this shortcut, `possible` when a reasonable reading avoids it. With `possible`, add the reasonable reading in a few words (for example "every essay chooses its words; this frame is the genre").
-- When a qualification sentence nearly applies, write the Check so it uses that sentence: name the case where the bias would not apply, then ask whether this passage is that case.
+- For a close call, make the Check test the boundary. Name the case where the bias would not apply, then ask whether this passage is that case.
 - At most five main findings per speaker, with no quota to fill. Put `clear` findings before `possible` ones, and steps the main conclusion rests on before side remarks. For conversations, group findings by speaker with unique reference numbers across the report; briefly account for a speaker with no findings so silence does not look like skipped coverage.
 
 After the findings, add these short sections. Skip any that would be empty:
@@ -87,7 +89,7 @@ Before handing over the report, check it:
 - [ ] No speaker has more than five main findings, and cut findings are counted under **Left out**.
 - [ ] Corrected past reasoning sits under **Self-corrections**, not among the findings.
 - [ ] The catalog version is recorded, and `--offline` use is disclosed.
-- [ ] Every speaker and side was held to the same standard, including the one whose conclusion you agree with. If the findings land on one side only, the text should explain why, not your own view.
+- [ ] Every speaker and side was held to the same standard, including the one whose conclusion you agree with. If the text discusses you, the model doing the reading, or the company that made you, the report says so. If the findings land on one side only, the text should explain why, not your own view.
 - [ ] Nothing in the report describes the author's character or mental health.
 
 ## The script

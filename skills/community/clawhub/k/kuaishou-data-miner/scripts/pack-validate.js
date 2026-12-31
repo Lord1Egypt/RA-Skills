@@ -4,29 +4,44 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 
 const root = path.join(__dirname, "..");
+
+function listRelFiles(relDir, predicate) {
+  const absDir = path.join(root, relDir);
+  const out = [];
+  function walk(dir) {
+    for (const name of fs.readdirSync(dir)) {
+      const full = path.join(dir, name);
+      const st = fs.statSync(full);
+      if (st.isDirectory()) {
+        walk(full);
+      } else if (predicate(name, full)) {
+        out.push(path.relative(root, full).split(path.sep).join("/"));
+      }
+    }
+  }
+  walk(absDir);
+  return out.sort();
+}
+
+const scriptJsFiles = listRelFiles("scripts", (name) => name.endsWith(".js"));
 const requiredFiles = [
   "SKILL.md",
   "SECURITY.md",
+  "readme.md",
   "package.json",
-  "scripts/check-version.js",
-  "scripts/pack-validate.js",
-  "scripts/utils/cliGates.js",
-  "scripts/kuaishou/search-cli.js",
+  ...scriptJsFiles,
+  ...listRelFiles("assets", (name) => name.endsWith(".json")),
+  ...listRelFiles("references", (name) => name.endsWith(".md")),
   "examples/sample-output.json",
+  "examples/error-auth-required.json",
+  "examples/error-plan-limit.json",
+  "examples/empty-no-match.json",
   "examples/dry-run.json",
+  "examples/hot-dry-run.json",
+  "examples/timeout-resume.json",
 ];
-const syntaxCheckFiles = [
-  "scripts/check-version.js",
-  "scripts/pack-validate.js",
-  "scripts/utils/args.js",
-  "scripts/utils/cliGates.js",
-  "scripts/utils/backendCodes.js",
-  "scripts/utils/output.js",
-  "scripts/utils/runCommand.js",
-  "scripts/kuaishou/search-cli.js",
-  "scripts/kuaishou/post-cli.js",
-  "scripts/kuaishou/comment-cli.js",
-];
+
+const syntaxCheckFiles = scriptJsFiles;
 
 function run(label, args) {
   const result = spawnSync(process.execPath, args, {

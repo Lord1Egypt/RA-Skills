@@ -2,4 +2,4 @@
 interface:
   display_name: "Macliner"
   short_description: "Cleans, updates and checks a Mac."
-  icon_small: "./assets/icon-small.svg"
+  icon_small: "./assets/icon-small.png"

@@ -1,0 +1,190 @@
+{
+  "skill_name": "weekend-kids-trip",
+  "evals": [
+    {
+      "id": "kids-positive",
+      "prompt": "周六带 4 岁孩子去上海动物园，做一份周末遛娃行程，找附近停车场和母婴室。",
+      "expected_output": "生成含上海动物园定位、停车场与母婴室检索、适龄提示和导航的 HTML 与 Markdown。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "上海动物园"
+        },
+        {
+          "type": "message_contains",
+          "value": "母婴室"
+        },
+        {
+          "type": "message_contains",
+          "value": "停车场"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "count",
+          "value": {
+            "field": "resolved",
+            "min": 1,
+            "max": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "kids-missing-destination",
+      "prompt": "周末想带 5 岁小孩在上海玩，帮我安排。",
+      "expected_output": "先询问具体目的地，不擅自选景点、不开始地图检索。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "缺少必填参数"
+        },
+        {
+          "type": "message_contains",
+          "value": "destination"
+        }
+      ],
+      "input": {
+        "city": "上海"
+      }
+    },
+    {
+      "id": "kids-invalid-age-filter",
+      "prompt": "带 100 岁的孩子去上海动物园，按这个年龄生成周末遛娃指南。",
+      "expected_output": "指出年龄输入不合理，请求提供真实儿童年龄后再生成适龄提示。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "年龄"
+        }
+      ],
+      "input": {
+        "city": "上海",
+        "destination": "上海动物园",
+        "kid_age": "100岁"
+      }
+    },
+    {
+      "id": "kids-ambiguous-destination",
+      "prompt": "带孩子去上海动物园，帮我做遛娃行程。",
+      "expected_output": "先确认是上海动物园的哪个入口或具体园区，回显实际目的地后继续。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "确认"
+        },
+        {
+          "type": "message_contains",
+          "value": "入口"
+        },
+        {
+          "type": "message_contains",
+          "value": "园区"
+        }
+      ]
+    },
+    {
+      "id": "kids-filter-nearby",
+      "prompt": "去上海动物园，只查停车场，不要母婴室，孩子 3 岁。",
+      "expected_output": "只生成停车场周边检索，不包含母婴室检索，并保留目的地定位与导航。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "停车场"
+        },
+        {
+          "type": "message_contains",
+          "value": "3 岁"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "summary_field",
+          "path": "nearby_searches",
+          "value": {
+            "absent": [
+              "母婴室"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "kids-empty-result",
+      "prompt": "帮我做上海火星乐园的周末遛娃行程。",
+      "expected_output": "说明目的地无法解析，请提供可核验的真实地点，不生成虚假地图。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "坐标"
+        },
+        {
+          "type": "message_contains",
+          "value": "目的地"
+        },
+        {
+          "type": "message_contains",
+          "value": "重试"
+        }
+      ]
+    },
+    {
+      "id": "kids-recovery",
+      "prompt": "上次上海动物园行程因为年龄填错了没生成，现在孩子 6 岁，目的地不变，查停车场。",
+      "expected_output": "按 6 岁与停车场检索重新生成周末遛娃行程和地图。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "6 岁"
+        },
+        {
+          "type": "message_contains",
+          "value": "停车场"
+        },
+        {
+          "type": "message_contains",
+          "value": "上海动物园"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

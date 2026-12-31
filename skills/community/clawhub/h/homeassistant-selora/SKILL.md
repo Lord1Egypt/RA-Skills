@@ -126,7 +126,7 @@ Use this for a headless setup on the home's own network, or a Home Assistant tha
 
 Treat the token like a password. Over the local `http://` URL it travels unencrypted, so only use it on a network you trust. Revoke the token from the same settings page when you no longer need it, and run `openclaw secrets audit --check` to make sure no plaintext copy is left behind.
 
-> Avoid Home Assistant long-lived access tokens: they never expire and grant full access to Home Assistant, not just Selora's tools.
+> Use a Selora AI token here, not one created from your Home Assistant profile. A Selora AI token can be limited to the tools you choose and given an expiration date; a profile token isn't limited to Selora's tools and reaches far more of Home Assistant.
 
 ## 3. Verify
 
@@ -258,14 +258,14 @@ Control and admin (🔒) tools need **Allow control actions** ticked at sign-in,
 
 ### Cross-device callback
 
-The OAuth redirect goes to OpenClaw's loopback listener. If the browser is on a different machine, the callback can't reach it. In that case `openclaw mcp login` prints a `--code` command: after approving, copy the authorization code from the browser and finish sign-in with that command. If that isn't practical, use an [MCP token](#option-b-selora-mcp-token) instead.
+The OAuth redirect goes to OpenClaw's loopback listener. If the browser is on a different machine, the callback can't reach it. In that case `openclaw mcp login` prints a `--code` command: after approving, copy the authorization code from the browser and finish sign-in with that command. If that isn't practical, use an [MCP token](#option-b-selora-ai-token-one-home-local-network) instead.
 
 ### Debugging with mcp-remote
 
-If OpenClaw sign-in keeps failing, use `mcp-remote` (Node.js 18+) to narrow it down:
+If OpenClaw sign-in keeps failing, use `mcp-remote` (Node.js 18+) to narrow it down. It is a third-party package, so the command pins a specific version, and `npx` asks before installing it:
 
 ```bash
-npx -y mcp-remote https://home.selorahomes.com/mcp
+npx mcp-remote@0.19.0 https://home.selorahomes.com/mcp
 ```
 
 If `mcp-remote` completes the flow, your account and homes are set up correctly and the problem is in OpenClaw's OAuth runtime, not in your HA setup.

@@ -18,12 +18,13 @@ import json
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
 if str(_HERE) not in sys.path:
-    sys.path.insert(0, str(_HERE))
+    sys.path.append(str(_HERE))
 
 from ca_core import load_task_rules  # noqa: E402
 
@@ -95,11 +96,18 @@ def classify_text_with_llm(text, endpoint, model, api_key=None, timeout=_HTTP_TI
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
 
+    _MAX_RESP_BYTES = 2 * 1024 * 1024  # P2-4：响应体上限
     url = endpoint.rstrip("/") + "/chat/completions"
+    # P2-4：scheme 校验（拒绝 file:// 等非 http/https）
+    _scheme = urllib.parse.urlparse(endpoint).scheme.lower()
+    if _scheme not in ("http", "https"):
+        _label = _scheme or "（空）"
+        raise ValueError(f"--task-llm-endpoint URL scheme 须为 http/https，收到「{_label}」")
     req = urllib.request.Request(
         url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
     with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
-        data = json.loads(resp.read().decode("utf-8"))
+        body = resp.read(_MAX_RESP_BYTES)
+        data = json.loads(body.decode("utf-8"))
 
     raw = _extract_answer(data)
     answer = raw.strip().strip("\"'`「」『』。.，, ")

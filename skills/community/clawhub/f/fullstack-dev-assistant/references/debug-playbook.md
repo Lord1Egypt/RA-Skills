@@ -16,7 +16,7 @@
 |---|---|---|
 | 1 复现 | 记下触发条件、环境、输入、频率（必现/偶发） | 一条可重复的命令或操作序列 |
 | 2 读错误 | 读**错误栈第一段**（最靠近业务代码的帧），不是最后一行 | 文件名 + 行号 |
-| 3 缩小 | 二分：先用 `git stash push` 备份，再只保留一半改动复现，确定问题在哪一半 | 范围从「整个系统」缩到「一个函数」 |
+| 3 缩小 | 二分：先用 `git stash push -u`（含未跟踪文件）或复制工作区到临时目录备份，再只保留一半改动复现；**禁止**用 `git clean -fd` / `git checkout .` 丢弃未跟踪或未提交改动 | 范围从「整个系统」缩到「一个函数」，且工作区改动不丢 |
 | 4 验证 | 一次只改一个变量，改完立刻验证 | 一条能证明「改了就好」的对照 |
 | 5 记录 | 写「现象 → 根因 → 修法 → 怎么防回归」 | 进 `pitfalls.md` 或项目文档 |
 
@@ -119,7 +119,8 @@ curl -i -X POST http://localhost:3000/api/x -H 'Content-Type: application/json' 
 ### 3.5 起不来 / 端口占用
 
 ```bash
-node "$SKILL_DIR/scripts/port-check.mjs" 3000 --kill    # 跨平台，直接释放
+node "$SKILL_DIR/scripts/port-check.mjs" 3000           # 先只报告：看端口占用者 PID/进程名/命令行
+node "$SKILL_DIR/scripts/port-check.mjs" 3000 --kill    # 确认是自己的开发服务器后，再跨平台释放（只结束白名单运行时）
 ```
 
 手工版：

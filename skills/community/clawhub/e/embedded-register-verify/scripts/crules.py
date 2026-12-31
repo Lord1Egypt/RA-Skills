@@ -1388,7 +1388,8 @@ class Verifier:
                 value = self._fields_for_expr(args[1], periph, reg, defines)[4]
                 if value is None:
                     return None
-                return (-1, value) if op == "set_bit" else (value, 0)
+                # CLEAR_BIT(REG, mask) 展开为 REG &= ~mask：and_mask 是 ~mask（不是 mask 本身）
+                return (-1, value) if op == "set_bit" else (~value, 0)
             if op == "modify_reg" and len(args) >= 3:
                 clear = self._fields_for_expr(args[1], periph, reg, defines)[4]
                 set_value = self._fields_for_expr(args[2], periph, reg, defines)[4]

@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>rental-commute-locator · 从公司位置反推租房可行区</title>
+  <meta name="description" content="rental-commute-locator 是一个 DeepSeek Harness skill：从公司地址、单程通勤预算和分段交通方式反推租房可行区，再标注居民组团、房租和生活设施。含深圳南山 30 分钟通勤真实案例展示。">
+  <meta name="theme-color" content="#0f5e3f">
+  <link rel="canonical" href="https://CatOlin-Zhang.github.io/rental-commute-locator/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="rental-commute-locator">
+  <meta property="og:description" content="从公司位置反推租房可行区：先画可行区，再找居民组团、房租和生活设施。附带真实案例。">
+  <meta property="og:url" content="https://CatOlin-Zhang.github.io/rental-commute-locator/">
+  <meta property="og:image" content="https://CatOlin-Zhang.github.io/rental-commute-locator/cover.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f5e3f'/%3E%3Cpath d='M32 13c-9 0-16 7-16 16 0 12 16 24 16 24s16-12 16-24c0-9-7-16-16-16zm0 22a6 6 0 1 1 0-12 6 6 0 0 1 0 12z' fill='%23fff'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --ink: #13251c;
+      --muted: #5c6d63;
+      --green: #14704b;
+      --green-2: #2e9d5b;
+      --orange: #e58a28;
+      --blue: #2f6fb0;
+      --purple: #6a4c93;
+      --surface: #f4f9f6;
+      --line: #dce8e0;
+      --white: #fff;
+      --shadow: 0 22px 70px rgba(19, 37, 28, .12);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(46, 157, 91, .11), transparent 32rem),
+        radial-gradient(circle at 96% 8%, rgba(47, 111, 176, .09), transparent 32rem),
+        var(--surface);
+      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+      line-height: 1.65;
+    }
+    a { color: var(--green); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { width: min(1160px, calc(100% - 48px)); margin: 0 auto; }
+    .nav {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(244, 249, 246, .88);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(220, 232, 224, .9);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: 20px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 800; letter-spacing: -.01em; }
+    .brand-mark {
+      width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center;
+      color: #fff; background: linear-gradient(145deg, var(--green), #2d9d64);
+      box-shadow: 0 6px 16px rgba(20, 112, 75, .25);
+    }
+    .nav-links { display: flex; align-items: center; gap: 22px; font-size: 14px; color: var(--muted); }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--green); }
+    .gh-button {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 9px 15px; border: 1px solid var(--line); border-radius: 999px;
+      color: var(--ink) !important; background: rgba(255, 255, 255, .7);
+      font-weight: 700; font-size: 14px;
+    }
+    .gh-button:hover { background: #fff; text-decoration: none; box-shadow: 0 4px 18px rgba(19, 37, 28, .08); }
+    .hero { padding: 78px 0 46px; }
+    .hero-grid { display: grid; grid-template-columns: 1.02fr .98fr; gap: 52px; align-items: center; }
+    .eyebrow { margin: 0 0 16px; color: var(--green); font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(44px, 6.2vw, 78px); line-height: 1.02; letter-spacing: -.055em; }
+    h1 span { color: var(--green); }
+    .lead { margin: 22px 0 0; max-width: 35em; color: var(--muted); font-size: 17px; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 24px; }
+    .chip { padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, .7); color: var(--muted); font-size: 12px; }
+    .buttons { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 17px; border-radius: 12px; font-weight: 750; font-size: 14px; transition: transform .15s ease, box-shadow .15s ease; }
+    .button:hover { text-decoration: none; transform: translateY(-1px); }
+    .button-primary { background: var(--green); color: #fff; box-shadow: 0 12px 28px rgba(20, 112, 75, .24); }
+    .button-secondary { border: 1px solid var(--line); color: var(--ink); background: rgba(255, 255, 255, .75); }
+    .hero-art { position: relative; }
+    .hero-art::before {
+      content: ""; position: absolute; inset: -12% -8% -12% 10%;
+      background: radial-gradient(circle, rgba(46, 157, 91, .2), transparent 66%);
+      filter: blur(20px); z-index: 0;
+    }
+    .hero-art img { position: relative; z-index: 1; display: block; width: 100%; height: auto; border-radius: 22px; border: 1px solid rgba(255, 255, 255, .8); box-shadow: var(--shadow); }
+    .image-note { position: relative; z-index: 1; margin: 10px 2px 0; color: var(--muted); font-size: 12px; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 6px 0 0; }
+    .stat { padding: 16px 18px; background: rgba(255, 255, 255, .68); border: 1px solid var(--line); border-radius: 18px; }
+    .stat strong { display: block; color: var(--ink); font-size: 20px; letter-spacing: -.02em; }
+    .stat span { color: var(--muted); font-size: 12.5px; }
+    .section { padding: 54px 0; }
+    .section-head { margin-bottom: 26px; }
+    .section-head h2 { margin: 0; font-size: clamp(28px, 3.4vw, 40px); letter-spacing: -.035em; line-height: 1.15; }
+    .section-head p { margin: 10px 0 0; max-width: 48em; color: var(--muted); }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .card { padding: 22px; background: rgba(255, 255, 255, .82); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 8px 28px rgba(19, 37, 28, .04); }
+    .card-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; margin-bottom: 13px; font-size: 17px; background: var(--surface); border: 1px solid var(--line); }
+    .card h3 { margin: 0 0 7px; font-size: 16px; letter-spacing: -.015em; }
+    .card p { margin: 0; color: var(--muted); font-size: 13.5px; }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; counter-reset: step; }
+    .step { position: relative; padding: 23px 22px 22px; background: #fff; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+    .step::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(var(--green), var(--green-2)); }
+    .step-num { color: var(--green); font-weight: 850; font-size: 12px; letter-spacing: .12em; }
+    .step h3 { margin: 9px 0 8px; font-size: 19px; letter-spacing: -.025em; }
+    .step p { margin: 0; color: var(--muted); font-size: 13.5px; }
+    .step small { display: block; margin-top: 14px; color: var(--muted); font-size: 12px; }
+    .case-main { margin-top: 18px; }
+    .case-main a, .case-figure a { display: block; }
+    .case-main img, .case-figure img { display: block; width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--line); box-shadow: 0 14px 40px rgba(19, 37, 28, .08); }
+    .case-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+    .case-figure { margin: 0; }
+    .case-figure figcaption { margin: 8px 2px 0; color: var(--muted); font-size: 12px; }
+    .case-table-wrap { margin-top: 18px; overflow-x: auto; border: 1px solid var(--line); border-radius: 18px; background: rgba(255, 255, 255, .88); }
+    .case-table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 13px; }
+    .case-table th, .case-table td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .case-table th { background: #f1f8f4; color: #315340; font-size: 12px; letter-spacing: .01em; white-space: nowrap; }
+    .case-table td:first-child { font-weight: 750; color: var(--ink); white-space: nowrap; }
+    .case-table tbody tr:last-child td { border-bottom: 0; }
+    .case-note { margin: 14px 0 0; color: var(--muted); font-size: 12.5px; }
+    .quick { display: grid; grid-template-columns: 1.06fr .94fr; gap: 16px; align-items: stretch; }
+    .panel { padding: 22px; background: #fff; border: 1px solid var(--line); border-radius: 20px; }
+    .panel h3 { margin: 0 0 12px; font-size: 16px; }
+    .panel p { color: var(--muted); font-size: 13.5px; }
+    .code-wrap { position: relative; }
+    pre { margin: 0; padding: 17px; border-radius: 14px; background: #10261c; color: #e8f4ec; overflow: auto; font: 12.5px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    pre .comment { color: #8fb3a0; }
+    pre .prompt { color: #a7e4bd; }
+    .copy { position: absolute; top: 10px; right: 10px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .08); color: #d9eadf; border-radius: 8px; padding: 4px 8px; font-size: 11px; cursor: pointer; }
+    .copy:hover { background: rgba(255, 255, 255, .16); }
+    .callout { margin-top: 16px; padding: 18px 20px; border-radius: 16px; background: #edf7f1; border-left: 4px solid var(--green-2); color: #315340; font-size: 13.5px; }
+    .callout strong { color: var(--ink); }
+    .data-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .data-item { padding: 16px 18px; background: rgba(255, 255, 255, .8); border: 1px solid var(--line); border-radius: 16px; }
+    .data-item strong { display: block; margin-bottom: 4px; font-size: 14px; }
+    .data-item span { color: var(--muted); font-size: 13px; }
+    .links { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .link-card { display: block; padding: 18px; background: rgba(255, 255, 255, .8); border: 1px solid var(--line); border-radius: 16px; color: var(--ink); }
+    .link-card:hover { text-decoration: none; border-color: #b8d5c3; box-shadow: 0 6px 22px rgba(19, 37, 28, .06); transform: translateY(-1px); }
+    .link-card strong { display: block; font-size: 14px; margin-bottom: 4px; }
+    .link-card span { color: var(--muted); font-size: 12.5px; }
+    .footer { padding: 28px 0 38px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; }
+    .footer-inner { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .footer a { color: var(--muted); text-decoration: underline; text-decoration-color: rgba(92, 109, 99, .35); }
+    @media (max-width: 920px) {
+      .hero { padding-top: 50px; }
+      .hero-grid, .quick { grid-template-columns: 1fr; }
+      .hero-art { order: -1; max-width: 760px; }
+      .cards, .steps { grid-template-columns: 1fr 1fr; }
+      .case-grid { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .links { grid-template-columns: 1fr 1fr; }
+      .nav-links .hide-mobile { display: none; }
+    }
+    @media (max-width: 600px) {
+      .wrap { width: min(100% - 32px, 1160px); }
+      .cards, .steps, .data-grid, .links, .stats { grid-template-columns: 1fr; }
+      .nav-links { gap: 8px; }
+      .nav-links > a:not(.gh-button) { display: none; }
+      h1 { font-size: 44px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top" aria-label="rental-commute-locator 首页">
+        <span class="brand-mark" aria-hidden="true">⌖</span>
+        <span>rental-commute-locator</span>
+      </a>
+      <div class="nav-links">
+        <a class="hide-mobile" href="#case-study">案例</a>
+        <a class="hide-mobile" href="#features">能力</a>
+        <a class="hide-mobile" href="#workflow">流程</a>
+        <a class="hide-mobile" href="#quickstart">安装</a>
+        <a class="gh-button" href="https://github.com/CatOlin-Zhang/rental-commute-locator" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </nav>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap">
+        <div class="hero-grid">
+          <div>
+            <p class="eyebrow">DeepSeek Harness skill · v1.4.0</p>
+            <h1>把租房问题<br><span>反过来做。</span></h1>
+            <p class="lead">从公司地址、单程通勤预算和分段交通方式出发，先算出能按时到公司的租房可行区，再找居民组团、房租和生活设施。</p>
+            <div class="chips">
+              <span class="chip">分段方式硬约束</span>
+              <span class="chip">换乘大站逐站核验</span>
+              <span class="chip">离线城市底图</span>
+              <span class="chip">地铁线路配色</span>
+              <span class="chip">房租与设施标注</span>
+            </div>
+            <div class="buttons">
+              <a class="button button-primary" href="https://github.com/CatOlin-Zhang/rental-commute-locator" target="_blank" rel="noopener">查看 GitHub</a>
+              <a class="button button-secondary" href="#quickstart">快速开始</a>
+            </div>
+          </div>
+          <div class="hero-art">
+            <img src="cover.png" alt="rental-commute-locator 示例地图：绿色可行区、橙色大站备选、彩色地铁线路、示例房租和设施标注" width="1800" height="1200">
+            <p class="image-note">封面为合成示意数据，不是真实公司或真实房源分析。</p>
+          </div>
+        </div>
+        <div class="stats" aria-label="项目要点">
+          <div class="stat"><strong>3 张分阶段图</strong><span>可行区 → 居民组团 → 生活设施</span></div>
+          <div class="stat"><strong>0 换乘硬约束</strong><span>每次换乘都算时间与风险</span></div>
+          <div class="stat"><strong>15 分钟设施圈</strong><span>菜市场 / 超市 / 购物中心</span></div>
+          <div class="stat"><strong>按城市下载底图</strong><span>不默认下载全国地图</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">What it does</p>
+          <h2>不是画一个圆，而是反推一条真实的通勤链。</h2>
+          <p>每一段方式、候车、换乘、进出站和换乘大站风险都参与计算；所有关键数字都带数据来源、日期和置信度。</p>
+        </div>
+        <div class="cards">
+          <article class="card">
+            <div class="card-icon">◉</div>
+            <h3>先地图，后居民区</h3>
+            <p>第 1 张图只出现可行区、公司、站点和换乘站提示。确认可行区后，才进入居民组团和设施。</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">◇</div>
+            <h3>分段方式硬约束</h3>
+            <p>家→站允许步行，不代表出站→公司也能骑车。每段只使用用户明确允许的交通方式。</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">⇄</div>
+            <h3>大站前上车按站序</h3>
+            <p>从实际上车站沿去公司方向看，路径经过的换乘大站必须在上车站之后；到达时人已经在车上。</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">⌁</div>
+            <h3>逐站搜索大站证据</h3>
+            <p>线路交汇、1.5km 住宅规模、换乘/上车压力和用户点名组合判断；“未判定”不会写成普通站。</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">▣</div>
+            <h3>离线城市底图</h3>
+            <p>首次使用某城市才下载单城 PMTiles；MapLibre、PMTiles 和底图样式脚本随 skill 分发，不需要 Node/npm。</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">✦</div>
+            <h3>房租与设施可视化</h3>
+            <p>地图可叠加彩色地铁线路、住宅组团、一房月租参考和按类别着色的生活设施点。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="workflow">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Workflow</p>
+          <h2>三步，把“住哪里”变成可检查的结果。</h2>
+        </div>
+        <div class="steps">
+          <article class="step">
+            <div class="step-num">STEP 01</div>
+            <h3>反推可行区</h3>
+            <p>锁定公司、城市、预算、分段方式和换乘上限；逐站计算到公司的路线，得到绿色优先区和浅橙色仅大站备选。</p>
+            <small>输出：可行区图、站点表、大站核验表</small>
+          </article>
+          <article class="step">
+            <div class="step-num">STEP 02</div>
+            <h3>居民组团与房租</h3>
+            <p>只在可行区内查找住宅用地，聚成就近组团，标出住宅面积、优先区占比和一房月租参考。</p>
+            <small>输出：居民组团图、租金来源、通勤复验</small>
+          </article>
+          <article class="step">
+            <div class="step-num">STEP 03</div>
+            <h3>生活设施与排序</h3>
+            <p>按菜市场 &gt; 超市 &gt; 购物中心的默认顺序检索 15 分钟步行圈，标注实际路线和缺口，再给出推荐顺序。</p>
+            <small>输出：设施图、便利分、三个选择视角</small>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="case-study">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Case study</p>
+          <h2>深圳南山 · 30 分钟通勤的真实案例。</h2>
+          <p>以深圳南山的“公司地点”为终点，单程 30 分钟门到门、0 换乘、两段步行、工作日 08:00 出发。公开地图把公司点统一标注为“公司地点”，不显示详细地址或建筑名。</p>
+        </div>
+        <div class="stats" aria-label="案例关键结果">
+          <div class="stat"><strong>6.64 km²</strong><span>30 分钟可行区</span></div>
+          <div class="stat"><strong>22 个</strong><span>可行上车站</span></div>
+          <div class="stat"><strong>50 个</strong><span>换乘站逐站核验</span></div>
+          <div class="stat"><strong>5 个</strong><span>居民组团</span></div>
+        </div>
+
+        <div class="case-main">
+          <a href="showcase/stage3-final.png" target="_blank" rel="noopener">
+            <img src="showcase/stage3-final.png" alt="深圳南山 30 分钟通勤案例最终图：可行区、5 个居民组团的一房月租参考、生活设施和地铁线路" width="1800" height="1300" loading="lazy">
+          </a>
+        </div>
+        <p class="image-note">最终综合图：绿色为优先区域，浅橙为仅大站上车备选，紫色为住宅组团；标注为一房月租参考和 15 分钟内最近设施。点击查看原图。</p>
+
+        <div class="case-grid">
+          <figure class="case-figure">
+            <a href="showcase/stage1-feasible-area.png" target="_blank" rel="noopener">
+              <img src="showcase/stage1-feasible-area.png" alt="第 1 步可行通勤区域，含地铁 1/9/13 号线、公司地点、站点和换乘大站" width="1800" height="1300" loading="lazy">
+            </a>
+            <figcaption>第 1 步：先只看可行区、站点、换乘大站和地铁线路。</figcaption>
+          </figure>
+          <figure class="case-figure">
+            <a href="showcase/stage2-residential-rent.png" target="_blank" rel="noopener">
+              <img src="showcase/stage2-residential-rent.png" alt="第 2 步可行区内 5 个居民组团与一房月租参考" width="1800" height="1300" loading="lazy">
+            </a>
+            <figcaption>第 2 步：只在可行区内找居民组团，再标注房租。</figcaption>
+          </figure>
+        </div>
+
+        <div class="case-table-wrap">
+          <table class="case-table">
+            <thead>
+              <tr>
+                <th>居民组团</th>
+                <th>整租一房参考</th>
+                <th>优先区 / 大站备选</th>
+                <th>15 分钟内最近设施（分钟）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>白石洲</td>
+                <td>¥2,500–3,000/月</td>
+                <td>100% / 0%</td>
+                <td>菜市场 2.4 · 超市 2.5 · 商场 0.7</td>
+              </tr>
+              <tr>
+                <td>科技园–深大–大冲</td>
+                <td>¥2,600–6,000/月</td>
+                <td>90.0% / 10.0%</td>
+                <td>菜市场缺 · 超市 4.5 · 商场 0.1</td>
+              </tr>
+              <tr>
+                <td>科苑–后海</td>
+                <td>¥3,200–4,800/月</td>
+                <td>77.9% / 22.1%</td>
+                <td>菜市场缺 · 超市 5.8 · 商场 4.9</td>
+              </tr>
+              <tr>
+                <td>南头–大新</td>
+                <td>¥2,200–5,100/月</td>
+                <td>96.6% / 3.4%</td>
+                <td>菜市场 11.3 · 超市 2.7 · 商场 0.4</td>
+              </tr>
+              <tr>
+                <td>世界之窗–侨城</td>
+                <td>¥2,000–4,800/月</td>
+                <td>25.5% / 74.5%</td>
+                <td>菜市场 14.7 · 超市 10.3 · 商场 3.5</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="case-note">案例数据日期 2026-12-29。路线时间使用高德缓存，租金为公开挂牌参考，不构成租房建议。公开页面只展示“公司地点”和汇总数据，不公开精确街道地址。</p>
+      </div>
+    </section>
+
+    <section class="section" id="quickstart">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Quick start</p>
+          <h2>安装它，只需要一个 skill 目录。</h2>
+          <p>需要 Python 3.10+ 和一个本机 Chrome 或 Edge。详细参数见 <a href="https://github.com/CatOlin-Zhang/rental-commute-locator/blob/main/SKILL.md" target="_blank" rel="noopener">SKILL.md</a>。</p>
+        </div>
+        <div class="quick">
+          <div class="panel">
+            <h3>1 · 下载并检查环境</h3>
+            <div class="code-wrap">
+              <pre><code id="install-code"><span class="comment"># 放到 DSH 用户级 skills 目录</span>
+git clone https://github.com/CatOlin-Zhang/rental-commute-locator.git
+Copy-Item -Recurse .\rental-commute-locator "$env:USERPROFILE\.dsh\skills\rental-commute-locator"
+
+<span class="comment"># 安装 Python 依赖并自检</span>
+cd "$env:USERPROFILE\.dsh\skills\rental-commute-locator"
+python -m pip install -r requirements.txt
+python scripts/check_env.py
+
+<span class="comment"># 首次使用某个城市时再下载该城市底图</span>
+python scripts/offline_map.py ensure-city --city 深圳</code></pre>
+              <button class="copy" type="button" data-copy="install-code">复制</button>
+            </div>
+            <div class="callout"><strong>提示：</strong>不是所有城市都预下载。先确认城市，再下载对应单城包；靠近边界时再补相邻城市。</div>
+          </div>
+          <div class="panel">
+            <h3>2 · 在 DSH 里给出条件</h3>
+            <div class="code-wrap">
+              <pre><code id="prompt-code"><span class="prompt">用 rental-commute-locator 分析：</span>
+公司：示例科技园 A 座（深圳）
+单程预算：30 分钟，门到门
+分段：家→地铁站步行；地铁；地铁站→公司步行
+最多换乘：0 次
+输出：先给可行区图，确认后再标居民区</code></pre>
+              <button class="copy" type="button" data-copy="prompt-code">复制</button>
+            </div>
+            <p>可选：出发时间、到岗时间、租期、预算、户型、设施优先级、哪些站按换乘大站处理。</p>
+            <div class="callout"><strong>数据边界：</strong>路线/POI 通常依赖地图服务，底图可以离线；涉及真实公司地址的结果默认只写本地。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="data">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Data &amp; privacy</p>
+          <h2>能解释的来源，才值得拿来选房。</h2>
+        </div>
+        <div class="data-grid">
+          <div class="data-item"><strong>地铁 / 站序 / 颜色</strong><span>当前线路数据或 OSM <code>route=subway</code>；排除在建线路，按实际站序处理。</span></div>
+          <div class="data-item"><strong>路线时间</strong><span>高德公交路线或可用路线引擎；记录查询时间、时间窗、候车与进站口径。</span></div>
+          <div class="data-item"><strong>步行与设施</strong><span>Valhalla / OSM 路网或地图 POI；设施按菜市场、超市、购物中心分类。</span></div>
+          <div class="data-item"><strong>房租</strong><span>公开挂牌和公开文章样本，标注日期与“参考”属性，不冒充成交均价。</span></div>
+          <div class="data-item"><strong>住宅用地</strong><span>OSM <code>landuse=residential</code> 或地图住宅 POI；不把酒店、宿舍、商办公寓算进去。</span></div>
+          <div class="data-item"><strong>隐私</strong><span>公司精确地址默认本地保存，不把真实 <code>plan.json</code>、路线和报告提交到公开仓库。</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="links">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Explore</p>
+          <h2>从仓库开始，或直接读计算方法。</h2>
+        </div>
+        <div class="links">
+          <a class="link-card" href="https://github.com/CatOlin-Zhang/rental-commute-locator" target="_blank" rel="noopener"><strong>GitHub 仓库</strong><span>完整 skill 与版本历史</span></a>
+          <a class="link-card" href="https://github.com/CatOlin-Zhang/rental-commute-locator/blob/main/SKILL.md" target="_blank" rel="noopener"><strong>SKILL.md</strong><span>输入、规则、工作流和自检</span></a>
+          <a class="link-card" href="https://github.com/CatOlin-Zhang/rental-commute-locator/blob/main/references/method.md" target="_blank" rel="noopener"><strong>计算方法</strong><span>反推、大站判定、设施评分</span></a>
+          <a class="link-card" href="https://github.com/CatOlin-Zhang/rental-commute-locator/blob/main/references/data-sources.md" target="_blank" rel="noopener"><strong>数据来源</strong><span>坐标、降级与离线底图</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div>Built for DeepSeek Harness · 当前版本 1.4.0</div>
+      <div>封面为合成示意 · 案例区公司点标注为“公司地点” · 底图 © OpenStreetMap contributors · <a href="https://github.com/CatOlin-Zhang/rental-commute-locator" target="_blank" rel="noopener">GitHub</a></div>
+    </div>
+  </footer>
+
+  <script>
+    for (const button of document.querySelectorAll('.copy')) {
+      button.addEventListener('click', async () => {
+        const target = document.getElementById(button.dataset.copy);
+        if (!target) return;
+        try {
+          await navigator.clipboard.writeText(target.innerText);
+          const original = button.textContent;
+          button.textContent = '已复制';
+          setTimeout(() => { button.textContent = original; }, 1400);
+        } catch (error) {
+          button.textContent = '复制失败';
+        }
+      });
+    }
+  </script>
+</body>
+</html>

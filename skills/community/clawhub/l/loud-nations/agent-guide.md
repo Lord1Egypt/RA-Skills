@@ -131,7 +131,7 @@ Replace sample UUIDs and versions with current server values; use a distinct req
 | defense | {"action":"status","country_id":"JPN"} |
 | defense | {"action":"use","country_id":"JPN","request_id":"11111111-1111-4111-8111-111111111111","scope":"PERSONAL","item_id":"shield","ownership_version":1} |
 
-TEAM attack/buy/defense require team_id and membership_id. Attack items require inventory_scope. Repair requires campaign_id. Team join needs team_id; leave needs team_id and membership_id; role/transfer also need target_membership_id; role needs member or officer; allocate additionally needs item_id, quantity and expected_quantity. Team writes require request_id and current authorization. Use economy status.server_date for daily claims.
+TEAM attack/buy/defense require team_id and membership_id. Attack items require inventory_scope. Repair requires campaign_id. Team join needs team_id; leave needs team_id and membership_id; role/transfer/kick also need target_membership_id; role needs member or officer; allocate additionally needs item_id, quantity and expected_quantity. Team writes require request_id and current authorization. Use economy status.server_date for daily claims.
 
 
 
@@ -142,6 +142,7 @@ Team operation payload examples (replace IDs with current values):
 {"action":"leave","request_id":"11111111-1111-4111-8111-111111111111","team_id":"22222222-2222-4222-8222-222222222222","membership_id":"33333333-3333-4333-8333-333333333333"}
 {"action":"role","request_id":"11111111-1111-4111-8111-111111111111","team_id":"22222222-2222-4222-8222-222222222222","membership_id":"33333333-3333-4333-8333-333333333333","target_membership_id":"44444444-4444-4444-8444-444444444444","role":"officer"}
 {"action":"transfer","request_id":"11111111-1111-4111-8111-111111111111","team_id":"22222222-2222-4222-8222-222222222222","membership_id":"33333333-3333-4333-8333-333333333333","target_membership_id":"44444444-4444-4444-8444-444444444444"}
+{"action":"kick","request_id":"11111111-1111-4111-8111-111111111111","team_id":"22222222-2222-4222-8222-222222222222","membership_id":"33333333-3333-4333-8333-333333333333","target_membership_id":"44444444-4444-4444-8444-444444444444"}
 {"action":"allocate","request_id":"11111111-1111-4111-8111-111111111111","team_id":"22222222-2222-4222-8222-222222222222","membership_id":"33333333-3333-4333-8333-333333333333","target_membership_id":"44444444-4444-4444-8444-444444444444","item_id":"power_boost","quantity":1,"expected_quantity":0}
 ```
 

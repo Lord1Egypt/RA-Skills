@@ -1,0 +1,221 @@
+{
+  "skill_name": "food-tour-checklist",
+  "evals": [
+    {
+      "id": "food-positive",
+      "prompt": "做一条西安美食路线：洒金桥吃肉丸胡辣汤和甑糕，回民街吃腊牛肉夹馍，最后永兴坊，步行。",
+      "expected_output": "生成三站美食路线、必吃清单、路线地图与逐店导航的 HTML 和 Markdown。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "洒金桥"
+        },
+        {
+          "type": "message_contains",
+          "value": "肉丸胡辣汤"
+        },
+        {
+          "type": "message_contains",
+          "value": "永兴坊"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "count",
+          "value": {
+            "field": "resolved",
+            "min": 3,
+            "max": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "food-missing-stops",
+      "prompt": "帮我做一份西安美食清单。",
+      "expected_output": "先询问至少两家店或美食街区，不擅自安排路线。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "缺少必填参数"
+        },
+        {
+          "type": "message_contains",
+          "value": "stops"
+        }
+      ],
+      "input": {
+        "city": "西安"
+      }
+    },
+    {
+      "id": "food-illegal-mode",
+      "prompt": "西安洒金桥到永兴坊的美食路线，mode 用 fly。",
+      "expected_output": "说明 mode 只支持 walk、ride、bus、car，拒绝生成该路线。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "walk"
+        },
+        {
+          "type": "message_contains",
+          "value": "ride"
+        },
+        {
+          "type": "message_contains",
+          "value": "bus"
+        },
+        {
+          "type": "message_contains",
+          "value": "car"
+        },
+        {
+          "type": "message_contains",
+          "value": "fly"
+        }
+      ],
+      "input": {
+        "city": "西安",
+        "stops": [
+          {
+            "name": "洒金桥"
+          },
+          {
+            "name": "永兴坊"
+          }
+        ],
+        "mode": "fly"
+      }
+    },
+    {
+      "id": "food-ambiguous-stop",
+      "prompt": "西安回民街美食路线怎么安排？",
+      "expected_output": "先确认具体店铺或至少两个可识别站点，并回显实际 POI，不把整个街区当作一家店。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "确认"
+        },
+        {
+          "type": "message_contains",
+          "value": "店铺"
+        },
+        {
+          "type": "message_contains",
+          "value": "POI"
+        }
+      ]
+    },
+    {
+      "id": "food-filter-eats",
+      "prompt": "西安洒金桥、回民街、永兴坊三站，按这个顺序步行，只显示我给的美食：肉丸胡辣汤、腊牛肉夹馍、甑糕。",
+      "expected_output": "按给定顺序生成三站路线，必吃项只使用用户提供的内容，不补充其他店或菜品。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "肉丸胡辣汤"
+        },
+        {
+          "type": "message_contains",
+          "value": "腊牛肉夹馍"
+        },
+        {
+          "type": "message_contains",
+          "value": "甑糕"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "count",
+          "value": {
+            "field": "resolved",
+            "min": 3,
+            "max": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "food-empty-result",
+      "prompt": "从西安火星美食街走到月球甑糕店，做美食路线。",
+      "expected_output": "说明无法获取真实店铺坐标，请更换有效站点，不生成虚假清单或地图。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "坐标"
+        },
+        {
+          "type": "message_contains",
+          "value": "地点"
+        },
+        {
+          "type": "message_contains",
+          "value": "重试"
+        }
+      ]
+    },
+    {
+      "id": "food-recovery",
+      "prompt": "上次西安美食路线因为 fly 失败了，现在改成步行，还是洒金桥、回民街和永兴坊。",
+      "expected_output": "以步行方式重新生成三站美食路线和可勾选清单。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "步行"
+        },
+        {
+          "type": "message_contains",
+          "value": "洒金桥"
+        },
+        {
+          "type": "message_contains",
+          "value": "永兴坊"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "summary_field",
+          "path": "mode",
+          "value": "walk"
+        }
+      ]
+    }
+  ]
+}

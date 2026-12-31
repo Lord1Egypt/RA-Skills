@@ -1,0 +1,542 @@
+{
+  "contractVersion": "2026-12-30",
+  "scope": "public_market_read_only",
+  "presets": {
+    "chen-xiaoqun": {
+      "tools": [
+        "market_overview",
+        "sentiment_radar",
+        "auction_monitor",
+        "limit_up_ladder",
+        "limit_up_seal",
+        "limit_pool",
+        "sector_capital_flow",
+        "dragon_tiger_list",
+        "stock_hot_rank"
+      ],
+      "modes": {
+        "market_overview": {
+          "parameter": "section",
+          "allowed": [
+            "all",
+            "limit_stats",
+            "promotion"
+          ]
+        },
+        "limit_up_ladder": {
+          "parameter": "days",
+          "allowed": [
+            "single",
+            "multiple"
+          ]
+        },
+        "limit_pool": {
+          "parameter": "type",
+          "allowed": [
+            "zb",
+            "dt"
+          ]
+        },
+        "limit_up_seal": {
+          "parameter": "view",
+          "allowed": [
+            "heatmap",
+            "timeline"
+          ]
+        },
+        "sector_capital_flow": {
+          "parameter": "sectorCode",
+          "allowed": [
+            "absent"
+          ]
+        },
+        "dragon_tiger_list": {
+          "parameter": "view",
+          "allowed": [
+            "board",
+            "seat_map",
+            "feedback"
+          ]
+        }
+      }
+    },
+    "contrarian-trader": {
+      "tools": [
+        "market_overview",
+        "limit_up_calendar",
+        "sentiment_radar",
+        "limit_pool",
+        "sector_rotation_matrix",
+        "sector_capital_flow",
+        "auction_monitor",
+        "dragon_tiger_list",
+        "stock_quote",
+        "financial_telegraph"
+      ],
+      "modes": {
+        "market_overview": {
+          "parameter": "section",
+          "allowed": [
+            "all",
+            "limit_stats"
+          ]
+        },
+        "limit_pool": {
+          "parameter": "type",
+          "allowed": [
+            "zb",
+            "dt"
+          ]
+        },
+        "stock_quote": {
+          "parameter": "klineLimit",
+          "allowed": [
+            "present"
+          ]
+        },
+        "sector_capital_flow": {
+          "parameter": "sectorCode",
+          "allowed": [
+            "absent",
+            "present"
+          ]
+        },
+        "dragon_tiger_list": {
+          "parameter": "view",
+          "allowed": [
+            "feedback"
+          ]
+        }
+      }
+    },
+    "darvas": {
+      "tools": [
+        "market_overview",
+        "stock_search",
+        "stock_quote",
+        "trend_streak_ladder",
+        "sector_capital_flow",
+        "sector_rotation_matrix",
+        "limit_pool",
+        "stock_anomaly_check",
+        "financial_telegraph"
+      ],
+      "modes": {
+        "market_overview": {
+          "parameter": "section",
+          "allowed": [
+            "all"
+          ]
+        },
+        "limit_pool": {
+          "parameter": "type",
+          "allowed": [
+            "zb"
+          ]
+        },
+        "stock_quote": {
+          "parameter": "klineLimit",
+          "allowed": [
+            "absent",
+            "present"
+          ]
+        },
+        "sector_capital_flow": {
+          "parameter": "sectorCode",
+          "allowed": [
+            "absent"
+          ]
+        }
+      }
+    },
+    "livermore": {
+      "tools": [
+        "market_overview",
+        "sentiment_radar",
+        "limit_up_calendar",
+        "theme_cycle_matrix",
+        "sector_capital_flow",
+        "limit_up_ladder",
+        "trend_streak_ladder",
+        "limit_pool",
+        "stock_quote",
+        "stock_anomaly_check"
+      ],
+      "modes": {
+        "market_overview": {
+          "parameter": "section",
+          "allowed": [
+            "all",
+            "limit_stats"
+          ]
+        },
+        "limit_up_ladder": {
+          "parameter": "days",
+          "allowed": [
+            "single"
+          ]
+        },
+        "limit_pool": {
+          "parameter": "type",
+          "allowed": [
+            "zb",
+            "dt"
+          ]
+        },
+        "stock_quote": {
+          "parameter": "klineLimit",
+          "allowed": [
+            "present"
+          ]
+        },
+        "sector_capital_flow": {
+          "parameter": "sectorCode",
+          "allowed": [
+            "absent"
+          ]
+        }
+      }
+    },
+    "macro-strategist": {
+      "tools": [
+        "data_source_status",
+        "market_overview",
+        "sentiment_radar",
+        "limit_up_calendar",
+        "theme_cycle_matrix",
+        "sector_rotation_matrix",
+        "sector_capital_flow",
+        "stock_hot_rank",
+        "financial_telegraph"
+      ],
+      "modes": {
+        "market_overview": {
+          "parameter": "section",
+          "allowed": [
+            "all",
+            "limit_stats",
+            "promotion"
+          ]
+        },
+        "sector_capital_flow": {
+          "parameter": "sectorCode",
+          "allowed": [
+            "absent"
+          ]
+        }
+      }
+    },
+    "minervini": {
+      "tools": [
+        "market_overview",
+        "sentiment_radar",
+        "sector_rotation_matrix",
+        "sector_capital_flow",
+        "trend_streak_ladder",
+        "stock_search",
+        "stock_quote",
+        "board_pattern_research",
+        "limit_pool",
+        "stock_anomaly_check"
+      ],
+      "modes": {
+        "market_overview": {
+          "parameter": "section",
+          "allowed": [
+            "all"
+          ]
+        },
+        "limit_pool": {
+          "parameter": "type",
+          "allowed": [
+            "zb"
+          ]
+        },
+        "stock_quote": {
+          "parameter": "klineLimit",
+          "allowed": [
+            "absent",
+            "present"
+          ]
+        },
+        "sector_capital_flow": {
+          "parameter": "sectorCode",
+          "allowed": [
+            "absent"
+          ]
+        }
+      }
+    },
+    "oneil": {
+      "tools": [
+        "market_overview",
+        "sentiment_radar",
+        "limit_up_calendar",
+        "sector_capital_flow",
+        "sector_rotation_matrix",
+        "trend_streak_ladder",
+        "stock_quote",
+        "stock_hot_rank",
+        "financial_telegraph"
+      ],
+      "modes": {
+        "market_overview": {
+          "parameter": "section",
+          "allowed": [
+            "all",
+            "limit_stats"
+          ]
+        },
+        "stock_quote": {
+          "parameter": "klineLimit",
+          "allowed": [
+            "absent",
+            "present"
+          ]
+        },
+        "sector_capital_flow": {
+          "parameter": "sectorCode",
+          "allowed": [
+            "absent",
+            "present"
+          ]
+        }
+      }
+    },
+    "risk-auditor": {
+      "tools": [
+        "data_source_status",
+        "market_overview",
+        "sentiment_radar",
+        "limit_pool",
+        "auction_monitor",
+        "stock_anomaly_check",
+        "dragon_tiger_list",
+        "limit_up_ladder"
+      ],
+      "modes": {
+        "market_overview": {
+          "parameter": "section",
+          "allowed": [
+            "all",
+            "limit_stats"
+          ]
+        },
+        "limit_up_ladder": {
+          "parameter": "days",
+          "allowed": [
+            "multiple"
+          ]
+        },
+        "limit_pool": {
+          "parameter": "type",
+          "allowed": [
+            "zb",
+            "dt"
+          ]
+        },
+        "dragon_tiger_list": {
+          "parameter": "view",
+          "allowed": [
+            "feedback"
+          ]
+        }
+      }
+    },
+    "short-term-trader": {
+      "tools": [
+        "data_source_status",
+        "market_overview",
+        "sentiment_radar",
+        "auction_monitor",
+        "limit_up_ladder",
+        "limit_pool",
+        "limit_up_seal",
+        "sector_capital_flow",
+        "dragon_tiger_list",
+        "stock_limit_up_gene",
+        "stock_anomaly_check"
+      ],
+      "modes": {
+        "market_overview": {
+          "parameter": "section",
+          "allowed": [
+            "all",
+            "limit_stats",
+            "promotion"
+          ]
+        },
+        "limit_up_ladder": {
+          "parameter": "days",
+          "allowed": [
+            "single",
+            "multiple"
+          ]
+        },
+        "limit_pool": {
+          "parameter": "type",
+          "allowed": [
+            "zb",
+            "dt"
+          ]
+        },
+        "limit_up_seal": {
+          "parameter": "view",
+          "allowed": [
+            "heatmap",
+            "timeline"
+          ]
+        },
+        "sector_capital_flow": {
+          "parameter": "sectorCode",
+          "allowed": [
+            "absent"
+          ]
+        },
+        "dragon_tiger_list": {
+          "parameter": "view",
+          "allowed": [
+            "feedback"
+          ]
+        }
+      }
+    },
+    "swing-trader": {
+      "tools": [
+        "market_overview",
+        "sentiment_radar",
+        "theme_cycle_matrix",
+        "sector_capital_flow",
+        "sector_rotation_matrix",
+        "trend_streak_ladder",
+        "stock_quote",
+        "stock_search",
+        "limit_up_calendar",
+        "financial_telegraph"
+      ],
+      "modes": {
+        "market_overview": {
+          "parameter": "section",
+          "allowed": [
+            "all"
+          ]
+        },
+        "stock_quote": {
+          "parameter": "klineLimit",
+          "allowed": [
+            "absent",
+            "present"
+          ]
+        },
+        "sector_capital_flow": {
+          "parameter": "sectorCode",
+          "allowed": [
+            "absent",
+            "present"
+          ]
+        }
+      }
+    },
+    "technical-analyst": {
+      "tools": [
+        "stock_search",
+        "stock_quote",
+        "stock_limit_up_gene",
+        "board_pattern_research",
+        "limit_up_ladder",
+        "trend_streak_ladder",
+        "limit_up_seal",
+        "limit_pool",
+        "market_overview"
+      ],
+      "modes": {
+        "market_overview": {
+          "parameter": "section",
+          "allowed": [
+            "limit_stats"
+          ]
+        },
+        "limit_up_ladder": {
+          "parameter": "days",
+          "allowed": [
+            "single",
+            "multiple"
+          ]
+        },
+        "limit_pool": {
+          "parameter": "type",
+          "allowed": [
+            "zb"
+          ]
+        },
+        "stock_quote": {
+          "parameter": "klineLimit",
+          "allowed": [
+            "absent",
+            "present"
+          ]
+        },
+        "limit_up_seal": {
+          "parameter": "view",
+          "allowed": [
+            "heatmap",
+            "timeline"
+          ]
+        }
+      }
+    },
+    "zhao-laoge": {
+      "tools": [
+        "market_overview",
+        "sentiment_radar",
+        "limit_up_ladder",
+        "limit_pool",
+        "limit_up_seal",
+        "auction_monitor",
+        "dragon_tiger_list",
+        "get_hot_money_profile",
+        "stock_limit_up_gene",
+        "board_pattern_research",
+        "stock_anomaly_check"
+      ],
+      "modes": {
+        "market_overview": {
+          "parameter": "section",
+          "allowed": [
+            "all",
+            "limit_stats",
+            "promotion"
+          ]
+        },
+        "limit_up_ladder": {
+          "parameter": "days",
+          "allowed": [
+            "single",
+            "multiple"
+          ]
+        },
+        "limit_pool": {
+          "parameter": "type",
+          "allowed": [
+            "zt",
+            "zb",
+            "dt"
+          ]
+        },
+        "limit_up_seal": {
+          "parameter": "view",
+          "allowed": [
+            "heatmap"
+          ]
+        },
+        "dragon_tiger_list": {
+          "parameter": "view",
+          "allowed": [
+            "board",
+            "feedback"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,296 @@
+#!/usr/bin/env python3
+"""waitfor — event-driven background watcher for AI agents (stop sleep-polling).
+
+Instead of burning agent turns or holding open blocking shells while waiting on
+CI runs, cloud GPU renders, downloads, or remote builds, start `waitfor` and
+end your turn. It watches in the background and triggers a pluggable wake/notify
+hook when the condition is met.
+
+Usage:
+  waitfor <name> --until <regex> [--fail <regex>] [--change] [options] -- <check cmd...>
+  waitfor list
+  waitfor stop <name>
+  waitfor status <name>
+"""
+import argparse
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+STATE_ROOT = Path(os.environ.get("AGENTBOX_STATE_DIR", os.path.expanduser("~/.agentbox/state")))
+WATCH_DIR = STATE_ROOT / "waitfor"
+
+
+def parse_duration(spec: str) -> int:
+    m = re.fullmatch(r"(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?", spec.strip())
+    if not m or not spec.strip():
+        raise argparse.ArgumentTypeError(f"invalid duration: {spec!r} (examples: 30, 5m, 2h, 1h30m)")
+    h, mi, se = (int(x or 0) for x in m.groups())
+    total = h * 3600 + mi * 60 + se
+    if total <= 0:
+        raise argparse.ArgumentTypeError(f"duration must be > 0: {spec!r}")
+    return total
+
+
+def pid_of(name: str):
+    p = WATCH_DIR / f"{name}.pid"
+    try:
+        pid = int(p.read_text(encoding="utf-8").strip())
+        os.kill(pid, 0)
+        return pid
+    except (OSError, ValueError):
+        return None
+
+
+def cmd_list() -> int:
+    WATCH_DIR.mkdir(parents=True, exist_ok=True)
+    found = False
+    for f in sorted(WATCH_DIR.glob("*.pid")):
+        name = f.stem
+        pid = pid_of(name)
+        if not pid:
+            continue
+        meta_file = WATCH_DIR / f"{name}.json"
+        meta = {}
+        if meta_file.exists():
+            try:
+                meta = json.loads(meta_file.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                pass
+        elapsed_min = int((time.time() - meta.get("started", f.stat().st_mtime)) / 60)
+        log_file = WATCH_DIR / f"{name}.log"
+        last = ""
+        if log_file.exists():
+            lines = log_file.read_text(encoding="utf-8", errors="replace").strip().splitlines()
+            if lines:
+                last = lines[-1][:120]
+        win = meta.get("win", "")
+        win_tag = f" [{win}]" if win else ""
+        print(f"{name}{win_tag} (pid {pid}, {elapsed_min}m)  {last}")
+        found = True
+    if not found:
+        print("no active watchers")
+    return 0
+
+
+def cmd_stop(name: str) -> int:
+    pid = pid_of(name)
+    if not pid:
+        print(f"{name}: not running")
+        return 1
+    os.kill(pid, signal.SIGTERM)
+    print(f"stopped watcher: {name} (pid {pid})")
+    return 0
+
+
+def cmd_status(name: str) -> int:
+    pid = pid_of(name)
+    meta_file = WATCH_DIR / f"{name}.json"
+    info = {"name": name, "running": bool(pid), "pid": pid}
+    if meta_file.exists():
+        try:
+            info.update(json.loads(meta_file.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            pass
+    print(json.dumps(info, ensure_ascii=False, indent=2))
+    return 0 if pid else 1
+
+
+def load_hook_cmd(explicit_hook: str) -> str:
+    if explicit_hook:
+        return explicit_hook
+    if os.environ.get("AGENTBOX_NOTIFY_HOOK"):
+        return os.environ["AGENTBOX_NOTIFY_HOOK"]
+    cfg_path = Path(os.environ.get("AGENTBOX_CONFIG", os.path.expanduser("~/.agentbox/config.toml")))
+    if cfg_path.exists():
+        try:
+            import tomllib  # Python 3.11+
+            data = tomllib.loads(cfg_path.read_text(encoding="utf-8"))
+            return str(data.get("notify", {}).get("hook_cmd", "")).strip()
+        except Exception:
+            pass
+    return ""
+
+
+def fire_notification(hook_cmd: str, event: str, title: str, message: str, win: str, log_fn) -> None:
+    if not hook_cmd:
+        log_fn(f"[notify] no hook configured; event={event} title={title}")
+        return
+    env = os.environ.copy()
+    env.update({
+        "AGENTBOX_EVENT": event,
+        "AGENTBOX_TITLE": title,
+        "AGENTBOX_MESSAGE": message,
+        "AGENTBOX_WINDOW": win,
+    })
+    try:
+        res = subprocess.run(hook_cmd, shell=True, env=env, capture_output=True, text=True, timeout=60)
+        if res.returncode != 0:
+            log_fn(f"[notify] hook failed rc={res.returncode}: {(res.stderr or res.stdout).strip()[:200]}")
+        else:
+            log_fn(f"[notify] hook delivered ({event})")
+    except Exception as exc:
+        log_fn(f"[notify] hook error: {exc}")
+
+
+def run_watcher(args, hook_cmd: str, win: str) -> int:
+    log_path = WATCH_DIR / f"{args.name}.log"
+    with log_path.open("a", encoding="utf-8", buffering=1) as log:
+        def say(msg: str):
+            line = f"{time.strftime('%Y-%m-%d %H:%M:%S')} {msg}\n"
+            log.write(line)
+            if args.fg:
+                sys.stderr.write(line)
+
+        def wake(event: str, status_text: str, out: str) -> int:
+            tail = "\n".join(out.strip().splitlines()[-15:])[-1500:] or "(no output)"
+            prompt = (
+                f"[Background watcher callback] waitfor '{args.name}': {status_text}.\n"
+                f"Command: {' '.join(args.cmd)}\n"
+                f"Last output:\n{tail}\n"
+                + (f"Note: {args.note}\n" if args.note else "")
+                + f"Log: {log_path}"
+            )
+            say(f"wake({event}): {status_text}")
+            fire_notification(hook_cmd, event, f"agentbox: {args.name} {status_text}", prompt, win, say)
+            return 0 if event in ("until", "change") else 1
+
+        start = time.time()
+        consecutive_failures = 0
+        prev_output = None
+        say(f"watching cmd={args.cmd!r} until={args.until!r} fail={args.fail!r} change={args.change}")
+
+        while True:
+            try:
+                proc = subprocess.run(
+                    args.cmd,
+                    capture_output=True,
+                    text=True,
+                    timeout=args.cmd_timeout,
+                )
+                out = (proc.stdout or "") + (proc.stderr or "")
+                ok = proc.returncode == 0 or bool((proc.stdout or "").strip())
+            except subprocess.TimeoutExpired:
+                out = "check command timed out"
+                ok = False
+            except OSError as exc:
+                out = f"failed to execute check command: {exc}"
+                ok = False
+
+            last_line = (out.strip().splitlines() or ["(empty)"])[-1][:200]
+            say(f"poll ok={ok}: {last_line}")
+
+            if args.fail and re.search(args.fail, out):
+                return wake("fail", "matched failure pattern", out)
+            if args.until and re.search(args.until, out):
+                return wake("until", "completed", out)
+
+            consecutive_failures = 0 if (ok and out.strip()) else consecutive_failures + 1
+            if consecutive_failures >= args.max_errors:
+                return wake("lost", f"failed {args.max_errors} consecutive polls", out)
+
+            if args.change and ok and out.strip():
+                if prev_output is not None and out != prev_output:
+                    wake("change", "output changed", out)
+                    if args.once:
+                        return 0
+                prev_output = out
+
+            if time.time() - start >= args.max:
+                return wake("timeout", f"timed out after {args.max}s", out)
+
+            time.sleep(args.every)
+
+
+def main(argv=None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "list":
+        return cmd_list()
+    if len(argv) >= 2 and argv[0] == "stop":
+        return cmd_stop(argv[1])
+    if len(argv) >= 2 and argv[0] == "status":
+        return cmd_status(argv[1])
+
+    parser = argparse.ArgumentParser(
+        prog="waitfor",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("name", help="Watcher name (letters, digits, ., _, -)")
+    parser.add_argument("--until", help="Regex indicating completion")
+    parser.add_argument("--fail", help="Regex indicating failure")
+    parser.add_argument("--change", action="store_true", help="Trigger whenever output changes")
+    parser.add_argument("--once", action="store_true", help="With --change, exit after the first change")
+    parser.add_argument("--every", type=parse_duration, default=parse_duration("2m"), help="Polling interval (default: 2m)")
+    parser.add_argument("--max", type=parse_duration, default=parse_duration("6h"), help="Maximum watch time (default: 6h)")
+    parser.add_argument("--cmd-timeout", type=parse_duration, default=parse_duration("2m"), help="Per-poll command timeout (default: 2m)")
+    parser.add_argument("--max-errors", type=int, default=5, help="Consecutive poll failures before aborting (default: 5)")
+    parser.add_argument("--note", default="", help="Reminder note included in callback payload")
+    parser.add_argument("--hook", default="", help="Override notification shell hook command")
+    parser.add_argument("--win", default="", help="Logical agent window name for dashboard tagging")
+    parser.add_argument("--fg", action="store_true", help="Run in foreground (for debugging or testing)")
+
+    split_idx = argv.index("--") if "--" in argv else len(argv)
+    args = parser.parse_args(argv[:split_idx])
+    args.cmd = argv[split_idx + 1:]
+
+    if not args.cmd or not (args.until or args.fail or args.change):
+        parser.error("provide a check command after '--' and at least one of --until, --fail, or --change")
+    if not re.fullmatch(r"[\w.-]+", args.name):
+        parser.error("watcher name may only contain letters, digits, '.', '-', '_'")
+
+    WATCH_DIR.mkdir(parents=True, exist_ok=True)
+    if pid_of(args.name):
+        sys.stderr.write(f"watcher '{args.name}' is already running (use `waitfor stop {args.name}` first)\n")
+        return 1
+
+    hook_cmd = load_hook_cmd(args.hook)
+    win = args.win or os.environ.get("AGENTBOX_WINDOW", "")
+
+    if not args.fg:
+        pid = os.fork()
+        if pid > 0:
+            print(f"watching '{args.name}' in background (every {args.every}s, max {args.max}s) -> {WATCH_DIR / (args.name + '.log')}")
+            return 0
+        os.setsid()
+        devnull = os.open(os.devnull, os.O_RDWR)
+        for fd in (0, 1, 2):
+            os.dup2(devnull, fd)
+        if devnull > 2:
+            os.close(devnull)
+
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    pid_file = WATCH_DIR / f"{args.name}.pid"
+    meta_file = WATCH_DIR / f"{args.name}.json"
+    pid_file.write_text(str(os.getpid()), encoding="utf-8")
+    meta_file.write_text(
+        json.dumps(
+            {
+                "name": args.name,
+                "win": win,
+                "note": args.note[:200],
+                "cmd": args.cmd,
+                "started": time.time(),
+                "every": args.every,
+                "max": args.max,
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+
+    try:
+        return run_watcher(args, hook_cmd, win)
+    finally:
+        if pid_of(args.name) == os.getpid():
+            pid_file.unlink(missing_ok=True)
+        meta_file.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

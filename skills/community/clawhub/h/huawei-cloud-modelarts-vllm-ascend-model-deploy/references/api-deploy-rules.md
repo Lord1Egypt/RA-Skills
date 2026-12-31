@@ -12,7 +12,7 @@
 
 进入部署前,确认以下方案输入已齐备(均由前序步骤产出): **`SWR_IMAGE_ADDRESS`**(推理地址,步骤 2)/ **`ROUTESERVER_SWR_IMAGE_ADDRESS`**(PD routeserver 单元镜像,步骤 2.2,仅 pd)/ **`CODE_OBS_PATH`**(code 目录,含该形态全部启动/探针/角色识别脚本;pd 的 RouteServer 由镜像提供、code 目录不含二进制,步骤 3.5)/ **`MODEL_PATH`**(权重 OBS 目录,只读挂载到容器 `/home/ma-user/model`,步骤 1.4)/ **`DEPLOY_FORM` + `NNODES` + `REPLICAS` + `INSTANCE_COUNT`**(single/multi_node/pd + 单副本内节点数 + 副本数 R + 实例数 N,步骤 1.3)/ **资源池信息**(芯片型号、TP 大小,步骤 1.2;专属池另含资源池名称/ID)/ **`POOL_TYPE`**(专属资源池/公共资源池,步骤 4.2 与部署方式同批确认)/ **方式 A 另需推理平台环境信息(endpoint/workspace/project-id),由 `huawei-cloud-modelarts-infer2-management` skill 在调用时确认**。
 
-**资源池类型(POOL_TYPE,强制)**: **专属池**=传 `--pool-id`、flavor 从 ShowInferServiceCluster 按池查询、PD routeserver 用 custom_spec card=0、部署前必查池可用卡数。**公共池**=不传 `--pool-id`(请求体无 pool_id)、flavor 从公共池规格列表查询接口获取(见 4.5)、**不支持自定义规格**(PD routeserver 改选公共池 CPU 预置规格 vcpus≥4/内存≥16GB)、无池节点查询(资源不足由平台排队,`async_scheduling=true` 已默认注入)。
+**资源池类型(POOL_TYPE,强制)**: **专属池**=传 `--pool-id`、flavor 从 ShowInferServiceCluster 按池查询、PD routeserver 用 custom_spec card=0、部署前必查池可用卡数;`group_configs[].async_scheduling` 平台默认 `true`(资源不足进入排队 Pending,资源释放后自动调度)。**公共池**=不传 `--pool-id`(请求体无 pool_id)、flavor 从公共池规格列表查询接口获取(见 4.5)、**不支持自定义规格**(PD routeserver 改选公共池 1 卡 NPU 预置规格: `category=ASCEND`、`ascend.npu=1`、芯片与 P/D 一致、剔除 `sold_out=true`)、无池节点查询;`group_configs[].async_scheduling` 平台默认 `false`(资源不足立即返回 8118,不排队)。
 
 **⚠️ 调用推理 2.0 API 前必须先确认环境信息(强制)**: **方式 A 委托 `huawei-cloud-modelarts-infer2-management` skill 调用 API,环境信息(endpoint/workspace/project-id/鉴权)由该 skill 在调用时确认**。域名须与资源池同区域(统一 `modelarts.<region>.myhuaweicloud.com`,不存在 dev 域名)。**禁止**不确认环境就凭默认域名直接调 API。
 
@@ -20,7 +20,7 @@
 
 **用 AskUserQuestion 交互式确认部署方式**(options: 方式 A — API 自动部署 / 方式 B — 控制台手动部署,附适用场景说明),两种方式等价,按用户偏好选择:
 
-**资源池类型同批确认(强制)**: 4.1 方式选择的 AskUserQuestion 须同时含资源池类型 question(**专属资源池** / **公共资源池**),记录为 `POOL_TYPE` 进入 4.1 方案输入;公共池 option 须披露: 共享资源可能排队、不支持自定义规格、多机/PD 的跨节点网络与超节点亲和不保证(约束限制第 4 条)。
+**资源池类型同批确认(强制)**: 4.1 方式选择的 AskUserQuestion 须同时含资源池类型 question(**专属资源池** / **公共资源池**),记录为 `POOL_TYPE` 进入 4.1 方案输入;公共池 option 须披露: 共享资源不足会立即失败(8118,`async_scheduling` 默认 false 不排队)、不支持自定义规格、多机/PD 的跨节点网络与超节点亲和不保证(约束限制第 4 条)。
 
 **方式 A 依赖检查(强制,不得跳过代装)**: 用户选方式 A 后按序执行: ① `skill_search`/`Skill` 检查 `huawei-cloud-modelarts-infer2-management` 是否已安装; ② 未安装时**必须**运行 `python -B scripts/install_skill_dependency.py huawei-cloud-modelarts-infer2-management` 代为安装(脚本经官方门户 `skills-dataset.developer.huaweicloud.com` 取 `skill_id` → `package/download-url` 下载 zip → 解压到 `.cac/skills/<name>/`); ③ 安装成功后加载该 skill 并按其流程调用; ④ **仅当脚本退出码 1(网络不可达/下载/解压/校验失败)时**,才用 AskUserQuestion 让用户选择"提供地址由用户自行安装 / 明确同意用等价直连 `/v2/{project_id}/...` API 兜底 / 改用方式 B",并记录 `DEP_SKILL_INFER2 ∈ {installed, install_failed_user_installs, install_failed_user_approved_direct_api, method_b}`; **禁止把"本地没有/市场搜不到"直接当作"装不上"而跳过代装**; 选方式 B 时不检查、不提示。
 
@@ -36,7 +36,7 @@
 **API 部署前置校验(强制)**: 调用 CreateInferService 创建服务前,必须逐项核对以下规则,违反=请求必然失败:
 A1. **必须构建符合以下规则的请求体 JSON,经 `huawei-cloud-modelarts-infer2-management` skill 的 `create_infer_service` 操作提交(强制)**: 本 skill 负责构建请求体(含 `flavor`/`cmd`/`image.swr_path`/探针/`service_invoke` 三项/`deploy_timeout_minutes=300` 等),实际 API 调用委托给 infer2-management skill。**禁止手写临时脚本直接 POST `/v2/{project_id}/services`**(必填字段缺失只能靠平台 400 报错回填,如 `8003 Cannot find a specific flavor`)。
 A2. **请求体是顶层平铺结构**(`name`/`type`/`group_configs[]`/`runtime_config` 直接放顶层)——**禁止用 `service.deployment.roles[]` 包裹**(旧骨架报 400 `name/type/group_configs/runtime_config` 缺失)
-A3. **`unit_configs[].flavor` 必填(强制)**: 每个推理单元必须显式携带 `flavor`——**专属池**从 ShowInferServiceCluster `flavors[]` 按 `ascend.npu` 取 id(见`references/api-deploy-rules.md` A3),**公共池**从公共池规格列表 `GET /v2/{project_id}/services/flavors?type=MANAGED` 的 `data[]` 中 category=ASCEND 按 `ascend.npu` 取 id(见 4.5);字段缺失或值为空报 `400 ModelArts.8003 Cannot find a specific flavor`(非格式错误);误填不存在的 id 报 `6404 Flavor not found`。**PD 分离 routeserver 单元例外**: routeserver 不消耗 NPU 卡——**专属池**无 0 卡预置 flavor,必须用 `custom_spec`(JSON,统一 0卡 8u32g: `card=0.0`+`cpu=8`+`memory=32768`)替代 `flavor`(`recovery=Instance` + `termination_grace=1s` 与其他单元一致,骨架统一注入;方式 A 用 `--routeserver-custom-spec '<JSON>'` 自动注入,方式 B 控制台在 routeserver 单元"规格"处选"自定义规格"填 card=0);**公共池**不支持自定义规格,routeserver 改用预置 CPU 规格 flavor(vcpus≥4/内存≥16GB,见 4.5)。**例外②(模型预热)**: `MODEL_WARMUP_MODE ∈ {create, prewarmed}` 时,非 routeserver 推理单元按 `references/model-image-warmup-guide.md` §6 用 `custom_spec` 替代 `flavor`(此时 `flavor` 非必填、`custom_spec` 必填,两者互斥);`custom_spec` 的 `ascend/card` 必须符合 §6 芯片规则(A3 `card×2`、非 A3 `card`)
+A3. **`unit_configs[].flavor` 必填(强制)**: 每个推理单元必须显式携带 `flavor`——**专属池**从 ShowInferServiceCluster `flavors[]` 按 `ascend.npu` 取 id(见`references/api-deploy-rules.md` A3),**公共池**从公共池规格列表 `GET /v2/{project_id}/services/flavors?type=MANAGED` 的 `data[]` 中 category=ASCEND 按 `ascend.npu` 取 id(见 4.5);字段缺失或值为空报 `400 ModelArts.8003 Cannot find a specific flavor`(非格式错误);误填不存在的 id 报 `6404 Flavor not found`。**PD 分离 routeserver 单元例外**: RouteServer 进程本身不使用 NPU 算力——**专属池**无 0 卡预置 flavor,必须用 `custom_spec`(JSON,统一 0卡 8u32g: `card=0.0`+`cpu=8`+`memory=32768`)替代 `flavor`(`recovery=Instance` + `termination_grace=1s` 与其他单元一致,骨架统一注入;方式 A 用 `--routeserver-custom-spec '<JSON>'` 自动注入,方式 B 控制台在 routeserver 单元"规格"处选"自定义规格"填 card=0);**公共池**不支持自定义规格,routeserver 改用预置 1 卡 NPU 规格 flavor(`category=ASCEND`、`ascend.npu=1`、芯片与 P/D 一致、剔除 `sold_out=true`,见 4.5)。**例外②(模型预热)**: `MODEL_WARMUP_MODE ∈ {create, prewarmed}` 时,非 routeserver 推理单元按 `references/model-image-warmup-guide.md` §6 用 `custom_spec` 替代 `flavor`(此时 `flavor` 非必填、`custom_spec` 必填,两者互斥);`custom_spec` 的 `ascend/card` 必须符合 §6 芯片规则(A3 `card×2`、非 A3 `card`)
 A4. **`group_configs[].secret_type: "agency"`**(OBS 挂载委托认证)——`dew`/`obspool`/`obs` 报 `ModelArts.8162/8163`;此字段易在修改请求体时被覆盖丢失(修正端口/其他字段后必须复查)
 A5. **`runtime_config.service_invoke.port` 必须与启动脚本 `PORT` 一致(8080)**——否则探针探测端口错位
 A6. **PD 三单元无需注入任何 envs**(角色由 cmd 指向的脚本文件名区分: routeserver→`start_vllm_routeserver.sh`/prefill→`start_vllm_prefill.sh`/decode→`start_vllm_decode.sh`;`PORT` 已在脚本内按角色内置默认值 routeserver=8080/prefill=8080/decode=7100)
@@ -67,9 +67,9 @@ A12. **LTS 默认关闭(强制)**: 用户未主动要求日志持久化时,**禁
 
 **关键约束(违反=请求失败)**:
 1. **请求体顶层平铺结构**: 非 `service.deployment.roles[]` 包裹;顶层 `workspace_id` 必填;`runtime_config.service_invoke` 三项(port=8080/auth_type/protocol=HTTP)必填;`deploy_timeout_minutes=300`;探针 `failure_threshold=300`/`initial_delay_seconds=60`/`period_seconds=60`;`group_configs[].weight=100` + `service_limit` 三项(request_timeout=300/request_size_limit=20/rate_limit)必填(详见 `references/modelarts-console-guide.md` 第二节)
-2. **A5 特殊字段**: 950 系列资源池须经 `--chip-model a5` 由 infer2-management 请求体注入 `workload_type="LWS"`/`advanced_config`/`secret_type="dew"` 等;`async_scheduling=true` 所有芯片默认注入(排队等待,资源不足时异步排队而非 8118 拒绝);非 A5 不注入其他 A5 字段
+2. **A5 特殊字段**: 950 系列资源池须经 `--chip-model a5` 由 infer2-management 请求体注入 `workload_type="LWS"`/`advanced_config`/`secret_type="dew"` 等;非 A5 不注入其他 A5 字段。`group_configs[].async_scheduling` 与芯片无关,按池类型取平台默认(见 §一),不随芯片改写
 3. **8006/8118 处理**: 不自动停止任何服务;查占用服务清单告知用户;换新服务名(原名加 `-2`);用户明确指示才执行 stop 指定 service_id;禁止 DELETE
-4. **候选展示与确认**: 多条目匹配同一卡数时 AskUserQuestion 列候选(id/type_alias/vcpus/内存),与步骤 1.2 芯片型号明显不符时标注由用户确认(禁建 type_alias→芯片硬编码映射);高规格 routeserver 可提升性能与并发处理能力
+4. **候选展示与确认**: 多条目匹配同一卡数时 AskUserQuestion 列候选(id/type_alias/vcpus/内存),与步骤 1.2 芯片型号明显不符时标注由用户确认(禁建 type_alias→芯片硬编码映射);公共池 routeserver 为 1 卡 NPU 规格,同为 1 卡的多候选可按 vcpus/内存选较高者(提升并发处理能力)
 
 ## 五、4.7 生命周期管理(方式 A)
 
@@ -78,4 +78,4 @@ A12. **LTS 默认关闭(强制)**: 用户未主动要求日志持久化时,**禁
 | 扩缩容 | `update_infer_deployment_scale` | 调整部署副本数 |
 | 查看事件/日志 | `list_infer_service_events` / `service-log`(**默认 `--source ws`**,每 pod 一条 `/log` WebSocket、无需 hcloud;仅服务已开 LTS 且本机装有 hcloud 时才用 `--source lts`) | 部署事件排障 / 运行日志(步骤 6 监控主接口) |
 | 启停服务 | `start_infer_service` / `stop_infer_service` | 由用户明确指示才执行;步骤 6 修复闭环按 `references/post-deploy-monitor.md` §6(`--dryrun` + 确认后 stop→start) |
-| 资源释放 | **不自动操作** | 资源不足时 `async_scheduling=true` 已默认注入排队等待(不阻断创建);服务名占用(8006)时换新服务名;**8118 仅在 async_scheduling 未生效时发生**——查可用卡数 + 占用清单告知用户,由用户自行在控制台停止,或明确指示 skill 停止指定 service_id。**禁止未经用户确认调 stop/DELETE 触发实例重建/重启拉取修复后的 OBS 产物**——实例反复 readiness 失败自然重启会触发 OBS 重新拉取(host_cache 在实例销毁时清理);**步骤 6 修复闭环中 stop→start 仅在 `--dryrun` + AskUserQuestion 明确确认后执行**(见 `references/post-deploy-monitor.md` §6),其余场景修复产物上传 OBS 后告知用户由用户决定是否 stop/start,不得擅自调用服务生命周期 API 中断平台已投入的算力调度与权重加载 |
+| 资源释放 | **不自动操作** | 资源不足时按池类型处理: 专属池 `async_scheduling` 默认 `true`,进入排队等待(不阻断创建);公共池默认 `false`,资源不足立即 8118——查可用卡数 + 占用清单告知用户,由用户自行在控制台停止,或明确指示 skill 停止指定 service_id。**禁止未经用户确认调 stop/DELETE 触发实例重建/重启拉取修复后的 OBS 产物**——实例反复 readiness 失败自然重启会触发 OBS 重新拉取(host_cache 在实例销毁时清理);**步骤 6 修复闭环中 stop→start 仅在 `--dryrun` + AskUserQuestion 明确确认后执行**(见 `references/post-deploy-monitor.md` §6),其余场景修复产物上传 OBS 后告知用户由用户决定是否 stop/start,不得擅自调用服务生命周期 API 中断平台已投入的算力调度与权重加载 |

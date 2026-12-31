@@ -1,0 +1,19 @@
+name: official-site-finder
+version: 1.0.0
+slug: official-site-finder
+display_name: 官网直达（去广告）
+description: 查找企业、品牌、机构或软件官网时只给核验后的官方网站直达链接，过滤竞价广告、推广落地页、下载站与导航跳转页，并支持在默认浏览器或预览面板打开。
+categories:
+  - Productivity
+  - Utilities
+tags:
+  - 官网
+  - 去广告
+  - 官方链接
+  - 链接核验
+  - browser
+license: MIT-0
+entry: SKILL.md
+runtime:
+  python_stdlib_only: true
+  network_access_in_scripts: false

@@ -3660,8 +3660,14 @@ def main():
                 + " 处解析降级，详见 swallowed 字段")
         detail_path = Path(args.detail_json)
         detail_path.parent.mkdir(parents=True, exist_ok=True)
-        detail_path.write_text(
-            json.dumps(detail, ensure_ascii=False, indent=1), encoding="utf-8")
+        _detail_text = json.dumps(detail, ensure_ascii=False, indent=1)
+        try:
+            _detail_text.encode("utf-8")
+        except UnicodeEncodeError:
+            # ezdxf 解码出的脏文本可能含未配对代理字符，直接写盘会炸 UTF-8；
+            # 整串 replace 降级清洗，保证详情 JSON 落盘（脏字符以 U+FFFD 呈现）
+            _detail_text = _detail_text.encode("utf-8", "replace").decode("utf-8")
+        detail_path.write_text(_detail_text, encoding="utf-8")
         print(f"已写出详情 {detail_path}", file=sys.stderr)
 
     # 零产出不是成功。任何 DWG/DXF 的图层表至少有一个 "0" 图层，图层表为空、

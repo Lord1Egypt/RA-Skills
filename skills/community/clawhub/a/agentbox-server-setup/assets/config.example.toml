@@ -1,0 +1,84 @@
+# AgentBox configuration template
+# Copy to ~/.agentbox/config.toml (never commit real tokens or private paths).
+
+[core]
+# Root directory for AgentBox runtime state, streams, locks, and logs
+state_dir = "~/.agentbox/state"
+# Primary shared workspace (single source of truth for AGENTS.md, CLAUDE.md, skills, memory)
+primary_workspace = "~/work"
+# Shared skills directory synced into every agent workspace
+skills_dir = "~/.agentbox/skills"
+# Shared long-term memory directory (contains MEMORY.md and topic notes)
+memory_dir = "~/.agentbox/memory"
+# Foreground synchronous wait budget (seconds) before handing off to detached background delivery
+wait_budget_sec = 150
+
+[memory_guard]
+# Minimum MemAvailable (MB) required before spawning a warm standby agent
+standby_min_mb = 500
+# Standby self-evicts if MemAvailable (MB) drops below this threshold
+standby_keep_mb = 250
+# Default standby warm TTL after a completed turn (seconds)
+standby_after_turn_sec = 1800
+# Linux oom_score_adj for idle standby processes (0..1000; higher = kernel evicts first)
+standby_oom_score_adj = 800
+
+[notify]
+# Optional callback command executed when a background task or waitfor watcher finishes.
+# Environment variables passed to the hook:
+#   AGENTBOX_EVENT, AGENTBOX_TITLE, AGENTBOX_MESSAGE, AGENTBOX_WINDOW, AGENTBOX_SESSION_KEY
+# Example (webhook): "curl -sS -X POST https://example.com/hook -d \"$AGENTBOX_MESSAGE\""
+# Example (cc-connect): "cc-connect send -p box -s \"$AGENTBOX_SESSION_KEY\" \"$AGENTBOX_MESSAGE\""
+hook_cmd = ""
+
+[web]
+host = "127.0.0.1"
+port = 8765
+
+# Multi-CLI agent profiles.
+# Each profile gets an isolated workspace directory that shares synced memory and skills.
+[agents.claude]
+label = "Claude Code"
+workspace = "~/work"
+command = "claude"
+args = ["-p", "{prompt}"]
+stateless_args = ["-p", "{prompt}"]
+oom_score_adj = 700
+
+[agents.gemini]
+label = "Gemini / Antigravity CLI"
+workspace = "~/agentbox-workspaces/gemini"
+command = "agy"
+args = ["--output-format", "stream-json", "{prompt}"]
+stateless_args = ["{prompt}"]
+oom_score_adj = 700
+
+[agents.deepseek]
+label = "DeepSeek Harness"
+workspace = "~/agentbox-workspaces/deepseek"
+command = "dsh"
+args = ["--json", "{prompt}"]
+stateless_args = ["--stateless", "{prompt}"]
+oom_score_adj = 900
+
+[agents.codex]
+label = "OpenAI Codex CLI"
+workspace = "~/agentbox-workspaces/codex"
+command = "codex"
+args = ["exec", "{prompt}"]
+stateless_args = ["exec", "{prompt}"]
+oom_score_adj = 800
+
+[agents.opencode]
+label = "OpenCode CLI"
+workspace = "~/agentbox-workspaces/opencode"
+command = "opencode"
+args = ["run", "{prompt}"]
+stateless_args = ["run", "{prompt}"]
+oom_score_adj = 850
+
+[health]
+# Optional systemd services to inspect in `boxcheck`
+services = []
+# Process patterns to count as active AI agents
+agent_patterns = ["claude", "agy", "dsh", "codex", "opencode", "droid"]

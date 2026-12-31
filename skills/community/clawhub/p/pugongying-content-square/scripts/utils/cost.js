@@ -33,4 +33,15 @@ function pickTaskId(response) {
   return id;
 }
 
-module.exports = { pickCost, pickTaskId };
+/**
+ * 规范化 CLI --id。
+ * @param {unknown} raw
+ * @returns {string|undefined}
+ */
+function normalizeTaskId(raw) {
+  if (typeof raw !== "string") return undefined;
+  const id = raw.trim();
+  return TASK_UUID_RE.test(id) ? id : undefined;
+}
+
+module.exports = { pickCost, pickTaskId, normalizeTaskId };

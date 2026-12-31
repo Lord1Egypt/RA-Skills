@@ -39,6 +39,7 @@ section{padding-block:clamp(40px,7vw,88px);border-top:1px solid var(--line)}
 .btn:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
 table{width:100%;border-collapse:collapse}
+.tbl{overflow-x:auto}
 th{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
   text-align:left;padding:8px 6px;border-bottom:1px solid var(--ink)}
 td{font-size:13px;line-height:1.6;padding:12px 6px;border-bottom:1px solid var(--line-soft);color:var(--muted)}
@@ -126,6 +127,29 @@ label input,label select{display:block;width:100%;min-height:44px;margin-top:6px
   label{grid-column:1/-1}
   h1{font-size:clamp(40px,13vw,64px)}
 }
+
+/* ---- 手机专门版式(0.72):重排,不缩小 ---- */
+@media (max-width:600px){
+  .hero-art img{min-height:0;aspect-ratio:4/5}
+  .hero-copy{padding:22px 0 6px}
+  h1{font-size:clamp(36px,11vw,56px)}
+  .plates{display:flex;flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;
+    margin-inline:-18px;padding:0 18px 10px}
+  .p1,.p2,.p3{flex:0 0 78vw;grid-column:auto;scroll-snap-align:start}
+  .p1 img,.p2 img,.p3 img{height:64vw}
+  .tbl{overflow:visible}
+  .tbl table{display:block}
+  .tbl thead{display:none}
+  .tbl tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+  .tbl td{display:grid;grid-template-columns:5.5em 1fr;gap:10px;border:0;padding:3px 0;color:var(--ink)}
+  .tbl td::before{content:attr(data-label);font:500 12px/1.7 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)}
+  .tbl td.num{font-variant-numeric:tabular-nums}
+  .btn{width:100%}
+  .stickybar .btn{width:auto}
+  .cols{columns:1}
+  .essay .side{border-left:2px solid var(--accent);padding-left:12px}
+  .logos{grid-template-columns:repeat(2,1fr)}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 
@@ -150,7 +174,7 @@ label input,label select{display:block;width:100%;min-height:44px;margin-top:6px
 <figure class="plate p3"><a href="#" data-img="assets/hokusai/seaside.jpg" data-cap="海的静默 · 1814">
 <img src="assets/hokusai/seaside.jpg" alt="冬之海滨村" loading="lazy" width="1000" height="1000">
 <span class="no">03</span></a>
-<figcaption><b>海的静默</b>1814 · 纸本墨绘</figcaption></figure></div></div></section><section id="credits"><div class="wrap"><div class="shead"><h2>场次</h2><p class="dek">三个夜晚，三块银幕。</p></div><table><thead><tr><th>场次</th><th>作品</th><th>年代</th><th>时长</th></tr></thead><tbody><tr><td class="num">01</td><td>鸟的动势</td><td>1820–33</td><td>6′</td></tr><tr><td class="num">02</td><td>花的秩序</td><td>ca. 1799–1810</td><td>6′</td></tr><tr><td class="num">03</td><td>海的静默</td><td>1814</td><td>6′</td></tr></tbody></table></div></section><section id="note"><div class="wrap"><div class="shead"><h2>导演手记</h2></div><div class="essay"><div class="body"><p>北斋的夜不是黑的。他把最亮的东西放在最暗的底上，然后让中间的空自己发光。</p><p>短片不做解说，只让镜头停在线的转折处：鸟的尾羽、花篮的竹帘、村屋的雪线。</p><p>十八分钟，三次熄灯。</p><blockquote class="pull">「夜不是背景，是留白。」</blockquote></div><aside class="side">导演 / 2026
+<figcaption><b>海的静默</b>1814 · 纸本墨绘</figcaption></figure></div></div></section><section id="credits"><div class="wrap"><div class="shead"><h2>场次</h2><p class="dek">三个夜晚，三块银幕。</p></div><div class="tbl"><table><thead><tr><th>场次</th><th>作品</th><th>年代</th><th>时长</th></tr></thead><tbody><tr><td class="num" data-label="场次">01</td><td data-label="作品">鸟的动势</td><td data-label="年代">1820–33</td><td data-label="时长">6′</td></tr><tr><td class="num" data-label="场次">02</td><td data-label="作品">花的秩序</td><td data-label="年代">ca. 1799–1810</td><td data-label="时长">6′</td></tr><tr><td class="num" data-label="场次">03</td><td data-label="作品">海的静默</td><td data-label="年代">1814</td><td data-label="时长">6′</td></tr></tbody></table></div></div></section><section id="note"><div class="wrap"><div class="shead"><h2>导演手记</h2></div><div class="essay"><div class="body"><p>北斋的夜不是黑的。他把最亮的东西放在最暗的底上，然后让中间的空自己发光。</p><p>短片不做解说，只让镜头停在线的转折处：鸟的尾羽、花篮的竹帘、村屋的雪线。</p><p>十八分钟，三次熄灯。</p><blockquote class="pull">「夜不是背景，是留白。」</blockquote></div><aside class="side">导演 / 2026
 现场声音：风、纸、木。</aside></div></div></section></main>
 
 <footer class="wrap" style="padding-block:26px;border-top:1px solid var(--line);font:400 12px/1.7 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)">CINEMA / 夜之三部曲 · 2026 · 图像：The Metropolitan Museum of Art, Open Access（公有领域）</footer>

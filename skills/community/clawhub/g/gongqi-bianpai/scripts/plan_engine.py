@@ -7,7 +7,7 @@
     python3 plan_engine.py 项目配置.json --level master
 
 设计依据：
-    公司手册 施工管理手册 2024 版 3.4.3（四级计划编制深度、五类节点、三级节点）
+    企业制度 企业工期管理制度 3.4.3（四级计划编制深度、五类节点、三级节点）
     references/横道图与网络图.md（CPM 六参数、关键线路）
     references/四级计划规范.md（各层级输出口径）
 
@@ -1542,7 +1542,7 @@ def write_master(wb, cfg, tasks, cal, tc, tp, issues, cpath, nrows=None):
         c.fill = PatternFill("solid", fgColor=bar)
         c.font = Font(size=9, bold=bold, color="FFFFFF" if bar in ("C00000", "2E75B6") else "000000")
         c.border = BD
-    note = ("★＝关键线路工作（条下加中粗边框）；节点级别依据 施工管理手册 2024 版 手册 3.4.3.2："
+    note = ("★＝关键线路工作（条下加中粗边框）；节点级别依据 企业工期管理制度 3.4.3.2："
             "一级＝十大分部/分部招采/施工图设计/验收/合同节点，二级＝子分部/子分部分包/深化设计/前期手续及机械安拆，"
             "三级＝关键工序控制点、深化设计、机房移交等。")
     ws.cell(r + 1, 1, note).font = Font(size=8, color="808080")
@@ -1874,7 +1874,7 @@ def write_milestone(wb, cfg, nrows):
     ws.cell(1, 1, f"{cfg.get('project', '')} 里程碑节点计划（F30218）").font = Font(bold=True, size=14)
     ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(head))
     ws.cell(1, 1).alignment = Alignment(horizontal="center")
-    ws.cell(2, 1, "定级依据 施工管理手册 2024 版 手册 3.4.3.2；节点日期与总进度计划同源，改计划即改节点").font = Font(size=9, color="595959")
+    ws.cell(2, 1, "定级依据 企业工期管理制度 3.4.3.2；节点日期与总进度计划同源，改计划即改节点").font = Font(size=9, color="595959")
     ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=len(head))
 
     nodes = [x for x in nrows if x["level"] in (1, 2)]

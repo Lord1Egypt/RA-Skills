@@ -1,0 +1,12 @@
+{
+  "min_touch_target_px": 44,
+  "min_contrast_ratio": 4.5,
+  "min_contrast_large_text": 3.0,
+  "heading_levels_allowed": [1, 2, 3, 4, 5, 6],
+  "focus_outline_required": true,
+  "reference_pairs": [
+    {"name": "текст на фоне", "fg": "#1a1a1a", "bg": "#ffffff"},
+    {"name": "ссылка на фоне", "fg": "#0b5cff", "bg": "#ffffff"},
+    {"name": "плашка на тёмном", "fg": "#ffd400", "bg": "#101828"}
+  ]
+}

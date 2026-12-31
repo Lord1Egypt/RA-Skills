@@ -1,0 +1,21 @@
+name: mcp-skill-builder
+slug: mcp-skill-builder
+version: 0.1.0
+category: agent-infra
+subgroup: -
+description: "Генерирует готовый MIT-пакет скилла и stdio JSON-RPC MCP-сервер из описания задачи. Keywords: mcp, generator, skill, scaffold, json-rpc, генератор. Keywords: mcp, generator, skill, scaffold, json-rpc."
+summary: "Skill MCP Builder — генератор скилла и MCP-сервера"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [agent-infra, beta]

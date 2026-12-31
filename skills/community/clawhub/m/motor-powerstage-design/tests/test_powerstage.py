@@ -59,9 +59,10 @@ def test_sampling_window_rejects_negative():
 
 
 def test_vds_margin_pass():
-    """48V母线+20V尖峰=68V，×1.2=81.6V，100V器件 PASS。"""
+    """母线48V+尖峰20V：min_required_V=68V（不含裕量），含 1.2 裕量门限 required_with_margin_V=81.6V；100V器件 PASS。"""
     r = ps.mosfet_vds_margin(48, 20, 100)
     assert r["min_required_V"] == pytest.approx(68.0)
+    assert r["required_with_margin_V"] == pytest.approx(81.6)
     assert r["suggested_tier_V"] == 100
     assert r["verdict"]["status"] == "PASS"
 
@@ -136,11 +137,20 @@ def test_bad_vdc_still_fails_closed():
 # ---------------------------------------------------------------- v1.2.0 bus-cap 实算与两相电流重构
 # 2026-12-09：bus-cap 给足输入仍只回 UNVERIFIED（半成品）；电流重构无计算入口
 def test_bus_cap_solves_capacitance():
-    """C = Ipp/(8·f·ΔV)：5A、20kHz、ΔV=1V → 31.25µF。"""
-    r = ps.bus_cap_ripple(5, 20000, dv_allow=1.0)
+    """C = Ipp/(8·f·ΔV)：5A、20kHz、ΔV=1V、ESR=0 → 31.25µF；给足 --esr 才 PASS。"""
+    r = ps.bus_cap_ripple(5, 20000, dv_allow=1.0, esr_ohm=0.0)
     assert r["C_min_F"] == pytest.approx(5 / (8 * 20000 * 1.0), rel=1e-12)
     assert r["C_min_uF"] == pytest.approx(31.25)
     assert r["verdict"]["status"] == "PASS"
+
+
+def test_bus_cap_missing_esr_is_unverified():
+    """缺 ESR 不得静默按 0Ω 报 PASS：只给 ESR=0 下限并记 UNVERIFIED。"""
+    r = ps.bus_cap_ripple(5, 20000, dv_allow=1.0)
+    assert r["C_min_uF"] == pytest.approx(31.25)
+    assert r["esr_assumed_zero"] is True
+    assert r["verdict"]["status"] == "UNVERIFIED"
+    assert "ESR" in r["verdict"]["reason"]
 
 
 def test_bus_cap_esr_eats_ripple_budget():

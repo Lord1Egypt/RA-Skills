@@ -1,4 +1,5 @@
 const constants = require("../config/constants");
+const { currentDeadline } = require("./waitBudget");
 
 /**
  * 重试执行函数, 并处理错误
@@ -19,11 +20,19 @@ async function withRetry(fn, maxAttempts, errorHandler) {
         throw error;
       }
       if (attempt < maxAttempts - 1) {
-        if (errorHandler) errorHandler(attempt, error);
         const delay = Math.min(
           Math.pow(2, attempt) * constants.RETRY_INTERVAL,
           60000,
         );
+        const deadline = currentDeadline();
+        // 下一次重试须能在预算内完整跑完，避免重试把总耗时拖过 deadline
+        if (
+          deadline !== undefined &&
+          Date.now() + delay + constants.REQUEST_TIMEOUT > deadline
+        ) {
+          throw error;
+        }
+        if (errorHandler) errorHandler(attempt, error);
         await new Promise((resolve) => setTimeout(resolve, delay));
       }
     }

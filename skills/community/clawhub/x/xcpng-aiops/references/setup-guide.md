@@ -23,12 +23,11 @@ xcpng-aiops init
 
 The wizard prompts for:
 
-1. **Master password** — encrypts `~/.xcpng-aiops/secrets.enc`. Never stored;
+1. **Master password** — encrypts `~/.xcpng-aiops/secrets.enc`. The store does not save the master password;
    export `XCPNG_AIOPS_MASTER_PASSWORD` for non-interactive use.
 2. **Target name** (e.g. `xo1`) and the **XO URL** (e.g.
    `https://xo.example.com` — the same origin as the XO web UI).
-3. **TLS verification** — default **yes**; answer no only for self-signed lab
-   certificates.
+3. **TLS verification** — default **yes**; trust the issuing CA for private certificates.
 4. **The token** (hidden input) — stored encrypted, never in config.yaml.
 
 ## 3. Verify
@@ -76,15 +75,23 @@ Relocate everything with `XCPNG_AIOPS_HOME`.
   "mcpServers": {
     "xcpng-aiops": {
       "command": "uvx",
-      "args": ["--from", "xcpng-aiops", "xcpng-aiops-mcp"],
-      "env": { "XCPNG_AIOPS_MASTER_PASSWORD": "your-master-password" }
+      "args": [
+        "--from",
+        "xcpng-aiops==0.11.4",
+        "xcpng-aiops-mcp"
+      ]
     }
   }
 }
 ```
 
-MCP clients do **not** inherit your shell environment — the master password
-(and any `XCPNG_*` overrides) must be in the `env` block.
+If the server needs to unlock `secrets.enc`, inject `XCPNG_AIOPS_MASTER_PASSWORD`
+at launch from a secret manager or a protected launcher. Check that the MCP
+client passes it to the server. Keep the value out of client JSON, shell
+history and logs. Restrict access to the process environment and its children.
+Client settings, legacy files and backups can contain plaintext even when
+the store is encrypted. Rotate exposed credentials and secure or remove old copies.
+
 
 
 ### Credential input without command-line values

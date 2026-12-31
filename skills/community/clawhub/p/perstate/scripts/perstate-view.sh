@@ -76,23 +76,11 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-if [ -n "$WORKTREE" ] && [ -z "$SESSION_ID" ]; then
-  die "--worktree 必须配合 --session-id 使用，不能绕过会话绑定。"
-fi
-
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-if [ -z "$WORKTREE" ] && [ -n "$SESSION_ID" ]; then
-  CONFIG="$HOME/.perstate/config.yml"
-  if [ -f "$CONFIG" ]; then
-    if ! WORKTREE=$(bash "$SCRIPT_DIR/perstate-prepare.sh" --session-id "$SESSION_ID" --read); then
-      die "perstate-prepare.sh 执行失败"
-    fi
-  fi
-fi
-
-if [ -z "$WORKTREE" ] || [ ! -d "$WORKTREE" ]; then
-  die "worktree 不存在。请先运行 perstate-init.sh。"
-fi
+SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P)
+# shellcheck source=perstate-common.bash
+source "$SCRIPT_DIR/perstate-common.bash"
+ps_local_only
+WORKTREE=$(ps_read_tree "$SESSION_ID" "$WORKTREE")
 
 positive_limit() {
   local name="$1" value="$2"
@@ -152,6 +140,11 @@ fi
 [ ! -d "$OUTPUT" ] || die "输出路径不能是目录: $OUTPUT"
 OUTPUT_DIR=$(dirname "$OUTPUT")
 [ -d "$OUTPUT_DIR" ] || die "输出目录不存在: $OUTPUT_DIR"
+[[ "$OUTPUT" = *.html || "$OUTPUT" = *.htm ]] || die '输出文件必须是 HTML。'
+[[ ! -L "$OUTPUT" && ( ! -e "$OUTPUT" || -f "$OUTPUT" ) ]] || die '输出必须是常规文件。'
+output_parent=$(cd -P "$OUTPUT_DIR" && pwd -P)
+tree_root=$(cd -P "$WORKTREE" && pwd -P)
+[[ "$output_parent/" != "$tree_root/"* && "$output_parent/" != "$(cd -P "$HOME" && pwd -P)/.perstate/"* ]] || die '请将私有图谱导出到仓库和状态目录之外。'
 HTML_STAGE=$(mktemp "$OUTPUT_DIR/.perstate-view.XXXXXXXX")
 
 cd "$WORKTREE"
@@ -172,7 +165,7 @@ list_files() {
     }'
 }
 list_files -mindepth 2 -maxdepth 2 -name entity.md > "$TMP_ROOT/nodes.list"
-list_files -mindepth 3 -name '*.md' ! -name entity.md > "$TMP_ROOT/edges.list"
+list_files -mindepth 3 -maxdepth 3 -name '*.md' ! -name entity.md > "$TMP_ROOT/edges.list"
 
 if ! BRANCH=$(git branch --show-current 2>/dev/null); then
   BRANCH="unknown"

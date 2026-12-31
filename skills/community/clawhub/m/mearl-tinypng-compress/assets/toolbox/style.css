@@ -68,7 +68,7 @@ img { max-width: 100%; height: auto; }
 .image-dimensions { display:none; }
 .job-copy { min-width:0; flex:1; display:flex; flex-direction:column; gap:4px; }
 .job-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; }
-.preview-title { font-size:12px; font-weight:500; }
+.preview-title { font-size:0.75rem; font-weight:500; }
 .header-copy { min-width:0; display:flex; flex-direction:column; gap:4px; }
 .empty-copy { display:flex; flex-direction:column; gap:6px; }
 .medium { font-weight:500; }
@@ -84,7 +84,7 @@ body { margin:0; }
 .job-status { flex:none; color:var(--muted); }
 .job-status.is-done { color:var(--mearl-success, #16a34a); }
 .job-status.is-error { color:var(--danger); }
-.preview-title { font-size:12px; font-weight:500; }
+.preview-title { font-size:0.75rem; font-weight:500; }
 .image-dialog[open] { display:flex; flex-direction:column; }
 .image-dialog::backdrop { background:#0008; }
 @container (min-width:480px) { .image-dimensions { display:inline; } }

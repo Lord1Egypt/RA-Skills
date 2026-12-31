@@ -1,7 +1,13 @@
 const fs = require("fs");
 const path = require("path");
 
+/** 只在交互终端显示横幅和颜色，管道或宿主采集时输出纯文本。 */
+function isInteractive() {
+  return process.stderr.isTTY === true;
+}
+
 function printBanner() {
+  if (!isInteractive()) return;
   process.stderr.write("╔════════════════════════════════════════════╗\n");
   process.stderr.write("║                                            ║\n");
   process.stderr.write("║          🎬 视频文案智能提取助手            ║\n");
@@ -12,7 +18,8 @@ function printBanner() {
 
 function printLog(level, message) {
   message = String(message ?? "");
-  const useColor = Boolean(process.stderr.isTTY) && !process.env.NO_COLOR;
+  const useColor = isInteractive() && !process.env.NO_COLOR;
+  if (!useColor) message = message.replace(/\x1b\[[0-9;]*m/g, "");
   const colorMap = {
     INFO: "\x1b[34m",
     SUCCESS: "\x1b[32m",

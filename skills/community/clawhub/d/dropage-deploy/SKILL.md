@@ -1,6 +1,6 @@
 ---
 name: dropage-deploy
-description: Deploy an HTML page to the internet and return a public URL. Use when the user asks to deploy, host, share, or publish an HTML file or a zip / tar / tar.gz / tgz archive containing an index.html. Triggers on phrases like "deploy this page", "host this online", "share this HTML", "upload to web", "get a link".
+description: Deploy an HTML page to the internet and return a public URL. Use when the user asks to deploy, host, share, or publish an HTML file or a zip / tar / tar.gz / tgz archive containing a lowercase root index.html after unwrapping one common folder. Triggers on phrases like "deploy this page", "host this online", "share this HTML", "upload to web", "get a link".
 disable-model-invocation: true
 allowed-tools: Bash(curl *)
 ---
@@ -36,14 +36,13 @@ Before a 7-day or 14-day upload, tell the user the selected tier's site-wide and
 
 ## Steps
 
-1. Identify the file to deploy. Accept a single `.html` file or an archive (`.zip`, `.tar`, `.tar.gz`, `.tgz`) whose root contains `index.html`.
+1. Identify the file to deploy. Accept a single `.html` file or an archive (`.zip`, `.tar`, `.tar.gz`, `.tgz`) whose extracted root contains lowercase `index.html`.
 
    **Archive packaging requirements:**
    - Supported formats: `.zip`, `.tar`, `.tar.gz`, `.tgz` (NOT `.7z`, `.rar`, `.tar.bz2`, `.tar.xz`)
-   - `index.html` must be at the **root** level of the archive, not inside a subfolder
-   - Correct: `site.zip` → `index.html`, `style.css`, `js/`
-   - Wrong: `site.zip` → `my-site/index.html`, `my-site/style.css`
-   - If all entries share a single top-level directory (e.g. `my-site/`), it is auto-stripped during extraction
+   - The server removes one common outer folder if all files share it. The resulting root must contain lowercase `index.html`.
+   - Valid archives include `index.html` with `css/style.css`, or `my-site/index.html` with `my-site/style.css`.
+   - A root `notes.txt` alongside `my-site/index.html` prevents unwrapping. Move the homepage to the root before uploading.
    - Max 50 files per archive
    - Avoid Chinese or special characters in filenames to prevent encoding issues
 
@@ -67,13 +66,17 @@ curl -s -F "file=@<filepath>" -F "expiry=1h" -F "max_visits=0" https://dropage.o
 
 Success (HTTP 201):
 ```json
-{"success": true, "url": "https://dropage.online/a1b2c3d4e5f6/", "expires_at": "2026-06-29T14:00:00+08:00", "max_visits": 0, "id": "a1b2c3d4e5f6"}
+{"success": true, "url": "https://dropage.online/a1b2c3d4e5f6/", "qr_code_url": "https://dropage.online/api/qr/a1b2c3d4e5f6.svg", "expires_at": "2026-06-29T14:00:00+08:00", "max_visits": 0, "id": "a1b2c3d4e5f6"}
 ```
 
 Failure (HTTP 4xx):
 ```json
 {"success": false, "error": "reason"}
 ```
+
+`qr_code_url` is an absolute URL on the same origin as the public link. `GET /api/qr/{id}.svg` returns a locally generated SVG with `Cache-Control: no-store`; an unknown ID returns 404. Retrieving or displaying the image does not request the deployed page or consume a visit. Expired or cleaned records can still produce a QR code for their original URL; this does not reactivate the page. No external QR service is used.
+
+`GET /api/stats` returns site-wide aggregates only: `totalUploads`, `totalVisits`, `averageVisitsPerUpload`, `activeUploads`, `expiredUploads`, `last24HoursUploads`, `last7DaysUploads`, `windowStart`, `last7DaysWindowStart`, and `windowEnd`. Active uploads have an active record, a future expiry and unused visit allowance; expired uploads include elapsed, visit-limited and cleaned records. These two counts exclude future creation times. Rolling upload counts include both time boundaries and all record statuses, excluding future timestamps. Window times are UTC ISO strings. The server reuses a snapshot for up to 15 seconds and invalidates it on successful upload. No deployment list, URL, IP or storage path is returned.
 
 ### 14-day upload: concrete quota failure examples
 
@@ -139,6 +142,7 @@ When both daily limits are exhausted, the API reports `scope: "ip"` first. The g
 
 On success, show:
 - The public URL
+- The QR image URL from `qr_code_url`, when a QR code is useful
 - Expiration time (per the chosen expiry; default 1 hour from upload)
 - Visit limit, if any (disabled after 1 or 10 visits)
 
@@ -146,9 +150,13 @@ On failure, show the error reason. For HTTP 429, inspect `code` and `Retry-After
 
 ## Limits
 
+- The homepage header places "Upload limits" and "Server status" side by side. The limits dialog uses tables for file rules, expiry, visit limits, upload frequency and daily quotas. Selecting 7 or 14 days displays that choice on the expiry menu. Skill/API help is collapsed by default. Both pages support light, dark and system themes with the choice retained across pages. "Past 24h Deploys" uses the rolling 24 hours ending now. `/status` follows the homepage design and displays CPU, memory, network and disk usage. Live cards update every 3 seconds by default, with 1/3/5/10-second options. `/api/status` still shares server readings sampled every second. A separate badge shows available, partially available or unavailable.
+- Browser uploads open a compact result dialog with the public URL, a locally generated QR code, copy/open controls, remaining lifetime and visit limit. Recent deployments also have QR buttons. Showing a QR code does not request the public page or use a visit; opening the public URL counts normally. A new upload has a subtle entrance and one brief confetti effect; history QR dialogs do not trigger confetti. Reduced-motion settings disable these effects.
+- Release notes are available in English, Chinese and Japanese at [Changelog](https://dropage.online/status#changelog).
+- `/status` retains minute history for 30 days and second history for 6 hours. Ranges are 1/6/12/24 hours, 7 days and 30 days; granularities are `1s` or 1/5/10/15/30/60 minutes. The `1s` grain requires a range of at most 6 hours; 7 days requires at least 10 minutes and 30 days at least 30 minutes. History persists across restarts. Charts refresh every 30 seconds, or every 5 minutes for `1s`, independently of live cards. Missing intervals are gaps; newly deployed servers accumulate history forward. `/api/status/history?granularity=1&range=24` returns history without changing upload limits.
 - File types: `.html`, `.zip`, `.tar`, `.tar.gz`, `.tgz` only
 - Max size: 30 MB
-- Archive must contain `index.html` at the root level
+- Archive must contain lowercase `index.html` at the root after removing one common wrapper
 - Max 50 files per archive
 - Expiry: `1h` (default) / `6h` / `24h` / `7d` / `14d`
 - Max visits: `0` (unlimited, default) / `1` / `10`
@@ -223,6 +231,9 @@ curl -s -F "file=@/home/user/project/index.html" https://dropage.online/api/uplo
 
 ## Troubleshooting
 
+Archives are processed asynchronously on the server. Wait for HTTP 201 before sharing the URL. The upload size limit applies to the submitted file. To localize errors, use a header such as `-H "Accept-Language: en"`. Supported values are zh (default), en and ja. Identify the failure by `code` and show the localized `error` to the user. For `RATE_LIMITED` or `GLOBAL_RATE_LIMITED`, respect `Retry-After`. Never retry a successful upload.
+
+
 ### "file not found" error
 - Verify the file path is correct and the file exists
 - On Windows PowerShell, use backward slashes or absolute paths: `@C:\path\to\file.html`
@@ -233,12 +244,13 @@ curl -s -F "file=@/home/user/project/index.html" https://dropage.online/api/uplo
 - File must be non-empty and have one of these extensions: `.html`, `.zip`, `.tar`, `.tar.gz`, `.tgz` (case-insensitive)
 - Hidden files (e.g. `.html` files starting with a dot) are not supported
 
-### HTTP 400 (Bad Request) — "不支持的文件格式"
+### HTTP 400 (Bad Request) — `UNSUPPORTED_FORMAT`
 - File extension must be one of: `.html`, `.zip`, `.tar`, `.tar.gz`, `.tgz`
 - Do not use `.htm`, `.xhtml`, `.rar`, `.7z`, `.tar.bz2`, `.tar.xz`, or other formats
 
 ### HTTP 400 (Bad Request) — Archive errors
-- Archive does not contain `index.html` at the root level (after top-level directory stripping)
+- `MISSING_INDEX`, `EMPTY_ARCHIVE`, `TOO_MANY_FILES`, `INVALID_ARCHIVE_PATH` and `INVALID_ARCHIVE` identify what to fix.
+- Check the exact lowercase spelling of `index.html` and its position at the extracted root. Only one shared wrapper is removed.
 - Archive has more than 50 files
 - Archive is corrupted, truncated, or uses unsupported compression
 - For tar.gz: ensure the file is a valid gzip-compressed tar (not raw gzip of a single file)

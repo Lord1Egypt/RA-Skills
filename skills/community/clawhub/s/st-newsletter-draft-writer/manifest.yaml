@@ -1,0 +1,21 @@
+name: newsletter-draft-writer
+slug: newsletter-draft-writer
+version: 0.1.0
+category: marketing
+subgroup: -
+description: "Собирает черновик email-рассылки или дайджеста из структурированного JSON: тема, преамбула, блоки новостей, финальный призыв. Используй, когда нужно выполнить задачу из блока «Контент и текст». Keywords: рассылка, письмо, дайджест, email.…"
+summary: "Черновик рассылки (newsletter-draft-writer)"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [marketing, beta]

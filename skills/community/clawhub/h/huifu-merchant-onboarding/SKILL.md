@@ -1,11 +1,11 @@
 ---
 name: huifu-merchant-onboarding
-description: "通过汇付斗拱为企业、个体工商户、小微及无执照个人商户办理进件，涵盖企业和个人用户开户与入驻。可按主体类型核对 KYC 材料及运营媒介授权条件、上传证件图片、获取统一进件页面链接，查询申请单进度、商户详情、用户列表及审核结果。开通后可修改基本信息与业务配置、变更商户状态、发送短信、查询费率或配置多费率，管理子账户、结算卡和下级商户权限。涵盖微信商户配置、微信与支付宝实名认证、捷行付银行及微信企业码配置，以及电子合同列表查询、重发和拒签。支持 Java、PHP、Python 官方 SDK，按接口核对必填字段、条件和嵌套结构，处理签名验签，排查资料被退回、实名认证进度或业务开通状态异常等问题。"
+description: "通过汇付斗拱为企业、个体工商户、小微及无执照个人商户办理进件，涵盖企业和个人用户开户与入驻。可按主体类型核对 KYC 材料及运营媒介授权条件、上传证件图片、获取统一进件页面链接，查询申请单进度、商户详情、用户列表及审核结果。开通后可修改基本信息与业务配置、变更商户状态、发送短信、查询费率或配置多费率，管理子账户、结算卡和下级商户权限。支持微信支付宝入驻信息修改、商户AT商户号查询、抖音商户配置与查询、微信商户配置、微信与支付宝实名认证、捷行付银行及微信企业码配置，以及电子合同列表查询、重发和拒签。通过 Java、PHP、Python 官方 SDK 接入，核对嵌套字段、签名验签与审核状态。"
 ---
 
 # 汇付商户进件、用户开户与入驻
 
-覆盖企业、个体工商户、小微及无执照个人商户的 KYC、图片上传和统一页面进件，支持企业/个人用户开户、业务开通修改、基本信息修改、详情与申请状态查询、商户状态变更、短信、下级权限、捷行付银行及微信企业码配置。支持 Java/PHP/Python 官方 SDK、完整 DTO、签名验签及审核通知排障。支付交易、支付终态、退款、对账、取现、代发和资金查询使用 huifu-pay-integration，跨域任务联用两者。
+覆盖企业、个体工商户、小微及无执照个人商户的 KYC、图片上传和统一页面进件，支持企业/个人用户开户、业务开通修改、基本信息修改、详情与申请状态查询、商户状态变更、短信、下级权限、捷行付银行及微信企业码配置、AT 入驻信息修改与商户号查询、抖音 APPID 新增与查询。支持 Java/PHP/Python 官方 SDK、完整 DTO、签名验签及审核通知排障。支付交易、支付终态、退款、对账、取现、代发和资金查询使用 huifu-pay-integration，跨域任务联用两者。
 
 汇付官方资料的版权与使用边界见 `references/shared-copyright-notice.md`。
 
@@ -56,6 +56,11 @@ description: "通过汇付斗拱为企业、个体工商户、小微及无执照
 | 开通下级商户权限配置 | `references/merchant-onboarding-lower-merchant-permission.md` |
 | 商户统一进件页面跳转 | `references/merchant-onboarding-unified-web.md` |
 | 统一进件页面版查询 | `references/merchant-onboarding-unified-web-query.md` |
+| 微信支付宝入驻信息修改、批量更新 AT 记录 | `references/merchant-at-modify.md` |
+| 商户 AT 商户号查询、查银网联二级商户号或渠道子商户号 | `references/merchant-at-mercode-query.md` |
+| 抖音商户配置，新增网页应用或小程序 APPID | `references/merchant-douyin-config.md` |
+| 抖音商户配置查询、核对已绑定的 APPID | `references/merchant-douyin-config-query.md` |
+| 上述四个渠道接口的字段、DTO 或代码 | `references/merchant-account-complete-field-catalog.md` 对应章节，代码另读 `references/merchant-channel-sdk-matrix.md` |
 | 微信商户配置或配置查询 | `references/merchant-onboarding-wechat-config.md` 或 `references/merchant-onboarding-wechat-config-query.md` |
 | 微信实名认证或状态查询 | `references/merchant-onboarding-wechat-realname.md` 或 `references/merchant-onboarding-wechat-realname-query.md` |
 | 支付宝实名申请或申请单查询 | `references/merchant-onboarding-alipay-realname.md` 或 `references/merchant-onboarding-alipay-realname-query.md` |
@@ -94,6 +99,7 @@ description: "通过汇付斗拱为企业、个体工商户、小微及无执照
 
 ## 接口选择与字段边界
 
+- 已入驻 AT 的记录修改与商户基础资料修改分开。抖音商户 APPID 配置只支持新增，先核查已有配置和主体。配置通知与查询的类型码各自解析。抖音支付下单交接支付 Skill。
 - “补开”时同时确认具体能力/渠道和当前开通状态：银行卡、银联业务开通仍走 `/v2/merchant/busi/open`；微信、支付宝、抖音补开走 `/v2/merchant/busi/modify`。其他能力读两个原子页按适用范围判断。
 - `upper_huifu_id` 与 `sys_id` 主体角色一致；渠道商/总部商户条件从目标接口取值，不全局强制。
 - 图片 `data.huifu_id` 只接受已确认的直属商户号，用户开户ID不可填写。`file_url` 与文件流互斥；响应文件标识未知时不猜schema。
@@ -124,18 +130,18 @@ Java调试在初始化/任何请求前全局关闭；PHP在加载任何SDK前固
 ## 请求与交付
 
 - 保留调用方日期、流水、申请号及角色ID，扩展不得覆盖声明字段；私钥、身份证、银行卡、手机号和图片使用安全配置/脱敏示例，不进入前端、日志或仓库。
-- 本Skill实际参与时默认 `hfms/1.2.1`；支付也参与时为 `hfps/1.7.1;hfms/1.2.1`，顺序固定、一个英文分号且不加空格。仅安装未参与的不计入；显式合同值原样透传，不追加 `sys_id`，来源头不写业务 `data`。
+- 本Skill实际参与时默认 `hfms/1.3.0`；支付也参与时为 `hfps/1.7.1;hfms/1.3.0`，顺序固定、一个英文分号且不加空格。仅安装未参与的不计入；显式合同值原样透传，不追加 `sys_id`，来源头不写业务 `data`。
 - 直接回答当前问题，列出实际读取的 references。代码交付说明实体与目标接口、方向、配置/TODO和验证结果；只有后续涉及交易时才交接支付Skill。
 
 ## 当前版本
 
 | 项目 | 口径 |
 | --- | --- |
-| Skill 版本 | `1.2.1` |
+| Skill 版本 | `1.3.0` |
 | Java SDK | `3.0.41` |
 | PHP SDK | `2.0.31` |
 | Python SDK | `2.0.28` |
-| 来源 | 2026-12-08 复核的 36 页与 12-07 来源快照一致。36 API / 3,532 字段路径，基础 34 API / 3,402，子账户 2 API / 130 |
+| 来源 | 2026-12-24 新增 4 个渠道接口、135 条路径。共 40 API / 3,667 字段路径，含基础 34 API / 3,402、子账户 2 API / 130 |
 | 版本与升级 | `references/skill-version-policy.md` |
 
 本Skill不提供进件沙箱端点。

@@ -1,4 +1,4 @@
-let version = "1.1.6";
+let version = "2.0.0";
 try {
   const pkg = require("../../package.json");
   if (pkg && typeof pkg.version === "string" && pkg.version) {
@@ -12,7 +12,10 @@ module.exports = {
   BASE_URL: "www.guaikei.com",
   REQUEST_TIMEOUT: 20000,
   CREATE_MAX_ATTEMPTS: 3,
-  QUERY_MAX_ATTEMPTS: 20,
   RETRY_INTERVAL: 2000,
+  POLL_INTERVAL_MAX: 10000,
+  MAX_WAIT_DEFAULT: 120,
+  MAX_WAIT_MIN: 10,
+  MAX_WAIT_MAX: 900,
   VERSION: version,
 };

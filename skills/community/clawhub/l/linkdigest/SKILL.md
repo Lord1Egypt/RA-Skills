@@ -1,5 +1,6 @@
 ---
 name: linkdigest
+version: 0.0.4
 description: Read a social media link that returns nothing useful when fetched — Xiaohongshu (小红书), Douyin (抖音), TikTok, YouTube, X, or an ordinary web page. Returns the transcript, the on-screen text, a description of every image, the caption and the metadata. Use whenever a task involves a social link whose content you cannot otherwise see, including when the user pastes one without explaining it.
 allowed-tools: mcp__linkdigest__digest_url
 ---
@@ -12,8 +13,8 @@ rather than HTML, and the server answers with an app-download shell or a login
 wall. On Xiaohongshu that shell is an app page whose `<title>` is the site's
 slogan and which holds none of the note.
 
-This tool resolves the link, fetches the media with a warmed session, transcribes
-the audio, describes and OCRs every image, and hands back text.
+This tool opens the link, writes down what is said, reads the words on the picture,
+describes every image, and hands back text.
 
 ## When to use it
 
@@ -67,8 +68,8 @@ to two minutes; a YouTube video with captions about two and a half.
 
 ## What comes back
 
-`platform`, `author`, `title`, `posted_at`, `caption`, `transcript` (`{t, text}`;
-per line for platform captions, per ~170 s segment for speech recognition),
+`platform`, `author`, `title`, `posted_at`, `caption`, `transcript` (`{t, text, approx}`,
+one sentence each, `approx` true when the second is an estimate),
 `ocr_text`, `on_screen` (`{t, text}`, approximate times), `images`
 (`{description, ocr}` per image), `key_points`, `stats`, `tags`, `source_url`,
 `transcript_source`, `degraded` — plus `breakdown` and `translation` when asked for.
@@ -80,9 +81,8 @@ Two of those change how you should use the result:
   platform published are exact; speech recognition is not. If you are about to
   quote a number or a name back to the user as fact, and the source was `asr`,
   say where it came from.
-- **`degraded`** lists anything that did not fully work, in plain words. It also
-  carries route notes ("read via oEmbed", "read by Gemini watching the video
-  directly") on complete digests. When an entry says something could not be
+- **`degraded`** lists anything that did not fully work, in plain words. A
+  complete digest can carry a note here too. When an entry says something could not be
   read or failed, the digest is thinner than the post — do not present it as
   complete.
 
@@ -96,7 +96,7 @@ these, say so rather than trying it.
 
 ## Cost
 
-10 free credits to start, once per account, no card. A typical post is one credit
+5 free credits to start, once per account, no card. A typical post is one credit
 and video adds one per started minute. `breakdown: true` (the hook, timed beats and a
 reusable template — 爆款拆解) and `translate_to` add one credit each. Anything anyone
 has digested before is served from cache — free, and back in about a second.

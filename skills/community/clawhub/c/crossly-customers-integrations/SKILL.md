@@ -1,6 +1,6 @@
 ---
 name: crossly-customers-integrations
-description: Read Crossly's aggregated customers (buyers grouped by handle across every marketplace) and connect them to outside tools. GET /v1/customers and GET /v1/customers/{handle} for lifetime orders, spend, profiles and contact, private notes, profile refresh, CSV export and blocklist; CRM connections at /v1/crm/integrations (custom webhook, Mailchimp; HubSpot, Salesforce, Pipedrive, Zoho via dashboard sign-in) with sync sources and delivery logs; Slack, Discord, Teams, Telegram and JSON destinations for notify.* automation steps (now webhooks with a kind, the old /v1/notification-integrations is a deprecated alias); loyalty members. Use when building a CRM sync, a repeat-buyer report, buyer notes, a Slack or Discord alert target, or exporting customers from Crossly.
+description: Read Crossly's aggregated customers (buyers grouped by handle across every marketplace) and connect them to outside tools. GET /v1/customers and GET /v1/customers/{handle} for lifetime orders, spend, profiles and contact, private notes, profile refresh, CSV export and blocklist; CRM connections at /v1/crm/integrations (custom webhook, Mailchimp; HubSpot, Salesforce, Pipedrive, Zoho, connected in the dashboard) with sync sources and delivery logs; Slack, Discord, Teams, Telegram and JSON destinations for notify.* automation steps (now webhooks with a kind, the old /v1/notification-integrations is a deprecated alias); loyalty members. Use when building a CRM sync, a repeat-buyer report, buyer notes, a Slack or Discord alert target, or exporting customers from Crossly.
 ---
 
 # Crossly customers, CRM and notification destinations
@@ -70,7 +70,7 @@ const { platforms } = await crossly.customers.refreshProfile('denimhead_kc', { i
 ```
 
 - `PUT /v1/customers/{handle}/notes` `{ notes }`: up to 5000 characters; an empty string clears. One note covers the buyer on every marketplace, and it works before the buyer's first order (`GET .../notes` needs no orders).
-- `POST /v1/customers/{handle}/refresh-profile`: rate limited to 10 a minute per seller, because each job reads a marketplace through the seller's own session.
+- `POST /v1/customers/{handle}/refresh-profile`: rate limited to 10 a minute per seller, because each job reads the buyer's profile from the marketplace.
 - `POST /v1/customers/bulk-delete` `{ handles }` (1-500): blocklists the handles. Orders and analytics are untouched; the buyer is hidden from the customer view and future aggregation. Answers `{ ok, deleted }`.
 - `POST /v1/customers/bulk-export` `{ handles }` (1-2000): returns a **CSV file** (`text/csv`, `crossly-customers-YYYY-MM-DD.csv`) with columns `handle, platforms, total_orders, total_spent, last_order, first_order`, not JSON. The SDK's `bulkExport` returns the CSV text despite its `JsonObject` type.
 
@@ -90,7 +90,7 @@ A CRM connection belongs to a store (send `X-Storefront-Id`, else the default st
 | --- | --- | --- |
 | `custom` | API | `url` (https, required), `method` (`POST`, `PUT`, `PATCH`; default POST), `headers` (your auth), `bodyTemplate` (JSON text with `{{customer.field}}` placeholders, e.g. `handle`, `email`, `name`, `phone`, `platforms`; strings are inserted already quoted, so don't wrap them in quotes), `hmacSecret` (optional, signs each request) |
 | `mailchimp` | API | `apiKey` (ends in the data centre, e.g. `-us21`), `listId` (the audience id) |
-| `hubspot`, `salesforce`, `pipedrive`, `zoho` | Browser sign-in in **Settings → Integrations** only. `POST` refuses them with `400 validation_error`; once connected they can be edited, tested, paused and removed here. | |
+| `hubspot`, `salesforce`, `pipedrive`, `zoho` | Connected in **Settings → Integrations** only. `POST` refuses them with `400 validation_error`; once connected they can be edited, tested, paused and removed here. | |
 
 `sync` (optional) decides which buyers flow in automatically: `sources` (any of `orders`, `wholesale_buyers`, `lookbook_optins`, `group_buys`, `loyalty`; empty = manual pushes only), `marketingConsentOnly` (default `true`: only buyers who opted in to marketing) and `fieldMap` (Crossly field to CRM field, keys up to 40 characters, values up to 80; ignored for `custom`, whose `bodyTemplate` does the mapping). `name` is 1-80 characters.
 

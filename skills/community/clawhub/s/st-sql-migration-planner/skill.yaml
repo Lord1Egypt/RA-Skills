@@ -1,0 +1,47 @@
+name: sql-migration-planner
+version: 0.1.0
+summary: "План миграции схемы (sql-migration-planner)"
+description: "Строит план миграции схемы: шаги up/down, обратная совместимость и оценка блокировок. Детерминированный офлайн-разбор, ничего не выдумывает и ничего не выполняет. Keywords: миграция, схема, SQL, up down, блокировки."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: true
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим"
+  write: "нет — навык ничего не пишет на диск"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "sql_migrate.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+triggers:
+  - "нужен план миграции перед релизом"
+  - "изменение схемы ломает старый код — нужна проверка совместимости"
+  - "нужно оценить, сколько таблица будет заблокирована"
+  - "нужен откат: что можно отменить, а что нет"

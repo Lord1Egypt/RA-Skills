@@ -1,0 +1,21 @@
+name: svg-icon-gen
+slug: svg-icon-gen
+version: 0.1.0
+category: marketing
+subgroup: -
+description: "размер иконки, viewBox, заливка, обводка и её толщина. Применяй, когда задача из блока «Дизайн и креативы»: генератор svg-иконок. Keywords: иконки, svg, иконка, генерация."
+summary: "Генератор SVG-иконок"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [marketing, beta]

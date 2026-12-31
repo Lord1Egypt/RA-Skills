@@ -6,7 +6,7 @@ slug: github-ci-templates-action-use
 
 displayName: GitHub CI 模板脚本 Action 使用
 
-version: '1.6.6'
+version: '1.6.7'
 
 summary: 在 GitHub Actions 中使用 dtapps/ci-templates Action 同步 CI 模板脚本，并在 Makefile 补齐同步目标。
 
@@ -142,8 +142,8 @@ update-fetch-scripts: ## 更新 fetch-scripts.sh 自身（按 CI 平台自动选
 |--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `release`    | `scripts/ci/delete-release.sh`、`describe-artifact.sh`、`render-ci-notice.sh`、`goreleaser-config.sh`、`generate-sha256sums.sh`、`generate-build-time.sh`、`generate-git-commit.sh` |
 | `skill`      | `scripts/ci/sync-skill-version.sh`、`changed-skills.sh`、`publish-skillhub.sh`、`publish-clawhub.sh`、`publish-secure-skills.sh`                                                    |
-| `fpk`        | `skills/goreleaser-packaging-spec-with-fpk/scripts/package-fpk.sh` → `scripts/goreleaser/package-fpk.sh`                                                                           |
-| `wails3`     | `package-linux.go`、`package-darwin.go`、`package-windows.go`（`skills/goreleaser-packaging-spec-wails3/scripts/` → `scripts/goreleaser/`）                                        |
+| `fpk`        | `skills/goreleaser-packaging-spec-with-fpk/scripts/package-fpk.sh` → `scripts/goreleaser/package-fpk.sh`                                                                            |
+| `wails3`     | `package-linux.go`、`package-darwin.go`、`package-windows.go`（`skills/goreleaser-packaging-spec-wails3/scripts/` → `scripts/goreleaser/`）                                         |
 | `goreleaser` | 等价于 `fpk` + `wails3`                                                                                                                                                             |
 
 未知分组会报错并以退出码 2 结束。

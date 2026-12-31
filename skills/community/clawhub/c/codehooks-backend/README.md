@@ -5,7 +5,7 @@ An [OpenClaw](https://openclaw.ai) skill for building apps, APIs, automations an
 ## Install
 
 ```bash
-openclaw skills install @canuto/codehooks-backend
+openclaw skills install @canuto/codehooks
 ```
 
 ## Connect your agent to Codehooks

@@ -1,0 +1,890 @@
+#!/usr/bin/env python3
+"""boxlive — zero-dependency, Claude-Code-style live multi-agent & hardware web console.
+
+Highlights:
+- Pure Python 3 standard library (~15 MB RAM), zero Node/Docker/CDN dependencies.
+- Multi-window top bar with live working/idle dots, `tasks`, and `status` tabs.
+- Terminal-style execution stream: `>` prompts, italic thinking, `● Tool(args)` + `⎿ output`.
+- Tactile `#status` telemetry dashboard: 360° SVG ring gauges (CPU, Memory + zram purple arc,
+  SoC Temp, Root Storage), Load/Network/Uptime tiles, Top processes with micro-bars,
+  and 24-hour SVG sparkline charts sampled locally from `/proc` & `/sys`.
+- Warm-paper light (`#faf9f5`) and dark glass (`#0c0c0c`) themes, mobile responsive.
+- Optional interactive composer (`--allow-send`) to dispatch prompts right from your browser.
+
+Usage:
+  boxlive --host 127.0.0.1 --port 8765
+  boxlive --host <tailscale-ip> --port 8765 --allow-send
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+STATE_DIR = Path(os.environ.get("AGENTBOX_STATE_DIR", os.path.expanduser("~/.agentbox/state")))
+BIN_DIR = Path(__file__).resolve().parent
+ALLOW_SEND = False
+
+_CPU_PREV = None
+_NET_PREV = None
+_SERIES_LOCK = threading.Lock()
+_SERIES: list[dict] = []
+
+
+def _read_cpu_sample() -> float:
+    global _CPU_PREV
+    try:
+        parts = Path("/proc/stat").read_text(encoding="utf-8").splitlines()[0].split()[1:9]
+        vals = [int(x) for x in parts]
+        idle = vals[3] + (vals[4] if len(vals) > 4 else 0)
+        total = sum(vals)
+        prev = _CPU_PREV
+        _CPU_PREV = (idle, total)
+        if prev is None:
+            return 0.0
+        d_total = max(1, total - prev[1])
+        d_idle = max(0, idle - prev[0])
+        return round(max(0.0, min(100.0, (1.0 - d_idle / d_total) * 100.0)), 1)
+    except Exception:
+        return 0.0
+
+
+def _read_net_bps() -> tuple[float, float]:
+    global _NET_PREV
+    rx_tot = tx_tot = 0
+    try:
+        for line in Path("/proc/net/dev").read_text(encoding="utf-8").splitlines()[2:]:
+            if ":" not in line:
+                continue
+            iface, rest = line.split(":", 1)
+            iface = iface.strip()
+            if iface == "lo" or iface.startswith(("sit", "ip6tnl", "docker", "veth")):
+                continue
+            cols = rest.split()
+            if len(cols) >= 9:
+                rx_tot += int(cols[0])
+                tx_tot += int(cols[8])
+    except OSError:
+        return 0.0, 0.0
+    now = time.monotonic()
+    prev = _NET_PREV
+    _NET_PREV = (now, rx_tot, tx_tot)
+    if prev is None:
+        return 0.0, 0.0
+    dt = max(0.2, now - prev[0])
+    return max(0.0, (rx_tot - prev[1]) / dt), max(0.0, (tx_tot - prev[2]) / dt)
+
+
+def read_zram_bytes() -> tuple[int, int]:
+    """Return (orig_bytes, compr_bytes) from Linux zram0 if present."""
+    try:
+        parts = Path("/sys/block/zram0/mm_stat").read_text(encoding="utf-8").split()
+        if len(parts) >= 2:
+            return int(parts[0]), int(parts[1])
+    except (OSError, ValueError):
+        pass
+    return 0, 0
+
+
+def read_mem_stats() -> dict:
+    info = {}
+    try:
+        for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
+            p = line.split()
+            if len(p) >= 2:
+                info[p[0].rstrip(":")] = int(p[1]) * 1024
+    except OSError:
+        return {"total": 0, "avail": 0, "used": 0, "total_mb": 0, "avail_mb": 0, "used_mb": 0, "swap_used_mb": 0, "swap_total_mb": 0, "zram_orig": 0, "zram_compr": 0}
+    total = info.get("MemTotal", 0)
+    avail = info.get("MemAvailable", 0)
+    used = max(0, total - avail)
+    swap_total = info.get("SwapTotal", 0)
+    swap_free = info.get("SwapFree", 0)
+    z_orig, z_compr = read_zram_bytes()
+    mb = 1024 * 1024
+    return {
+        "total": total,
+        "avail": avail,
+        "used": used,
+        "total_mb": total // mb,
+        "avail_mb": avail // mb,
+        "used_mb": used // mb,
+        "swap_used_mb": max(0, swap_total - swap_free) // mb,
+        "swap_total_mb": swap_total // mb,
+        "zram_orig": z_orig,
+        "zram_compr": z_compr,
+    }
+
+
+def read_uptime_sec() -> int:
+    try:
+        return int(float(Path("/proc/uptime").read_text(encoding="utf-8").split()[0]))
+    except OSError:
+        return 0
+
+
+def format_uptime(secs: int) -> str:
+    d, rem = divmod(secs, 86400)
+    h, rem = divmod(rem, 3600)
+    m = rem // 60
+    if d > 0:
+        return f"{d}d {h}h"
+    return f"{h}h {m}m"
+
+
+def read_temp_c() -> float:
+    for p in sorted(Path("/sys/class/thermal").glob("thermal_zone*/temp")):
+        try:
+            v = int(p.read_text(encoding="utf-8").strip())
+            if v > 0:
+                return round(v / 1000.0, 1)
+        except (OSError, ValueError):
+            continue
+    return 0.0
+
+
+def read_top_procs(limit: int = 8) -> list[dict]:
+    """Return top resident-memory processes grouped by executable basename (privacy-safe)."""
+    hidden = {
+        x.strip().lower()
+        for x in os.environ.get("AGENTBOX_HIDE_PROCS", "").split(",")
+        if x.strip()
+    }
+    grouped = {}
+    try:
+        r = subprocess.run(
+            ["ps", "-eo", "pid,rss,pcpu,comm", "--sort=-rss"],
+            capture_output=True,
+            text=True,
+            timeout=3,
+        )
+        for line in (r.stdout or "").splitlines()[1:]:
+            parts = line.split(None, 3)
+            if len(parts) != 4:
+                continue
+            name = parts[3].strip()
+            if name.lower() in hidden:
+                continue
+            rss_bytes = int(parts[1]) * 1024
+            cpu = float(parts[2])
+            if name not in grouped:
+                grouped[name] = {"name": name, "count": 1, "rss": rss_bytes, "cpu": cpu, "pid": int(parts[0])}
+            else:
+                grouped[name]["count"] += 1
+                grouped[name]["rss"] += rss_bytes
+                grouped[name]["cpu"] += cpu
+    except Exception:
+        pass
+    ranked = sorted(grouped.values(), key=lambda x: x["rss"], reverse=True)[:limit]
+    return [
+        {
+            "name": g["name"],
+            "count": g["count"],
+            "pid": g["pid"],
+            "rss": g["rss"],
+            "rss_mb": round(g["rss"] / (1024 * 1024), 1),
+            "cpu": f"{g['cpu']:.1f}",
+        }
+        for g in ranked
+    ]
+
+
+def _load_telemetry_series() -> None:
+    p = STATE_DIR / "telemetry.jsonl"
+    if not p.exists():
+        return
+    cutoff = time.time() - 86400
+    pts = []
+    try:
+        for line in p.read_text(encoding="utf-8", errors="replace").splitlines()[-2880:]:
+            try:
+                obj = json.loads(line)
+                if obj.get("t", 0) >= cutoff:
+                    pts.append(obj)
+            except ValueError:
+                continue
+    except OSError:
+        pass
+    with _SERIES_LOCK:
+        _SERIES[:] = pts
+
+
+def _record_sample() -> dict:
+    cpu = _read_cpu_sample()
+    rx, tx = _read_net_bps()
+    mem = read_mem_stats()
+    temp = read_temp_c()
+    mem_ratio = round(mem["used"] / mem["total"], 4) if mem["total"] else 0.0
+    pt = {
+        "t": round(time.time(), 1),
+        "cpu": cpu,
+        "mem": mem_ratio,
+        "temp": temp,
+        "rx": round(rx, 1),
+        "tx": round(tx, 1),
+    }
+    cutoff = pt["t"] - 86400
+    with _SERIES_LOCK:
+        _SERIES.append(pt)
+        if len(_SERIES) > 2880:
+            _SERIES[:] = [x for x in _SERIES if x.get("t", 0) >= cutoff][-2880:]
+    try:
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        with (STATE_DIR / "telemetry.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps(pt) + "\n")
+    except OSError:
+        pass
+    return pt
+
+
+def _sampler_loop(stop_ev: threading.Event, interval: float = 30.0) -> None:
+    _read_cpu_sample()
+    _read_net_bps()
+    time.sleep(0.35)
+    _record_sample()
+    while not stop_ev.wait(interval):
+        _record_sample()
+
+
+def collect_snapshot() -> dict:
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    disk = shutil.disk_usage("/")
+    gb = 1024 ** 3
+    mem = read_mem_stats()
+    temp_c = read_temp_c()
+    up_sec = read_uptime_sec()
+
+    heavy_status = "idle"
+    heavy_bin = BIN_DIR / "heavy"
+    if heavy_bin.exists():
+        try:
+            r = subprocess.run([str(heavy_bin), "--status"], capture_output=True, text=True, timeout=3)
+            heavy_status = (r.stdout or r.stderr).strip() or "idle"
+        except Exception:
+            pass
+
+    active_map = {}
+    windows = []
+    for lf in sorted(STATE_DIR.glob("*.lock.json")):
+        try:
+            d = json.loads(lf.read_text(encoding="utf-8"))
+            pid = int(d.get("pid", 0))
+            os.kill(pid, 0)
+            d["elapsed_sec"] = round(time.time() - d.get("started", time.time()), 1)
+            windows.append(d)
+            active_map[d.get("win", lf.stem)] = d
+        except Exception:
+            continue
+
+    watchers = []
+    wdir = STATE_DIR / "waitfor"
+    if wdir.is_dir():
+        for mf in sorted(wdir.glob("*.json")):
+            try:
+                d = json.loads(mf.read_text(encoding="utf-8"))
+                pid_file = wdir / f"{mf.stem}.pid"
+                pid = int(pid_file.read_text(encoding="utf-8").strip())
+                os.kill(pid, 0)
+                d["pid"] = pid
+                d["elapsed_min"] = round((time.time() - d.get("started", time.time())) / 60, 1)
+                watchers.append(d)
+            except Exception:
+                continue
+
+    stream_names = sorted({p.stem for p in STATE_DIR.glob("*.jsonl") if p.stem != "telemetry"} | set(active_map.keys()))
+    window_tabs = []
+    for name in stream_names:
+        st = "working" if name in active_map else "idle"
+        meta = active_map.get(name, {})
+        window_tabs.append({
+            "name": name,
+            "state": st,
+            "agent": meta.get("agent", ""),
+            "elapsed_sec": meta.get("elapsed_sec", 0),
+        })
+
+    load = "n/a"
+    try:
+        load = " ".join(Path("/proc/loadavg").read_text(encoding="utf-8").split()[:3])
+    except OSError:
+        pass
+
+    with _SERIES_LOCK:
+        series = list(_SERIES[-240:])
+    latest_pt = series[-1] if series else {"cpu": 0.0, "rx": 0.0, "tx": 0.0}
+
+    return {
+        "now": round(time.time(), 1),
+        "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "uptime": format_uptime(up_sec),
+        "uptime_sec": up_sec,
+        "ncpu": os.cpu_count() or 1,
+        "cpu_pct": latest_pt.get("cpu", 0.0),
+        "net": {"rx_bps": latest_pt.get("rx", 0.0), "tx_bps": latest_pt.get("tx", 0.0)},
+        "load": load,
+        "temp_c": temp_c,
+        "temp": f"{temp_c:.0f} °C" if temp_c else "n/a",
+        "memory": mem,
+        "disk": {
+            "used": disk.used,
+            "total": disk.total,
+            "used_gb": round(disk.used / gb, 1),
+            "total_gb": round(disk.total / gb, 1),
+        },
+        "heavy": heavy_status,
+        "active_windows": windows,
+        "window_tabs": window_tabs,
+        "watchers": watchers,
+        "streams": stream_names,
+        "top_procs": read_top_procs(8),
+        "series": series,
+        "allow_send": ALLOW_SEND,
+    }
+
+
+def read_stream_events(win: str, limit: int = 80) -> list[dict]:
+    if not win or win == "telemetry" or not re.fullmatch(r"[\w.-]+", win):
+        return []
+    p = STATE_DIR / f"{win}.jsonl"
+    if not p.exists():
+        return []
+    out = []
+    for line in p.read_text(encoding="utf-8", errors="replace").splitlines()[-limit:]:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            out.append(json.loads(line))
+        except ValueError:
+            out.append({"type": "raw", "text": line})
+    return out
+
+
+INDEX_HTML = r"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AgentBox Live</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect x='4' y='4' width='120' height='120' rx='28' fill='%23111' stroke='%23303030' stroke-width='3'/%3E%3Crect x='16' y='16' width='96' height='96' rx='16' fill='%23191919' stroke='%23292929' stroke-width='2'/%3E%3Cpath d='M38 45L61 64L38 83' fill='none' stroke='%23d97757' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='65' y='74' width='27' height='10' rx='5' fill='%234eba65'/%3E%3Ccircle cx='91' cy='37' r='5' fill='%234eba65'/%3E%3C/svg%3E">
+<script>
+(function(){
+  var q = new URLSearchParams(location.search).get("theme");
+  var t = q || localStorage.getItem("agentbox-theme") || "light";
+  if (t === "light") document.documentElement.setAttribute("data-theme", "light");
+})();
+</script>
+<style>
+  :root {
+    --bg: #0c0c0c; --panel: #161616; --inset: #101010; --chip: #262626; --hover: #1e1e1e; --track: #2b2b2b;
+    --line: #2a2a2a; --line-soft: #222222; --line-strong: #4a4a4a;
+    --fg: #e6e6e6; --dim: #a3a3a3; --dimmer: #858585;
+    --orange: #d97757; --green: #4eba65; --red: #ff6b6b; --yellow: #e5c07b; --blue: #7aa2f7; --purple: #c792ea; --violet: #8b5cf6;
+    --glass: radial-gradient(120% 95% at 50% 0%, #1e1e1e, #141414 72%);
+    --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, "Noto Sans CJK SC", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    --bg: #faf9f5; --panel: #f2f0e8; --inset: #f5f3ec; --chip: #e6e2d6; --hover: #ebe8dd; --track: #e4e0d3;
+    --line: #dfdbce; --line-soft: #e8e5da; --line-strong: #b9b4a4;
+    --fg: #1f1e1b; --dim: #5c594f; --dimmer: #757166;
+    --orange: #b4512d; --green: #3a7a44; --red: #b3352c; --yellow: #86610f; --blue: #2f63a6; --purple: #8a4fae; --violet: #7c4ddb;
+    --glass: linear-gradient(180deg, #fffefb, #f7f5ee);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; overflow-x: clip; background: var(--bg); color: var(--fg); min-height: 100vh; }
+  body { font: 13.5px/1.6 var(--mono); -webkit-text-size-adjust: 100%; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 14px; background: var(--bg); border-bottom: 1px solid var(--line);
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .topbar::-webkit-scrollbar { display: none; }
+  .ab-mark { width: 24px; height: 24px; flex: none; display: block; margin-right: 4px; }
+  .tabs { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; }
+  .tab {
+    display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 11px;
+    border: 0; border-radius: 8px; background: transparent; color: var(--dim);
+    font: inherit; cursor: pointer; white-space: nowrap; position: relative;
+  }
+  .tab:hover { background: var(--hover); color: var(--fg); }
+  .tab:focus-visible { outline: 2px solid var(--orange); outline-offset: -2px; }
+  .tab.active { background: var(--chip); color: var(--fg); font-weight: 600; }
+  .tab.cur::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 1px; height: 2px; border-radius: 2px; background: var(--orange); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dimmer); flex: none; }
+  .dot.working { background: var(--orange); }
+  .dot.idle { background: var(--green); opacity: 0.78; }
+  .btn-icon {
+    height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--panel); color: var(--dim); font: inherit; font-size: 12px; cursor: pointer; flex: none;
+  }
+  .btn-icon:hover { color: var(--fg); background: var(--hover); }
+
+  .container { max-width: 820px; margin: 0 auto; padding: 16px 16px 86px; }
+  .stream-wrap { max-width: 980px; margin: 0 auto; padding: 16px 16px 96px; }
+
+  /* Status tab — ring gauges & sparklines */
+  .st-head { display: flex; align-items: baseline; gap: 8px; margin: 0 0 14px; color: var(--dim); font-size: 12.5px; }
+  .st-sp { flex: 1; }
+  .st-ok { color: var(--green); font-weight: 500; }
+  .st-gauges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 640px) { .st-gauges { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .sg {
+    --c: var(--green);
+    position: relative; border: 1px solid var(--line); border-radius: 14px;
+    background: var(--glass);
+    box-shadow: inset 0 0 46px -30px var(--c);
+    padding: 12px 8px 10px; text-align: center; overflow: hidden;
+  }
+  .sg.lv0 { --c: var(--green); }
+  .sg.lv1 { --c: var(--blue); }
+  .sg.lv2 { --c: var(--yellow); }
+  .sg.lv3 { --c: var(--red); }
+  .sg-k { color: var(--dim); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; }
+  .sg-dial { position: relative; width: 100%; max-width: 126px; margin: 6px auto 0; }
+  .sg svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .sg .trk { fill: none; stroke: var(--track); stroke-width: 15; }
+  .sg .arc { fill: none; stroke: var(--c); stroke-width: 15; opacity: .92; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c) 45%, transparent)); }
+  .sg .arc.zram { stroke: var(--violet); opacity: .95; filter: none; }
+  .sg-num { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-52%); color: var(--fg); font-variant-numeric: tabular-nums; line-height: 1; }
+  .sg-num b { font-size: 22px; font-weight: 700; letter-spacing: -.8px; }
+  .sg-num i { margin-left: 1px; font-style: normal; font-size: 10.5px; color: var(--dim); }
+  .sg-s { margin-top: 4px; color: var(--dimmer); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sg-s .zg { color: var(--violet); font-style: normal; }
+
+  .st-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+  @media (max-width: 640px) { .st-tiles { grid-template-columns: 1fr; } .st-tile { text-align: center; } }
+  .st-tile { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 9px 12px; min-width: 0; }
+  .st-tile .k { color: var(--dim); font-size: 11px; letter-spacing: .08em; }
+  .st-tile .v { font-size: 14px; font-weight: 500; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+
+  .st-sec { margin-top: 18px; }
+  .st-sec h4 { margin: 0 0 8px; color: var(--dim); font-size: 11px; font-weight: 600; letter-spacing: .12em; }
+  .st-list { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 2px 13px; }
+  .st-row { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+  .st-row:first-child { border-top: 0; }
+  .st-row .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .st-row .n em { font-style: normal; color: var(--dimmer); font-size: 11px; margin-left: 6px; }
+  .st-row .v { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .st-row .bar { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: var(--chip); overflow: hidden; }
+  .st-row .bar i { display: block; height: 100%; background: var(--blue); opacity: .7; }
+
+  .st-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .st-chart { border: 1px solid var(--line); border-radius: 10px; background: var(--inset); padding: 9px 11px 6px; min-width: 0; }
+  .st-ch-row { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--dim); margin-bottom: 5px; }
+  .st-ch-row .v { color: var(--dimmer); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .st-chart svg { display: block; width: 100%; height: 46px; }
+  .st-chart polyline { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+  .st-chart polygon { stroke: none; opacity: .13; }
+  .l-cpu { stroke: var(--orange); } .a-cpu { fill: var(--orange); }
+  .l-mem { stroke: var(--blue); }   .a-mem { fill: var(--blue); }
+  .l-tmp { stroke: var(--yellow); } .a-tmp { fill: var(--yellow); }
+  .l-rx  { stroke: var(--green); }
+  .l-tx  { stroke: var(--blue); }
+
+  /* Stream view — Claude Code terminal style */
+  .stream-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); font-size: 12.5px; color: var(--dim); }
+  .ev { display: grid; grid-template-columns: 2ch minmax(0, 1fr); column-gap: 1ch; margin: 0 0 11px; }
+  .ev > .m { user-select: none; font-weight: 700; }
+  .ev > .x { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ev.user { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .ev.user > .m { color: var(--orange); }
+  .ev.think > .m, .ev.think > .x { color: var(--dim); font-style: italic; font-size: 13px; }
+  .ev.tool > .m { color: var(--green); }
+  .ev.tool.err > .m { color: var(--red); }
+  .ev.tool .t-name { font-weight: 700; color: var(--fg); }
+  .ev.tool .t-arg { color: var(--dim); }
+  .ev.tool .t-out { grid-column: 2; color: var(--dim); margin-top: 3px; padding-left: 2.5ch; text-indent: -2.5ch; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; }
+  .ev.assistant > .m { color: var(--blue); }
+  .ev.error > .m, .ev.error > .x { color: var(--red); }
+  .ev-ts { color: var(--dimmer); font-size: 11.5px; margin-left: 8px; font-weight: 400; }
+  .empty { color: var(--dimmer); padding: 36px 0; text-align: center; }
+
+  .foot {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 9;
+    background: var(--bg); border-top: 1px solid var(--line);
+    padding: 8px 14px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+  .foot-inner { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .foot-link { margin-left: auto; color: var(--dim); text-decoration: none; }
+  .foot-link:hover { color: var(--fg); text-decoration: underline; }
+  .composer { display: flex; gap: 8px; flex: 1; }
+  .composer input { flex: 1; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--inset); color: var(--fg); padding: 0 12px; font: inherit; font-size: 13px; }
+  .composer button { height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--orange); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <svg class="ab-mark" viewBox="0 0 128 128" aria-label="AgentBox"><rect x="4" y="4" width="120" height="120" rx="28" fill="#121212" stroke="#303030" stroke-width="3"/><rect x="16" y="16" width="96" height="96" rx="16" fill="#1b1b1b" stroke="#292929" stroke-width="2"/><path d="M 38 45 L 61 64 L 38 83" fill="none" stroke="#d97757" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><rect x="65" y="74" width="27" height="10" rx="5" fill="#4eba65"/><circle cx="91" cy="37" r="5" fill="#4eba65"/></svg>
+    <nav class="tabs" id="tabs"></nav>
+    <button class="btn-icon" id="theme-btn" type="button">Dark</button>
+  </header>
+
+  <main id="main"></main>
+
+  <footer class="foot">
+    <div class="foot-inner" id="footer"></div>
+  </footer>
+
+<script>
+const params = new URLSearchParams(location.search);
+let activeTab = params.get("tab") || "status";
+let lastSnap = null;
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+}
+function fmtBytes(b) {
+  b = Number(b) || 0;
+  if (b >= 1073741824) return (b / 1073741824).toFixed(b >= 10737418240 ? 1 : 1) + " GB";
+  if (b >= 1048576) return (b / 1048576).toFixed(b >= 104857600 ? 0 : 1) + " MB";
+  if (b >= 1024) return (b / 1024).toFixed(1) + " KB";
+  return Math.round(b) + " B";
+}
+function fmtBps(b) {
+  b = Number(b) || 0;
+  if (b >= 1048576) return (b / 1048576).toFixed(1) + " MB/s";
+  if (b >= 1024) return (b / 1024).toFixed(b >= 102400 ? 0 : 1) + " KB/s";
+  return Math.round(b) + " B/s";
+}
+function sgLv(p) { return p >= 90 ? 3 : p >= 75 ? 2 : p >= 50 ? 1 : 0; }
+function tempLv(t) { return t >= 62 ? 3 : t >= 55 ? 2 : t >= 48 ? 1 : 0; }
+
+function gaugeHTML(label, num, unit, pct, subHtml, lv, zramPct) {
+  const p = Math.max(0, Math.min(100, Number(pct) || 0));
+  const f = p / 100;
+  if (lv == null) lv = sgLv(p);
+  const z = Math.max(0, Math.min(p, Number(zramPct) || 0));
+  const zarc = z > 0.2
+    ? `<circle class="arc zram" cx="60" cy="60" r="41" pathLength="100" stroke-dasharray="${z.toFixed(2)} 100" transform="rotate(${(-90 + (p - z) * 3.6).toFixed(2)} 60 60)"/>`
+    : "";
+  return `<div class="sg lv${lv}">
+    <div class="sg-k">${esc(label)}</div>
+    <div class="sg-dial">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="trk" cx="60" cy="60" r="41"/>
+        <circle class="arc" cx="60" cy="60" r="41" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(100 * (1 - f)).toFixed(2)}" transform="rotate(-90 60 60)"/>
+        ${zarc}
+      </svg>
+      <div class="sg-num"><b>${esc(num)}</b><i>${esc(unit || "")}</i></div>
+    </div>
+    <div class="sg-s">${subHtml || ""}</div>
+  </div>`;
+}
+
+function sparkSVG(pts, key, max, from, to, cls, area) {
+  const span = Math.max(1, to - from), W = 300, H = 46, out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const x = pts[i];
+    if (x[key] == null) continue;
+    const px = ((x.t - from) / span * W).toFixed(1);
+    const py = (H - 3 - Math.min(max, x[key] || 0) / max * (H - 8)).toFixed(1);
+    out.push(px + "," + py);
+  }
+  if (out.length < 2) return "";
+  const firstX = out[0].split(",")[0], lastX = out[out.length - 1].split(",")[0];
+  return (area ? `<polygon class="a-${cls}" points="${firstX},${H} ${out.join(" ")} ${lastX},${H}"/>` : "")
+    + `<polyline class="l-${cls}" points="${out.join(" ")}"/>`;
+}
+
+function chartCard(title, val, innerSvg) {
+  return `<div class="st-chart">
+    <div class="st-ch-row"><span>${esc(title)}</span><span class="v">${esc(val)}</span></div>
+    <svg viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true">${innerSvg}</svg>
+  </div>`;
+}
+
+function toggleTheme() {
+  const isLight = document.documentElement.getAttribute("data-theme") === "light";
+  if (isLight) {
+    document.documentElement.removeAttribute("data-theme");
+    localStorage.setItem("agentbox-theme", "dark");
+  } else {
+    document.documentElement.setAttribute("data-theme", "light");
+    localStorage.setItem("agentbox-theme", "light");
+  }
+  updateThemeLabel();
+}
+function updateThemeLabel() {
+  const isLight = document.documentElement.getAttribute("data-theme") === "light";
+  document.getElementById("theme-btn").textContent = isLight ? "Dark" : "Light";
+}
+document.getElementById("theme-btn").addEventListener("click", toggleTheme);
+updateThemeLabel();
+
+function selectTab(id) { activeTab = id; render(); }
+
+function renderTabs(snap) {
+  const tabs = [];
+  for (const w of (snap.window_tabs || [])) {
+    tabs.push({ id: w.name, label: w.name, dot: w.state, cur: w.state === "working" });
+  }
+  tabs.push({ id: "tasks", label: "tasks", dot: (snap.watchers || []).length ? "working" : "idle" });
+  tabs.push({ id: "status", label: "status", dot: "idle" });
+
+  document.getElementById("tabs").innerHTML = tabs.map(t => {
+    const dot = t.dot ? `<i class="dot ${esc(t.dot)}"></i>` : "";
+    const cls = ["tab", t.id === activeTab ? "active" : "", t.cur ? "cur" : ""].filter(Boolean).join(" ");
+    return `<button class="${cls}" onclick="selectTab('${esc(t.id)}')">${dot}${esc(t.label)}</button>`;
+  }).join("");
+}
+
+function renderStatusView(snap) {
+  const m = snap.memory || {};
+  const d = snap.disk || {};
+  const memPct = m.total ? (m.used / m.total * 100) : 0;
+  const zramPct = (m.total && m.zram_compr) ? (m.zram_compr / m.total * 100) : 0;
+  const dskPct = d.total ? (d.used / d.total * 100) : 0;
+  const tmpC = Number(snap.temp_c) || 0;
+  const tmpPct = Math.min(100, tmpC / 85 * 100);
+  const cpuPct = Number(snap.cpu_pct) || 0;
+  const net = snap.net || {};
+
+  const memSub = esc(fmtBytes(m.used) + " / " + fmtBytes(m.total))
+    + (m.zram_compr ? ` · <i class="zg">●</i> ${esc(fmtBytes(m.zram_compr))}` : "");
+
+  const top = snap.top_procs || [];
+  const topMax = Math.max(1, ...top.map(p => p.rss || 0));
+  const procsHtml = top.map(p => {
+    const sub = p.count > 1 ? `<em>${p.count} procs</em>` : "";
+    const w = Math.max(2, (p.rss || 0) / topMax * 100).toFixed(1);
+    return `<div class="st-row"><span class="n">${esc(p.name)}${sub}</span><span class="v">${esc(fmtBytes(p.rss))}</span><span class="bar"><i style="width:${w}%"></i></span></div>`;
+  }).join("");
+
+  const s = snap.series || [];
+  let cpuMax = 10, memMax = 0.1, tmpMax = 30, netMax = 1024;
+  for (const pt of s) {
+    cpuMax = Math.max(cpuMax, pt.cpu || 0);
+    memMax = Math.max(memMax, pt.mem || 0);
+    tmpMax = Math.max(tmpMax, pt.temp || 0);
+    netMax = Math.max(netMax, pt.rx || 0, pt.tx || 0);
+  }
+  const from = s.length >= 2 ? s[0].t : (snap.now - 3600);
+  const to = s.length >= 2 ? s[s.length - 1].t : snap.now;
+
+  const chartsHtml = s.length >= 2 ? `
+    <div class="st-sec">
+      <h4>Last 24 hours</h4>
+      <div class="st-charts">
+        ${chartCard("CPU", "peak " + cpuMax.toFixed(0) + "%", sparkSVG(s, "cpu", 100, from, to, "cpu", true))}
+        ${chartCard("Memory", "peak " + (memMax * 100).toFixed(0) + "%", sparkSVG(s, "mem", 1, from, to, "mem", true))}
+        ${chartCard("Temp", "peak " + tmpMax.toFixed(0) + "°C", sparkSVG(s, "temp", 85, from, to, "tmp", true))}
+        ${chartCard("Network", "peak " + fmtBps(netMax), sparkSVG(s, "rx", netMax, from, to, "rx") + sparkSVG(s, "tx", netMax, from, to, "tx"))}
+      </div>
+    </div>` : "";
+
+  document.getElementById("main").innerHTML = `<div class="container">
+    <div class="st-head">
+      <span class="st-ok">● Online</span>
+      <span class="st-sp"></span>
+      <span>Updated ${esc(snap.ts.slice(11))}</span>
+    </div>
+    <div class="st-gauges">
+      ${gaugeHTML("CPU", cpuPct.toFixed(1), "%", cpuPct, esc((snap.ncpu || 4) + " cores"))}
+      ${gaugeHTML("Memory", memPct.toFixed(0), "%", memPct, memSub, null, zramPct)}
+      ${gaugeHTML("Temp", tmpC.toFixed(0), "°C", tmpPct, "", tempLv(tmpC))}
+      ${gaugeHTML("Storage", dskPct.toFixed(0), "%", dskPct, esc(fmtBytes(d.used) + " / " + fmtBytes(d.total)))}
+    </div>
+    <div class="st-tiles">
+      <div class="st-tile"><div class="k">Load</div><div class="v">${esc(snap.load)}</div></div>
+      <div class="st-tile"><div class="k">Network</div><div class="v">↓ ${esc(fmtBps(net.rx_bps))}  ↑ ${esc(fmtBps(net.tx_bps))}</div></div>
+      <div class="st-tile"><div class="k">Uptime</div><div class="v">${esc(snap.uptime)}</div></div>
+    </div>
+    ${top.length ? `<div class="st-sec"><h4>Top processes</h4><div class="st-list">${procsHtml}</div></div>` : ""}
+    ${chartsHtml}
+  </div>`;
+}
+
+function renderTasksView(snap) {
+  const wins = (snap.active_windows || []).map(w =>
+    `<div class="st-row"><span class="n"><strong>#${esc(w.win)}</strong> (${esc(w.agent)}) — ${esc(w.prompt_preview)}</span><span class="v">${esc(w.elapsed_sec)}s</span></div>`
+  ).join("") || `<div class="st-row"><span class="n">All agent windows idle</span><span class="v">ok</span></div>`;
+
+  const watchers = (snap.watchers || []).map(w =>
+    `<div class="st-row"><span class="n"><strong>${esc(w.name)}</strong> [${esc(w.win || "bg")}] — ${esc(w.note || (w.cmd || []).join(" "))}</span><span class="v">${esc(w.elapsed_min)}m</span></div>`
+  ).join("") || `<div class="st-row"><span class="n">No active waitfor watchers</span><span class="v">0</span></div>`;
+
+  document.getElementById("main").innerHTML = `<div class="container">
+    <div class="st-sec" style="margin-top:0"><h4>Heavy job guard (flock)</h4><div class="st-list"><div class="st-row"><span class="n">${esc(snap.heavy)}</span><span class="v">flock</span></div></div></div>
+    <div class="st-sec"><h4>Active agent windows</h4><div class="st-list">${wins}</div></div>
+    <div class="st-sec"><h4>Background watchers (waitfor)</h4><div class="st-list">${watchers}</div></div>
+  </div>`;
+}
+
+function renderEvent(ev) {
+  const t = ev.type || "say";
+  const ts = ev.ts ? `<span class="ev-ts">${esc(ev.ts.slice(11, 19))}</span>` : "";
+  if (t === "user") return `<div class="ev user"><span class="m">&gt;</span><span class="x">${esc(ev.text)}${ts}</span></div>`;
+  if (t === "think") return `<div class="ev think"><span class="m">·</span><span class="x">${esc(ev.text)}</span></div>`;
+  if (t === "tool") {
+    const errCls = ev.ok === false ? " err" : "";
+    const out = ev.output ? `<div class="t-out">⎿  ${esc(ev.output)}</div>` : "";
+    return `<div class="ev tool${errCls}"><span class="m">●</span><span class="x"><span class="t-name">${esc(ev.tool || "Bash")}</span>(<span class="t-arg">${esc(ev.args || "")}</span>)${ts}</span>${out}</div>`;
+  }
+  if (t === "error") return `<div class="ev error"><span class="m">✕</span><span class="x">${esc(ev.text)}${ts}</span></div>`;
+  return `<div class="ev assistant"><span class="m">●</span><span class="x">${esc(ev.text)}${ts}</span></div>`;
+}
+
+async function renderStreamView(snap, win) {
+  const r = await fetch("/api/stream?win=" + encodeURIComponent(win));
+  const evs = await r.json();
+  const active = (snap.active_windows || []).find(w => w.win === win);
+  const badge = active ? `working (${active.elapsed_sec}s · ${active.agent})` : "idle";
+  const body = evs.length ? evs.map(renderEvent).join("") : `<div class="empty">No events yet for window "${esc(win)}".</div>`;
+  document.getElementById("main").innerHTML = `<div class="stream-wrap">
+    <div class="stream-head"><span>Window <strong>#${esc(win)}</strong> · ${esc(badge)}</span><span>heavy: ${esc(snap.heavy)}</span></div>
+    ${body}
+  </div>`;
+}
+
+function renderFooter(snap) {
+  const f = document.getElementById("footer");
+  if (snap.allow_send && activeTab && activeTab !== "status" && activeTab !== "tasks") {
+    f.innerHTML = `<form class="composer" onsubmit="sendPrompt(event)">
+      <input id="prompt-in" type="text" placeholder="Send prompt to #${esc(activeTab)}..." autocomplete="off">
+      <button type="submit">Send</button>
+    </form>`;
+  } else {
+    const wc = (snap.watchers || []).length;
+    const hShort = String(snap.heavy || "idle").split(":")[0];
+    const mode = snap.allow_send ? "interactive" : "read-only";
+    f.innerHTML = `<span>heavy: ${esc(hShort)}</span><span>·</span><span>watchers: ${wc}</span><span>·</span><span>${mode}</span><a class="foot-link" href="https://github.com/Mike-xi/agentbox" target="_blank" rel="noopener noreferrer">AgentBox · GitHub</a>`;
+  }
+}
+
+async function sendPrompt(e) {
+  e.preventDefault();
+  const inp = document.getElementById("prompt-in");
+  const text = (inp.value || "").trim();
+  if (!text) return;
+  inp.value = "";
+  await fetch("/api/send", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ win: activeTab, prompt: text })
+  });
+  await refresh();
+}
+
+async function render() {
+  if (!lastSnap) return;
+  renderTabs(lastSnap);
+  if (activeTab === "status") {
+    renderStatusView(lastSnap);
+  } else if (activeTab === "tasks") {
+    renderTasksView(lastSnap);
+  } else {
+    await renderStreamView(lastSnap, activeTab);
+  }
+  renderFooter(lastSnap);
+}
+
+async function refresh() {
+  const r = await fetch("/api/status");
+  lastSnap = await r.json();
+  await render();
+}
+
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 3000);
+</script>
+</body>
+</html>
+"""
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        return
+
+    def _send(self, code: int, content_type: str, body: bytes):
+        self.send_response(code)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        if parsed.path in ("/", "/index.html"):
+            self._send(200, "text/html; charset=utf-8", INDEX_HTML.encode("utf-8"))
+        elif parsed.path == "/api/status":
+            data = json.dumps(collect_snapshot(), ensure_ascii=False).encode("utf-8")
+            self._send(200, "application/json; charset=utf-8", data)
+        elif parsed.path == "/api/stream":
+            qs = parse_qs(parsed.query)
+            win = (qs.get("win") or [""])[0]
+            data = json.dumps(read_stream_events(win), ensure_ascii=False).encode("utf-8")
+            self._send(200, "application/json; charset=utf-8", data)
+        else:
+            self._send(404, "text/plain; charset=utf-8", b"Not Found")
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        if parsed.path == "/api/send":
+            if not ALLOW_SEND:
+                self._send(403, "application/json", b'{"error":"read-only mode"}')
+                return
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(min(length, 65536))
+            try:
+                body = json.loads(raw.decode("utf-8"))
+                win = str(body.get("win", "")).strip()
+                prompt = str(body.get("prompt", "")).strip()
+                agent = str(body.get("agent", win)).strip()
+                if not re.fullmatch(r"[\w.-]+", win) or not prompt:
+                    raise ValueError("invalid win or prompt")
+            except Exception as exc:
+                self._send(400, "application/json", json.dumps({"error": str(exc)}).encode("utf-8"))
+                return
+            runner = BIN_DIR / "agent-runner"
+            subprocess.Popen(
+                [sys.executable, str(runner), "--agent", agent, "--win", win, "--wait", "0", prompt],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            self._send(202, "application/json", b'{"status":"accepted"}')
+        else:
+            self._send(404, "text/plain; charset=utf-8", b"Not Found")
+
+
+def main(argv=None) -> int:
+    global ALLOW_SEND
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1)")
+    parser.add_argument("--port", type=int, default=8765, help="Port (default: 8765)")
+    parser.add_argument("--sample-sec", type=float, default=30.0, help="Telemetry sampling interval in seconds (default: 30)")
+    parser.add_argument("--allow-send", action="store_true", help="Enable interactive prompt sending from the web UI")
+    args = parser.parse_args(argv)
+    ALLOW_SEND = args.allow_send
+
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    _load_telemetry_series()
+    stop_ev = threading.Event()
+    sampler = threading.Thread(target=_sampler_loop, args=(stop_ev, max(1.0, args.sample_sec)), daemon=True)
+    sampler.start()
+
+    server = ThreadingHTTPServer((args.host, args.port), Handler)
+    print(f"AgentBox Live listening on http://{args.host}:{args.port} (state: {STATE_DIR}, allow_send={ALLOW_SEND})")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        stop_ev.set()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -4,7 +4,7 @@
 
 **收敛为 3 种**(单机部署 / 多机部署 / PD 分离部署),统一**单部署单元**承载(多机部署为同一部署单元内 2 个推理单元 master+worker;PD 分离为同一部署单元内 3 个推理单元 routeserver+prefill+decode;单机为 1 个推理单元 master)。副本数(单副本/多副本)由"用户可靠性需求"在步骤 1.3b 决策,不再独立枚举场景。
 
-> **核心规范(强制,官网+ModelArts 平台约束)**: 部署的第一推理单元(group 0 / `unit_configs[0]`)**不能**出现 worker 或 decode 启动的实例——ModelArts 在线服务所有请求都发送到 group 0,worker/decode 不具备接受请求功能。`unit_configs[0]` 必须是: 单机=master / 多机=master(实例数=1,不加 --headless) / PD 分离=routeserver(**专属池 0 卡自定义规格 custom_spec card=0;公共池预置 CPU 规格 vcpus≥4/16GB**,运行 RouteServer 单例(singleton/PD/pipeline 引擎))。
+> **核心规范(强制,官网+ModelArts 平台约束)**: 部署的第一推理单元(group 0 / `unit_configs[0]`)**不能**出现 worker 或 decode 启动的实例——ModelArts 在线服务所有请求都发送到 group 0,worker/decode 不具备接受请求功能。`unit_configs[0]` 必须是: 单机=master / 多机=master(实例数=1,不加 --headless) / PD 分离=routeserver(**专属池 0 卡自定义规格 custom_spec card=0;公共池 1 卡 NPU 预置规格(按芯片 ascend.npu=1)**,运行 RouteServer 单例(singleton/PD/pipeline 引擎))。
 
 ## 一、3 种部署形式对比(基础概念)
 
@@ -12,7 +12,7 @@
 |------|---------------|-------------------|-------------|
 | 推理单元数 | 1(master) | 2(master + worker) | **3**(routeserver + prefill + decode) |
 | data-parallel-size N | N=1 | N>1 | prefill/decode 各自 dp_size(官网 dp_size = 总卡数/tp_size;**实例规格 npu=每实例单节点内所有并行度乘积 TP×PCP 或 TP×DCP,非仅 TP**) |
-| 节点数 | ceil(TP_SIZE / 单节点卡数) | ceil(TP_SIZE × N / 单节点卡数) | prefill 节点数 + decode 节点数(各角色节点数 = ceil(各角色总卡数 / 单节点卡数);PP/DP 多节点时 = 跨节点数;**routeserver 不额外占 NPU 卡/节点**(专属池 `custom_spec card=0`;公共池预置 CPU 规格,语义一致),平台自动调度到 P/D 已有节点共享 CPU/内存,不影响其他任务使用卡) |
+| 节点数 | ceil(TP_SIZE / 单节点卡数) | ceil(TP_SIZE × N / 单节点卡数) | prefill 节点数 + decode 节点数(各角色节点数 = ceil(各角色总卡数 / 单节点卡数);PP/DP 多节点时 = 跨节点数;**专属池 routeserver 不额外占 NPU 卡/节点**(`custom_spec card=0`,平台调度到 P/D 节点共享 CPU/内存);**公共池 routeserver 占 1 卡 NPU 规格**,总卡数按 P+D+1 计,节点以平台调度为准) |
 | 并行方式 | TP ≤ 单节点卡数 | master+worker 主从结构,master 实例数=1,worker 实例数=N-1,经 rank table group 0 判定 | prefill/decode 各自独立 vLLM 实例,各组内 TP;routeserver 运行 RouteServer 单例(调度/健康检查/指标/追踪) |
 | KV Cache | 实例内 | 实例内 | prefill↔decode 经 Mooncake KV 传输;routeserver 不参与 KV |
 | 部署单元 | 1 | 1 | 1 |
@@ -22,7 +22,7 @@
 | 复杂度/成本 | 最低 | 中 | 最高 |
 | 启动顺序 | 单实例直启 | master 先启,worker 后启 | **先 prefill 后 decode 最后 routeserver**(官网 V9) |
 
-> **官网证据**: PD 分离三类角色(routeserver + prefiller + decoder)源自 vllm-ascend 官网 `pd_disaggregation_mooncake_multi_node.html` / `pd_disaggregation_mooncake_single_node.html`;routeserver 是 RouteServer 单例进程(singleton 集群模式,内置调度/健康检查/指标/追踪,多副本选主预留),不运行 vllm serve,不消耗 NPU 卡;**ModelArts 证据**: server_group_list group 0 = 流量入口,凡是对外提供 API 的角色(master、routeserver)必须落在 group 0(内网《ModelArts 上多机多角色部署》)。
+> **官网证据**: PD 分离三类角色(routeserver + prefiller + decoder)源自 vllm-ascend 官网 `pd_disaggregation_mooncake_multi_node.html` / `pd_disaggregation_mooncake_single_node.html`;routeserver 是 RouteServer 单例进程(singleton 集群模式,内置调度/健康检查/指标/追踪,多副本选主预留),不运行 vllm serve,进程本身不使用 NPU 算力(专属池用 0 卡规格;公共池无 0 卡规格,申请 1 卡 NPU 规格,该卡被占用);**ModelArts 证据**: server_group_list group 0 = 流量入口,凡是对外提供 API 的角色(master、routeserver)必须落在 group 0(内网《ModelArts 上多机多角色部署》)。
 
 ## 二、3 形式 × 副本数 R × 实例数 N 配置速查
 
@@ -32,7 +32,7 @@
 |------|-----------|--------------------------------|----------------------------------|------|
 | **single** | 1(master) | N=1(固定,单实例不可调) | R(默认 1,用户选) | `single` |
 | **multi_node** | 2(master + worker) | master 单元 count=1;worker 单元 count=N-1(N=data-parallel-size,用户选) | R(默认 1,用户选) | `multi_node` |
-| **pd** | 3(routeserver + prefill + decode) | routeserver 单元 count=1;prefill 单元 count=跨节点数(PP 节点数或 DP 节点数,以文档为准);decode 单元 count=跨节点数(DP 节点数);实例规格 npu=每实例单节点内所有并行度乘积(TP×PCP 或 TP×DCP) | R(默认 1,用户选) | `pd` |
+| **pd** | 3(routeserver + prefill + decode) | routeserver 单元 count=1(规格: 专属池 custom_spec card=0 / 公共池 1 卡 NPU,按芯片);prefill 单元 count=跨节点数(PP 节点数或 DP 节点数,以文档为准);decode 单元 count=跨节点数(DP 节点数);实例规格 npu=每实例单节点内所有并行度乘积(TP×PCP 或 TP×DCP) | R(默认 1,用户选) | `pd` |
 
 ## 三、ModelArts 部署关键概念(决策必备)
 
@@ -78,15 +78,17 @@ skill 标准 PD 模板(`templates/start_vllm_prefill.sh`/`start_vllm_decode.sh`/
 1. **1.3a 前 AskUserQuestion 披露**: "该模型文档拓扑(PP/PCP/DCP 多节点并行 + MooncakeConnectorV2)超出 skill 标准 PD 模板能力(单实例 prefill + V1),需基于文档脚本定制适配"
 2. **3.2 基于文档脚本定制** 统一 `start_vllm.sh`(**不套用 skill PD 模板**): PD 三角色分支(VLLM_ROLE)+ 完整 kv-transfer-config(含 `pp_size/pcp_size/dcp_size`)+ 文档参数(MooncakeConnectorV2/`VLLM_USE_V2_MODEL_RUNNER=1` 等);**部署时必须经 `--role-extra-json` 逐单元覆盖 cmd 与 envs(标准单元名默认 cmd 指向角色专用脚本,定制统一脚本场景 cmd 会 404)**
 3. **实例规格推导**: flavor npu = **每实例单节点内所有并行度乘积**(TP×PCP 或 TP×DCP,以文档为准;如 Prefill TP=4×PCP=4=16 卡占满 A3 单节点);**跨节点 PP/DP 经 count(实例数=PP 节点数 或 DP 节点数)表达**(ModelArts 平台无 PP/PCP/DCP 概念,节点内 PCP/DCP 经每实例卡数表达);违反=npu<TP×PCP 时 vLLM `local_world_size=TP×PCP` 启动 worker,local_rank 越界 `out of bounds` 崩溃
-4. **1.3c 节点数推导**: prefill 节点数(= PP 节点数) + decode 节点数(= DP 节点数),routeserver 不额外占 NPU 卡/节点(专属池 `custom_spec card=0`;公共池预置 CPU 规格,语义一致)
+4. **1.3c 节点数推导**: prefill 节点数(= PP 节点数) + decode 节点数(= DP 节点数);**专属池** routeserver `custom_spec card=0` 不额外占卡/节点,**公共池** routeserver 占 1 卡 NPU 规格(总卡数 P+D+1,节点以平台调度为准)
 
 **实例(Kimi K3.1 Pro A3 4P4D)**:
 | 角色 | 文档拓扑 | flavor npu | count(实例数) | 节点数 |
 |------|---------|-----------|--------------|-------|
-| routeserver | 1 节点 0 卡 | custom_spec card=0(专属池)/ 预置 CPU 规格(公共池) | 1 | 0(共享 P/D) |
+| routeserver | 专属池 0 卡 / 公共池 1 卡 | custom_spec card=0(专属池)/ 1 卡 NPU 规格(公共池,按芯片) | 1 | 专属池 0(共享 P/D);公共池按 1 卡计入总卡数 |
 | prefill | 4 节点 PP=4,每节点 TP=4×PCP=4=16 卡占满 | 16(TP×PCP) | 4(PP 节点数) | 4 |
 | decode | 4 节点 DP=4,每节点 TP=16 占满 | 16(TP) | 4(DP 节点数) | 4 |
 | **合计** | 8 节点 | — | — | **8** |
+
+> 上表为专属池示例(routeserver 0 卡)。公共池部署时 routeserver 改 1 卡 NPU 规格:总卡数 +1;若 P/D 节点已满卡(如上例 16 卡/节点),节点数需 +1(9 节点),以平台实际调度为准。
 
 ## 五、模型规模 × 硬件 → 部署形式速查(经验值,以文档为准)
 
@@ -128,7 +130,7 @@ skill 标准 PD 模板(`templates/start_vllm_prefill.sh`/`start_vllm_decode.sh`/
 |---------|-----------|----------------|----------------|
 | single | 1 | 1 × 1 × TP_SIZE × 1 = TP_SIZE | ceil(TP_SIZE / 单节点卡数) |
 | multi_node | 1 | 1 × 1 × TP_SIZE × N | ceil(TP_SIZE × N / 单节点卡数) |
-| pd(PD 分离) | 3(routeserver+prefill+decode) | prefill 总卡数 + decode 总卡数(各角色 = TP × 跨节点数;routeserver 不占 NPU 卡: 专属池 `card=0`/公共池预置 CPU 规格) | prefill 节点数 + decode 节点数(各角色节点数 = ceil(各角色总卡数 / 单节点卡数);PP/DP 多节点时 = 跨节点数;**routeserver 不额外占 NPU 卡/节点**,平台调度到 P/D 已有节点共享) |
+| pd(PD 分离) | 3(routeserver+prefill+decode) | prefill 总卡数 + decode 总卡数 + routeserver(专属池 0 卡/公共池 1 卡;各角色 = TP × 跨节点数) | 专属池: prefill 节点数 + decode 节点数(routeserver 0 卡共享);公共池: 按总卡数(含 routeserver 1 卡)装箱,节点以平台调度为准 |
 
 ModelArts 副本数 R(`group_configs[].count`,可靠性维度)与实例数 N(`unit_configs[].count`,单副本资源实例数维度)是**正交两维**,须独立询问,禁止建模为二元互斥;默认取最小(R=1, N=1),用户按需升级任一维度。依据 M 与第 1 步公式推导的单副本最小节点数决策:
 
@@ -145,7 +147,7 @@ ModelArts 副本数 R(`group_configs[].count`,可靠性维度)与实例数 N(`un
 
 2. **AskUserQuestion 让用户提供可部署节点总数 M**(文本输入),并在问题中披露按上表推导的当前形态最小节点数。若 `M < 最小节点数`,在问题中明确提示"节点不足,该形式不可行",请用户改形式或增加资源。
 
-按第 1 步公式与已确认的 N 计算单副本节点数与总占用节点数(R × 单副本节点数),与池内实测 M 比对后确认并记入 `NNODES`;routeserver 不额外占 NPU 卡/节点(专属池 `custom_spec card=0`,公共池预置 CPU 规格);池内实测节点数 ≤ 该下限时以池内节点数为准(同节点共置是合法调度结果);卡余量不足不阻断(服务进入排队,见 SKILL.md 步骤 4.3)。
+按第 1 步公式与已确认的 N 计算单副本节点数与总占用节点数(R × 单副本节点数),与池内实测 M 比对后确认并记入 `NNODES`;专属池 routeserver `custom_spec card=0` 不额外占卡/节点,公共池 routeserver 占 1 卡 NPU 规格(总卡数 P+D+1);池内实测节点数 ≤ 该下限时以池内节点数为准(同节点共置是合法调度结果);专属池卡余量不足不阻断(服务进入排队,见 SKILL.md 步骤 4.3)。
 
 ### 1.3d 记录方案(方案输入)
 

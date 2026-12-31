@@ -2,6 +2,7 @@ const { describe, it, before } = require("node:test");
 const assert = require("node:assert/strict");
 const { spawnSync } = require("child_process");
 const path = require("path");
+const pkg = require("../package.json");
 
 const root = path.join(__dirname, "..");
 const cli = path.join(root, "scripts", "pugongying", "content-square-cli.js");
@@ -34,7 +35,7 @@ describe("CLI smoke", () => {
   it("--version prints package version", () => {
     const r = run(["--version"]);
     assert.equal(r.code, 0);
-    assert.equal(r.stdout.trim(), "1.0.0");
+    assert.equal(r.stdout.trim(), pkg.version);
   });
 
   it("dry-run succeeds for all 8 boards (SKILL examples)", () => {
@@ -141,7 +142,8 @@ describe("CLI smoke", () => {
       assert.equal(r.code, 0, r.stderr || r.stdout);
       assert.equal(r.json.error_code, "DRY_RUN_OK");
       assert.equal(r.json.status, "dry_run");
-      assert.equal(r.json.metadata.skill_version, "1.0.0");
+      assert.equal(r.json.metadata.skill_version, pkg.version);
+      assert.equal(r.stderr, "");
     }
   });
 
@@ -192,5 +194,7 @@ describe("CLI smoke", () => {
     );
     assert.equal(r.code, 3);
     assert.equal(r.json.error_code, "AUTH_REQUIRED");
+    assert.match(r.stderr, /\[INFO\]/);
+    assert.doesNotMatch(r.stderr, /╔|\x1b\[/);
   });
 });

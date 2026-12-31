@@ -29,15 +29,22 @@ const channelsOf = async (account) => (await records(account)).filter(r => !r.ex
     console.log(`following ${name}: ${(await channelsOf(account)).map(c => c.label).join(', ') || 'no channels on its profile yet'}`); return;
   }
   if (cmd === 'unfollow' && x) {
-    if (isUrl(x)) delete s.feeds[base(x)]; else { const { account } = await resolveAccount(x); delete s.accounts[account]; }
+    if (isUrl(x)) delete s.feeds[base(x)]; else {
+      // by what the list says first: an account that no longer exists can still be taken off it
+      const mine = Object.keys(s.accounts).find(a => a.toLowerCase() === x.toLowerCase()) || Object.keys(s.accounts).find(a => s.accounts[a].name === x);
+      delete s.accounts[mine || (await resolveAccount(x)).account];
+    }
     save(s); console.log('removed'); return;
   }
   if (cmd === 'list') { for (const [a, v] of Object.entries(s.accounts)) console.log(`account  ${v.name}  ${a}`); for (const [u, v] of Object.entries(s.feeds)) console.log(`channel  ${v.label}  ${u}`); if (!Object.keys(s.accounts).length && !Object.keys(s.feeds).length) console.log('you follow nothing yet'); return; }
   if (cmd === 'new') {
     s.seen = s.seen || {};                                       // per channel: { etag, last } (last = newest date_published seen)
     const targets = new Map(Object.entries(s.feeds).map(([u, v]) => [u, v.label]));
-    for (const a of Object.keys(s.accounts)) for (const c of await channelsOf(a)) if (!targets.has(c.url)) targets.set(c.url, `${s.accounts[a].name} · ${c.label}`);
     const fresh = [], notes = [];
+    for (const a of Object.keys(s.accounts)) {                   // one account that can't be read must not stop the rest
+      const list = await channelsOf(a).catch(e => { notes.push(`${s.accounts[a].name}: its profile could not be read (${e.shortMessage || e.message}); if the account is gone:  node timeline.js unfollow ${a}`); return []; });
+      for (const c of list) if (!targets.has(c.url)) targets.set(c.url, `${s.accounts[a].name} · ${c.label}`);
+    }
     for (const [url, label] of targets) {
       const st = s.seen[url] || {};
       const r = await fetchSame(`${url}/feed?limit=20`, { headers: { 'user-agent': UA, ...(st.etag ? { 'if-none-match': st.etag } : {}) } }).catch(e => { notes.push(`${label}: ${e.message}`); return null; });   // one bad address must not stop the rest

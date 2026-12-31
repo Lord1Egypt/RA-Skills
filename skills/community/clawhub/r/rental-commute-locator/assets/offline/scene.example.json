@@ -1,0 +1,35 @@
+{
+  "title": "第 1 步｜可行通勤区域",
+  "subtitle": "公司地点 · 单程 45 分钟 · 0 换乘 · 工作日 08:00",
+  "footer": "离线底图 © OpenStreetMap contributors（ODbL）",
+  "center": [113.946, 22.536],
+  "zoom": 11.4,
+  "areas": [
+    {
+      "kind": "clean",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[113.936, 22.528], [113.956, 22.528], [113.956, 22.544], [113.936, 22.544], [113.936, 22.528]]]
+      }
+    }
+  ],
+  "lines": [
+    {
+      "ref": "1",
+      "name": "1号线",
+      "color": "#00AB39",
+      "width": 4.0,
+      "show_in_legend": true,
+      "segments": [
+        [[113.936, 22.532], [113.946, 22.534], [113.956, 22.536]]
+      ]
+    }
+  ],
+  "points": [
+    {"lon": 113.946, "lat": 22.536, "label": "公司", "kind": "company"},
+    {"lon": 113.954, "lat": 22.540, "label": "上车站", "kind": "station"},
+    {"lon": 113.944, "lat": 22.539, "label": "换乘大站", "kind": "hub"},
+    {"lon": 113.950, "lat": 22.531, "label": "示例组团 ¥4,500–6,000", "kind": "rent", "force_label": true, "label_offset": [10, -30]}
+  ],
+  "legend": ["clean", "company", "station", "hub", "rent"]
+}

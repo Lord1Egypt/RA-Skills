@@ -1,0 +1,52 @@
+name: subtitle-srt
+version: 0.1.0
+summary: "Субтитры SRT"
+description: "разбор SRT: номера, таймкоды, текст реплики. Применяй, когда задача из блока «Видео и монтаж»: субтитры srt. Keywords: субтитры, srt, vtt, субтит."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только файл, указанный вызывающим (--file), только на чтение"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "subtitle_srt.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "разбор SRT: номера, таймкоды, текст реплики"
+  - "проверка: пустые реплики, перекрытия, паузы, длина текста и скорость чтения"
+  - "сдвиг таймкодов на любое число секунд"
+  - "разбивка длинных реплик по словам с ограничением по длительности"
+  - "конвертация в WebVTT и выгрузка в файл"
+triggers:
+  - "задача из блока «Видео и монтаж»: субтитры srt;"
+  - "вход — локальный файл, сеть и API-ключи не нужны;"
+  - "нужно понятное объяснение и код выхода, а не «магия» без отчёта."

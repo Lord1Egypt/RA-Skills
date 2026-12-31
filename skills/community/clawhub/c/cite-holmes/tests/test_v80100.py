@@ -206,8 +206,8 @@ class F91_Regression(unittest.TestCase):
 
 class TestVersion(unittest.TestCase):
     def test_version_bumped(self):
-        self.assertEqual(vr.VERSION, "10.2.0")
-        self.assertIn("version: 10.2.0",
+        self.assertEqual(vr.VERSION, "10.6.0")
+        self.assertIn("version: 10.6.0",
                       open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8").read())
 
 

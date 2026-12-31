@@ -63,7 +63,7 @@ def _find_blueprint_path(root, chapter):
     return find_blueprint_file(root, chapter)
 
 
-def _mark_stale_unlocked(root, chapter, reason):
+def _mark_stale_unlocked(root, chapter, reason, reset_patch_rounds=False, increment_patch_round=False):
     """Mark every downstream artifact stale while the state lock is held."""
     root = Path(root)
     for artifact in (
@@ -90,7 +90,7 @@ def _mark_stale_unlocked(root, chapter, reason):
                 continue
             try:
                 meta, body = read_frontmatter(artifact)
-            except Exception:
+            except (OSError, ValueError):
                 continue
             if isinstance(meta, dict) and meta.get("_source_chapter") == chapter:
                 meta["status"] = "STALE"
@@ -112,13 +112,18 @@ def _mark_stale_unlocked(root, chapter, reason):
                     write_json_atomic(artifact, value)
 
     state_path = _state_path(root, chapter)
-    if state_path.is_file():
-        current = read_json(state_path)
-        if isinstance(current.get("metadata"), dict):
-            current["metadata"].pop("review", None)
-            current["metadata"].pop("review_kind", None)
-            current["metadata"].pop("review_hash", None)
-            current["metadata"].pop("review_hashes", None)
+    if state_path.is_file() or increment_patch_round:
+        current = read_json(state_path) if state_path.is_file() else {"chapter": chapter, "status": "PLANNED", "version": 0}
+        meta = dict(current.get("metadata", {})) if isinstance(current.get("metadata"), dict) else {}
+        meta.pop("review", None)
+        meta.pop("review_kind", None)
+        meta.pop("review_hash", None)
+        meta.pop("review_hashes", None)
+        if reset_patch_rounds:
+            meta["patch_rounds"] = 0
+        elif increment_patch_round:
+            meta["patch_rounds"] = int(meta.get("patch_rounds", 0)) + 1
+        current["metadata"] = meta
         current.update({"status": "PLANNED", "invalidated": reason, "version": int(current.get("version", 0)) + 1})
         write_json_atomic(state_path, current)
     _audit(root, {"action": "chapter.invalidate", "chapter": chapter, "reason": reason})
@@ -247,12 +252,12 @@ def _settlement_matches_current_inputs(root, chapter, settlement, body_hash):
         if wiki_file.is_file():
             try:
                 value, _ = read_frontmatter(wiki_file)
-            except Exception:
+            except (OSError, ValueError):
                 return False
         elif legacy_file.is_file():
             try:
                 value = read_json(legacy_file)
-            except Exception:
+            except (OSError, ValueError):
                 return False
         else:
             return False
@@ -467,8 +472,14 @@ def transition_chapter(root, chapter, target, metadata=None):
         return updated
 
 
-def invalidate_chapter(root, chapter, reason):
+def invalidate_chapter(root, chapter, reason, reset_patch_rounds=False, increment_patch_round=False):
     root = Path(root).resolve()
     lock = _novel_dir(root) / "locks" / "state.lock"
     with file_lock(lock):
-        _mark_stale_unlocked(root, chapter, reason)
+        _mark_stale_unlocked(
+            root,
+            chapter,
+            reason,
+            reset_patch_rounds=reset_patch_rounds,
+            increment_patch_round=increment_patch_round,
+        )

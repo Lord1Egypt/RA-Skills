@@ -2,6 +2,35 @@
 
 原 SKILL.md 章节，按需查阅。
 
+## 渲染后端链（0.71.0 更新）
+
+扫描/混合页渲染按 `pdftoppm → pypdfium2 → sips`（仅第 1 页兜底）顺序回退；`--renderer {auto,pdftoppm,pdfium,sips}` 可强制指定。后端选择进 OCR 缓存参数指纹（换后端自动失效旧缓存），实际后端记入 `pdf_meta.cache.renderers_used` 与每页 runtime；全部后端缺失时明确报「缺渲染后端」并列出装法，不静默失败。
+
+- pdftoppm：poppler（brew install poppler）；部分机器 `~/.cache/codex-runtimes/*/dependencies/bin/override/pdftoppm` 已自带可用二进制（2026-12-28 实测 v26.05.0），auto 链优先命中。
+- pypdfium2：`pip install pypdfium2`（纯轮子含 pdfium 动态库；本机 pymupdf 3.13 无预编译轮子的替代路线）。
+- sips：macOS 自带；对 PDF 出 RGBA 透明底，工具已自动合成白底再交 OCR；72dpi 出图后按页面物理尺寸重采样到目标 dpi，画质低于前两级（实测候选数偏少为如实结果）。
+
+dpi↔page_bbox（PDF 点，1in=72pt）换算口径不变。
+
+## 位图几何/文字薄层（cad_raster_draw，0.71.0 新增 / 0.72.1 流水线重构）
+
+PNG/JPG/渲染后的页面位图 → 几何候选 + 行级 OCR 文字（复用工程标注规则归类）+ 邻近文字关联。扫描 PDF 全通路：`cad_pdf_ocr`（渲染+文字）→ `cad_raster_draw`（几何）。
+
+**五级流水线（0.72.2）**：① 长线投影条带（≥min_len 矩形清涂）→ ② 组件级分类（斜线 PCA/圆 Kasa/RANSAC 弧/短段兜底，圆弧命中组件像素声明占用）→ ③ 正交笔画分解（行/列游程双向半宽重叠聚类 + 同轴碎片回拼 + 实心/曲度闸门）→ ④ 与先前线段去重 → ⑤ 残墨回收（已闸门笔画占用之外的残墨点云 Hough 直线提取：1° 步进 ρ 直方图取峰 → 线向间隙切 run → 精拟合 → 长度/长宽比/曲度/文字框/重复闸门；发射上限 600 防密集扫描件失控）。OCR 前置，文字框滤字（笔画 80% 在框内才滤）。001 对账横/竖段真实召回 71.4%（h 76.0% / v 66.8%）。
+
+```bash
+# PNG/JPG/渲染位图：几何 + 文字候选
+python3 scripts/run_cad.py cad_raster_draw 图.png --out-dir 目录
+# 大图限工作分辨率（坐标自动换算回原图像素）；跳过文字只出几何
+python3 scripts/run_cad.py cad_raster_draw 图.png --out-dir 目录 --max-side 2400 --no-text
+# 连通域线段最短长度单独调低（召回短墙线/分段线，代价是虚线小段增多）
+python3 scripts/run_cad.py cad_raster_draw 图.png --out-dir 目录 --min-cc-len 48
+```
+
+二轮增强（0.71.0 同日）：虚线小段抢救（`--min-dash-len`/`--min-dash-aspect`）、门弧-墙连通污染域的 RANSAC 弧分离（`--ransac-*` 参数）、大图分块 OCR（最长边 >2000 自动启用，`--ocr-tile`/`--ocr-tile-size`）。三轮增强：RANSAC 弧内点共线度双闸（`--ransac-aspect-min/max`，默认 3.0~5.0，过滤直线/团块伪圆，精度 52%→70%）、双通 OCR 合并（分块+整图去重，text 召回 49%→77.6%）、虚线共线分组（`dashed_line_group`）。001 样题命中率：line 34.7% / circle 27/31 / arc 82.4% / text 77.6%。密集扫描件候选量会放大，可用上述参数收紧；候选全部进人工复核。通用版（无 CAD 语义层）见 image-ocr 技能的 `raster_recognize.py`（0.5.0，同源算法，改动需双向同步）。
+
+边界：只输出几何+邻近文字关联候选，**不做 30 类工程对象语义分类**；全部候选进 `review_required`、`final_quantity=false`、坐标单位=像素、不参与测量；条数/最短长度随图像尺寸自适应、可参数化（已取消旧 graphic 模式的 ≤2400 降采样与 200 条硬上限）；可用 `cad_validate` 校验输出契约。001 样题实测命中率（2026-12-28，如实记录）：line 21.7%、circle 87.1%、arc 0%（门弧与墙线连通）、text 30.6%。
+
 ## PDF 图纸（识图候选，本机分流 + 本地 OCR）
 
 PDF 图纸先用本机 `pdf-inspector` 分类：文本型取原生文字，扫描/混合型用 `pdftoppm` 渲染后调本地 `image-ocr` 出线性文字候选。全部结果只作识图/文字候选，一律进 `review_candidates` 并标 `missing_layer/missing_unit/missing_scale`，不输出测量数量。

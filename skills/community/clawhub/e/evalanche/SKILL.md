@@ -182,6 +182,17 @@ AVALANCHE_NETWORK=base evalanche-mcp
 |------|-------------|
 | `pay_and_fetch` | x402 payment-gated HTTP request |
 
+### Private payments (eERC, Avalanche C-Chain and Fuji)
+Needs a local key, `@avalabs/eerc-sdk`, `EVALANCHE_EERC_CIRCUITS_DIR` and a contract (argument or `EVALANCHE_EERC_CONTRACT`). See `docs/eerc.md`.
+
+| Tool | Description |
+|------|-------------|
+| `eerc_register` | Register for private payments (once) |
+| `eerc_balance` | Decrypt the private balance of a token |
+| `eerc_deposit` | Move public tokens into the private balance (amount public) |
+| `eerc_transfer` | Send a private amount to a registered address, optional encrypted memo |
+| `eerc_withdraw` | Move tokens back to the public balance (amount public) |
+
 ### Reputation
 | Tool | Description |
 |------|-------------|
@@ -379,6 +390,8 @@ agent.transfer({ from: 'C', to: 'P', amount: '25' })
 ### x402 Payment Protocol
 - HTTP 402 Payment Required → parse requirements → sign payment → retry
 - `maxPayment` prevents overspending
+- The SDK supports opt-in x402 V2 exact EIP-3009 payments via `x402V2`. Confirm the chain, token, decimals, domain, recipient and per-request cap before opting in. Sellers can select `UltravioletaFacilitatorClient` explicitly. The MCP tool uses the legacy protocol.
+- Reconcile uncertain payments before retrying. A V2 receipt may accompany an HTTP error.
 
 ### Multi-VM (Avalanche X-Chain, P-Chain)
 - Requires **mnemonic** and `network: 'avalanche'` or `'fuji'`
@@ -442,7 +455,7 @@ Use [docs/live-smoke-checklist.md](/Users/jaack/Desktop/Github/evalanche/docs/li
 - A vault position can have verified shares but no `underlyingValue` when conversion fails. Honor the scan warning and medium confidence; never substitute shares for assets.
 - Historical v1.13.0 note: dYdX was optional before v1.14.0. Current installs must not add `@dydxprotocol/v4-client-js`; use Hyperliquid for perpetuals.
 - Historical v1.13.0 note: zero high/critical audit counts required the shipped security-overrides.json recipe at the consumer root. Current v1.14.0 consumer installs must pass the packaged clean-install audit and dependency-absence gates.
-- A2A task execution is not shipped. Existing agent-card identity support does not authorize or expose remote wallet actions.
+- A2A task execution was unavailable in v1.13.0. Since v1.19.0 the SDK provides `A2AServer` and `A2AClient` for explicitly configured skills. Existing agent-card identity support does not authorize or expose remote wallet actions.
 
 ## v1.14.0 Avalanche expansion
 

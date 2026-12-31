@@ -93,6 +93,18 @@ if __name__ == "__main__":
     unittest.main()
 
 
+def test_abbreviated_numeric_option_rejected():
+    """前缀缩写（--dv 代 --dv-allow）曾可绕过 strict-input 的选项名精确匹配，现应被 argparse 拒绝。"""
+    r = run_cli(['--calc', 'bus-cap'],
+                ['--dv', '0.5', '--esr', '0.1', '--i-ripple', '3', '--freq', '20000'])
+    assert r.returncode == 2, "abbreviated option not rejected: rc=%s out=%s err=%s" % (
+        r.returncode, r.stdout, r.stderr)
+    rs = run_cli(['--calc', 'brake-resistor'],
+                 ['--strict-input', '--input-spec', EX_SPEC, '--vd', '48'])
+    assert rs.returncode == 2, "abbreviated option in strict mode not rejected: rc=%s" % rs.returncode
+
+
+
 def test_strict_rejects_same_name_bare_override():
     """Deep-audit regression: bare CLI override of an existing JSON key must NOT be silently ignored."""
     skill_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))

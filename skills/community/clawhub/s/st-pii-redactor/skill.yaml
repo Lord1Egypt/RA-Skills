@@ -1,0 +1,46 @@
+name: pii-redactor
+version: 0.1.0
+summary: "Маскировка персональных данных (pii-redactor)"
+description: "Находит и маскирует персональные данные в тексте и выгрузках: телефоны, e-mail, паспортные данные, карты, СНИЛС, ИНН и адреса. Используй, когда нужно выполнить задачу из блока «Разработка». Keywords: персональные данные, пдн, маскирование.…"
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только файл, указанный вызывающим (--file), только на чтение"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "pii_redactor.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+triggers:
+  - "текст или выгрузка идёт клиенту или вовне компании"
+  - "нужно проверить, не осталось ли личных данных в документе"
+  - "логи или переписку надо обезличить перед передачей"

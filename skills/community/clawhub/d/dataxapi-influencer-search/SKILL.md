@@ -63,7 +63,7 @@ Seeing the plan is free and needs no key; running is charged per call and needs 
 dataxapi run creators platforms=douyin,tiktok 'query=咖啡' --plan
 ```
 
-With these inputs the plan is 2 calls, at most $0.004, about $0.004 when every call returns a typical page (price book 192, catalog revision 567d45f03acc203c). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 5 calls or $0.1.
+With these inputs the plan is 2 calls, at most $0.004, about $0.004 when every call returns a typical page (price book 197, catalog revision d47997e3f68b38b0). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 5 calls or $0.1.
 
 2. **Tell the user** what the plan says it can cost at most, then run it, capped at that amount, with the table written to a file:
 

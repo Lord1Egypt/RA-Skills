@@ -63,10 +63,11 @@ def load_onboarding_config(project_root: Path) -> dict[str, Any] | None:
         project_root: The project root directory.
 
     Returns:
-        Parsed config dict, or None if the file does not exist, cannot
-        be parsed, or is not a YAML mapping (errors are logged to stderr).
-        Returning None for non-mapping content prevents AttributeError
-        crashes in callers that call ``.get()`` on the result.
+        Parsed config dict (an empty/comment-only file yields ``{}``),
+        or None if the file does not exist, cannot be parsed, or is not a
+        YAML mapping (errors are logged to stderr). Returning None for
+        unreadable/non-mapping content prevents AttributeError crashes and
+        lets callers refuse to overwrite a corrupt file.
     """
     config_path = project_root / CONFIG_YAML
     if not config_path.is_file():
@@ -103,7 +104,11 @@ def load_onboarding_config(project_root: Path) -> dict[str, Any] | None:
                 "fix the self-reference, then retry."
             )
             return None
-    return config
+        return config
+    # Empty/comment-only YAML: yaml.safe_load returns None. Return an empty
+    # mapping (matching load_config_strict, `config set`, and doctor --fix)
+    # so callers distinguish "present but empty" from "missing/corrupt".
+    return {}
 
 
 def _load_refresh_config(project_root: Path) -> dict[str, Any] | None:

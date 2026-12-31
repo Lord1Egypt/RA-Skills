@@ -64,7 +64,7 @@ What an order carries:
 - Money in **dollars as JSON numbers**: `salePrice`, `platformFee`, `taxCollected`, `shippingCharged`, plus `feeSource` (`exact` = what the marketplace charged, or `estimated`). `appShare` is what a connected OAuth app took from the sale (null = none). `labelCost` is the primary parcel only; use `totalLabelCostCents` from `/shipments`.
 - `sku`, `quantity`, and `lineItems[]`: `{ lineKey, listingId, inventoryItemId, platformListingId, sku, variantId, quantity, unitPrice, total }` (dollars). A multi-item marketplace order is several Crossly orders sharing `platformOrderId`, each with its own `lineKey`.
 - `orderNumber`: the readable number of a Crossly sale (null elsewhere). Show `orderNumber ?? platformOrderId`.
-- `buyerUsername`, `buyerEmail`, and `buyerAddress` (`{ name, line1, line2?, city, state, zip, country, phone? }`). On session-based marketplaces (Poshmark, Mercari, Depop, Vinted…) the address arrives minutes after the sale. Don't ship until it is present.
+- `buyerUsername`, `buyerEmail`, and `buyerAddress` (`{ name, line1, line2?, city, state, zip, country, phone? }`). On Poshmark, Mercari, Depop, Vinted and similar marketplaces the address arrives minutes after the sale. Don't ship until it is present.
 - `detailsPending: true`: the sale was recorded before its price and buyer loaded; money is null and `lineItems` is `[]` until then.
 - Shipping: `carrier`, `service`, `trackingNumber`, `shippingLabelUrl`, `shippedAt`, `deliveredAt`, `carrierStatus`, `trackingHistory`, `carrierTracking` (who reports progress), `shipByAt` (the marketplace's deadline, null when unknown) and `handlingTimeDays`.
 - Trade: `channel`, `purchaseOrderRef`, `trade` (the on-account invoice behind a wholesale order: `invoiceStatus`, `dueAt`, `totalCents`, `balanceCents`, …) and `buyerCompany` (`{ id, name }` or null).
@@ -101,7 +101,7 @@ for (;;) {
 }
 ```
 
-`GET /v1/sales` takes only `page` and `limit` (1-100, default 25). A sale has `salePrice`, `platformFee`, `shippingCost`, `shippingCharged`, `taxCollected`, `costOfGoods`, `netProfit` and `refundedAmount` (**decimal strings, dollars**), `currency`, `feeSource`, `platform`, `platformOrderId`, `orderId`, `listingId`, `inventoryItemId`, `variantSku`, `detailsPending`, `cancelledAt`, `appShare`, `detectedBy` (`webhook`, `extension_poll`, `email_fallback`, `health_sweep`, `manual`, …) and `detectedAt`. There is no endpoint for a single sale; use the linked order or page the list. For totals use the analytics endpoints (`crossly.analytics.summary()`, see **crossly-analytics-profit**) instead of summing pages.
+`GET /v1/sales` takes only `page` and `limit` (1-100, default 25). A sale has `salePrice`, `platformFee`, `shippingCost`, `shippingCharged`, `taxCollected`, `costOfGoods`, `netProfit` and `refundedAmount` (**decimal strings, dollars**), `currency`, `feeSource`, `platform`, `platformOrderId`, `orderId`, `listingId`, `inventoryItemId`, `variantSku`, `detailsPending`, `cancelledAt`, `appShare`, `detectedBy` (`webhook`, `email_fallback`, `health_sweep`, `manual`, …) and `detectedAt`. There is no endpoint for a single sale; use the linked order or page the list. For totals use the analytics endpoints (`crossly.analytics.summary()`, see **crossly-analytics-profit**) instead of summing pages.
 
 Pages shift while new sales arrive. On a busy account, sync orders with `updatedSince` rather than walking `/v1/sales` page by page.
 

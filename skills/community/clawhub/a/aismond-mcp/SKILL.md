@@ -1,7 +1,7 @@
 ---
 name: aismond-mcp
 description: Audit attack surface, OSINT app risk, CVEs, and open ports.
-version: 1.0.0
+version: 1.1.0
 author: AISMOND
 license: MIT
 tags:
@@ -29,7 +29,7 @@ Connect to AISMOND's stateless Streamable HTTP MCP server for external attack su
   ```json
   POST https://api.aismond.com/api/mcp/tokens/sandbox
   ```
-- **Pro+ live token:** Create a scoped `asmd_live_*` Bearer token at `https://app.aismond.com/settings` to unlock all 8 fleet exposure, identity auditing, and active verification tools.
+- **Pro+ live token:** Create a scoped `asmd_live_*` Bearer token at `https://app.aismond.com/settings` to unlock all 14 fleet exposure, advisory, device posture, fleet app, identity, coverage gap, compliance, and active verification tools (plus 4 SOC playbook prompts).
 - Pass the token in `Authorization: Bearer <token>` (or `X-API-Key: <token>`).
 - Docs and Glama listing: `https://www.aismond.com/mcp` · `https://glama.ai/mcp/connectors/com.aismond/aismond-mcp`
 
@@ -48,11 +48,17 @@ Connect to AISMOND's stateless Streamable HTTP MCP server for external attack su
 | `aismond_vet_app` | Free Sandbox & Pro+ | `read:apps` | OSINT risk score (0–100), Shadow RMM/KEV/EOL detection, and silent WinGet/PowerShell containment commands. |
 | `aismond_check_cve_advisory` | Free Sandbox & Pro+ | `read:exposures` | CVE advisory metadata, CISA KEV status, affected default ports, severity, and remediation guidance. |
 | `aismond_list_companies` | Pro+ | `read:exposures` | List scoped companies with device, public IP, risk score, and exposed port metrics. |
-| `aismond_get_exposure_summary` | Pro+ | `read:exposures` | External attack surface summary, active port scan results, live-open ports, and EOL/KEV app counts for one company. |
+| `aismond_get_exposure_summary` | Pro+ | `read:exposures` | External attack surface summary, perimeter OS fingerprints, live-open ports, composite device risk metrics, and EOL/KEV/Shadow RMM/banned app counts for one company. |
 | `aismond_get_recent_risks` | Pro+ | `read:exposures` | Newly opened ports, newly first-seen risky IPs, and newly surfaced risky apps from the last 1–30 days. |
-| `aismond_check_cve_impact` | Pro+ | `read:exposures` | Multi-tenant CVE blast radius across companies, public IPs, authorized ranges, and installed apps. |
-| `aismond_audit_identities` | Pro+ | `read:agents` | Audit non-human and AI agent cybersecurity identities across the scoped tenant. |
+| `aismond_check_cve_impact` | Pro+ | `read:exposures` | Multi-tenant CVE blast radius across companies, public IPs, authorized ranges, and installed apps (stored results only; optional disproven proof). |
+| `aismond_audit_identities` | Pro+ | `read:agents` | Audit human Entra ID users and non-human/AI agent cybersecurity identities with threat intel filters across the scoped tenant. |
 | `aismond_trigger_verification` | Pro+ | `trigger:validation` | Queue non-destructive active port scan and CVE verification using dedicated EU cloud scanners for owned IPs. |
+| `aismond_list_advisories` | Pro+ | `read:exposures` | List tracked CVE and CISA KEV advisories with live fleet impact counts (defaults to affected items only). |
+| `aismond_get_device_posture` | Pro+ | `read:exposures` | Ranked risky devices list or single-device dossier (composite risk, direct vs shared gateway/NAT exposure, OS metadata, geo/impossible travel, risky apps). |
+| `aismond_list_fleet_apps` | Pro+ | `read:apps` | Fleet-wide installed apps filtered by Shadow RMM, CISA KEV, banned policy, EOL/outdated, or category with WinGet upgrade commands. |
+| `aismond_get_identity_detail` | Pro+ | `read:agents` | Deep human or AI identity posture, correlated devices, consented OAuth apps, and cached sign-in/directory audit activity. |
+| `aismond_get_coverage_gaps` | Pro+ | `read:exposures` | Asset monitoring blind spots (missing agent, EDR, MDM, or RMM) plus sanitized connector sync health. |
+| `aismond_get_compliance_readiness` | Pro+ | `read:exposures` | Stored March 2027 Chrome TLS / PQC readiness findings and opt-in NSPM-19 IT/OT/Hybrid posture snapshots. |
 
 ## Workflow
 
@@ -62,7 +68,8 @@ Connect to AISMOND's stateless Streamable HTTP MCP server for external attack su
 3. Present the returned risk score, evidence chips, and containment/remediation commands verbatim.
 
 ### 2. Fleet Triage & Active Verification (Pro+)
-1. Call `aismond_list_companies` to enumerate scoped tenants and highest risk scores.
-2. Call `aismond_get_exposure_summary` and `aismond_get_recent_risks` (`days: 7`) to identify live-open ports and recent exposure changes.
-3. Call `aismond_check_cve_impact` for active KEV advisories or `aismond_audit_identities` for AI/OAuth identity exposure.
-4. For any unverified tenant-owned IP requiring confirmation, call `aismond_trigger_verification` (strictly non-destructive, owned assets only).
+1. Call `aismond_list_companies` and `aismond_list_advisories` (`only_affected: true, only_kev: true`) to rank client risk and active KEV exposure.
+2. Call `aismond_get_exposure_summary`, `aismond_get_recent_risks` (`days: 7`), and `aismond_get_coverage_gaps` to identify newly opened ports, blind spots, and stale/failing connectors.
+3. Call `aismond_get_device_posture` (list then `device_id`) to separate `direct_exposed` servers from `shared_gateway` office NATs and inspect composite risk, impossible travel, and risky apps.
+4. Call `aismond_list_fleet_apps` (`risk_filter: "shadow_rmm"` or `"kev"`), `aismond_audit_identities` (`only_threat_intel: true`), and `aismond_get_identity_detail` for deep identity/app triage.
+5. Call `aismond_get_compliance_readiness` for stored PQC or NSPM-19 snapshots, and `aismond_trigger_verification` strictly for unverified tenant-owned public IPs requiring active confirmation.

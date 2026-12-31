@@ -1,0 +1,21 @@
+name: correlation-scan
+slug: correlation-scan
+version: 0.1.0
+category: data
+subgroup: -
+description: "Определяет числовые колонки и отбрасывает текстовые. Применяй, когда найти взаимосвязанные показатели в выгрузке. Keywords: корреляция, csv, статистика, признаки."
+summary: "Correlation Scan — корреляции в CSV"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [data, beta]

@@ -7,14 +7,15 @@ import json
 from pathlib import Path
 from typing import Optional, Dict, Any, Union
 
-from .blueprint import validate_blueprint, BlueprintError
+from .blueprint import validate_blueprint, find_blueprint_file, BlueprintError
 from .context import build_context, ContextError
-from .io import file_lock, read_json, safe_id, sha256_file, write_json_atomic
+from .io import file_lock, read_frontmatter, read_json, safe_id, sha256_file, write_json_atomic
 from .review import apply_review, ReviewError
 from .settlement import apply_settlement, SettlementError
 from .state import (
     STATES,
     InvalidTransition,
+    _find_chapter_body_path,
     init_project,
     read_chapter_state,
     transition_chapter,
@@ -53,29 +54,57 @@ def _pipeline_checkpoint_path(root: Path) -> Path:
 
 
 def _get_blueprint_file(root: Path, chapter: str) -> Path:
-    candidates = (
-        root / "blueprints" / f"{chapter}.md",
-        root / "blueprints" / f"{chapter}.json",
-        root / "wiki" / "blueprints" / f"{chapter}.md",
-        root / "wiki" / "blueprints" / f"{chapter}.json",
-    )
-    for c in candidates:
-        if c.is_file():
-            return c
-    return root / "blueprints" / f"{chapter}.md"
+    found = find_blueprint_file(root, chapter)
+    return found if found is not None else root / "blueprints" / f"{chapter}.md"
 
 
 def _get_chapter_file(root: Path, chapter: str) -> Path:
-    candidates = (
-        root / "chapters" / f"{chapter}.md",
-        root / "chapters" / f"{chapter}.txt",
-        root / "wiki" / "chapters" / f"{chapter}.md",
-        root / "wiki" / "chapters" / f"{chapter}.txt",
-    )
-    for c in candidates:
-        if c.is_file():
-            return c
-    return root / "chapters" / f"{chapter}.md"
+    found = _find_chapter_body_path(root, chapter)
+    return found if found is not None else root / "chapters" / f"{chapter}.md"
+
+
+def _find_review_artifact(root: Path, chapter: str, kind: str) -> Optional[Path]:
+    md_path = root / "reviews" / f"{chapter}-{kind}.md"
+    json_path = root / ".novelforge" / "reviews" / f"{chapter}-{kind}.json"
+    if md_path.is_file():
+        return md_path
+    if json_path.is_file():
+        try:
+            data = read_json(json_path)
+            if isinstance(data, dict) and data.get("status") != "STALE":
+                return json_path
+        except (OSError, ValueError):
+            return json_path
+    return None
+
+
+def _read_review_artifact(path: Path, chapter: str, kind: str) -> Dict[str, Any]:
+    if path.suffix == ".md":
+        artifact, _body = read_frontmatter(path)
+        artifact = dict(artifact) if isinstance(artifact, dict) else {}
+        artifact.setdefault("chapter", chapter)
+        artifact.setdefault("kind", kind)
+        return artifact
+    return read_json(path)
+
+
+def _find_settlement_proposal(root: Path, chapter: str) -> Optional[Path]:
+    for candidate in (
+        root / "settlements" / f"{chapter}.md",
+        root / "settlements" / f"{chapter}.json",
+    ):
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def _read_settlement_artifact(path: Path, chapter: str) -> Dict[str, Any]:
+    if path.suffix == ".md":
+        artifact, _body = read_frontmatter(path)
+        artifact = dict(artifact) if isinstance(artifact, dict) else {}
+        artifact.setdefault("chapter", chapter)
+        return artifact
+    return read_json(path)
 
 
 def _build_io_contract(root: Path, target_chapter: str, current_status: str) -> Dict[str, Any]:
@@ -148,16 +177,13 @@ def _build_io_contract(root: Path, target_chapter: str, current_status: str) -> 
             ],
             "output": {
                 "role": "text_review",
-                "path": str(root / ".novelforge" / "reviews" / f"{target_chapter}-text.json"),
-                "format": "json",
+                "path": str(root / "reviews" / f"{target_chapter}-text.md"),
+                "format": "markdown",
                 "template": {
-                    "chapter": target_chapter,
-                    "kind": "text",
-                    "source_hash": "<sha256 of chapter_text>",
                     "result": "PASS",
                     "checks": [],
                 },
-                "description": "文本质量与风格诊断报告",
+                "description": "文本质量与风格诊断报告（由脚本校验并落盘 .novelforge/reviews/）",
             },
             "advance_command": advance_cmd,
         }
@@ -170,16 +196,13 @@ def _build_io_contract(root: Path, target_chapter: str, current_status: str) -> 
             ],
             "output": {
                 "role": "engine_review",
-                "path": str(root / ".novelforge" / "reviews" / f"{target_chapter}-engine.json"),
-                "format": "json",
+                "path": str(root / "reviews" / f"{target_chapter}-engine.md"),
+                "format": "markdown",
                 "template": {
-                    "chapter": target_chapter,
-                    "kind": "engine",
-                    "source_hash": "<sha256 of chapter_text>",
                     "result": "PASS",
                     "checks": [],
                 },
-                "description": "故事连续性与引擎方法卡审查报告",
+                "description": "故事连续性与引擎方法卡审查报告（由脚本校验并落盘 .novelforge/reviews/）",
             },
             "advance_command": advance_cmd,
         }
@@ -193,15 +216,12 @@ def _build_io_contract(root: Path, target_chapter: str, current_status: str) -> 
             ],
             "output": {
                 "role": "settlement",
-                "path": str(root / "settlements" / f"{target_chapter}.json"),
-                "format": "json",
+                "path": str(root / "settlements" / f"{target_chapter}.md"),
+                "format": "markdown",
                 "template": {
-                    "schema": 1,
-                    "chapter": target_chapter,
-                    "source_hash": "<sha256 of chapter_text>",
                     "facts": [],
                 },
-                "description": "章节事实结算（实体属性、关系变化、伏笔推进）",
+                "description": "章节事实结算（实体属性、关系变化、伏笔推进；由脚本绑定哈希并落盘）",
             },
             "advance_command": advance_cmd,
         }
@@ -278,10 +298,18 @@ def get_pipeline_status(root_input: Optional[Union[str, Path]] = None, chapter: 
     bp_file = _get_blueprint_file(root, target_chapter)
     txt_file = _get_chapter_file(root, target_chapter)
     ctx_file = root / ".novelforge" / "context" / f"{target_chapter}.json"
-    tr_file = root / ".novelforge" / "reviews" / f"{target_chapter}-text.json"
-    er_file = root / ".novelforge" / "reviews" / f"{target_chapter}-engine.json"
+    tr_file = _find_review_artifact(root, target_chapter, "text")
+    er_file = _find_review_artifact(root, target_chapter, "engine")
     st_file = root / ".novelforge" / "settlements" / f"{target_chapter}.json"
-    st_proposal = root / "settlements" / f"{target_chapter}.json"
+    st_proposal = _find_settlement_proposal(root, target_chapter)
+
+    has_applied_settlement = False
+    if st_file.is_file():
+        try:
+            st_data = read_json(st_file)
+            has_applied_settlement = isinstance(st_data, dict) and st_data.get("status") != "STALE"
+        except (OSError, ValueError):
+            has_applied_settlement = False
 
     checkpoint_file = _pipeline_checkpoint_path(root)
     checkpoint = read_json(checkpoint_file) if checkpoint_file.is_file() else {}
@@ -290,9 +318,9 @@ def get_pipeline_status(root_input: Optional[Union[str, Path]] = None, chapter: 
         "blueprint": bp_file.is_file(),
         "context_ticket": ctx_file.is_file(),
         "chapter_text": txt_file.is_file() and len(txt_file.read_text(encoding="utf-8").strip()) > 0,
-        "text_review": tr_file.is_file(),
-        "engine_review": er_file.is_file(),
-        "settlement": st_proposal.is_file() or st_file.is_file(),
+        "text_review": tr_file is not None,
+        "engine_review": er_file is not None,
+        "settlement": st_proposal is not None or has_applied_settlement,
     }
 
     can_advance = False
@@ -321,21 +349,21 @@ def get_pipeline_status(root_input: Optional[Union[str, Path]] = None, chapter: 
             can_advance = True
             next_action = "APPLY_TEXT_REVIEW"
         else:
-            blocked_reason = f"Missing text review: .novelforge/reviews/{target_chapter}-text.json"
+            blocked_reason = f"Missing text review: reviews/{target_chapter}-text.md"
             next_action = "PERFORM_TEXT_REVIEW"
     elif current_status == "TEXT_PASS":
         if artifacts["engine_review"]:
             can_advance = True
             next_action = "APPLY_ENGINE_REVIEW"
         else:
-            blocked_reason = f"Missing engine review: .novelforge/reviews/{target_chapter}-engine.json"
+            blocked_reason = f"Missing engine review: reviews/{target_chapter}-engine.md"
             next_action = "PERFORM_ENGINE_REVIEW"
     elif current_status == "ENGINE_PASS":
         if artifacts["settlement"]:
             can_advance = True
             next_action = "APPLY_SETTLEMENT"
         else:
-            blocked_reason = f"Missing settlement: .novelforge/settlements/{target_chapter}.json"
+            blocked_reason = f"Missing settlement: settlements/{target_chapter}.md"
             next_action = "WRITE_SETTLEMENT"
     elif current_status == "SETTLED":
         can_advance = True
@@ -527,20 +555,20 @@ def advance_pipeline(
                 break
 
         elif current_state == "DRAFTED":
-            tr_file = root / ".novelforge" / "reviews" / f"{target_chapter}-text.json"
-            if not tr_file.is_file():
+            tr_file = _find_review_artifact(root, target_chapter, "text")
+            if tr_file is None:
                 record_pipeline_checkpoint(
                     root,
                     target_chapter,
                     stage="TEXT_REVIEW",
                     state=current_state,
                     interrupted=True,
-                    reason=f"Text review artifact missing: .novelforge/reviews/{target_chapter}-text.json",
+                    reason=f"Text review artifact missing: reviews/{target_chapter}-text.md",
                 )
                 step_log.append("Waiting for text review")
                 break
             try:
-                tr_artifact = read_json(tr_file)
+                tr_artifact = _read_review_artifact(tr_file, target_chapter, "text")
                 if tr_artifact.get("result") != "PASS":
                     record_pipeline_checkpoint(
                         root,
@@ -568,20 +596,20 @@ def advance_pipeline(
                 break
 
         elif current_state == "TEXT_PASS":
-            er_file = root / ".novelforge" / "reviews" / f"{target_chapter}-engine.json"
-            if not er_file.is_file():
+            er_file = _find_review_artifact(root, target_chapter, "engine")
+            if er_file is None:
                 record_pipeline_checkpoint(
                     root,
                     target_chapter,
                     stage="ENGINE_REVIEW",
                     state=current_state,
                     interrupted=True,
-                    reason=f"Engine review artifact missing: .novelforge/reviews/{target_chapter}-engine.json",
+                    reason=f"Engine review artifact missing: reviews/{target_chapter}-engine.md",
                 )
                 step_log.append("Waiting for engine review")
                 break
             try:
-                er_artifact = read_json(er_file)
+                er_artifact = _read_review_artifact(er_file, target_chapter, "engine")
                 if er_artifact.get("result") != "PASS":
                     record_pipeline_checkpoint(
                         root,
@@ -609,11 +637,11 @@ def advance_pipeline(
                 break
 
         elif current_state == "ENGINE_PASS":
-            proposal_file = root / "settlements" / f"{target_chapter}.json"
+            proposal_file = _find_settlement_proposal(root, target_chapter)
             target_st = root / ".novelforge" / "settlements" / f"{target_chapter}.json"
             st_artifact = None
-            if proposal_file.is_file():
-                st_artifact = read_json(proposal_file)
+            if proposal_file is not None:
+                st_artifact = _read_settlement_artifact(proposal_file, target_chapter)
             elif target_st.is_file():
                 raw = read_json(target_st)
                 if raw.get("status") == "APPLIED" and raw.get("applied") is True:
@@ -627,6 +655,17 @@ def advance_pipeline(
                             interrupted=True, reason=f"Settlement transition failed: {exc}",
                         )
                         break
+                elif raw.get("status") == "STALE":
+                    record_pipeline_checkpoint(
+                        root,
+                        target_chapter,
+                        stage="SETTLEMENT",
+                        state=current_state,
+                        interrupted=True,
+                        reason=f"Settlement artifact missing (previous settlement is STALE): settlements/{target_chapter}.md",
+                    )
+                    step_log.append("Waiting for fresh settlement artifact")
+                    break
                 else:
                     st_artifact = raw
                     target_st.unlink()
@@ -637,7 +676,7 @@ def advance_pipeline(
                     stage="SETTLEMENT",
                     state=current_state,
                     interrupted=True,
-                    reason=f"Settlement artifact missing: settlements/{target_chapter}.json",
+                    reason=f"Settlement artifact missing: settlements/{target_chapter}.md",
                 )
                 step_log.append("Waiting for settlement artifact")
                 break

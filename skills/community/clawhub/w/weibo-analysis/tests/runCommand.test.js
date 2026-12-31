@@ -2,7 +2,7 @@ const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
 const path = require("node:path");
-const { CliFail, AUTH_MESSAGE } = require("../scripts/utils/runCommand");
+const { CliFail, AUTH_MESSAGE, withResumeHint } = require("../scripts/utils/runCommand");
 const pkg = require("../package.json");
 
 const root = path.join(__dirname, "..");
@@ -52,6 +52,39 @@ describe("runCommand helpers", () => {
       "GUAIKEI_API_TOKEN 未配置或格式无效。须为 16-256 位字母、数字、下划线或连字符",
     );
     assert.equal(AUTH_MESSAGE.includes("http"), false);
+  });
+});
+
+describe("withResumeHint", () => {
+  const SAMPLE_ID = "123e4567-e89b-42d3-a456-426614174000";
+
+  it("adds --id hint for TIMEOUT and NETWORK_ERROR when id exists", () => {
+    const req = { id: SAMPLE_ID };
+    assert.match(
+      withResumeHint({ code: "TIMEOUT", message: "任务仍在处理中, 请稍后重试" }, req),
+      new RegExp(`--id ${SAMPLE_ID}`),
+    );
+    assert.match(
+      withResumeHint(
+        { code: "NETWORK_ERROR", message: "请求超时或连接被重置" },
+        req,
+      ),
+      new RegExp(`--id ${SAMPLE_ID}`),
+    );
+  });
+
+  it("does not add --id hint without id or for other codes", () => {
+    assert.equal(
+      withResumeHint(
+        { code: "NETWORK_ERROR", message: "请求超时或连接被重置" },
+        {},
+      ),
+      "请求超时或连接被重置",
+    );
+    assert.equal(
+      withResumeHint({ code: "TASK_FAILED", message: "获取失败" }, { id: SAMPLE_ID }),
+      "获取失败",
+    );
   });
 });
 
@@ -216,6 +249,33 @@ describe("search / post / comment dry-run and fail-fast", () => {
     assert.equal(json.request.url, "hello");
   });
 
+  it("comment numeric mid dry-run passes", () => {
+    const r = run("comment-cli.js", ["--url", "5369045752217697", "--dry-run"]);
+    assert.equal(r.status, 0, r.stderr);
+    const json = parseStdout(r);
+    assert.equal(json.status, "dry_run");
+    assert.equal(json.request.url, "5369045752217697");
+  });
+
+  it("comment t.cn dry-run passes", () => {
+    const r = run("comment-cli.js", ["--url", "https://t.cn/A6xxxx", "--dry-run"]);
+    assert.equal(r.status, 0, r.stderr);
+    const json = parseStdout(r);
+    assert.equal(json.status, "dry_run");
+    assert.equal(json.request.url, "https://t.cn/A6xxxx");
+  });
+
+  it("comment homepage → INVALID_URL", () => {
+    const r = run("comment-cli.js", [
+      "--url",
+      "https://weibo.com/u/6105713761",
+      "--dry-run",
+    ]);
+    assert.equal(r.status, 1);
+    const json = parseStdout(r);
+    assert.equal(json.error_code, "INVALID_URL");
+  });
+
   it("comment empty argv → INVALID_ARGS exit 2", () => {
     const r = run("comment-cli.js", []);
     assert.equal(r.status, 2);
@@ -256,5 +316,67 @@ describe("AUTH_REQUIRED after successful prepare", () => {
     assert.equal(json.request.command, "comment");
     assert.equal(json.request.url, commentUrl);
     assert.equal("url_raw" in json.request, false);
+  });
+});
+
+const SAMPLE_ID = "123e4567-e89b-42d3-a456-426614174000";
+
+describe("--id resume gates", () => {
+  it("search --id dry-run request is command+id only", () => {
+    const r = run("search-cli.js", ["--id", SAMPLE_ID, "--dry-run"]);
+    assert.equal(r.status, 0, r.stderr);
+    const json = parseStdout(r);
+    assert.equal(json.status, "dry_run");
+    assert.deepEqual(json.request, { command: "search", id: SAMPLE_ID });
+  });
+
+  it("search --id with empty token is AUTH_REQUIRED", () => {
+    const r = run("search-cli.js", ["--id", SAMPLE_ID]);
+    assert.equal(r.status, 3);
+    const json = parseStdout(r);
+    assert.equal(json.error_code, "AUTH_REQUIRED");
+    assert.deepEqual(json.request, { command: "search", id: SAMPLE_ID });
+  });
+
+  it("search --id mixed with keyword is INVALID_ARGS", () => {
+    const r = run("search-cli.js", ["--id", SAMPLE_ID, "--keyword", "AI"]);
+    assert.equal(r.status, 2);
+    const json = parseStdout(r);
+    assert.equal(json.error_code, "INVALID_ARGS");
+    assert.match(json.message, /不可与业务参数混用/);
+  });
+
+  it("bad --id is INVALID_ARGS", () => {
+    const r = run("search-cli.js", ["--id", "not-a-uuid"]);
+    assert.equal(r.status, 2);
+    const json = parseStdout(r);
+    assert.equal(json.error_code, "INVALID_ARGS");
+    assert.match(json.message, /36 位任务 uuid/);
+  });
+
+  it("hot --id dry-run does not create default category", () => {
+    const r = run("hot-cli.js", ["--id", SAMPLE_ID, "--dry-run"]);
+    assert.equal(r.status, 0, r.stderr);
+    const json = parseStdout(r);
+    assert.equal(json.status, "dry_run");
+    assert.deepEqual(json.request, { command: "hot", id: SAMPLE_ID });
+    assert.equal("category" in json.request, false);
+  });
+
+  it("hot --id mixed with --category is INVALID_ARGS", () => {
+    const r = run("hot-cli.js", ["--id", SAMPLE_ID, "--category", "fun"]);
+    assert.equal(r.status, 2);
+    const json = parseStdout(r);
+    assert.equal(json.error_code, "INVALID_ARGS");
+  });
+
+  it("json-args id dry-run works", () => {
+    const r = run("search-cli.js", [
+      "--json-args",
+      `{"id":"${SAMPLE_ID}","dry_run":true}`,
+    ]);
+    assert.equal(r.status, 0, r.stderr);
+    const json = parseStdout(r);
+    assert.deepEqual(json.request, { command: "search", id: SAMPLE_ID });
   });
 });

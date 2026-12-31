@@ -1,7 +1,6 @@
 # Narrative Engine contract
 
-Novel Core treats every writing method as a state-aware plug-in. An engine is
-not a voice mandate and it cannot change the Core state machine.
+An engine is a state-aware plug-in; it cannot change the Core state machine.
 
 ## Required files
 
@@ -51,6 +50,5 @@ after its predicate matches; it is never a global rule.
 ## Extension boundary
 
 Users may add engines without changing Novel Core. Core validates the file
-contract, path safety, hashes, and output shape. It does not judge an engine's
-literary taste. Style detectors are separate, advisory by default, and may be
-promoted to project gates explicitly.
+contract, path safety, hashes, and output shape. Style detectors are separate,
+advisory by default, and may be promoted to project gates explicitly.

@@ -1,6 +1,6 @@
 ---
 name: rizamo
-description: Publish and schedule social media posts on Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube, Google Business Profile, X, Bluesky, Telegram and Discord with Rizamo, see how they did, and answer comments and messages. Use when the user wants to post or schedule social content, check post or account analytics, or reply to their audience.
+description: Publish and schedule social media posts on Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube, Google Business Profile, Pinterest, X, Bluesky, Telegram, Discord, Mastodon and Slack with Rizamo, see how they did, and answer comments and messages. Use when the user wants to post or schedule social content, check post or account analytics, or reply to their audience.
 metadata:
   openclaw:
     envVars:
@@ -35,7 +35,7 @@ To connect a social account, get a link with `get_connect_link` (`GET /connect/<
 
 1. Find the profile and its accounts: `GET /profiles`, then `GET /accounts?profileId=<id>`.
 2. Add each image or video Rizamo can download: `POST /media` with `{ "url": "https://..." }`. Keep `media.id`.
-3. For a TikTok account: `GET /accounts/<id>/tiktok/creator-info` and ask the user the choices. For a Discord account: `GET /accounts/<id>/discord/channels` (`list_discord_channels`) and ask the user which channel; it has no default and goes in the target's `options.discord.channelId` (a forum or media channel also needs `options.discord.title`).
+3. For a TikTok account: `GET /accounts/<id>/tiktok/creator-info` and ask the user the choices. For a Discord account: `GET /accounts/<id>/discord/channels` (`list_discord_channels`) and ask the user which channel; it has no default and goes in the target's `options.discord.channelId` (a forum or media channel also needs `options.discord.title`). For a Slack account: `GET /accounts/<id>/slack/channels` (`list_slack_channels`) and ask the user which channel; it has no default and goes in the target's `options.slack.channelId` (a private channel is not listed: someone types `/invite @Rizamo` in it first, then its id works). For a Pinterest account: `GET /accounts/<id>/pinterest/boards` (`list_pinterest_boards`) and ask the user which board; it goes in the target's `options.pinterest.boardId`.
 4. Check it: `POST /posts/validate` with the post below. Fix every `problems` entry; `warnings` would stop it later.
 5. Create it as a draft:
 

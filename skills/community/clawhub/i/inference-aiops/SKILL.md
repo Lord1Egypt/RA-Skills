@@ -26,7 +26,7 @@ compatibility: >
   Engines: vLLM (with its Ray Serve control plane), SGLang, and TGI. SGLang/TGI are single-process servers with engine-agnostic observability (health, running-model inventory, request metrics, queue depth, latency RCA); Ray-shaped scale/drain writes are vLLM-only and raise a teaching error on a SGLang/TGI target.
   Metrics: each engine's Prometheus /metrics endpoint is parsed directly — no Prometheus server is required.
   Webhooks: none — no outbound calls beyond the configured Ray dashboard and vLLM services.
-  SSL: verify_ssl defaults to true; disable only for self-signed lab certificates.
+  SSL: For network services use verified TLS (verify_ssl set to true) and a trusted CA. Check the endpoint scheme before supplying credentials.
   Transitive dependencies: httpx (HTTP client) and the MCP SDK. No post-install scripts or background services.
   Validation status: behaviour is exercised against mocked vLLM/Ray responses; unverified against multi-GPU tensor/pipeline-parallel deployments, real GPU thermal/throttle telemetry, and multi-node drain (see docs/VERIFICATION.md).
 ---

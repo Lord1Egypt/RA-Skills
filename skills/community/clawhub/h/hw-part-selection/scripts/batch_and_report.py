@@ -91,6 +91,9 @@ def check_batch(spec: dict) -> dict:
         unverified.append(f"实测最大日期码跨度约 {max_span_weeks} 周，但未提供 rules.maxDateCodeSpanWeeks 阈值，未做超期判定（不内置行业通用阈值）")
 
     # 介质材料一致性（MLCC dielectric 或显式 material 字段）
+    miss_die = [i for i, it in enumerate(items) if not str(it.get("dielectric") or "").strip()]
+    if miss_die:
+        unverified.append(f"{len(miss_die)}/{len(items)} 个条目缺 dielectric 字段（如 items[{miss_die[0]}]），介质材料一致性未完整判定")
     dies = sorted({str(it.get("dielectric") or "").strip() for it in items if str(it.get("dielectric") or "").strip()})
     if len(dies) > 1:
         sev = "ERROR" if rules.get("forbidMixedDielectric", True) else "WARN"
@@ -98,6 +101,9 @@ def check_batch(spec: dict) -> dict:
                          "detail": f"批次内介质材料/温度特性不一致：{dies}（如 X7R 与 C0G 混料会直接改变容温特性与 DC 偏压曲线）",
                          "action": "按介质材质分批 IQC 拦截；若仅取货备注差异请在 input 中核对是否真不同 dielectric"})
 
+    miss_rough = [i for i, it in enumerate(items) if it.get("copperRoughnessUm") is None]
+    if miss_rough:
+        unverified.append(f"{len(miss_rough)}/{len(items)} 个条目缺 copperRoughnessUm 字段（如 items[{miss_rough[0]}]），铜箔粗糙度一致性未完整判定")
     roughs = [it.get("copperRoughnessUm") for it in items if it.get("copperRoughnessUm") is not None]
     rough_spread_pct = None
     if len(roughs) >= 2 and all(_num(r) and r >= 0 for r in roughs):
@@ -110,6 +116,9 @@ def check_batch(spec: dict) -> dict:
                              "action": "高频/射频链路须锁定铜箔类型（如 RTF/HVLP）与批次，必要时实测插损与阻抗"})
         elif not _num(lim):
             unverified.append(f"铜箔粗糙度差异 {rough_spread_pct}%（{mn}–{mx} μm）已算出，但未给 maxCopperRoughnessSpreadPct 阈值，未判超限")
+    miss_mat = [i for i, it in enumerate(items) if not str(it.get("material") or "").strip()]
+    if miss_mat:
+        unverified.append(f"{len(miss_mat)}/{len(items)} 个条目缺 material 字段（如 items[{miss_mat[0]}]），工艺材质一致性未完整判定")
     mats = sorted({str(it.get("material") or "").strip() for it in items if str(it.get("material") or "").strip()})
     if len(mats) > 1:
         findings.append({"code": "BATCH-MATERIAL-MIX", "severity": "WARN",

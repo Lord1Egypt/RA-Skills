@@ -1,19 +1,17 @@
 ---
 name: masheev-cli
 description: >-
-  Operate a Masheev workspace from the terminal with the masheev CLI. Use when
-  asked to log in to Masheev from a shell, script inbox or contact tasks, get
-  JSON output for automation, reply to a customer from the command line, run
-  Masheev as a local MCP server (masheev mcp serve), or install the Masheev MCP
-  server into Claude, Codex, Cursor, OpenClaw or Hermes (masheev mcp install).
+  Use when working with a Masheev workspace from a terminal: "log in to
+  Masheev", script inbox or contact tasks, get JSON output, reply to a
+  customer from the command line, run a local Masheev MCP server, or write the
+  Masheev MCP settings for Claude, Codex, Cursor, OpenClaw or Hermes.
 license: Apache-2.0
 compatibility: >-
   Requires the masheev CLI (npm package @masheev/cli, Node.js 20+) and a
-  Masheev account. Prerelease: verify `masheev --version` before relying on a
-  command.
+  Masheev account.
 metadata:
   author: masheev
-  version: "0.1.0"
+  version: "0.2.0"
   openclaw:
     homepage: https://docs.masheev.com/connect/cli
     requires:
@@ -34,11 +32,12 @@ metadata:
 
 `masheev` is the command-line client for a Masheev workspace. It uses the same
 permissions and server-side safety rules as the Masheev MCP server: billing,
-irreversible deletes and credential operations are not available, and sending
-to a customer always goes through a draft first.
+irreversible deletes and credential operations are not available.
+`masheev reply` goes through a draft. `masheev messages create` sends at once:
+do not use it to answer customers.
 
-> Prerelease. Run `masheev --help` and `masheev <command> --help` on the
-> installed version and follow what it reports over this file.
+Run `masheev --help` and `masheev <command> --help` on the installed version
+and follow what it reports over this file.
 
 ## Sign in
 
@@ -46,7 +45,8 @@ to a customer always goes through a draft first.
 npm install -g @masheev/cli    # Node.js 20+
 masheev upgrade                # update to the latest npm release (--check only compares)
 masheev login                  # browser sign-in (authorization code + PKCE)
-masheev login --read-only      # read access only
+masheev login --no-browser     # print the sign-in link instead of opening it
+masheev login --read-only      # read access only; cannot save drafts
 masheev login --send           # also allow sending replies (masheev:send)
 masheev login --token < key    # agent key from Developers -> Connect an agent
 masheev whoami --json

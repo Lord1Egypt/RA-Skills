@@ -137,7 +137,7 @@ def breadcrumbs(md,target,row,current_group,courses,mapping,b):
     if root:
         if courses[root]['md']==md:crumbs.append(html.escape(root))
         else:
-            crumbs.append(f'<a href="{b.relurl(courses[root]["html"],target)}">{root}</a>')
+            crumbs.append(f'<a href="{b.relurl(courses[root]["html"],target)}">{html.escape(root)}</a>')
             chapter=b.OUT/'docs'/current_group/'_章节目录.md'
             if label!=root:
                 if md==chapter:crumbs.append(html.escape(label))

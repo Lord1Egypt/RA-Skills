@@ -2,6 +2,7 @@ const constants = require("../config/constants");
 const { requestApi, pollTaskResult } = require("../utils/request");
 const { pickCost, pickTaskId } = require("../utils/cost");
 const { SkillError } = require("../utils/errors");
+const { keepObjectItems } = require("../utils/results");
 
 function buildBody(params) {
   const body = {};
@@ -87,7 +88,7 @@ async function getContentSquareTask(token, _params, taskId) {
       true,
     );
   }
-  return { results: response.data, cost };
+  return { results: keepObjectItems(response.data), cost };
 }
 
 module.exports = {

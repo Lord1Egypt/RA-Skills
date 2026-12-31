@@ -1,0 +1,21 @@
+name: keyword-research
+slug: keyword-research
+version: 0.1.0
+category: web-quality
+subgroup: -
+description: "Собирает семантику страницы из видимого текста: частотность униграмм и биграмм, вес заголовков, title и description, плотность ключевых слов и рекомендации — какие термины вынести в title, где перебор. Keywords: семантика страницы, ключевые слова, частотность запросов, keyword research, что вынести в title."
+summary: "Keyword Research — семантика страницы"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_only, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [web-quality, beta]

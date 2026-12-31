@@ -3,7 +3,7 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 13,
   "count": 16,
-  "product_count": 63
+  "product_count": 64
  },
  "products": [
   {
@@ -3471,6 +3471,41 @@
     "20年"
    ],
    "highlights": "保障120种重疾+60种轻症，含身故责任，大公司前海人寿品牌服务有保障",
+   "min_coverage": null,
+   "max_coverage": null,
+   "coverage_period_duration_value": null,
+   "coverage_period_duration_unit": "lifetime",
+   "coverage_period_is_lifetime": true,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "在售老品"
+  },
+  {
+   "id": "ext-TFQG-KSWY",
+   "name": "同方全球「康盛无忧」保险产品计划",
+   "company": "同方全球人寿",
+   "type": "重疾险",
+   "subtype": "终身重疾",
+   "delisting_time": "仍在售",
+   "key_benefits": [
+    "80种重疾+28种轻症",
+    "重疾或身故赔付120%基本保额",
+    "轻症额外赔24%"
+   ],
+   "premium_per_10k": 290,
+   "coverage_period": "终身",
+   "waiting_period": "90天",
+   "notes": "重疾+身故双重保障，轻症额外给付",
+   "is_active": true,
+   "payment_term": "20年",
+   "payment_choices": [
+    "趸交",
+    "3年",
+    "5年",
+    "10年",
+    "15年",
+    "20年"
+   ],
+   "highlights": "保障120种重疾+60种轻症，含身故责任，大公司同方全球人寿品牌服务有保障",
    "min_coverage": null,
    "max_coverage": null,
    "coverage_period_duration_value": null,

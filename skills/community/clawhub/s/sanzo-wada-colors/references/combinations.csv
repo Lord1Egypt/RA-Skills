@@ -1,0 +1,437 @@
+id,modern_number,month,colors,hexes,shares,contrast
+two-color-1,1,,english-red cerulean-blue,#C15227 #207EA5,,1.0
+two-color-2,2,,dark-tyrian-blue yellow-orange,#3F4B5D #FF9820,,4.1
+two-color-3,3,,pale-lemon-yellow raw-sienna,#F8E58F #B07835,,2.9
+two-color-4,4,,red-violet isabella-color,#562C57 #BC9D68,,4.3
+two-color-5,5,,cossack-green vanderpoels-blue,#4F7A4C #2C5674,,1.5
+two-color-6,6,,deep-indigo grenadine-pink,#392F36 #F86C56,,4.4
+two-color-7,7,,glaucous-green orange,#A3B7A4 #FA4E15,,1.6
+two-color-8,8,,cinnamon-rufous grayish-lavender-fuji,#BA774E #A2A3D1,,1.4
+two-color-9,9,,dull-blue-violet violet-red,#807098 #623156,,2.2
+two-color-10,10,,dark-citrine cinnamon-rufous,#8A793E #BA774E,,1.1
+two-color-11,11,,mineral-gray ivory-buff,#929085 #D6BD8B,,1.7
+two-color-12,12,,green-blue isabella-color,#4E8990 #BC9D68,,1.5
+two-color-13,13,,raw-sienna vernonia-purple,#B07835 #8A5564,,1.5
+two-color-14,14,,naples-yellow spinel-red,#ECC772 #D96483,,2.1
+two-color-15,15,,grayish-lavender-fuji benzol-green,#A2A3D1 #1E848F,,1.8
+two-color-16,16,,pale-kings-blue-kamenozoki vandyke-red,#ABBCC4 #853638,,4.1
+two-color-17,17,,eugenia-red-usuhi sea-green,#C04052 #37A990,,1.7
+two-color-18,18,,dusky-madder-violet fawn,#442C42 #B49785,,4.5
+two-color-19,19,,night-green mars-brown-tobacco,#69C466 #76503A,,3.2
+two-color-20,20,,laelia-pink calamine-blue,#BB8DA3 #55BEC7,,1.2
+two-color-21,21,,grenadine-pink sea-green,#F86C56 #37A990,,1.0
+two-color-22,22,,deep-lyons-blue yellow,#303792 #FCD703,,7.1
+two-color-23,23,,light-mauve cinnamon-buff,#8562A8 #F0B662,,2.6
+two-color-24,24,,vernonia-purple sepia,#8A5564 #68573E,,1.1
+two-color-25,25,,etruscan-red nile-blue,#BA594A #B3CDC7,,2.7
+two-color-26,26,,pale-raw-umber golden-yellow,#826542 #C98C29,,1.8
+two-color-27,27,,corinthian-pink slate-color,#F2A49E #4A4B4F,,4.3
+two-color-28,28,,deep-indigo madder-brown,#392F36 #7E3A36,,1.5
+two-color-29,29,,salvia-blue kronbergs-green,#9BA8CA #87825C,,1.6
+two-color-30,30,,mineral-gray pompeian-red,#929085 #A73C38,,1.9
+two-color-31,31,,pale-lemon-yellow red-orange,#F8E58F #CC3931,,3.9
+two-color-32,32,,night-green ochraceous-salmon,#69C466 #E1A166,,1.0
+two-color-33,33,,raw-sienna slate-color,#B07835 #4A4B4F,,2.3
+two-color-34,34,,eosine-pink neutral-gray,#F3797F #A6A6A2,,1.0
+two-color-35,35,,carmine-red light-brown-drab,#9B1835 #AE8E84,,2.7
+two-color-36,36,,sulphine-yellow turquoise-green,#BF9F34 #A7DDBB,,1.6
+two-color-37,37,,red-violet brick-red,#562C57 #965248,,1.8
+two-color-38,38,,diamine-green deep-lyons-blue,#1F764C #303792,,1.7
+two-color-39,39,,carmine helvetia-blue,#B9042C #32598A,,1.0
+two-color-40,40,,vinaceous-tawny citron-yellow,#B06245 #B0AD35,,1.8
+two-color-41,41,,dark-citrine calamine-blue,#8A793E #55BEC7,,1.9
+two-color-42,,,violet orange-yellow-yamabuki,#522F80 #E8AB0A,,4.9
+two-color-42-first,42,,violet yellow-ocher,#522F80 #CDA02D,,4.1
+two-color-43,43,,aconite-violet corinthian-pink,#9671B6 #F2A49E,,1.9
+two-color-44,44,,olympic-blue light-porcelain-green,#5D7FA7 #51978E,,1.2
+two-color-45,45,,seashell-pink lemon-yellow,#F3C6AF #F2DC25,,1.1
+two-color-46,46,,orange black,#FA4E15 #2C2726,,4.3
+two-color-47,47,,grayish-lavender-usu etruscan-red,#B29FA8 #BA594A,,1.8
+two-color-48,48,,rosolane-purple helvetia-blue,#AC3B95 #32598A,,1.3
+two-color-49,49,,pale-kings-blue-kamenozoki blue,#ABBCC4 #3155BF,,3.3
+two-color-50,50,,dusky-madder-violet ivory-buff,#442C42 #D6BD8B,,6.8
+two-color-51,51,,blue carmine-red,#3155BF #9B1835,,1.2
+two-color-52,52,,black sulphur-yellow,#2C2726 #F2E3AD,,11.4
+two-color-53,53,,yellow-orange dusky-madder-violet,#FF9820 #442C42,,5.7
+two-color-54,54,,benzol-green light-glaucous-blue,#1E848F #97B6BF,,2.0
+two-color-55,55,,old-rose white,#BA5C64 #F8F3E8,,3.9
+two-color-56,56,,grayish-lavender-usu violet,#B29FA8 #522F80,,4.0
+two-color-57,57,,taupe-brown slate-color,#6B4448 #4A4B4F,,1.0
+two-color-58,58,,sea-green hays-russet,#37A990 #804838,,2.4
+two-color-59,59,,citrine eosine-pink,#9D8E47 #F3797F,,1.2
+two-color-60,60,,dark-tyrian-blue pale-lemon-yellow,#3F4B5D #F8E58F,,6.9
+two-color-61,61,,cotinga-purple light-green-yellow,#572B44 #C0CC3A,,6.5
+two-color-62,62,,black yellow,#2C2726 #FCD703,,10.4
+two-color-63,63,,victoria-lake cerulean-blue,#6C3D3B #207EA5,,1.9
+two-color-64,64,,aconite-violet dark-soft-violet,#9671B6 #5C5882,,1.6
+two-color-65,65,,sulphine-yellow calamine-blue,#BF9F34 #55BEC7,,1.1
+two-color-66,66,,olive-green olive-ocher,#6F6B3F #BBA551,,2.2
+two-color-67,67,,dark-tyrian-blue olympic-blue,#3F4B5D #5D7FA7,,2.1
+two-color-68,68,,yellow light-brown-drab,#FCD703 #AE8E84,,2.1
+two-color-69,69,,black warm-gray,#2C2726 #A79B80,,5.3
+two-color-70,70,,lincoln-green raw-sienna,#5B5E3E #B07835,,1.7
+two-color-71,71,,ochraceous-salmon pompeian-red,#E1A166 #A73C38,,2.8
+two-color-72,72,,pale-kings-blue-kamenozoki sulphur-yellow,#ABBCC4 #F2E3AD,,1.5
+two-color-73,73,,rainette-green pale-raw-umber,#7D8159 #826542,,1.3
+two-color-74,74,,green-blue turquoise-green,#4E8990 #A7DDBB,,2.5
+two-color-75,75,,pale-kings-blue-kamenozoki violet-blue,#ABBCC4 #443F6E,,4.9
+two-color-76,76,,pale-lemon-yellow warm-gray,#F8E58F #A79B80,,2.1
+two-color-77,77,,eugenia-red-usuhi vanderpoels-blue,#C04052 #2C5674,,1.5
+two-color-78,78,,venice-green pinkish-cinnamon,#4EBEBA #EAAF6D,,1.1
+two-color-79,79,,green-blue madder-brown,#4E8990 #7E3A36,,2.0
+two-color-80,80,,sulphur-yellow light-mauve,#F2E3AD #8562A8,,3.7
+two-color-81,81,,golden-yellow warm-gray,#C98C29 #A79B80,,1.0
+two-color-82,82,,hays-russet dusky-madder-violet,#804838 #442C42,,1.7
+two-color-83,83,,violet-blue olive-buff,#443F6E #CAC191,,5.2
+two-color-84,84,,seashell-pink deep-slate-green,#F3C6AF #38423F,,6.6
+two-color-85,85,,antwerp-blue vinaceous-tawny,#18658A #B06245,,1.4
+two-color-86,86,,raw-sienna sea-green,#B07835 #37A990,,1.2
+two-color-87,87,,citron-yellow corinthian-pink,#B0AD35 #F2A49E,,1.1
+two-color-88,88,,blue seashell-pink,#3155BF #F3C6AF,,4.2
+two-color-89,89,,yellow-orange violet-blue,#FF9820 #443F6E,,4.4
+two-color-90,90,,aconite-violet eosine-pink,#9671B6 #F3797F,,1.4
+two-color-91,91,,victoria-lake orange-rufous,#6C3D3B #BF6931,,2.2
+two-color-92,92,,coral-red benzol-green,#E5756C #1E848F,,1.4
+two-color-93,93,,light-glaucous-blue citrine,#97B6BF #9D8E47,,1.5
+two-color-94,94,,dusky-green ivory-buff,#2C4948 #D6BD8B,,5.3
+two-color-95,95,,hays-russet dull-violet-black,#804838 #323443,,1.6
+two-color-96,96,,olive yellow-ocher,#64573F #CDA02D,,2.9
+two-color-97,97,,corinthian-pink etruscan-red,#F2A49E #BA594A,,2.2
+two-color-98,98,,madder-brown violet-blue,#7E3A36 #443F6E,,1.1
+two-color-99,99,,pale-lemon-yellow cerulean-blue,#F8E58F #207EA5,,3.6
+two-color-100,100,,buffy-citrine dull-blue-violet,#957E4B #807098,,1.1
+two-color-101,101,,deep-lyons-blue cameo-pink,#303792 #DEB0B1,,5.2
+two-color-102,102,,ivory-buff orange-rufous,#D6BD8B #BF6931,,2.1
+two-color-103,103,,dusky-madder-violet cinnamon-rufous,#442C42 #BA774E,,3.4
+two-color-104,104,,sulphur-yellow carmine-red,#F2E3AD #9B1835,,6.3
+two-color-105,105,,cameo-pink chromium-green,#DEB0B1 #768B5F,,1.9
+two-color-106,106,,dull-violet-black antwerp-blue,#323443 #18658A,,1.9
+two-color-107,107,,light-grayish-olive apricot-yellow,#93875D #F8CA0E,,2.2
+two-color-108,108,,eosine-pink brick-red,#F3797F #965248,,2.1
+two-color-109,109,,pale-lemon-yellow blackish-olive,#F8E58F #585542,,5.9
+two-color-110,110,,brown vandyke-brown,#90563E #664735,,1.4
+two-color-111,111,,pale-lemon-yellow yellow-green,#F8E58F #8CC43E,,1.6
+two-color-112,112,,black grenadine-pink,#2C2726 #F86C56,,5.1
+two-color-113,113,,seashell-pink vandyke-brown,#F3C6AF #664735,,5.3
+two-color-114,114,,antwerp-blue orange-yellow-yamabuki,#18658A #E8AB0A,,3.1
+two-color-115,115,,naples-yellow peach-red,#ECC772 #EC4C36,,2.2
+two-color-116,116,,blue-violet cameo-pink,#6F5EA0 #DEB0B1,,2.8
+two-color-117,117,,carmine black,#B9042C #2C2726,,2.1
+two-color-118,118,,vandyke-brown yellow-ocher,#664735 #CDA02D,,3.4
+two-color-119,119,,dark-tyrian-blue light-glaucous-blue,#3F4B5D #97B6BF,,4.1
+two-color-120,120,,cameo-pink pompeian-red,#DEB0B1 #A73C38,,3.2
+three-color-1,121,,lincoln-green ochraceous-salmon brown,#5B5E3E #E1A166 #90563E,,3.0
+three-color-2,122,,benzol-green cream-yellow carmine,#1E848F #F5B74A #B9042C,,3.7
+three-color-3,123,,coral-red taupe-brown lemon-yellow,#E5756C #6B4448 #F2DC25,,5.9
+three-color-4,124,,olive-yellow yellow-ocher pale-burnt-lake,#A1964C #CDA02D #7E2E36,,3.7
+three-color-5,125,,cerulean-blue fawn violet-blue,#207EA5 #B49785 #443F6E,,3.5
+three-color-6,126,,yellow-ocher deep-lyons-blue ivory-buff,#CDA02D #303792 #D6BD8B,,5.5
+three-color-7,127,,cinnamon-buff pistachio-green dark-soft-violet,#F0B662 #6E8C71 #5C5882,,3.6
+three-color-8,128,,venice-green light-mauve corinthian-pink,#4EBEBA #8562A8 #F2A49E,,2.4
+three-color-9,129,,khaki salvia-blue apricot-yellow,#AD8442 #9BA8CA #F8CA0E,,2.1
+three-color-10,130,,carmine-red violet raw-sienna,#9B1835 #522F80 #B07835,,2.6
+three-color-11,131,,english-red peacock-blue raw-sienna,#C15227 #1D88A0 #B07835,,1.2
+three-color-12,132,,citrine golden-yellow sulphur-yellow,#9D8E47 #C98C29 #F2E3AD,,2.5
+three-color-13,133,,sea-green vandyke-red citrine,#37A990 #853638 #9D8E47,,2.8
+three-color-14,134,,eosine-pink light-mauve red-violet,#F3797F #8562A8 #562C57,,4.1
+three-color-15,135,,salvia-blue sulphur-yellow cossack-green,#9BA8CA #F2E3AD #4F7A4C,,3.8
+three-color-16,136,,red-violet scarlet dull-viridian-green,#562C57 #AC1E27 #3E8D68,,2.7
+three-color-17,137,,etruscan-red pistachio-green cinnamon-buff,#BA594A #6E8C71 #F0B662,,2.5
+three-color-18,138,,golden-yellow venice-green lemon-yellow,#C98C29 #4EBEBA #F2DC25,,2.0
+three-color-19,139,,neutral-gray deep-indigo salvia-blue,#A6A6A2 #392F36 #9BA8CA,,5.4
+three-color-20,140,,golden-yellow slate-color antwerp-blue,#C98C29 #4A4B4F #18658A,,3.0
+three-color-21,141,,orange dark-tyrian-blue yellow-green,#FA4E15 #3F4B5D #8CC43E,,4.2
+three-color-22,142,,hydrangea-red salvia-blue sulphine-yellow,#974F53 #9BA8CA #BF9F34,,2.4
+three-color-23,143,,warm-gray blue lilac,#A79B80 #3155BF #A480A1,,2.4
+three-color-24,144,,orange black rosolane-purple,#FA4E15 #2C2726 #AC3B95,,4.3
+three-color-25,145,,dull-violet-black brown citron-yellow,#323443 #90563E #B0AD35,,5.1
+three-color-26,146,,khaki diamine-green deep-grayish-olive,#AD8442 #1F764C #746A4E,,1.6
+three-color-27,147,,turquoise-green vandyke-red spinel-red,#A7DDBB #853638 #D96483,,5.3
+three-color-28,148,,orange-yellow-yamabuki cerulean-blue olive-ocher,#E8AB0A #207EA5 #BBA551,,2.2
+three-color-29,149,,deep-slate-green orange olive-ocher,#38423F #FA4E15 #BBA551,,4.2
+three-color-30,150,,seashell-pink citron-yellow glaucous-green,#F3C6AF #B0AD35 #A3B7A4,,1.5
+three-color-31,151,,yellow-orange vanderpoels-blue sulphur-yellow,#FF9820 #2C5674 #F2E3AD,,6.0
+three-color-32,152,,etruscan-red light-glaucous-blue hays-russet,#BA594A #97B6BF #804838,,3.3
+three-color-33,153,,eosine-pink orange-yellow-yamabuki citron-yellow,#F3797F #E8AB0A #B0AD35,,1.3
+three-color-34,154,,carmine yellow blue,#B9042C #FCD703 #3155BF,,4.7
+three-color-35,155,,benzol-green jasper-red deep-indigo,#1E848F #CD4F44 #392F36,,2.9
+three-color-36,156,,violet olive-ocher cobalt-green,#522F80 #BBA551 #6DC89A,,4.9
+three-color-37,157,,pansy-purple olive-ocher olympic-blue,#7E2D45 #BBA551 #5D7FA7,,3.6
+three-color-38,158,,cinnamon-rufous night-green lemon-yellow,#BA774E #69C466 #F2DC25,,2.5
+three-color-39,159,,calamine-blue khaki grayish-lavender-fuji,#55BEC7 #AD8442 #A2A3D1,,1.5
+three-color-40,160,,dark-medici-blue pale-raw-umber sulphine-yellow,#5B6A6B #826542 #BF9F34,,2.2
+three-color-41,161,,pinkish-cinnamon helvetia-blue brown,#EAAF6D #32598A #90563E,,3.7
+three-color-42,162,,rainette-green old-rose lilac,#7D8159 #BA5C64 #A480A1,,1.2
+three-color-43,163,,turquoise-green antwerp-blue apricot-yellow,#A7DDBB #18658A #F8CA0E,,4.1
+three-color-44,164,,orange-yellow-yamabuki violet red-orange,#E8AB0A #522F80 #CC3931,,4.9
+three-color-45,165,,victoria-lake spinel-red cameo-pink,#6C3D3B #D96483 #DEB0B1,,4.6
+three-color-46,166,,grenadine-pink naples-yellow deep-slate-green,#F86C56 #ECC772 #38423F,,6.4
+three-color-47,167,,pale-kings-blue-kamenozoki ecru vanderpoels-blue,#ABBCC4 #B69D7D #2C5674,,3.9
+three-color-48,168,,vanderpoels-blue lemon-yellow vernonia-purple,#2C5674 #F2DC25 #8A5564,,5.5
+three-color-49,169,,corinthian-pink warm-gray pale-lemon-yellow,#F2A49E #A79B80 #F8E58F,,2.1
+three-color-50,170,,rosolane-purple orange-yellow-yamabuki red-violet,#AC3B95 #E8AB0A #562C57,,5.4
+three-color-51,171,,yellow-orange glaucous-green pale-burnt-lake,#FF9820 #A3B7A4 #7E2E36,,4.2
+three-color-52,172,,antwerp-blue red-violet cinnamon-rufous,#18658A #562C57 #BA774E,,3.0
+three-color-53,173,,lemon-yellow madder-brown turquoise-green,#F2DC25 #7E3A36 #A7DDBB,,5.9
+three-color-54,174,,taupe-brown grayish-lavender-usu corinthian-pink,#6B4448 #B29FA8 #F2A49E,,4.1
+three-color-55,175,,olive-buff pinkish-cinnamon blue-violet,#CAC191 #EAAF6D #6F5EA0,,3.0
+three-color-56,176,,calamine-blue hermosa-pink seashell-pink,#55BEC7 #F9B4B8 #F3C6AF,,1.4
+three-color-57,177,,buffy-citrine pale-burnt-lake grayish-lavender-fuji,#957E4B #7E2E36 #A2A3D1,,3.7
+three-color-58,178,,light-glaucous-blue ivory-buff green-blue,#97B6BF #D6BD8B #4E8990,,2.1
+three-color-59,179,,red-orange deep-lyons-blue golden-yellow,#CC3931 #303792 #C98C29,,3.4
+three-color-60,180,,light-mauve neutral-gray cinnamon-buff,#8562A8 #A6A6A2 #F0B662,,2.6
+three-color-61,181,,cotinga-purple violet carmine-red,#572B44 #522F80 #9B1835,,1.4
+three-color-62,182,,vandyke-brown raw-sienna deep-indigo,#664735 #B07835 #392F36,,3.4
+three-color-63,183,,vernonia-purple red-violet deep-violet-plumbeous,#8A5564 #562C57 #757681,,2.4
+three-color-64,184,,light-grayish-olive ivory-buff spinel-red,#93875D #D6BD8B #D96483,,1.9
+three-color-65,185,,pale-lemon-yellow light-brown-drab etruscan-red,#F8E58F #AE8E84 #BA594A,,3.5
+three-color-66,186,,hays-russet blue ochraceous-salmon,#804838 #3155BF #E1A166,,3.2
+three-color-67,187,,grayish-lavender-usu helvetia-blue aconite-violet,#B29FA8 #32598A #9671B6,,2.8
+three-color-68,188,,cobalt-green rainette-green salvia-blue,#6DC89A #7D8159 #9BA8CA,,2.0
+three-color-69,189,,venice-green lemon-yellow deep-slate-olive,#4EBEBA #F2DC25 #49483C,,6.6
+three-color-70,190,,black english-red ivory-buff,#2C2726 #C15227 #D6BD8B,,8.0
+three-color-71,191,,blue light-brown-drab yellow-ocher,#3155BF #AE8E84 #CDA02D,,2.7
+three-color-72,192,,cream-yellow deep-violet-plumbeous vandyke-brown,#F5B74A #757681 #664735,,4.6
+three-color-73,193,,light-porcelain-green naples-yellow grenadine-pink,#51978E #ECC772 #F86C56,,2.1
+three-color-74,194,,jasper-red olympic-blue seashell-pink,#CD4F44 #5D7FA7 #F3C6AF,,2.8
+three-color-75,195,,spinel-red pale-lemon-yellow neutral-gray,#D96483 #F8E58F #A6A6A2,,2.7
+three-color-76,196,,citron-yellow blue-violet pale-kings-blue-kamenozoki,#B0AD35 #6F5EA0 #ABBCC4,,2.8
+three-color-77,197,,dark-soft-violet eosine-pink neutral-gray,#5C5882 #F3797F #A6A6A2,,2.7
+three-color-78,198,,green apricot-yellow burnt-sienna,#23996E #F8CA0E #9E5337,,3.5
+three-color-79,199,,deep-lyons-blue ocher-red light-brownish-olive,#303792 #A05B51 #786840,,1.9
+three-color-80,200,,olive-buff carmine-red chromium-green,#CAC191 #9B1835 #768B5F,,4.4
+three-color-81,201,,olive grenadine-pink cobalt-green,#64573F #F86C56 #6DC89A,,3.4
+three-color-82,202,,cobalt-green slate-color turquoise-green,#6DC89A #4A4B4F #A7DDBB,,5.6
+three-color-83,203,,vinaceous-cinnamon lincoln-green pale-lemon-yellow,#D29874 #5B5E3E #F8E58F,,5.3
+three-color-84,204,,rosolane-purple light-glaucous-blue cinnamon-rufous,#AC3B95 #97B6BF #BA774E,,2.5
+three-color-85,205,,vinaceous-cinnamon pale-burnt-lake violet,#D29874 #7E2E36 #522F80,,4.0
+three-color-86,206,,corinthian-pink cinnamon-rufous golden-yellow,#F2A49E #BA774E #C98C29,,1.8
+three-color-87,207,,black glaucous-green sudan-brown,#2C2726 #A3B7A4 #9A6941,,6.9
+three-color-88,208,,green-blue sulphur-yellow antwerp-blue,#4E8990 #F2E3AD #18658A,,5.0
+three-color-89,209,,yellow-orange salvia-blue ivory-buff,#FF9820 #9BA8CA #D6BD8B,,1.3
+three-color-90,210,,lemon-yellow lincoln-green cinnamon-buff,#F2DC25 #5B5E3E #F0B662,,4.8
+three-color-91,211,,deep-indigo apricot-orange olive-yellow,#392F36 #F6844D #A1964C,,5.0
+three-color-92,212,,orange-citrine salvia-blue pompeian-red,#8D6E39 #9BA8CA #A73C38,,2.6
+three-color-93,213,,apricot-yellow pale-kings-blue-kamenozoki vinaceous-cinnamon,#F8CA0E #ABBCC4 #D29874,,1.5
+three-color-94,214,,sudan-brown ivory-buff violet,#9A6941 #D6BD8B #522F80,,5.5
+three-color-95,215,,eupatorium-purple cream-yellow blue,#A65684 #F5B74A #3155BF,,3.6
+three-color-96,216,,jasper-red black green,#CD4F44 #2C2726 #23996E,,4.1
+three-color-97,217,,pale-burnt-lake ochraceous-salmon diamine-green,#7E2E36 #E1A166 #1F764C,,4.0
+three-color-98,218,,deep-violet-plumbeous grayish-lavender-fuji helvetia-blue,#757681 #A2A3D1 #32598A,,2.9
+three-color-99,219,,jasper-red dusky-green chromium-green,#CD4F44 #2C4948 #768B5F,,2.6
+three-color-100,220,,aconite-violet pomegranate-purple ochraceous-salmon,#9671B6 #AC254E #E1A166,,3.0
+three-color-101,221,,black carmine-red neutral-gray,#2C2726 #9B1835 #A6A6A2,,6.0
+three-color-102,222,,yellow-orange yellow-ocher orange-rufous,#FF9820 #CDA02D #BF6931,,1.8
+three-color-103,223,,light-brown-drab ochraceous-salmon turquoise-green,#AE8E84 #E1A166 #A7DDBB,,1.9
+three-color-104,224,,dark-medici-blue spinel-red taupe-brown,#5B6A6B #D96483 #6B4448,,2.3
+three-color-105,225,,dark-slate-purple dusky-green carmine,#745663 #2C4948 #B9042C,,1.5
+three-color-106,226,,violet cream-yellow victoria-lake,#522F80 #F5B74A #6C3D3B,,5.6
+three-color-107,227,,cerulean-blue light-glaucous-blue hermosa-pink,#207EA5 #97B6BF #F9B4B8,,2.6
+three-color-108,228,,carmine-red neutral-gray pale-lemon-yellow,#9B1835 #A6A6A2 #F8E58F,,6.4
+three-color-109,229,,neutral-gray deep-slate-olive golden-yellow,#A6A6A2 #49483C #C98C29,,3.7
+three-color-110,230,,grenadine-pink turquoise-green cobalt-green,#F86C56 #A7DDBB #6DC89A,,1.8
+three-color-111,231,,hays-russet cameo-pink olympic-blue,#804838 #DEB0B1 #5D7FA7,,3.7
+three-color-112,232,,deep-indigo carmine pinkish-cinnamon,#392F36 #B9042C #EAAF6D,,6.6
+three-color-113,233,,violet-blue carmine-red buffy-citrine,#443F6E #9B1835 #957E4B,,2.4
+three-color-114,234,,pale-kings-blue-kamenozoki pale-raw-umber cinnamon-buff,#ABBCC4 #826542 #F0B662,,2.9
+three-color-115,235,,yellow-orange ivory-buff grayish-lavender-usu,#FF9820 #D6BD8B #B29FA8,,1.3
+three-color-116,236,,purple-drab deep-lyons-blue khaki,#816466 #303792 #AD8442,,2.9
+three-color-117,237,,carmine-red salvia-blue madder-brown,#9B1835 #9BA8CA #7E3A36,,3.4
+three-color-118,238,,warm-gray cotinga-purple ochraceous-salmon,#A79B80 #572B44 #E1A166,,5.1
+three-color-119,239,,light-brown-drab glaucous-green pyrite-yellow,#AE8E84 #A3B7A4 #C6B732,,1.4
+three-color-120,240,,flesh-color cerulean-blue yellow,#F19778 #207EA5 #FCD703,,3.2
+four-color-1,241,,red-orange dark-medici-blue pale-lemon-yellow isabella-color,#CC3931 #5B6A6B #F8E58F #BC9D68,,4.4
+four-color-2,242,,eosine-pink diamine-green burnt-sienna black,#F3797F #1F764C #9E5337 #2C2726,,5.5
+four-color-3,243,,raw-sienna olive-green ivory-buff slate-color,#B07835 #6F6B3F #D6BD8B #4A4B4F,,4.7
+four-color-4,244,,light-brown-drab antwerp-blue vinaceous-tawny andover-green,#AE8E84 #18658A #B06245 #707C65,,2.1
+four-color-5,245,,oil-green slate-color dark-tyrian-blue carmine-red,#718142 #4A4B4F #3F4B5D #9B1835,,2.0
+four-color-6,246,,brick-red corinthian-pink sulphur-yellow cinnamon-buff,#965248 #F2A49E #F2E3AD #F0B662,,4.5
+four-color-7,247,,raw-sienna benzol-green deep-lyons-blue apricot-yellow,#B07835 #1E848F #303792 #F8CA0E,,6.4
+four-color-8,248,,grayish-lavender-fuji khaki eosine-pink dark-slate-purple,#A2A3D1 #AD8442 #F3797F #745663,,2.6
+four-color-9,249,,olive-ocher dark-medici-blue hays-russet ecru,#BBA551 #5B6A6B #804838 #B69D7D,,2.9
+four-color-10,250,,pyrite-yellow peach-red sea-green nile-blue,#C6B732 #EC4C36 #37A990 #B3CDC7,,2.2
+four-color-11,251,,red diamine-green slate-color yellow,#852130 #1F764C #4A4B4F #FCD703,,6.5
+four-color-12,252,,eugenia-red-usuhi sulphine-yellow green-blue raw-sienna,#C04052 #BF9F34 #4E8990 #B07835,,2.0
+four-color-13,253,,apricot-orange lemon-yellow cotinga-purple slate-color,#F6844D #F2DC25 #572B44 #4A4B4F,,8.1
+four-color-14,254,,laelia-pink olive sulphur-yellow corinthian-pink,#BB8DA3 #64573F #F2E3AD #F2A49E,,5.4
+four-color-15,255,,calamine-blue black pyrite-yellow raw-sienna,#55BEC7 #2C2726 #C6B732 #B07835,,7.1
+four-color-16,256,,black orange vinaceous-cinnamon dull-viridian-green,#2C2726 #FA4E15 #D29874 #3E8D68,,5.9
+four-color-17,257,,blue spectrum-red aconite-violet orange-yellow-yamabuki,#3155BF #D0012F #9671B6 #E8AB0A,,3.2
+four-color-18,258,,pinkish-cinnamon olive pale-burnt-lake antwerp-blue,#EAAF6D #64573F #7E2E36 #18658A,,4.6
+four-color-19,259,,green-blue warm-gray lemon-yellow helvetia-blue,#4E8990 #A79B80 #F2DC25 #32598A,,5.1
+four-color-20,260,,old-rose sea-green glaucous-green vinaceous-cinnamon,#BA5C64 #37A990 #A3B7A4 #D29874,,2.0
+four-color-21,261,,warm-gray red pale-lemon-yellow calamine-blue,#A79B80 #852130 #F8E58F #55BEC7,,7.3
+four-color-22,262,,ivory-buff eugenia-red-usuhi cossack-green citrine,#D6BD8B #C04052 #4F7A4C #9D8E47,,2.8
+four-color-23,263,,pinkish-cinnamon slate-color burnt-sienna turquoise-green,#EAAF6D #4A4B4F #9E5337 #A7DDBB,,5.6
+four-color-24,264,,corinthian-pink cerulean-blue red-orange dark-greenish-glaucous,#F2A49E #207EA5 #CC3931 #819E76,,2.5
+four-color-25,265,,olive-yellow old-rose dull-violet-black apricot-yellow,#A1964C #BA5C64 #323443 #F8CA0E,,7.8
+four-color-26,266,,spectrum-red ivory-buff rainette-green benzol-green,#D0012F #D6BD8B #7D8159 #1E848F,,3.0
+four-color-27,267,,blue yellow-orange benzol-green cream-yellow,#3155BF #FF9820 #1E848F #F5B74A,,3.6
+four-color-28,268,,deep-slate-olive light-brown-drab nile-blue raw-sienna,#49483C #AE8E84 #B3CDC7 #B07835,,5.4
+four-color-29,269,,aconite-violet pale-burnt-lake raw-sienna black,#9671B6 #7E2E36 #B07835 #2C2726,,3.9
+four-color-30,270,,sulphur-yellow eugenia-red-usuhi olive-green cossack-green,#F2E3AD #C04052 #6F6B3F #4F7A4C,,4.2
+four-color-31,271,,cobalt-green deep-slate-green pomegranate-purple green-blue,#6DC89A #38423F #AC254E #4E8990,,5.1
+four-color-32,272,,salvia-blue turquoise-green orange pale-lemon-yellow,#9BA8CA #A7DDBB #FA4E15 #F8E58F,,2.6
+four-color-33,273,,pansy-purple neutral-gray hermosa-pink sudan-brown,#7E2D45 #A6A6A2 #F9B4B8 #9A6941,,5.2
+four-color-34,274,,dark-citrine light-mauve peach-red olympic-blue,#8A793E #8562A8 #EC4C36 #5D7FA7,,1.3
+four-color-35,275,,etruscan-red ecru madder-brown taupe-brown,#BA594A #B69D7D #7E3A36 #6B4448,,3.1
+four-color-36,276,,seashell-pink black eosine-pink yellow-green,#F3C6AF #2C2726 #F3797F #8CC43E,,9.4
+four-color-37,277,,spinel-red dull-violet-black olive rosolane-purple,#D96483 #323443 #64573F #AC3B95,,3.5
+four-color-38,278,,olive-ocher dusky-green cossack-green cream-yellow,#BBA551 #2C4948 #4F7A4C #F5B74A,,5.4
+four-color-39,279,,raw-sienna dark-tyrian-blue vinaceous-cinnamon ecru,#B07835 #3F4B5D #D29874 #B69D7D,,3.5
+four-color-40,280,,lincoln-green taupe-brown eugenia-red-usuhi laelia-pink,#5B5E3E #6B4448 #C04052 #BB8DA3,,2.9
+four-color-41,281,,antwerp-blue benzol-green pale-lemon-yellow cobalt-green,#18658A #1E848F #F8E58F #6DC89A,,5.0
+four-color-42,282,,lilac maple cobalt-green eugenia-red-usuhi,#A480A1 #BE9D68 #6DC89A #C04052,,2.5
+four-color-43,283,,pale-burnt-lake chromium-green venice-green ocher-red,#7E2E36 #768B5F #4EBEBA #A05B51,,4.0
+four-color-44,284,,eugenia-red-hisame sea-green apricot-yellow dusky-green,#CC4F49 #37A990 #F8CA0E #2C4948,,6.2
+four-color-45,285,,light-brown-drab peach-red burnt-sienna turquoise-green,#AE8E84 #EC4C36 #9E5337 #A7DDBB,,3.6
+four-color-46,286,,orange-yellow-yamabuki peacock-blue burnt-sienna violet-blue,#E8AB0A #1D88A0 #9E5337 #443F6E,,4.7
+four-color-47,287,,pale-kings-blue-kamenozoki eosine-pink pyrite-yellow calamine-blue,#ABBCC4 #F3797F #C6B732 #55BEC7,,1.3
+four-color-48,288,,yellow-orange taupe-brown sepia black,#FF9820 #6B4448 #68573E #2C2726,,6.8
+four-color-49,,,madder-brown dull-violet-black deep-grayish-olive vanderpoels-blue,#7E3A36 #323443 #746A4E #2C5674,,2.2
+four-color-49-first,289,,dull-violet-black lemon-yellow violet-blue light-green-yellow,#323443 #F2DC25 #443F6E #C0CC3A,,8.8
+four-color-50,290,,lincoln-green victoria-lake pale-lemon-yellow cobalt-green,#5B5E3E #6C3D3B #F8E58F #6DC89A,,7.0
+four-color-51,291,,calamine-blue cobalt-green sea-green light-green-yellow,#55BEC7 #6DC89A #37A990 #C0CC3A,,1.6
+four-color-52,292,,pale-lemon-yellow ecru pinkish-cinnamon isabella-color,#F8E58F #B69D7D #EAAF6D #BC9D68,,2.0
+four-color-53,293,,raw-sienna turquoise-green artemisia-green green,#B07835 #A7DDBB #768D7D #23996E,,2.4
+four-color-54,294,,cossack-green cream-yellow salvia-blue sulphur-yellow,#4F7A4C #F5B74A #9BA8CA #F2E3AD,,3.8
+four-color-55,295,,cream-yellow yellow dull-violet-black blue,#F5B74A #FCD703 #323443 #3155BF,,8.7
+four-color-56,296,,pale-raw-umber ochraceous-salmon sulphur-yellow slate-color,#826542 #E1A166 #F2E3AD #4A4B4F,,6.7
+four-color-57,297,,burnt-sienna yellow-orange violet-blue olive-green,#9E5337 #FF9820 #443F6E #6F6B3F,,4.4
+four-color-58,298,,lemon-yellow peach-red raw-sienna black,#F2DC25 #EC4C36 #B07835 #2C2726,,10.5
+four-color-59,299,,oil-green vinaceous-cinnamon antwerp-blue indian-lake,#718142 #D29874 #18658A #AF4762,,2.5
+four-color-60,300,,calamine-blue cream-yellow grenadine-pink turquoise-green,#55BEC7 #F5B74A #F86C56 #A7DDBB,,1.8
+four-color-61,301,,spectrum-red ivory-buff aconite-violet rainette-green,#D0012F #D6BD8B #9671B6 #7D8159,,3.0
+four-color-62,302,,cream-yellow ecru antwerp-blue nile-blue,#F5B74A #B69D7D #18658A #B3CDC7,,3.8
+four-color-63,303,,naples-yellow peach-red neutral-gray deep-slate-olive,#ECC772 #EC4C36 #A6A6A2 #49483C,,5.7
+four-color-64,304,,benzol-green cream-yellow dark-citrine hays-russet,#1E848F #F5B74A #8A793E #804838,,4.0
+four-color-65,305,,pinkish-cinnamon apricot-yellow turquoise-green citron-yellow,#EAAF6D #F8CA0E #A7DDBB #B0AD35,,1.5
+four-color-66,306,,dull-viridian-green nile-blue benzol-green lemon-yellow,#3E8D68 #B3CDC7 #1E848F #F2DC25,,3.1
+four-color-67,307,,cotinga-purple grayish-lavender-fuji carmine aconite-violet,#572B44 #A2A3D1 #B9042C #9671B6,,4.7
+four-color-68,308,,english-red fawn cobalt-green scarlet,#C15227 #B49785 #6DC89A #AC1E27,,3.4
+four-color-69,309,,golden-yellow apricot-orange vanderpoels-blue violet-blue,#C98C29 #F6844D #2C5674 #443F6E,,3.8
+four-color-70,310,,olive pinkish-cinnamon deep-slate-olive sulphur-yellow,#64573F #EAAF6D #49483C #F2E3AD,,7.1
+four-color-71,311,,pompeian-red dark-greenish-glaucous cream-yellow light-green-yellow,#A73C38 #819E76 #F5B74A #C0CC3A,,3.5
+four-color-72,312,,burnt-sienna artemisia-green helvetia-blue yellow-orange,#9E5337 #768D7D #32598A #FF9820,,3.3
+four-color-73,313,,carmine black diamine-green yellow,#B9042C #2C2726 #1F764C #FCD703,,10.4
+four-color-74,314,,dusky-madder-violet deep-lyons-blue eosine-pink hays-russet,#442C42 #303792 #F3797F #804838,,4.6
+four-color-75,315,,golden-yellow eupatorium-purple sulphur-yellow grenadine-pink,#C98C29 #A65684 #F2E3AD #F86C56,,3.8
+four-color-76,316,,red-violet vandyke-red dull-viridian-green violet,#562C57 #853638 #3E8D68 #522F80,,2.7
+four-color-77,317,,turquoise-green light-pinkish-cinnamon lemon-yellow ecru,#A7DDBB #F6BB82 #F2DC25 #B69D7D,,1.8
+four-color-78,318,,light-brownish-olive deep-slate-green dusky-green blackish-olive,#786840 #38423F #2C4948 #585542,,1.9
+four-color-79,319,,apricot-yellow yellow-orange raw-sienna cossack-green,#F8CA0E #FF9820 #B07835 #4F7A4C,,3.1
+four-color-80,320,,oil-green coral-red light-glaucous-blue sulphur-yellow,#718142 #E5756C #97B6BF #F2E3AD,,3.3
+four-color-81,321,,sulphur-yellow salvia-blue light-brown-drab deep-slate-olive,#F2E3AD #9BA8CA #AE8E84 #49483C,,7.1
+four-color-82,322,,blue-violet eupatorium-purple brick-red spectrum-red,#6F5EA0 #A65684 #965248 #D0012F,,1.1
+four-color-83,323,,cinnamon-buff citron-yellow black madder-brown,#F0B662 #B0AD35 #2C2726 #7E3A36,,8.1
+four-color-84,324,,pompeian-red aconite-violet olympic-blue neutral-gray,#A73C38 #9671B6 #5D7FA7 #A6A6A2,,2.5
+four-color-85,325,,deep-slate-green naples-yellow eugenia-red-usuhi yellow-ocher,#38423F #ECC772 #C04052 #CDA02D,,6.4
+four-color-86,326,,night-green sulphur-yellow peach-red yellow-green,#69C466 #F2E3AD #EC4C36 #8CC43E,,2.8
+four-color-87,327,,ecru eosine-pink grayish-lavender-usu raw-sienna,#B69D7D #F3797F #B29FA8 #B07835,,1.5
+four-color-88,328,,brick-red light-porcelain-green apricot-orange vandyke-brown,#965248 #51978E #F6844D #664735,,3.3
+four-color-89,329,,slate-color cream-yellow grayish-lavender-usu cotinga-purple,#4A4B4F #F5B74A #B29FA8 #572B44,,6.4
+four-color-90,330,,nile-blue salvia-blue olive-buff green-blue,#B3CDC7 #9BA8CA #CAC191 #4E8990,,2.3
+four-color-91,331,,light-mauve violet indian-lake dull-violet-black,#8562A8 #522F80 #AF4762 #323443,,2.5
+four-color-92,332,,deep-slate-olive dusky-green coral-red scarlet,#49483C #2C4948 #E5756C #AC1E27,,3.2
+four-color-93,333,,cobalt-green lemon-yellow burnt-sienna blue,#6DC89A #F2DC25 #9E5337 #3155BF,,4.7
+four-color-94,334,,olive antwerp-blue yellow-green seashell-pink,#64573F #18658A #8CC43E #F3C6AF,,4.5
+four-color-95,335,,vandyke-red slate-color yellow-orange violet,#853638 #4A4B4F #FF9820 #522F80,,4.7
+four-color-96,336,,hays-russet eosine-pink pale-lemon-yellow blackish-olive,#804838 #F3797F #F8E58F #585542,,5.9
+four-color-97,337,,victoria-lake violet-carmine black laelia-pink,#6C3D3B #693048 #2C2726 #BB8DA3,,5.2
+four-color-98,338,,orange-yellow-yamabuki grayish-lavender-usu dusky-green carmine-red,#E8AB0A #B29FA8 #2C4948 #9B1835,,4.7
+four-color-99,339,,english-red ochraceous-salmon violet-blue light-glaucous-blue,#C15227 #E1A166 #443F6E #97B6BF,,4.4
+four-color-100,340,,peach-red sea-green black neutral-gray,#EC4C36 #37A990 #2C2726 #A6A6A2,,6.0
+four-color-101,341,,cossack-green light-glaucous-blue deep-slate-olive grenadine-pink,#4F7A4C #97B6BF #49483C #F86C56,,4.2
+four-color-102,342,,deep-slate-olive cream-yellow corinthian-pink orange-citrine,#49483C #F5B74A #F2A49E #8D6E39,,5.1
+four-color-103,343,,ivory-buff deep-grayish-olive vanderpoels-blue burnt-sienna,#D6BD8B #746A4E #2C5674 #9E5337,,4.2
+four-color-104,344,,aconite-violet cinnamon-buff black deep-lyons-blue,#9671B6 #F0B662 #2C2726 #303792,,8.1
+four-color-105,345,,blue-violet hays-russet nile-blue venice-green,#6F5EA0 #804838 #B3CDC7 #4EBEBA,,4.2
+four-color-106,346,,light-green-yellow rosolane-purple andover-green turquoise-green,#C0CC3A #AC3B95 #707C65 #A7DDBB,,3.5
+four-color-107,347,,sea-green helvetia-blue lilac olive-yellow,#37A990 #32598A #A480A1 #A1964C,,2.4
+four-color-108,348,,cotinga-purple cossack-green deep-slate-olive olive-buff,#572B44 #4F7A4C #49483C #CAC191,,6.2
+four-color-109,,,deep-lyons-blue black pomegranate-purple antwerp-blue,#303792 #2C2726 #AC254E #18658A,,2.2
+four-color-110,,,dark-slate-purple artemisia-green buffy-citrine orange-yellow-yamabuki,#745663 #768D7D #957E4B #E8AB0A,,3.1
+four-color-111,,,seashell-pink pale-kings-blue-kamenozoki eosine-pink vanderpoels-blue,#F3C6AF #ABBCC4 #F3797F #2C5674,,5.0
+four-color-112,,,lemon-yellow calamine-blue indian-lake black,#F2DC25 #55BEC7 #AF4762 #2C2726,,10.5
+four-color-113,,,pyrite-yellow light-pinkish-cinnamon dark-greenish-glaucous orange-rufous,#C6B732 #F6BB82 #819E76 #BF6931,,2.3
+four-color-114,,,golden-yellow spectrum-red nile-blue blue,#C98C29 #D0012F #B3CDC7 #3155BF,,3.9
+four-color-115,,,rosolane-purple sea-green antwerp-blue vandyke-brown,#AC3B95 #37A990 #18658A #664735,,2.8
+four-color-116,,,grayish-lavender-fuji light-glaucous-blue lemon-yellow citrine,#A2A3D1 #97B6BF #F2DC25 #9D8E47,,2.3
+four-color-117,,,pyrite-yellow light-mauve light-glaucous-blue slate-color,#C6B732 #8562A8 #97B6BF #4A4B4F,,4.2
+four-color-118,,,lemon-yellow glaucous-green orange antwerp-blue,#F2DC25 #A3B7A4 #FA4E15 #18658A,,4.6
+four-color-119,,,lemon-yellow neutral-gray nile-blue madder-brown,#F2DC25 #A6A6A2 #B3CDC7 #7E3A36,,5.9
+four-color-120,,,violet vanderpoels-blue olympic-blue taupe-brown,#522F80 #2C5674 #5D7FA7 #6B4448,,2.4
+plate-1,,,apricot-yellow neutral-gray red chromium-green black helvetia-blue coral-red,#F8CA0E #A6A6A2 #852130 #768B5F #2C2726 #32598A #E5756C,,9.4
+plate-2,,,dull-violet-black orange-rufous hermosa-pink green cream-yellow calamine-blue mineral-gray jasper-red,#323443 #BF6931 #F9B4B8 #23996E #F5B74A #55BEC7 #929085 #CD4F44,,7.1
+card-1,,1,seashell-pink white sulphur-yellow glaucous-green grayish-lavender-usu,#F3C6AF #F8F3E8 #F2E3AD #A3B7A4 #B29FA8,71 7 7 8 8,2.2
+card-2,,1,citron-yellow light-pinkish-cinnamon naples-yellow pale-burnt-lake raw-sienna pinkish-cinnamon citrine,#B0AD35 #F6BB82 #ECC772 #7E2E36 #B07835 #EAAF6D #9D8E47,56 7 7 7 8 7 7,5.5
+card-3,,1,vandyke-brown light-porcelain-green ecru dark-citrine deep-violet-plumbeous,#664735 #51978E #B69D7D #8A793E #757681,70 8 7 8 7,3.2
+card-4,,1,burnt-sienna yellow-orange light-pinkish-cinnamon old-rose hermosa-pink red,#9E5337 #FF9820 #F6BB82 #BA5C64 #F9B4B8 #852130,63 8 7 8 7 7,5.4
+card-5,,1,black spectrum-red ivory-buff dark-tyrian-blue cobalt-green warm-gray,#2C2726 #D0012F #D6BD8B #3F4B5D #6DC89A #A79B80,63 7 7 8 7 7,8.0
+card-6,,1,grayish-lavender-usu apricot-yellow old-rose deep-violet-plumbeous violet-blue maple,#B29FA8 #F8CA0E #BA5C64 #757681 #443F6E #BE9D68,63 7 7 7 7 7,6.1
+card-7,,2,light-glaucous-blue red venice-green white citrine,#97B6BF #852130 #4EBEBA #F8F3E8 #9D8E47,70 7 8 8 7,8.4
+card-8,,2,lilac diamine-green sulphine-yellow dull-violet-black kronbergs-green,#A480A1 #1F764C #BF9F34 #323443 #87825C,70 8 7 8 8,4.8
+card-9,,2,dull-citrine deep-indigo english-red khaki andover-green yellow-ocher,#8E8157 #392F36 #C15227 #AD8442 #707C65 #CDA02D,63 8 7 7 7 8,5.3
+card-10,,2,white eugenia-red-usuhi victoria-lake mineral-gray maple,#F8F3E8 #C04052 #6C3D3B #929085 #BE9D68,70 8 7 7 7,8.0
+card-11,,2,indian-lake fawn red spinel-red spectrum-red aconite-violet,#AF4762 #B49785 #852130 #D96483 #D0012F #9671B6,63 7 8 7 8 8,3.4
+card-12,,2,deep-lyons-blue dull-blue-violet ivory-buff khaki neutral-gray,#303792 #807098 #D6BD8B #AD8442 #A6A6A2,70 7 8 7 8,5.5
+card-13,,3,deep-indigo green pale-lemon-yellow peach-red nile-blue,#392F36 #23996E #F8E58F #EC4C36 #B3CDC7,70 7 7 7 8,10.1
+card-14,,3,seashell-pink carmine-red cameo-pink buffy-citrine pinkish-cinnamon nile-blue deep-slate-green,#F3C6AF #9B1835 #DEB0B1 #957E4B #EAAF6D #B3CDC7 #38423F,56 7 7 8 8 7 7,6.6
+card-15,,3,scarlet cotinga-purple sudan-brown olive-buff eupatorium-purple flesh-color,#AC1E27 #572B44 #9A6941 #CAC191 #A65684 #F19778,63 8 7 8 7 8,6.2
+card-16,,3,dark-soft-violet light-glaucous-blue cerulean-blue grayish-lavender-usu helvetia-blue grayish-lavender-fuji deep-lyons-blue,#5C5882 #97B6BF #207EA5 #B29FA8 #32598A #A2A3D1 #303792,56 7 8 8 7 7 7,4.6
+card-17,,3,light-glaucous-blue ocher-red dark-medici-blue vinaceous-cinnamon deep-indigo,#97B6BF #A05B51 #5B6A6B #D29874 #392F36,70 7 8 7 7,5.9
+card-18,,3,olive-ocher vanderpoels-blue chromium-green eugenia-red-hisame golden-yellow light-brownish-olive,#BBA551 #2C5674 #768B5F #CC4F49 #C98C29 #786840,63 8 7 7 7 8,3.2
+card-19,,4,ivory-buff deep-lyons-blue grayish-lavender-fuji,#D6BD8B #303792 #A2A3D1,71 15 14,5.5
+card-20,,4,yellow cobalt-green hermosa-pink calamine-blue turquoise-green,#FCD703 #6DC89A #F9B4B8 #55BEC7 #A7DDBB,70 8 8 8 7,1.5
+card-21,,4,helvetia-blue dull-violet-black raw-sienna sulphur-yellow spinel-red,#32598A #323443 #B07835 #F2E3AD #D96483,70 8 7 7 8,9.5
+card-22,,4,cobalt-green cinnamon-buff laelia-pink green,#6DC89A #F0B662 #BB8DA3 #23996E,78 7 7 7,1.9
+card-23,,4,grayish-lavender-usu citron-yellow pale-lemon-yellow light-glaucous-blue neutral-gray,#B29FA8 #B0AD35 #F8E58F #97B6BF #A6A6A2,71 7 7 8 7,1.9
+card-24,,4,eosine-pink eugenia-red-hisame fawn olympic-blue olive-yellow,#F3797F #CC4F49 #B49785 #5D7FA7 #A1964C,70 7 7 7 7,1.6
+card-25,,5,olympic-blue eosine-pink seashell-pink purple-drab,#5D7FA7 #F3797F #F3C6AF #816466,77 8 8 7,3.4
+card-26,,5,dusky-madder-violet sulphur-yellow pyrite-yellow cinnamon-buff,#442C42 #F2E3AD #C6B732 #F0B662,78 8 7 7,9.7
+card-27,,5,pansy-purple naples-yellow fawn corinthian-pink grenadine-pink,#7E2D45 #ECC772 #B49785 #F2A49E #F86C56,70 7 8 7 7,5.5
+card-28,,5,fawn victoria-lake eosine-pink,#B49785 #6C3D3B #F3797F,70 14 15,3.3
+card-29,,5,citrine pyrite-yellow naples-yellow blackish-olive artemisia-green,#9D8E47 #C6B732 #ECC772 #585542 #768D7D,71 7 7 8 8,4.6
+card-30,,5,cameo-pink english-red deep-slate-green artemisia-green blackish-olive orange-citrine,#DEB0B1 #C15227 #38423F #768D7D #585542 #8D6E39,63 7 8 7 7 8,5.4
+card-31,,6,orange deep-slate-green artemisia-green pale-kings-blue-kamenozoki,#FA4E15 #38423F #768D7D #ABBCC4,78 8 7 7,5.3
+card-32,,6,dull-violet-black pale-kings-blue-kamenozoki khaki,#323443 #ABBCC4 #AD8442,71 15 14,6.2
+card-33,,6,vinaceous-cinnamon lemon-yellow laelia-pink white olive-buff salvia-blue,#D29874 #F2DC25 #BB8DA3 #F8F3E8 #CAC191 #9BA8CA,63 8 7 7 8 7,2.5
+card-34,,6,victoria-lake night-green seashell-pink vandyke-brown,#6C3D3B #69C466 #F3C6AF #664735,78 7 7 7,5.7
+card-35,,6,dull-viridian-green pomegranate-purple flesh-color dark-perilla-purple light-brown-drab,#3E8D68 #AC254E #F19778 #502F36 #AE8E84,70 7 7 8 7,5.2
+card-36,,6,pale-purplish-vinaceous calamine-blue deep-slate-green citron-yellow old-rose,#F6D4D2 #55BEC7 #38423F #B0AD35 #BA5C64,70 8 7 7 8,7.5
+card-37,,7,helvetia-blue violet-blue neutral-gray,#32598A #443F6E #A6A6A2,70 15 15,3.9
+card-38,,7,white eosine-pink spectrum-red deep-indigo,#F8F3E8 #F3797F #D0012F #392F36,67 11 11 11,11.6
+card-39,,7,orange-rufous violet-blue blue-violet lilac grayish-lavender-usu,#BF6931 #443F6E #6F5EA0 #A480A1 #B29FA8,70 8 7 7 7,3.8
+card-40,,7,grape-green sulphur-yellow sea-green,#98A057 #F2E3AD #37A990,70 15 15,2.2
+card-41,,7,cobalt-green peacock-blue sepia white,#6DC89A #1D88A0 #68573E #F8F3E8,67 11 11 11,6.2
+card-42,,7,cream-yellow orange oil-green lincoln-green,#F5B74A #FA4E15 #718142 #5B5E3E,78 7 8 7,3.7
+card-43,,8,night-green pale-cinnamon-pink ivory-buff laelia-pink,#69C466 #E5D2BE #D6BD8B #BB8DA3,78 7 7 8,1.9
+card-44,,8,vanderpoels-blue light-glaucous-blue sea-foam-yellow mineral-gray,#2C5674 #97B6BF #E1D9B5 #929085,66 11 11 11,5.4
+card-45,,8,rosolane-purple dull-purplish-black cinnamon-buff peacock-blue,#AC3B95 #393130 #F0B662 #1D88A0,77 8 8 7,6.9
+card-46,,8,pale-ecru-drab pale-kings-blue-aijiro grape-green pale-methyl-blue violet-ultramarine,#BEAFA6 #E3EAE0 #98A057 #6DA7B2 #4B3086,71 7 8 7 7,8.2
+card-47,,8,naples-yellow pale-methyl-blue coral-red eugenia-red-usuhi dull-purplish-black,#ECC772 #6DA7B2 #E5756C #C04052 #393130,70 8 7 7 8,7.8
+card-48,,8,white vanderpoels-blue neutral-gray corinthian-pink,#F8F3E8 #2C5674 #A6A6A2 #F2A49E,67 11 11 11,7.0
+card-49,,9,pale-ecru-drab cotinga-purple hermosa-pink hydrangea-red,#BEAFA6 #572B44 #F9B4B8 #974F53,67 11 11 11,6.6
+card-50,,9,olive-buff dull-citrine light-brownish-olive,#CAC191 #8E8157 #786840,70 14 16,2.9
+card-51,,9,blue dark-greenish-glaucous white dusky-green pistachio-green,#3155BF #819E76 #F8F3E8 #2C4948 #6E8C71,71 7 8 7 7,8.8
+card-52,,9,sulphine-yellow dull-violet-black blue,#BF9F34 #323443 #3155BF,70 15 15,4.8
+card-53,,9,dusky-green cossack-green spectrum-red yellow-green,#2C4948 #4F7A4C #D0012F #8CC43E,66 11 11 11,4.6
+card-54,,9,buffy-citrine pale-lemon-yellow light-brown-drab light-glaucous-blue,#957E4B #F8E58F #AE8E84 #97B6BF,78 8 8 7,3.0
+card-55,,10,benzol-green sulphur-yellow dull-violet-black vandyke-red taupe-brown,#1E848F #F2E3AD #323443 #853638 #6B4448,55 11 11 11 11,9.5
+card-56,,10,ivory-buff flesh-color raw-sienna,#D6BD8B #F19778 #B07835,70 15 15,2.0
+card-57,,10,deep-slate-olive red-orange light-brownish-olive orange-citrine,#49483C #CC3931 #786840 #8D6E39,66 11 12 11,1.9
+card-58,,10,victoria-lake light-glaucous-blue deep-indigo,#6C3D3B #97B6BF #392F36,70 15 15,5.9
+card-59,,10,glaucous-green light-pinkish-cinnamon mars-brown-tobacco citron-yellow,#A3B7A4 #F6BB82 #76503A #B0AD35,67 11 11 11,4.1
+card-60,,10,apricot-orange seashell-pink ochraceous-salmon cinnamon-rufous fawn indian-lake,#F6844D #F3C6AF #E1A166 #BA774E #B49785 #AF4762,63 7 7 7 7 7,3.4
+card-61,,11,andover-green deep-indigo orange-rufous,#707C65 #392F36 #BF6931,71 15 15,3.2
+card-62,,11,cameo-pink lilac dusky-madder-violet grayish-lavender-fuji,#DEB0B1 #A480A1 #442C42 #A2A3D1,67 11 11 11,6.5
+card-63,,11,slate-color glaucous-green pomegranate-purple sulphur-yellow pale-kings-blue-kamenozoki,#4A4B4F #A3B7A4 #AC254E #F2E3AD #ABBCC4,70 7 7 7 7,6.7
+card-64,,11,red-orange black dark-medici-blue ivory-buff,#CC3931 #2C2726 #5B6A6B #D6BD8B,67 11 11 11,8.0
+card-65,,11,dull-viridian-green lincoln-green etruscan-red,#3E8D68 #5B5E3E #BA594A,70 15 15,1.6
+card-66,,11,corinthian-pink spectrum-red pale-lemon-yellow pinkish-cinnamon yellow,#F2A49E #D0012F #F8E58F #EAAF6D #FCD703,70 7 7 8 7,4.4
+card-67,,12,orange-rufous yellow-ocher dull-violet-black artemisia-green,#BF6931 #CDA02D #323443 #768D7D,67 11 11 11,5.0
+card-68,,12,indian-lake vanderpoels-blue dark-greenish-glaucous sulphur-yellow olive-ocher,#AF4762 #2C5674 #819E76 #F2E3AD #BBA551,70 8 7 7 8,6.0
+card-69,,12,black jasper-red pale-kings-blue-aijiro,#2C2726 #CD4F44 #E3EAE0,70 15 15,12.0
+card-70,,12,sulphine-yellow cossack-green dull-violet-black pale-turtle-green,#BF9F34 #4F7A4C #323443 #BCC598,67 11 11 11,6.7
+card-71,,12,fawn sudan-brown slate-color pale-kings-blue-kamenozoki mineral-gray,#B49785 #9A6941 #4A4B4F #ABBCC4 #929085,70 7 8 7 7,4.4
+card-72,,12,salvia-blue pale-lemon-yellow sepia jasper-red neutral-gray,#9BA8CA #F8E58F #68573E #CD4F44 #A6A6A2,70 7 7 8 7,5.4

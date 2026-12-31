@@ -21,6 +21,22 @@
     "price_max": { "type": "integer", "minimum": 0 },
     "fans_min": { "type": "integer", "minimum": 0 },
     "fans_max": { "type": "integer", "minimum": 0 },
-    "limit": { "type": "integer", "minimum": 0, "maximum": 1000 }
-  }
+    "limit": { "type": "integer", "minimum": 0, "maximum": 1000 },
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+      "description": "续查任务 uuid。与业务参数二选一"
+    },
+    "max_wait": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 900,
+      "default": 120,
+      "description": "本次命令最长等待秒数。到时仍未完成则返回 TIMEOUT 与任务 id。首次创建请求最多占 20 秒，小于 20 时总耗时可能到约 20 秒"
+    },
+    "dry_run": { "type": "boolean" },
+    "save": { "type": "boolean" }
+  },
+  "if": { "required": ["id"] },
+  "then": { "propertyNames": { "enum": ["id", "max_wait", "dry_run", "save"] } }
 }

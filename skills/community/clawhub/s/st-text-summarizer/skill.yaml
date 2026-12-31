@@ -1,0 +1,52 @@
+name: text-summarizer
+version: 0.1.0
+summary: "Summarize — выжимка текста"
+description: "Считает частотность значимых слов и ранжирует предложения. Применяй, когда сжать длинный документ до тезисов. Keywords: суммаризация, краткое содержание, конспект."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "summarize.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "Делит текст на предложения и отсекает стоп-слова (в том числе английские)"
+  - "Считает частотность значимых слов и ранжирует предложения"
+  - "Учитывает позицию предложения: первые и последние строки весят больше"
+  - "Выбирает заданное число тезисов и сохраняет их порядок"
+  - "Собирает оглавление по заголовкам Markdown"
+triggers:
+  - "сжать длинный документ до тезисов"
+  - "получить оглавление по заголовкам"
+  - "подготовить краткое описание для поста"

@@ -1,0 +1,21 @@
+name: code-redundancy-auditor
+slug: code-redundancy-auditor
+version: 0.1.0
+category: agent-infra
+subgroup: -
+description: "Ищет лишний код: дублирующиеся блоки, повторяющиеся литералы, возможно неиспользуемые файлы, TODO/FIXME. Используй, когда код разросся, а задачи всё те же — пора ужать. Keywords: minimal code, dead code, duplicates, рефакторинг, чистка кода.…"
+summary: "Minimal Code — ревью лишнего кода"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [agent-infra, beta]

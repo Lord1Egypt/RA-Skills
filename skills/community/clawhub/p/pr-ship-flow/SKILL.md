@@ -1,6 +1,6 @@
 ---
 name: pr-ship-flow
-version: "1.0.0"
+version: "1.0.1"
 homepage: https://github.com/z-Zihan/awesome-skills
 allowed-tools: Bash(git:*), Bash(gh:*)
 description: >
@@ -45,6 +45,7 @@ bash scripts/ship_pr.sh <仓库路径> <分支名> <base分支> "<PR标题>" <�
 
 1. **作者劫持守卫**：分支 tip 提交作者 ≠ 仓库 `git config` 身份 → 拒发，并给出修复命令（`env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL git commit --amend --reset-author --no-edit`）。已合并的错误署名不可改，必须在推送前拦住。
 2. **远端守卫**：origin 不是 github.com → 拒发（本脚本只处理 gh 流程；GitLab 走 push options，另用对应工具）。
+3. **作者期望守卫的来源优先级**：`--expect-author` 参数 > 仓库根的 `.ship-author` 文件（单行「Name <email>」，可随仓库提交、向所有协作者与 Agent 声明本仓库的署名惯例）> 仓库 `git config` 身份比对。建立了 `.ship-author` 的仓库，日常调用不需要任何参数。
 3. **作者期望守卫**：默认与仓库 `git config` 身份比对；仓库有与 config 不同的既定署名惯例时，用 `--expect-author="Name <email>"` 显式声明（惯例身份优先于 config）。
 4. **状态守卫**：当前分支不是目标分支、工作树有未提交改动、正文文件不存在 → 拒发。
 

@@ -7,6 +7,46 @@ const log = require("./log");
 const utils = require("./utils");
 const { formatBeijingTime } = require("./time");
 
+/** 信封 error_code 的稳定取值，与 references/contract.md 保持一致。 */
+const ERROR_CODES = [
+  "OK",
+  "NO_MATCH",
+  "DRY_RUN_OK",
+  "DOCTOR_FAIL",
+  "INVALID_KEYWORD",
+  "INVALID_URL",
+  "INVALID_ARGS",
+  "AUTH_REQUIRED",
+  "AUTH_ERROR",
+  "PLAN_LIMIT",
+  "INSUFFICIENT_BALANCE",
+  "RATE_LIMITED",
+  "DAILY_LIMIT",
+  "TASK_FAILED",
+  "TIMEOUT",
+  "NETWORK_ERROR",
+  "HTTP_5xx",
+  "API_ERROR",
+  "API_SCHEMA_CHANGED",
+  "UNKNOWN",
+];
+const ERROR_CODE_SET = new Set(ERROR_CODES);
+const HTTP_CODE_RE = /^HTTP_[1-5][0-9]{2}$/;
+
+/**
+ * 收敛信封 error_code：内部数字码（如轮询用的 "1"）→ API_ERROR；
+ * 未登记的码（如 Node 的 ENOENT）→ UNKNOWN。
+ * @param {unknown} code
+ * @returns {string}
+ */
+function publicErrorCode(code) {
+  if (code == null || code === "") return "UNKNOWN";
+  const value = String(code);
+  if (/^\d+$/.test(value)) return "API_ERROR";
+  if (ERROR_CODE_SET.has(value) || HTTP_CODE_RE.test(value)) return value;
+  return "UNKNOWN";
+}
+
 /**
  * 把 JSON 写到 stdout，在 drain/写完回调后 resolve。
  * 管道已关闭（EPIPE）时仍 resolve，避免未捕获异常。
@@ -49,6 +89,7 @@ function buildEnvelope({
   results = null,
   total,
   cost,
+  metadataExtra,
 }) {
   const metadata = {
     skill_version: constants.VERSION,
@@ -58,9 +99,12 @@ function buildEnvelope({
   if (total !== undefined) {
     metadata.total = total;
   }
+  if (metadataExtra && typeof metadataExtra === "object") {
+    Object.assign(metadata, metadataExtra);
+  }
   const envelope = {
     status,
-    error_code: errorCode,
+    error_code: publicErrorCode(errorCode),
     message,
     timestamp: formatBeijingTime(new Date()),
     request,
@@ -119,7 +163,7 @@ function emitError(command, code, message, exitCode, startTime, request) {
   writeJsonAndExit(
     buildEnvelope({
       status: "error",
-      errorCode: code,
+      errorCode: publicErrorCode(code),
       message,
       request: request || { command },
       startTime,
@@ -128,8 +172,8 @@ function emitError(command, code, message, exitCode, startTime, request) {
   );
 }
 
-function emitEmpty(message, startTime, request, cost) {
-  writeJsonAndExit(
+async function emitEmpty(message, startTime, request, cost, opts = {}) {
+  await finishSuccess(
     buildEnvelope({
       status: "empty",
       errorCode: "NO_MATCH",
@@ -138,17 +182,17 @@ function emitEmpty(message, startTime, request, cost) {
       startTime,
       cost,
     }),
-    0,
+    opts,
   );
 }
 
-function emitUncaught(command, error) {
+function emitUncaught(command, error, request) {
   writeJsonAndExit(
     buildEnvelope({
       status: "error",
-      errorCode: error.code || "UNKNOWN",
+      errorCode: publicErrorCode(error.code),
       message: error.message || "未知错误",
-      request: { command },
+      request: request || { command },
     }),
     error.name === "AuthError" ? 3 : 1,
   );
@@ -163,4 +207,6 @@ module.exports = {
   emitError,
   emitEmpty,
   emitUncaught,
+  publicErrorCode,
+  ERROR_CODES,
 };

@@ -1,5 +1,6 @@
 """Idempotent chapter settlement and native wiki fact updates."""
 
+import shutil
 from pathlib import Path
 
 from .io import (
@@ -12,7 +13,7 @@ from .io import (
     write_frontmatter_atomic,
     write_json_atomic,
 )
-from .state import invalidate_chapter, read_chapter_state, transition_chapter
+from .state import _find_chapter_body_path, invalidate_chapter, read_chapter_state, transition_chapter
 from .wiki import rebuild_wiki
 
 
@@ -36,25 +37,13 @@ def _safe_id(value):
     return safe_id(value)
 
 
-def _find_chapter_body_path(root, chapter):
-    root = Path(root).resolve()
-    candidates = (
-        root / "wiki" / "chapters" / (chapter + ".md"),
-        root / "wiki" / "chapters" / (chapter + ".txt"),
-        root / "chapters" / (chapter + ".md"),
-        root / "chapters" / (chapter + ".txt"),
-    )
-    for c in candidates:
-        if c.is_file():
-            return c
-    return None
-
-
 def _validate(settlement):
     if not isinstance(settlement, dict) or not _safe_id(settlement.get("chapter")):
         raise SettlementError("settlement requires chapter")
-    if not isinstance(settlement.get("source_hash"), str) or len(settlement["source_hash"]) != 64:
-        raise SettlementError("settlement requires sha256 source_hash")
+    if settlement.get("source_hash") is not None and (
+        not isinstance(settlement["source_hash"], str) or len(settlement["source_hash"]) != 64
+    ):
+        raise SettlementError("settlement source_hash must be a sha256 hex digest")
     if not isinstance(settlement.get("facts", []), list):
         raise SettlementError("settlement facts must be a list")
     fact_ids = set()
@@ -86,6 +75,55 @@ def _current_review_hashes(root, chapter, body_hash):
     return hashes
 
 
+def _fact_wiki_paths(root, fact):
+    folder = _FOLDER_BY_TYPE.get(fact.get("type"))
+    fact_id = fact.get("id")
+    if not folder or not _safe_id(fact_id):
+        return []
+    paths = (
+        root / folder / (fact_id + ".md"),
+        root / "wiki" / folder / (fact_id + ".md"),
+    )
+    return [path for path in paths if path.is_file()]
+
+
+def snapshot_before_settlement(root, chapter, existing, canonical):
+    """Copy the settlement ledger and touched fact pages before mutating state."""
+    root = Path(root).resolve()
+    snapshot_dir = root / ".novelforge" / "snapshots" / "settlements" / chapter
+    sources = [root / ".novelforge" / "settlements" / (chapter + ".json")]
+    seen = set()
+    for source in (existing, canonical):
+        if not isinstance(source, dict) or not isinstance(source.get("facts"), list):
+            continue
+        for fact in source["facts"]:
+            if not isinstance(fact, dict):
+                continue
+            for path in _fact_wiki_paths(root, fact):
+                key = str(path)
+                if key not in seen:
+                    seen.add(key)
+                    sources.append(path)
+    if snapshot_dir.exists():
+        shutil.rmtree(snapshot_dir)
+    files_dir = snapshot_dir / "files"
+    files_dir.mkdir(parents=True, exist_ok=True)
+    entries = []
+    for source in sources:
+        if not source.is_file():
+            continue
+        relative = source.relative_to(root)
+        target = files_dir / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+        entries.append({"path": str(relative), "sha256": sha256_file(source)})
+    write_json_atomic(
+        snapshot_dir / "manifest.json",
+        {"chapter": chapter, "files": entries},
+    )
+    return snapshot_dir
+
+
 def apply_settlement(root, settlement):
     _validate(settlement)
     root = Path(root).resolve()
@@ -102,6 +140,10 @@ def apply_settlement(root, settlement):
             write_json_atomic(target, existing)
             invalidate_chapter(root, chapter, "chapter body hash changed")
             raise SettlementError("settlement is stale; pass the chapter gates again")
+    if settlement.get("source_hash") is None:
+        if body_path is None:
+            raise SettlementError("settlement requires a chapter body to hash")
+        settlement = dict(settlement, source_hash=sha256_file(body_path))
     if body_path is None or sha256_file(body_path) != settlement["source_hash"]:
         if state["status"] in ("TEXT_PASS", "ENGINE_PASS"):
             invalidate_chapter(root, chapter, "chapter body hash changed before settlement")
@@ -128,7 +170,11 @@ def apply_settlement(root, settlement):
     if state["status"] != "ENGINE_PASS":
         raise SettlementError("settlement requires ENGINE_PASS")
 
-    # Clean up obsolete facts from previous stale settlement if type/folder changed
+    snapshot_before_settlement(
+        root, chapter, existing if target.exists() else None, canonical
+    )
+
+    # Clean up obsolete facts from previous stale settlement that were dropped or moved
     old_facts = existing.get("facts", []) if target.exists() and isinstance(existing, dict) and existing.get("status") == "STALE" else []
     current_facts = {fact["id"]: fact for fact in canonical["facts"]}
     for fact in old_facts:
@@ -137,7 +183,7 @@ def apply_settlement(root, settlement):
         replacement = current_facts.get(fact.get("id"))
         folder = _FOLDER_BY_TYPE.get(fact.get("type"))
         replacement_folder = _FOLDER_BY_TYPE.get(replacement.get("type")) if isinstance(replacement, dict) else None
-        if replacement_folder == folder:
+        if isinstance(replacement, dict) and replacement_folder == folder:
             continue
         if not folder or not _safe_id(fact.get("id")):
             continue
@@ -167,10 +213,12 @@ def apply_settlement(root, settlement):
             if entity_wiki.is_file():
                 try:
                     existing_meta, _ = read_frontmatter(entity_wiki)
-                    if isinstance(existing_meta.get("personality"), dict):
-                        personality = dict(existing_meta["personality"])
-                except (OSError, ValueError):
-                    personality = {}
+                except (OSError, ValueError) as exc:
+                    raise SettlementError(
+                        "cannot read existing character file {}: {}".format(entity_wiki.name, exc)
+                    ) from exc
+                if isinstance(existing_meta.get("personality"), dict):
+                    personality = dict(existing_meta["personality"])
             elif (root / ".novelforge" / "state" / "entities" / (fact["id"] + ".json")).is_file():
                 try:
                     legacy = read_json(root / ".novelforge" / "state" / "entities" / (fact["id"] + ".json"))
@@ -197,15 +245,23 @@ def apply_settlement(root, settlement):
         if wiki_path.is_file():
             try:
                 existing_meta, existing_body = read_frontmatter(wiki_path)
-            except Exception:
-                existing_meta, existing_body = {}, ""
+            except (OSError, ValueError) as exc:
+                raise SettlementError(
+                    "cannot read existing fact page {}: {}".format(wiki_path.name, exc)
+                ) from exc
         elif (root / "wiki" / folder / (fact["id"] + ".md")).is_file():
+            legacy_wiki_path = root / "wiki" / folder / (fact["id"] + ".md")
             try:
-                existing_meta, existing_body = read_frontmatter(root / "wiki" / folder / (fact["id"] + ".md"))
-            except Exception:
-                existing_meta, existing_body = {}, ""
+                existing_meta, existing_body = read_frontmatter(legacy_wiki_path)
+            except (OSError, ValueError) as exc:
+                raise SettlementError(
+                    "cannot read existing fact page {}: {}".format(legacy_wiki_path.name, exc)
+                ) from exc
 
         meta = dict(existing_meta)
+        if meta.get("status") == "STALE":
+            meta.pop("status", None)
+            meta.pop("invalidated", None)
         meta.update(fact)
         meta["_source_chapter"] = chapter
         meta["_source_body_hash"] = canonical["source_hash"]

@@ -68,7 +68,18 @@ KEEP_SH = {
     "cad_compare", "cad_normative", "cad_landscape_geometry", "convert_dwg",
 }
 
-EXCLUDE_SUFFIX = {".ps1", ".pyc", ".zip", ".dxf", ".allow", ".bak", ".bat"}
+# 无后缀文件一律不进轻量包：
+#  - 8 个 tch_*_backend 是 Mach-O 二进制（约 10MB），SkillHub 只收文本且禁止二进制，
+#    改由 GitHub Release 托管，首次运行 tch_bootstrap 按架构下载并校验 SHA256。
+#  - `--help` 是历史误生成的 DXF 垃圾（无扩展名却被当文本文件收入）。
+#  - `SHA256SUMS` 描述的是完整包，放进轻量包无意义且体积 200KB。
+EXCLUDE_SUFFIX = {".ps1", ".pyc", ".zip", ".dxf", ".allow", ".bak", ".bat", ""}
+
+# 轻量包不收录的用户无关文件：自测报告、纯开发构建工具、测试脚本、示例数据。
+# 这些保留在 GitHub 完整包；删掉不影响端用户识图，也清掉 check_release 对
+# build_skillhub_pack.py 内字符串 .py 的误报。
+EXCLUDE_NAMES = {"VERIFICATION-selftest.md", "build_skillhub_pack.py"}
+EXCLUDE_TOP_DIRS = {"examples"}
 EXCLUDE_DIRS = {
     "vendor", ".git", "__pycache__", "outputs", "tests", "node_modules", ".github",
     "work",  # 本地备份目录（6 个 backup-* 子目录，含旧版脚本），不进包
@@ -84,6 +95,12 @@ SH_REF_RE = re.compile(r"(?:bash\s+)?scripts/([A-Za-z0-9_]+)\.sh")
 def wanted(rel: Path) -> bool:
     """轻量包是否收录该文件（rel 为相对技能根的路径）。"""
     if any(part in EXCLUDE_DIRS for part in rel.parts):
+        return False
+    if rel.parts and rel.parts[0] in EXCLUDE_TOP_DIRS:
+        return False
+    if rel.name in EXCLUDE_NAMES:
+        return False
+    if rel.parent.name == "tools" and rel.name.startswith("test_"):
         return False
     # SkillHub 白名单校验会直接 400：不允许的扩展名 / 纯点文件。
     # .gitignore 就是被它挡回来的（「不允许的文件类型: .gitignore」），
@@ -139,6 +156,23 @@ def build(out: Path, make_zip: bool, check_only: bool, zip_out: Path | None = No
         if new != text:
             md.write_text(new, encoding="utf-8")
             patched += 1
+
+    # _meta.json 是平台回填元数据（ownerId/publishedAt/slug/version）。
+    # 本机 canonical 的 version 会滞后于 SKILL.md（平台发布后才回填），
+    # 导致 check_integration 报版本不一致。轻量包内按 SKILL.md 版本对齐，
+    # 只改包内副本，不回写本机 _meta.json。
+    meta_path = out / "_meta.json"
+    if meta_path.is_file():
+        skill_md = (out / "SKILL.md").read_text(encoding="utf-8")
+        m = re.search(r"(?m)^version:\s*([0-9][^\s]*)", skill_md)
+        if m:
+            try:
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                meta["version"] = m.group(1)
+                meta_path.write_text(
+                    json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            except Exception:
+                pass
 
     # manifest 的 scripts 列必须与包内实物一致，否则安装后自检会报缺文件
     mp = out / "manifest.json"

@@ -61,19 +61,23 @@ def cmd_inflight(a):
     base = a.base
     # one git process over all branch-ish refs (local + remote), excluding the base
     args = ["log", "--branches", "--remotes", "--not", base,
-            "-n", "2000", "--simplify-by-decoration" if False else "--format=%h|%d|%ci|%an|%s"]
+            "-n", "2000", "--format=%h|%d|%ci|%an|%s"]
+    if a.since_days:
+        args.append("--since=%d.days" % a.since_days)
     args += grep_expr(keywords)
     lines = [l for l in git(a.repo, args).splitlines() if l.strip()]
     by_branch = {}
     for line in lines:
         h, dec, ci, an, subj = (line.split("|", 4) + ["", "", "", "", ""])[:5]
         refs = re.findall(r"[\w./-]+/[\w./-]+", dec)
+        # a commit can decorate several refs (merge landed on release/2.7.1
+        # while a uitest ref points at the same hash) — attribute it to the
+        # first ref only, otherwise the same fix is reported once per branch
         brs = [r for r in refs
                if not r.endswith("/HEAD") and r.split("/", 1)[-1] != base.split("/", 1)[-1]]
         if not brs:
             continue
-        for br in brs:
-            by_branch.setdefault(br, []).append((h, ci, an, subj))
+        by_branch.setdefault(brs[0], []).append((h, ci, an, subj))
     found = 0
     for br in sorted(by_branch):
         rows = by_branch[br][: a.n]
@@ -104,6 +108,9 @@ def main():
     i.add_argument("--base", default="origin/main")
     i.add_argument("--keywords", default="fix,hotfix,patch")
     i.add_argument("-n", type=int, default=20)
+    i.add_argument("--since-days", type=int, default=None,
+                   help="only report candidate commits newer than N days — old "
+                        "stale branches otherwise add noise to the candidate list")
     args = ap.parse_args()
     {"commits": cmd_commits, "inflight": cmd_inflight}[args.mode](args)
 

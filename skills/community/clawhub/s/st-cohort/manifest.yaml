@@ -1,0 +1,21 @@
+name: cohort
+slug: cohort
+version: 0.1.0
+category: data
+subgroup: -
+description: "Считает когорты по дате регистрации и удержание по периодам: таблица «месяц когорты × период» с долями активных. Используй, когда есть выгрузка с датой регистрации и датой активности. Keywords: когорты, удержание, retention, когортный анализ.…"
+summary: "Когорты (лайт) (cohort-lite)"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [data, beta]

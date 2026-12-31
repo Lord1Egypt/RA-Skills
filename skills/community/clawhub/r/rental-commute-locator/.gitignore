@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local analysis output (contains private company addresses)
+rental-plan/
+output/
+outputs/
+*.pmtiles
+
+# Temporary workflow files
+.tmp*/
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Local editor files
+.vscode/
+.idea/

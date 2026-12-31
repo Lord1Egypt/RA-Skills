@@ -1,0 +1,94 @@
+{
+  "_comment": "web-use 脚手架配置。三种通道共用本文件：source.channel 决定用哪一段。api→list+fields 和 source 的分页上限、限速；html/browser→source（+source.browser）。带 _comment 的键仅供说明，可删。",
+
+  "system": {
+    "name": "__PROJECT_NAME__",
+    "base_url": "https://example.invalid",
+    "referer": "https://example.invalid/list",
+    "cookie_env": "",
+    "cookie_keyring": "",
+    "_comment_cookie": "两项留空表示无需 Cookie。仅填一个变量名或系统凭据库条目名，禁止填写真实值。"
+  },
+
+  "source": {
+    "channel": "__CHANNEL__",
+    "_comment_channel": "api | html | browser —— 由 probe_site.py 的推荐决定（C1→api，C2→html，C3/C4/C5→browser）",
+
+    "url": "https://example.invalid/list?page=1",
+    "_comment_url": "html/browser 通道要抓的列表页地址（api 通道用 list.url，这里可留空）",
+
+    "table_selector": "table.data-table",
+    "_comment_selector": "留空则自动取页面最高分表格。选择器稳定性阶梯：#id > [data-testid] > 精确文本 > 稳定class > nth-of-type。probe_site.py 会给建议",
+
+    "id_column": "编号",
+    "_comment_id": "增量去重（--state）依赖的唯一标识列名，必须与表头文字完全一致；留空则退化为整行哈希（去重能力弱）",
+
+    "max_pages": 10000,
+    "_comment_max_pages": "新建 API 项目默认 10000 页，生成 HTML 或浏览器项目时设为 50 页。已有项目按配置值执行。",
+    "delay": 0.5,
+    "timeout": 30,
+    "_comment_timeout": "API 检查和每次分页请求的超时秒数，须为有限正数。HTML 也使用此项，浏览器独立使用 source.browser.timeout。",
+    "_comment_delay": "API 使用 source.max_pages 和 source.delay，页间隔至少 0.3 秒；browser 至少 0.8 秒",
+
+    "browser": {
+      "_comment": "仅 browser 通道使用。先跑 python3 scrape_browser.py --doctor 体检",
+      "browser": "auto",
+      "_comment_browser": "用哪个浏览器：auto（自动选）| chrome | qax（奇安信）| 360 | 绝对路径。留 auto 时按「已运行 > 系统默认 > 内核打分」选；无人值守定时任务建议显式写死品牌，别依赖系统默认（国产浏览器会抢默认）",
+      "attach": "never",
+      "_comment_attach": "接管策略：auto=能零重启接管就接管，否则复制 profile 起第二实例；never=总是新起（无人值守定时任务用这个最稳）；prefer=能接管就接管，不能就新起；require=必须接管已运行的实例，做不到就报错",
+      "scenario": "unattended",
+      "_comment_scenario": "interactive=交互（已运行优先，保登录态）；unattended=无人值守（只要 headless 可用的，按内核打分）",
+      "no_inspect": false,
+      "_comment_no_inspect": "true=跳过官方 chrome://inspect 接管通道。该通道每次连接都要有人在浏览器上点「允许」，无人值守/定时任务必须设 true（或命令行 --no-inspect），否则会一直挂到超时",
+      "channel": "auto",
+      "_comment_browser_channel": "auto（系统Chrome优先，自动降级镜像Chromium）| system-chrome | mirror-chromium | cdp",
+      "cdp_endpoint": null,
+      "_comment_cdp": "接管已登录浏览器：http://127.0.0.1:9333。启动方式 google-chrome --remote-debugging-port=9333 --user-data-dir=$HOME/.config/chrome-cdp",
+      "wait_selector": "table.data-table tbody tr",
+      "_comment_wait": "等关键元素出现，比固定 sleep 可靠得多",
+      "wait_ms": null,
+      "wait_timeout": 15,
+      "scroll": false,
+      "_comment_scroll": "懒加载/无限滚动页面设 true：滚到底 + scrollIntoView 哨兵，连续无增长则停",
+      "scroll_rounds": 25,
+      "scroll_settle": 1200,
+      "scroll_sentinel": null,
+      "width": 1366,
+      "height": 900,
+      "wait_until": "networkidle",
+      "_comment_wait_until": "networkidle | load | domcontentloaded。SPA 上 networkidle 可能永久挂起 → 换 load",
+      "state_env": "",
+      "state_keyring": ""
+    }
+  },
+
+  "list": {
+    "_comment": "仅 api 通道（C1）使用。total_key 指分页前原始行总数（含重复项），接口不提供准确总数时设为 null",
+    "url": "https://example.invalid/api/list",
+    "method": "get",
+    "params": {},
+    "rows_key": "rows",
+    "total_key": "total",
+    "page_size": 1000,
+    "paging": "offset",
+    "offset_key": "offset",
+    "limit_key": "limit",
+    "page_key": "page"
+  },
+
+  "fields": {
+    "_comment": "仅 api 通道使用：唯一标识 / 标题 / 时间 / 状态 的字段名映射",
+    "id": "ticketId",
+    "title": "subject",
+    "created": "createDT",
+    "status": "ticketStatus"
+  },
+
+  "output": {
+    "dir": ".",
+    "file_template": "{name}_{date}.xlsx",
+    "sheet_name": "Sheet1",
+    "columns": [],
+    "_comment_columns": "留空=按源顺序全取；也可 [{\"key\":\"ticketId\",\"title\":\"工单号\"}] 指定列与列名（仅 api 通道生效，--full 和 --state 均需保留 fields.id 对应字段）"
+  }
+}

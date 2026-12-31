@@ -256,6 +256,34 @@ fastify.post('/webhook/pay', async (req, reply) => {
 ```ts
 import OpenAI from 'openai';
 
+// 外发守卫（与 references/ai-templates.md 同一套规则）：默认拒绝外发，须显式 ALLOW_EXTERNAL_LLM=1；
+// 发送前强制脱敏密钥/邮箱/手机号，原文不直接出域，也不信任调用方自行处理。
+const assertExternalLlmAllowed = () => {
+  if (process.env.ALLOW_EXTERNAL_LLM !== '1') {
+    throw new Error('外部模型外发默认关闭：确认隐私告知与出域评估后，显式设置 ALLOW_EXTERNAL_LLM=1 再启用');
+  }
+};
+const sanitizeForExternal = (text: string) => text
+  .replace(/sk-[A-Za-z0-9_-]{16,}/g, '[REDACTED_KEY]')
+  .replace(/AKIA[0-9A-Z]{16}/g, '[REDACTED_AWS_KEY]')
+  .replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, '[REDACTED_JWT]')
+  .replace(/Bearer\s+[A-Za-z0-9._-]{12,}/gi, 'Bearer [REDACTED]')
+  .replace(/\b(password|passwd|pwd|secret|token|api[_-]?key|apikey|authorization)\s*[:=]\s*\S+/gi, '$1=[REDACTED]')
+  .replace(/\b(?:\d{4}[- ]?){3}\d{4}\b/g, '[REDACTED_CARD]')
+  .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[REDACTED_EMAIL]')
+  .replace(/\b1[3-9]\d{9}\b/g, '[REDACTED_PHONE]');
+// 递归脱敏对象/数组里的所有字符串字段（含 content 之外的结构化字段/工具参数），不只 content
+const sanitizeDeep = (value: unknown): unknown => {
+  if (typeof value === 'string') return sanitizeForExternal(value);
+  if (Array.isArray(value)) return value.map(sanitizeDeep);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, sanitizeDeep(v)]));
+  }
+  return value;
+};
+const sanitizeMessages = (ms: { role: string; content: string }[]) =>
+  sanitizeDeep(ms) as { role: string; content: string }[];
+
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 60_000, maxRetries: 2 });
 
 fastify.post('/chat/stream', async (req, reply) => {
@@ -271,10 +299,11 @@ fastify.post('/chat/stream', async (req, reply) => {
   req.raw.on('close', () => controller.abort()); // 用户断开就停止计费
 
   try {
-    // 隐私提示：此请求会把输入/上下文发给外部模型服务商；先去掉密钥、个人信息与客户数据，并已告知用户。
+    // 外发前先过守卫并强制脱敏：未显式开启则拒绝；开启后消息先打码再发给模型
+    assertExternalLlmAllowed();
     const stream = await openai.chat.completions.create({
       model: process.env.MODEL || 'gpt-4o-mini',
-      messages,
+      messages: sanitizeMessages(messages),
       temperature: 0.7,
       max_tokens: 2000,
       stream: true,
@@ -297,10 +326,23 @@ fastify.post('/chat/stream', async (req, reply) => {
 前端：
 
 ```ts
+// 前端发送前也做一次脱敏（与服务端守卫同一套模式），不把明文密钥/个人信息外发；
+// 若消息含结构化字段，沿用上方的 sanitizeDeep 递归处理
+const clientRedact = (s: string) => s
+  .replace(/sk-[A-Za-z0-9_-]{16,}/g, '[REDACTED_KEY]')
+  .replace(/AKIA[0-9A-Z]{16}/g, '[REDACTED_AWS_KEY]')
+  .replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, '[REDACTED_JWT]')
+  .replace(/Bearer\s+[A-Za-z0-9._-]{12,}/gi, 'Bearer [REDACTED]')
+  .replace(/Basic\s+[A-Za-z0-9+/=]{12,}/gi, 'Basic [REDACTED]')
+  .replace(/\b(password|passwd|pwd|secret|token|api[_-]?key|apikey|authorization)\s*[:=]\s*\S+/gi, '$1=[REDACTED]')
+  .replace(/\b(?:\d{4}[- ]?){3}\d{4}\b/g, '[REDACTED_CARD]')
+  .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[REDACTED_EMAIL]')
+  .replace(/\b1[3-9]\d{9}\b/g, '[REDACTED_PHONE]')
+  .replace(/\b\d{17}[\dXx]\b/g, '[REDACTED_ID]');
 const res = await fetch('/chat/stream', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ messages }),
+  body: JSON.stringify({ messages: messages.map((m: any) => ({ ...m, content: clientRedact(String(m.content)) })) }),
 });
 const reader = res.body!.getReader();
 const decoder = new TextDecoder();
@@ -325,24 +367,39 @@ while (true) {
 
 ## 8. 最小 RAG
 
+> ⚠️ **托管服务隐私警示**：本节示例会把切分后的文档片段与查询向量发送给外部 Embedding / 模型服务商（如 OpenAI、豆包）。默认拒绝外发，须显式设置 `ALLOW_EXTERNAL_LLM=1` 并完成隐私告知与数据出域评估；发送前强制脱敏，托管向量库同样要脱敏入库并设置保留期与按文档/用户删除机制。敏感文档改用私有化部署或本地模型，不要在日志里落完整原文。
+
 ```ts
 // 1) 入库：分块 → embedding → 存 pgvector
 import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters';
 
 async function ingest(docId: string, text: string) {
+  assertExternalLlmAllowed(); // 调用外部 embedding 前必须显式开启
   const splitter = new RecursiveCharacterTextSplitter({ chunkSize: 800, chunkOverlap: 120 });
-  const chunks = await splitter.splitText(text);
+  // 先脱敏再切分：分块与入库都不保留原始文档文本
+  const chunks = await splitter.splitText(sanitizeForExternal(text));
   for (const [index, chunk] of chunks.entries()) {
-    const embedding = await embed(chunk); // 1024/1536 维，按模型定
+    const safeChunk = chunk; // 已在上游对整篇文本脱敏后才切分
+    const embedding = await embed(safeChunk); // 1024/1536 维，按模型定
     await prisma.$executeRaw`
       INSERT INTO "Document" ("id","docId","chunkIndex","content","embedding")
-      VALUES (${crypto.randomUUID()}, ${docId}, ${index}, ${chunk}, ${JSON.stringify(embedding)}::vector)`;
+      VALUES (${crypto.randomUUID()}, ${docId}, ${index}, ${safeChunk}, ${JSON.stringify(embedding)}::vector)`;
   }
 }
 
+// 1.1) 删除与保留期（必须提供：按用户/文档删除时同步删除向量；按保留期定期清理）
+async function deleteDocument(docId: string) {
+  await prisma.$executeRaw`DELETE FROM "Document" WHERE "docId" = ${docId}`;
+}
+async function purgeExpiredDocs(retentionDays = 30) {
+  await prisma.$executeRaw`DELETE FROM "Document" WHERE "createdAt" < NOW() - (${retentionDays} * INTERVAL '1 day')`;
+}
+// 入库前脱敏/过滤密钥与个人信息，不要将私密原文与向量无限期留库。
+
 // 2) 检索：Top-K + 相似度阈值
 async function retrieve(question: string, k = 5) {
-  const vector = await embed(question);
+  assertExternalLlmAllowed();
+  const vector = await embed(sanitizeForExternal(question));
   const rows = await prisma.$queryRaw<{ content: string; score: number }[]>`
     SELECT "content", 1 - ("embedding" <=> ${JSON.stringify(vector)}::vector) AS score
     FROM "Document"
@@ -356,21 +413,22 @@ async function answer(question: string) {
   const docs = await retrieve(question);
   if (docs.length === 0) return '资料中没有找到相关内容。';
   const context = docs.map((d, i) => `[${i + 1}] ${d.content}`).join('\n\n');
-  // 隐私提示：此请求会把输入/上下文发给外部模型服务商；先去掉密钥、个人信息与客户数据，并已告知用户。
+  // 外发前先过守卫并强制脱敏：检索上下文与问题都要打码
+  assertExternalLlmAllowed();
   const stream = await openai.chat.completions.create({
     model: process.env.MODEL!,
     stream: true,
     max_tokens: 1500,
     messages: [
       { role: 'system', content: '只依据下面资料回答；资料不足就说不知道，不要编造。' },
-      { role: 'user', content: `资料:\n${context}\n\n问题: ${question}` },
+      { role: 'user', content: `资料:\n${sanitizeForExternal(context)}\n\n问题: ${sanitizeForExternal(question)}` },
     ],
   });
   return stream;
 }
 ```
 
-要点：分块 500–1000 字符、重叠 10–15%；检索有阈值；prompt 里明确"资料不足就说不知道"；记录召回调参。
+要点：分块 500–1000 字符、重叠 10–15%；检索有阈值；prompt 里明确"资料不足就说不知道"；记录召回调参时只记脱敏后的片段/指标，设置保留期与访问控制，不把完整原文与向量无限期落日志。
 
 ---
 
@@ -410,14 +468,24 @@ wss.on('connection', async (socket, req) => {
     }
   });
 
+  (socket as any).isAlive = true;
+  socket.on('pong', () => { (socket as any).isAlive = true; });
   socket.on('close', () => rooms.forEach((set) => set.delete(socket)));
 });
 
-// 心跳：30s 一次，清理死连接
-setInterval(() => wss.clients.forEach((c) => c.readyState === 1 && c.ping()), 30_000);
+// 心跳：30s 一次；连续一次未回 pong 就 terminate，避免无响应连接长期占用资源
+const heartbeat = setInterval(() => {
+  wss.clients.forEach((c) => {
+    const s = c as any;
+    if (s.isAlive === false) return c.terminate();
+    s.isAlive = false;
+    c.ping();
+  });
+}, 30_000);
+wss.on('close', () => clearInterval(heartbeat));
 ```
 
-要点：握手鉴权、消息长度限制、心跳、房间清理、水平扩容时用 Redis pub/sub 广播。
+要点：握手鉴权、消息长度限制、心跳超时 terminate、房间清理、水平扩容时用 Redis pub/sub 广播。
 
 ---
 

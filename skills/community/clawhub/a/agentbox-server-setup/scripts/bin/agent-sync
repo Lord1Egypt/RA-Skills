@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""agent-sync — keep shared instructions, MEMORY.md index, and skills synchronized
+across multiple isolated CLI agent workspaces (Claude Code, Gemini/Antigravity,
+DeepSeek Harness, Codex, OpenCode, Droid, etc.).
+
+Design highlights:
+- Single source of truth: primary workspace (AGENTS.md + optional CLAUDE.md) + shared
+  memory/ directory + shared skills/ directory.
+- Content-diff atomic writes: files are rewritten via temp+os.replace ONLY when bytes
+  actually changed, preserving mtime so agent prompt caches are not invalidated.
+- Symlinks shared skills/ and memory/ into every configured secondary workspace.
+"""
+import argparse
+import os
+import re
+import sys
+from pathlib import Path
+
+try:
+    import tomllib
+except ImportError:
+    tomllib = None  # Python < 3.11 fallback handled gracefully
+
+
+MEM_SECTION_TEMPLATE = """
+
+---
+
+# Shared Long-Term Memory
+
+Persistent memory files live in `{memory_dir}` (symlinked at `./memory/` in this workspace):
+
+- The index below lists each topic file with a one-line summary.
+- Before working on a matching topic, read the full file rather than relying on the summary alone.
+- When you learn something durable, update the matching topic file and keep `MEMORY.md` concise.
+
+## Memory Index (`MEMORY.md`)
+
+"""
+
+
+def expand(path_str: str) -> Path:
+    return Path(os.path.expandvars(os.path.expanduser(path_str))).resolve()
+
+
+def read_text_safe(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+
+
+def write_if_changed(path: Path, content: str, dry_run: bool = False) -> bool:
+    if path.exists() and not path.is_symlink():
+        try:
+            if path.read_text(encoding="utf-8") == content:
+                return False
+        except OSError:
+            pass
+    if dry_run:
+        print(f"[dry-run] would update {path}")
+        return True
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(content, encoding="utf-8")
+    os.replace(tmp, path)
+    return True
+
+
+def ensure_symlink(link_path: Path, target: Path, dry_run: bool = False) -> bool:
+    target_str = str(target)
+    if link_path.is_symlink():
+        if os.readlink(link_path) == target_str:
+            return False
+        if dry_run:
+            print(f"[dry-run] would relink {link_path} -> {target_str}")
+            return True
+        link_path.unlink()
+    elif link_path.exists():
+        # Never overwrite a real user directory or file
+        return False
+    if dry_run:
+        print(f"[dry-run] would link {link_path} -> {target_str}")
+        return True
+    link_path.parent.mkdir(parents=True, exist_ok=True)
+    os.symlink(target_str, link_path)
+    return True
+
+
+def load_config(config_path: Path) -> dict:
+    if not config_path.exists():
+        return {}
+    if tomllib is None:
+        sys.stderr.write("warning: Python 3.11+ tomllib unavailable; using defaults/CLI flags\n")
+        return {}
+    return tomllib.loads(config_path.read_text(encoding="utf-8"))
+
+
+def adapt_instructions(body: str, primary_ws: Path, target_ws: Path) -> str:
+    """Adapt workspace-specific path references for secondary agent workspaces."""
+    p_str = str(primary_ws)
+    t_str = str(target_ws)
+    if p_str != t_str:
+        body = body.replace(f"in `{p_str}`.", f"in `{t_str}` (primary shared files live in `{p_str}`).")
+        body = body.replace(f"in {p_str}.", f"in {t_str} (primary shared files live in {p_str}).")
+    # Remove Claude-specific interactive AskUserQuestion blocks for headless CLIs
+    body = re.sub(r"\n## Clarifying Questions \(`AskUserQuestion`\)[\s\S]*?(?=\n## |\n# |\Z)", "", body)
+    return body
+
+
+def make_header(agent_name: str, label: str, target_ws: Path, primary_ws: Path) -> str:
+    return (
+        f"# {label} Workspace (`{target_ws}`)\n\n"
+        f"- Agent profile: `{agent_name}`\n"
+        f"- Working directory: `{target_ws}` (shared files also live in `{primary_ws}`).\n"
+        f"- Attachments from IM bridges are saved under `{target_ws}/inbox/`.\n"
+        f"- For long-running tasks (>15 min) or CI waits, prefer `waitfor` over `sleep` polling.\n"
+        f"- Prefix RAM/CPU-heavy commands with `heavy` so concurrent windows do not exhaust RAM.\n"
+        f"- Below are the shared workspace rules and long-term memory index synced by `agent-sync`.\n\n"
+        f"---\n\n"
+    )
+
+
+def sync_all(config_path: Path, dry_run: bool = False, verbose: bool = False) -> int:
+    cfg = load_config(config_path)
+    core = cfg.get("core", {})
+    primary_ws = expand(core.get("primary_workspace", "~/work"))
+    skills_dir = expand(core.get("skills_dir", "~/.agentbox/skills"))
+    memory_dir = expand(core.get("memory_dir", "~/.agentbox/memory"))
+    agents = cfg.get("agents", {})
+
+    if not dry_run:
+        primary_ws.mkdir(parents=True, exist_ok=True)
+        skills_dir.mkdir(parents=True, exist_ok=True)
+        memory_dir.mkdir(parents=True, exist_ok=True)
+
+    agents_md = read_text_safe(primary_ws / "AGENTS.md").strip()
+    claude_md = read_text_safe(primary_ws / "CLAUDE.md").strip()
+    if claude_md.startswith("@AGENTS.md"):
+        claude_md = claude_md[len("@AGENTS.md"):].lstrip()
+    mem_index = read_text_safe(memory_dir / "MEMORY.md").strip()
+
+    parts = [p for p in (agents_md, claude_md) if p]
+    shared_body = "\n\n---\n\n".join(parts)
+    if mem_index:
+        shared_body += MEM_SECTION_TEMPLATE.format(memory_dir=memory_dir) + mem_index
+    shared_body = (shared_body.strip() + "\n") if shared_body.strip() else ""
+
+    changed = 0
+    if not agents:
+        if verbose:
+            print(f"no [agents.*] configured in {config_path}; nothing to sync")
+        return 0
+
+    for name, spec in agents.items():
+        ws_raw = spec.get("workspace")
+        if not ws_raw:
+            continue
+        target_ws = expand(ws_raw)
+        if target_ws == primary_ws:
+            # Primary workspace is the source of truth; only ensure convenience symlinks
+            if ensure_symlink(primary_ws / "memory", memory_dir, dry_run=dry_run):
+                changed += 1
+            continue
+
+        if not dry_run:
+            (target_ws / "inbox").mkdir(parents=True, exist_ok=True)
+
+        if ensure_symlink(target_ws / ".agents" / "skills", skills_dir, dry_run=dry_run):
+            changed += 1
+        if ensure_symlink(target_ws / "memory", memory_dir, dry_run=dry_run):
+            changed += 1
+
+        label = spec.get("label", name)
+        content = make_header(name, label, target_ws, primary_ws) + adapt_instructions(shared_body, primary_ws, target_ws)
+        if write_if_changed(target_ws / "AGENTS.md", content, dry_run=dry_run):
+            changed += 1
+            if verbose:
+                print(f"updated {target_ws / 'AGENTS.md'}")
+
+    if verbose:
+        print(f"agent-sync complete ({changed} changes)")
+    return 0
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument(
+        "--config",
+        default=os.environ.get("AGENTBOX_CONFIG", os.path.expanduser("~/.agentbox/config.toml")),
+        help="Path to AgentBox config.toml",
+    )
+    parser.add_argument("--dry-run", action="store_true", help="Print planned changes without writing")
+    parser.add_argument("-v", "--verbose", action="store_true", help="Verbose output")
+    args = parser.parse_args(argv)
+    return sync_all(Path(args.config), dry_run=args.dry_run, verbose=args.verbose)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,6 @@
+# Python 3.10+ required.
+# Tested in the DSH runtime with Python 3.12 and the versions below.
+
+Pillow==12.3.0
+shapely==2.2.0
+websocket-client==1.9.2

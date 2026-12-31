@@ -644,16 +644,20 @@ It computes the same would-be content as a real refresh and renders a unified di
 
 ### iterate template (bundled template surface)
 
-The templates the skill consumes silently (the `ITERATE.md` skeleton, the AI onboarding playbook, the decision-log structure) were unreachable from the CLI — a user who wanted to know what structure `iterate onboard` produces, or to customise a copy of the skeleton, had to locate the file inside the installed skill directory by hand. `iterate template` makes that surface discoverable and read-only:
+The templates the skill consumes silently (the `ITERATE.md` skeleton, the AI onboarding playbook, the decision-log structure, the GitHub Actions CI workflow) were unreachable from the CLI — a user who wanted to know what structure `iterate onboard` produces, or to customise a copy of the skeleton, had to locate the file inside the installed skill directory by hand. `iterate template` makes that surface discoverable, printable, and scaffoldable into a project:
 
 ```bash
-iterate template                     # list every bundled template
-iterate template list --json         # structured metadata for each template
+iterate template                     # list every bundled template (with its apply target)
+iterate template list --json         # structured metadata for each template, incl. default_target
 iterate template show ITERATE.template.md  # print one template verbatim
-iterate template show playbook       # aliases: 'iterate', 'playbook', 'decisions'
+iterate template show playbook       # aliases: 'iterate', 'playbook', 'decisions', 'ci-workflow'
+iterate template apply ci-workflow   # scaffold .github/workflows/iterate.yml (creates dirs)
+iterate template apply decisions --out docs/decision-log.md  # custom destination
+iterate template apply ci --dry-run  # preview without writing anything
+iterate template apply ci --force    # replace an existing file with different content
 ```
 
-It works from any directory (the templates belong to the skill, not one project), never writes, and a bad name is a usage error (exit 2) that names `iterate template list`.
+`apply` writes exactly one file atomically, using the built-in target per template — `ci-workflow` lands at `.github/workflows/iterate.yml` (the path the template itself documents), while the reference templates land under `.iterate/templates/<name>`. `--out PATH` overrides the target (relative paths resolve against `-p/--project`, absolute paths are used as-is, missing parent directories are created). An existing destination with *different* content is refused (exit 1) unless `--force` is passed; re-applying byte-identical content is a successful no-op (`status: "unchanged"`), so it is safe in setup scripts. `--dry-run` reports `would_write` / `would_overwrite` without touching disk, and `--json` emits one `{ok, action, template, path, status, bytes, dry_run}` document on success (or `{ok: false, error, hint, ...}` on failure). `list`/`show` remain read-only and work from any directory; a bad template name is a usage error (exit 2) that names `iterate template list`.
 
 ---
 

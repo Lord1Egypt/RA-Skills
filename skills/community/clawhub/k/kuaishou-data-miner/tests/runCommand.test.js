@@ -86,6 +86,17 @@ describe("runCommand orchestration invariants", () => {
     assert.equal("duration" in json.request, false);
   });
 
+  it("hot dry-run request has no ghost keys", () => {
+    const r = run("hot-cli.js", ["--dry-run"]);
+    assert.equal(r.status, 0, r.stderr);
+    const json = JSON.parse(r.stdout);
+    const keys = Object.keys(json.request).sort();
+    assert.deepEqual(keys, ["category", "command"]);
+    assert.equal("keyword" in json.request, false);
+    assert.equal("url" in json.request, false);
+    assert.equal("limit" in json.request, false);
+  });
+
   it("validation failure short-circuits before AUTH_REQUIRED", () => {
     const r = run("comment-cli.js", ["--url", "hello"]);
     assert.notEqual(r.status, 0);

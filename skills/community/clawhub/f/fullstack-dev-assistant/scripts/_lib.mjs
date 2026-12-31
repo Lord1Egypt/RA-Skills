@@ -906,7 +906,17 @@ function normalizeResult(result) {
 
 /** 执行可执行文件（git / node / docker / lsof…），参数数组，不经 shell */
 export function run(exe, list = [], opts = {}) {
-  return normalizeResult(spawnSync(exe, list, spawnOptions(opts)));
+  // 裸命令名一律先按可信 PATH 解析（跳过目标项目目录），防 Windows 下仓库内同名
+  // 可执行文件遮蔽 git/node/npm 并以当前账户权限执行（AIG 复审实锤项）。
+  let cmd = exe;
+  if (typeof exe === 'string' && !/[\\/]/.test(exe) && !exe.includes(':')) {
+    const safe = findOnPathTrusted(exe, opts.cwd || process.cwd());
+    if (safe) cmd = safe;
+    else if (exe === 'git') {
+      return normalizeResult({ status: 127, error: new Error('可信 PATH 中找不到 git（拒绝执行仓库内同名可执行文件）'), stdout: '', stderr: '' });
+    }
+  }
+  return normalizeResult(spawnSync(cmd, list, spawnOptions(opts)));
 }
 
 /** 执行 shell 命令字符串（npm run xxx 这类必须在 shell 里跑的） */
@@ -916,10 +926,66 @@ export function runShell(command, opts = {}) {
   );
 }
 
-/** 命令是否存在，跨平台 */
+/**
+ * 在 PATH 中查找可执行文件，跳过目标项目目录（防「仓库本地可执行文件遮蔽」：
+ * Windows cmd 解析裸命令名时会先搜当前目录，项目里放个 npm.cmd 就能冒充真 npm）。
+ * 返回绝对路径；找不到返回 null。调用方应直接用绝对路径 + 参数数组执行，尽量不要 shell。
+ */
+export function findOnPathTrusted(name, projectDir) {
+  const pathVar = process.env.PATH || process.env.Path || '';
+  const dirs = pathVar.split(path.delimiter).filter(Boolean);
+  const exts = isWin ? ['.cmd', '.exe', '.bat', ''] : [''];
+  let projReal = null;
+  try { projReal = fs.realpathSync(path.resolve(projectDir || '.')); } catch { projReal = path.resolve(projectDir || '.'); }
+  const inside = (f) => {
+    try {
+      const real = fs.realpathSync(f);
+      const rel = path.relative(projReal, real);
+      return !rel.startsWith('..') && !path.isAbsolute(rel);
+    } catch { return false; }
+  };
+  for (const d of dirs) {
+    for (const ext of exts) {
+      const f = path.join(d, name + ext);
+      try {
+        if (!fs.existsSync(f) || !fs.statSync(f).isFile() || inside(f)) continue;
+        if (!isWin) fs.accessSync(f, fs.constants.X_OK); // POSIX 还须可执行
+        return f;
+      } catch { /* ignore */ }
+    }
+  }
+  return null;
+}
+
+/**
+ * 执行包管理器：先解析可信绝对路径（跳过项目目录内同名脚本），参数数组执行，不经 shell 字符串拼接。
+ * 项目内放一个 npm.cmd / npm 伪装真包管理器不再可能被调用。
+ */
+export function runPm(pm, args = [], opts = {}) {
+  const dir = opts.cwd || process.cwd();
+  const exe = findOnPathTrusted(pm, dir);
+  if (!exe) {
+    return {
+      ok: false, status: null, stdout: '', stderr: '', timedOut: false,
+      error: '找不到可信的 ' + pm + ' 可执行文件（PATH 中不存在，或只存在于项目目录内已忽略）',
+    };
+  }
+  const bad = args.find((a) => /[\s"'&|<>^`$%;()]/.test(String(a)));
+  if (bad !== undefined) {
+    return {
+      ok: false, status: null, stdout: '', stderr: '', timedOut: false,
+      error: '拒绝含空白或 shell 元字符的参数: ' + String(bad),
+    };
+  }
+  if (isWin && /\.(cmd|bat)$/i.test(exe)) {
+    return runShell(('"' + exe + '" ' + args.join(' ')).trim(), opts);
+  }
+  return run(exe, args, opts);
+}
+
+/** 命令是否存在，跨平台（按 PATH 查找并跳过项目目录内的同名文件） */
 export function hasCommand(name) {
-  const probe = isWin ? ("" + "where " + (name)) : ("" + "command -v " + (name));
-  return runShell(probe, { timeout: 10_000 }).ok;
+  return findOnPathTrusted(name, process.cwd()) !== null;
 }
 
 export function detectPackageManager(dir = process.cwd()) {
@@ -983,7 +1049,7 @@ export function runScript(info, script, opts = {}) {
   if (!/^[\w:.-]+$/.test(script)) {
     return { ok: false, status: null, stdout: '', stderr: '', error: ("" + "非法脚本名: " + (script)) };
   }
-  return runShell(("" + (info.pm) + " run " + (script)), opts);
+  return runPm(info.pm, ['run', script], opts);
 }
 
 /* ------------------------------------------------------------------ *
@@ -1442,10 +1508,21 @@ function auditEnv(extra = {}) {
 /* registry 必须在首轮命令上就固定为官方源：只在「端点不存在」时才换源会让首轮请求
  * 打到项目/用户 .npmrc 或镜像配置的第三方 registry，与声明的联网范围不一致（TP4）。 */
 const AUDIT_CMDS = {
-  npm: ("" + "npm audit --json --ignore-scripts --registry=" + (OFFICIAL_REGISTRY)),
-  pnpm: ("" + "pnpm audit --json --registry=" + (OFFICIAL_REGISTRY)),
-  bun: ("" + "bun audit --json --registry=" + (OFFICIAL_REGISTRY)),
+  npm: ["audit", "--json", "--ignore-scripts", "--registry=" + OFFICIAL_REGISTRY],
+  pnpm: ["audit", "--json", "--registry=" + OFFICIAL_REGISTRY],
+  bun: ["audit", "--json", "--registry=" + OFFICIAL_REGISTRY],
 };
+
+// 执行包管理器审计：先解析出可信绝对路径（跳过项目目录内的同名脚本，防本地可执行遮蔽），
+// 再用绝对路径执行；非 Windows 用 spawn（不经 shell），Windows 的 .cmd 包装器用带引号绝对路径经 cmd 执行。
+function runAuditCommand(pm, pmExe, dir, timeout) {
+  const args = AUDIT_CMDS[pm];
+  const opts = { cwd: dir, timeout, env: auditEnv(), cleanEnv: true };
+  if (isWin && /\.(cmd|bat)$/i.test(pmExe)) {
+    return runShell('"' + pmExe + '" ' + args.join(' '), opts);
+  }
+  return run(pmExe, args, opts);
+}
 
 // 私有缓存目录：只接受属主自己、非符号链接、group/other 无权限的目录（POSIX）。
 // 不再用 os.tmpdir() 下的共享目录名——多用户机器上别人可以先建同名目录/文件伪造缓存。
@@ -1703,7 +1780,8 @@ export function auditDependencies(dir = process.cwd(), { timeout = 240_000, noCa
       counts: null,
     };
   }
-  if (!hasCommand(pm)) {
+  const pmExe = findOnPathTrusted(pm, dir);
+  if (!pmExe) {
     /* 本机没装这个包管理器，不等于项目没有漏洞——旧行为直接报「未验证」，
      * 把工具缺失当成了结论。实测 11 个真实仓库里有 2 个正是这个原因
      * （yarn / bun 未安装）。改为解析锁文件直接查 OSV。 */
@@ -1717,22 +1795,15 @@ export function auditDependencies(dir = process.cwd(), { timeout = 240_000, noCa
     };
   }
   // 有漏洞时命令退出码非零，因此不能看 exit code，只看 stdout
-  const auditCmd = AUDIT_CMDS[pm];
-  if (!auditCmd) return { ok: false, skipped: true, reason: ("" + "不支持的包管理器: " + (pm)), counts: null };
-  let result = runShell(auditCmd, { cwd: dir, timeout, env: auditEnv(), cleanEnv: true });
+  if (!AUDIT_CMDS[pm]) return { ok: false, skipped: true, reason: ("" + "不支持的包管理器: " + (pm)), counts: null };
+  let result = runAuditCommand(pm, pmExe, dir, timeout);
   let text = (result.stdout || '').trim();
   let parsed = result.timedOut || !text ? null : parseAuditOutput(pm, text);
 
   /* 首轮已固定官方源（AUDIT_CMDS 带 --registry），理论上不再触发镜像端点缺失；
    * 保留此兜底以防官方源自身调整端点或返回端点错误；网络类错误不重试。 */
   if (parsed && parsed.error && isAuditEndpointMissing(parsed.error)) {
-    const retryCmd = AUDIT_CMDS[pm];
-    const retried = runShell(retryCmd, {
-      cwd: dir,
-      timeout,
-      env: auditEnv(),
-      cleanEnv: true,
-    });
+    const retried = runAuditCommand(pm, pmExe, dir, timeout);
     const text2 = (retried.stdout || '').trim();
     if (!retried.timedOut && text2) {
       const p2 = parseAuditOutput(pm, text2);
@@ -2038,12 +2109,19 @@ let listenAt = 0;
 
 /** 一次命令拿到所有监听端口 → Map<port, pid>（pid=0 表示在监听但归属不可见，仍是占用）
  *  解析层在 _port-parse.mjs 里做成纯函数，可用真实命令输出样本单测。 */
+/** Windows 系统工具固定从 System32 取绝对路径，避免仓库内同名 exe 在 shell 解析时遮蔽系统命令。 */
+function winSystemExe(name) {
+  const sys = path.join(process.env.SYSTEMROOT || process.env.SystemRoot || 'C:////Windows', 'System32', name + '.exe');
+  if (fs.existsSync(sys)) return sys;
+  return findOnPathTrusted(name, process.cwd()) || name;
+}
+
 export function listeningPorts({ fresh = false } = {}) {
   if (!fresh && listenCache && Date.now() - listenAt < 5000) return listenCache;
   let map = new Map();
 
   if (isWin) {
-    const result = runShell('netstat -ano', { timeout: 20_000 });
+    const result = run(winSystemExe('netstat'), ['-ano'], { timeout: 20_000 });
     if (result.ok) map = parseNetstatListening(result.stdout);
   } else if (hasCommand('ss')) {
     const result = run('ss', ['-ltnp'], { timeout: 20_000 });
@@ -2074,7 +2152,7 @@ export function findPidOnPort(port, options = {}) {
 export function processName(pid) {
   if (!pid || Number(pid) <= 0) return 'unknown';
   if (isWin) {
-    const result = runShell(("" + "tasklist /FI \"PID eq " + (Number(pid)) + "\" /FO CSV /NH"), { timeout: 15_000 });
+    const result = run(winSystemExe('tasklist'), ['/FI', 'PID eq ' + Number(pid), '/FO', 'CSV', '/NH'], { timeout: 15_000 });
     return parseTasklistCsv(result.stdout, pid) || 'unknown';
   }
   const result = run('ps', ['-p', String(pid), '-o', 'comm='], { timeout: 10_000 });
@@ -2084,21 +2162,20 @@ export function processName(pid) {
 export function killPid(pid) {
   if (!pid || Number(pid) <= 0) return { ok: false, error: '缺少 PID（占用归属不可见，可能权限不足）' };
   if (isWin) {
-    const tree = runShell(("" + "taskkill /PID " + (Number(pid)) + " /F /T"), { timeout: 20_000 });
+    const tree = run(winSystemExe('taskkill'), ['/PID', String(Number(pid)), '/F', '/T'], { timeout: 20_000 });
     // /T 杀进程树时，只要有一个子进程已退出或无权访问，taskkill 整体返回 1，
     // 但主进程往往已经死了 —— 必须以「进程是否还在」为准，不能只看退出码。
     const alive = () => {
-      const check = runShell(("" + "tasklist /FI \"PID eq " + (Number(pid)) + "\" /FO CSV /NH"), { timeout: 15_000 });
+      const check = run(winSystemExe('tasklist'), ['/FI', 'PID eq ' + Number(pid), '/FO', 'CSV', '/NH'], { timeout: 15_000 });
       const name = parseTasklistCsv(check.stdout, pid);
       return Boolean(name) && !/^(INFO|信息)/i.test(name);
     };
     if (tree.ok || !alive()) return { ok: true, stdout: tree.stdout, stderr: '' };
-    const single = runShell(("" + "taskkill /PID " + (Number(pid)) + " /F"), { timeout: 20_000 });
+    const single = run(winSystemExe('taskkill'), ['/PID', String(Number(pid)), '/F'], { timeout: 20_000 });
     if (single.ok || !alive()) return { ok: true, stdout: single.stdout, stderr: '' };
     return single;
   }
-  const result = run('kill', ['-9', String(pid)], { timeout: 10_000 });
-  return result.ok ? result : runShell(("" + "kill -9 " + (Number(pid))), { timeout: 10_000 });
+  return run('/bin/kill', ['-9', String(pid)], { timeout: 10_000 });
 }
 
 /* ------------------------------------------------------------------ *

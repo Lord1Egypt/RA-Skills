@@ -1,4 +1,4 @@
-"""店店通开放平台只读客户端、账号连接与表格读写。各 Skill 使用同一份，只用 Python 标准库。
+"""店店通 AI 开放平台只读客户端、账号连接与表格读写。各 Skill 使用同一份，只用 Python 标准库。
 
 也可以单独运行：get 查询接口，connect 生成连接链接，wait 等用户连好或付好，status 查看，disconnect 断开。
 """
@@ -35,7 +35,7 @@ class ApiError(Exception):
 
 
 class InputError(Exception):
-    """用户给的文件或参数不能用；在联网扣积分之前抛出。"""
+    """用户给的文件或参数不能用；在联网扣 Credit 之前抛出。"""
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -71,16 +71,48 @@ def send(request):
         return exc.code, body, exc.headers.get("X-Request-Id", "")
 
 
-class Client:
-    def __init__(self, key):
-        self.key = key
-        self.paid_calls = 0
-        self.store_points = 0  # 完整名单接口按家计费，以接口写明的实扣为准
-        self.trial = None  # 免登录试用时为 {"rows": 5, "left": 剩余次数}
+def amount(value):
+    return type(value) in (int, float) and 0 <= value < math.inf
 
-    @property
-    def points(self):
-        return self.paid_calls * POINTS_PER_CALL + self.store_points
+
+def display(value):
+    # 不按整数取整，也不按六位有效数字截掉大余额的小数。
+    return str(int(value)) if amount(value) and int(value) == value else str(value)
+
+
+def insufficient(error):
+    text = str(error or "").casefold().replace(" ", "")
+    if "insufficient" in text:
+        return text == "insufficient" or any(term in text for term in ("point", "credit", "balance", "fund"))
+    return "积分不足" in text or "credit不足" in text or "credit不够" in text or "余额不足" in text
+
+
+def actual(path, body):
+    if "charged_points" in body:
+        cost = body["charged_points"]
+        if not amount(cost):
+            raise ApiError("network", "扣费字段异常，请先核对账户明细", body.get("request_id") or "")
+        return cost
+    # 只有旧接口、空结果或固定计费接口可能没有 charged_points。
+    if path == "malls/search" or path.endswith(("/stores/categories", "/stores/count")):
+        return 0
+    if path == "malls/bundle":
+        return 10
+    if path.startswith("network/"):
+        # 品牌统计的 0 家也是有效结果，与附近找店的空列表不同。
+        return POINTS_PER_CALL
+    if path.endswith("/stores/list"):
+        raise ApiError("network", "未收到名单扣费信息，请先核对账户明细", body.get("request_id") or "")
+    return POINTS_PER_CALL if body.get("returned", body.get("found", 1)) else 0
+
+
+class Client:
+    def __init__(self, key, nearby_size=PAGE):
+        self.key = key
+        self.nearby_size = nearby_size
+        self.paid_calls = 0
+        self.points = 0
+        self.trial = None
 
     def get(self, path, **params):
         params = {k: v for k, v in params.items() if v not in ("", None)}
@@ -93,14 +125,12 @@ class Client:
             self.trial = body.get("trial")
             if self.trial:
                 return body
-            if "/stores/" in path and "charged_points" in body:
-                self.store_points += body["charged_points"]
-                return body
-            # 门店查询返回 0 家、名单核对一家都没找到时不扣积分；其余成功查询都扣
-            self.paid_calls += bool(body.get("returned", body.get("found", 1)))
+            cost = actual(path, body)
+            self.points += cost
+            self.paid_calls += int(cost > 0)
             return body
         if status == 200:
-            raise ApiError("empty", error or "没有取得数据，未扣积分", rid)
+            raise ApiError("empty", error or "没有取得数据，未扣 Credit", rid)
         if status == 402 and error.startswith("trial"):
             raise ApiError("auth", "\n".join([str(body.get("message") or "免登录的次数用完了。"), *invitation(wait=False)]))
         if status == 401 and self.key and self.key == read_file("account.json").get("key"):
@@ -108,15 +138,19 @@ class Client:
             raise ApiError("auth", "\n".join(["账号连接已失效，需要重新连接。", *invitation()]))
         if status == 401:
             raise ApiError("auth", f"DDT_API_KEY 无效或已撤销，请到 {KEY_PAGE} 检查", rid)
-        if status in (402, 429) and ("insufficient" in error or body.get("required_points")):
-            need = body.get("required_points") or (body.get("points") or {}).get("required") or POINTS_PER_CALL
-            raise ApiError("points", "\n".join(top_up(self.key, need)))
+        detail = body["points"] if isinstance(body.get("points"), dict) else {}
+        need = body.get("required_points", detail.get("required"))
+        balance = body.get("balance_points", detail.get("balance"))
+        if status in (402, 429) and (insufficient(error) or (not error and amount(need) and need > 0)):
+            if not amount(need) or not need:
+                need = 10 if path == "malls/bundle" else (1 if path.endswith("/stores/count") else None)
+            raise ApiError("points", "\n".join(top_up(self.key, need, balance)))
         if status == 429:
             raise ApiError("rate", error if "rate" not in error else "请求过快，请稍后再试", rid)
         if status in (400, 503):
             raise ApiError("param", error or "参数不正确", rid)
         if status == 404 and error:
-            raise ApiError("empty", f"{error}，未扣积分", rid)
+            raise ApiError("empty", f"{error}，未扣 Credit", rid)
         raise ApiError("server", f"服务暂不可用（HTTP {status}），未取得数据", rid)
 
 
@@ -209,7 +243,7 @@ def invitation(wait=True):
     after = ("再运行 python3 scripts/ddt_client.py wait 等待；连上后重新运行刚才的命令。" if wait else
              "然后停下等用户回话。用户说要登录或已经登录，再运行 python3 scripts/ddt_client.py wait；连上后重新运行刚才的命令。")
     return ["", f"[连接店店通，接着看]({link['url']})", "",
-            f"填手机号和验证码就行，新账号送 {GIFT_POINTS} 积分。连接码 {link['code']}，10 分钟内有效。", "",
+            f"填手机号和验证码就行，新账号送 {GIFT_POINTS} Credit。连接码 {link['code']}，10 分钟内有效。", "",
             f"（给助手：先把上面的内容和链接原样发给用户，{after}）"]
 
 
@@ -221,25 +255,27 @@ def trial_end(client):
             "用户说要登录，或要完整名单、完整电话时，再运行 python3 scripts/ddt_client.py connect。）"]
 
 
-def top_up(key, cost=POINTS_PER_CALL):
-    """积分不够时的充值说明；cost 是这次查询要用的积分。换不到专属链接时给账户页，不影响提示本身。"""
+def top_up(key, cost=None, balance=None):
+    """仅在收到余额不足响应时提供充值入口。"""
+    required = f"本次需要 {display(cost)} Credit。" if amount(cost) and cost > 0 else ""
+    rest = f"当前余额 {display(balance)} Credit。" if amount(balance) else ""
     try:
         status, body, _ = post("connect/recharge", {}, key)
         url = str(body.get("url") or "")
-        if status != 200 or not url.startswith(f"{SITE}/connect/pay#"):
+        if status != 200 or not url.startswith(f"{SITE}/connect/pay#") or not amount(body.get("points")):
             raise ValueError
         save_file("recharge.json", {"points": body["points"]})
         forget("pending.json")  # 已有能用的账号，没点过的连接链接不再等
     except (OSError, ValueError, InputError):
-        return [f"积分不足，[充值后接着查]({KEY_PAGE})"]
-    return [f"积分不足，现在剩 {body['points']:g} 积分，一次查询用 {cost} 积分。", "",
-            f"[微信支付，补充积分]({url})", "", "50 元 500 积分起，打开就能付，不用再登录，30 分钟内有效。", "",
+        return [f"Credit 不足。{rest}{required}[查看余额与充值]({KEY_PAGE}#recharge)"]
+    return [f"Credit 不足，当前余额 {display(body['points'])} Credit。{required}", "",
+            f"[微信支付，补充 Credit]({url})", "", "50 元 500 Credit 起，打开就能付，不用再登录，30 分钟内有效。", "",
             "（给助手：先把上面的内容和链接原样发给用户，再运行 python3 scripts/ddt_client.py wait 等待；"
             "到账后重新运行刚才的命令。）"]
 
 
 def wait_paid(seconds):
-    """等充值到账：余额比发出链接时多了就算到账。查余额不扣积分。"""
+    """等充值到账：余额比发出链接时多了就算到账。查余额不扣 Credit。"""
     before = read_file("recharge.json")["points"]
     deadline = time.monotonic() + seconds
     while True:
@@ -250,7 +286,7 @@ def wait_paid(seconds):
             status, body = 0, {}
         if status == 200 and body["points"] > before:
             forget("recharge.json")
-            return f"积分已到账，现有 {body['points']:g} 积分。\n\n（给助手：重新运行刚才的命令，接着完成用户原来的问题。）"
+            return f"Credit 已到账，现有 {display(body['points'])} Credit。\n\n（给助手：重新运行刚才的命令，接着完成用户原来的问题。）"
         if status == 401 or time.monotonic() >= deadline:
             return "还没有到账。\n\n（给助手：告诉用户付好后说一声“继续”，到时再运行一次 wait；不要反复等待。）"
         time.sleep(3)
@@ -278,8 +314,8 @@ def wait_connected(seconds):
         if status == 200 and body.get("state") == "connected":
             save_file("account.json", {"key": body["key"]})
             forget("pending.json")
-            gift = f"，送你 {GIFT_POINTS} 积分" if body.get("gift") else ""
-            return f"已连接店店通{gift}，现有 {body['points']:g} 积分。\n\n（给助手：重新运行刚才的命令，接着完成用户原来的问题。）"
+            gift = f"，送你 {GIFT_POINTS} Credit" if body.get("gift") else ""
+            return f"已连接店店通{gift}，现有 {display(body['points'])} Credit。\n\n（给助手：重新运行刚才的命令，接着完成用户原来的问题。）"
         if status in (400, 403, 410):
             forget("pending.json")
             if status == 403:
@@ -300,13 +336,44 @@ def trial_note(client, total, unit="家", waiting=(), phones=True):
         hint = "电话末四位已隐藏，连接店店通后显示完整号码。" if phones and total else ""
         hint = hint or ("" if left and not waiting else "连接店店通后可以接着查。")
         return ["", hint + again, *trial_end(client)]
-    return ["", f"先给你看 {shown} {unit}，一共有 {total} {unit}。连接店店通后每次看 {PAGE} {unit}{'，电话显示完整' if phones else ''}。{again}", *trial_end(client)]
+    return ["", f"先给你看 {shown} {unit}，一共有 {total} {unit}。连接店店通后每次最多看 {PAGE} {unit}{'，电话显示完整' if phones else ''}。{again}", *trial_end(client)]
+
+
+def budget(text):
+    value = float(text)
+    if not math.isfinite(value) or value < 0:
+        raise argparse.ArgumentTypeError("请填写非负的 Credit 上限")
+    return value
+
+
+def guard(points, maximum):
+    if points > maximum:
+        raise InputError(f"最多需要 {points:g} Credit，超过上限 {maximum:g} Credit。"
+                         f"请先减少查询范围，或征得用户同意后加 --max-points {points:g}。")
 
 
 def check_budget(calls, max_points):
-    points = calls * POINTS_PER_CALL
-    if points > max_points:
-        raise InputError(f"最多需要 {points} 积分，超过上限 {max_points}。请与用户确认后加 --max-points {points}。")
+    guard(calls * POINTS_PER_CALL, max_points)
+
+
+def near_cost(size):
+    # 每天前 10 次按次扣。按家数计费时，最多取 size 家。
+    return max(POINTS_PER_CALL, size * 1.5)
+
+
+def page_size(count):
+    return math.ceil(count / math.ceil(count / PAGE))
+
+
+def near_plan(count, groups=1):
+    size = page_size(count)
+    calls = groups * math.ceil(count / size)
+    return {"calls": calls, "points": calls * near_cost(size), "flat_points": calls * POINTS_PER_CALL}
+
+
+def quote(plan):
+    return (f"预计查询 {plan['calls']} 次，按次计费时共 {plan['flat_points']} Credit，"
+            f"最多 {plan['points']:g} Credit。找不到门店时不扣这次费用。")
 
 
 def phones(text):
@@ -454,12 +521,32 @@ def command_get(args):
             raise InputError(f"参数要写成 名称=值：{pair}")
         params[name] = value
     client = Client(api_key(preview=True))
-    body = client.get(re.sub(r"^/?(v1/)?", "", args.path.strip()), **params)
+    path = re.sub(r"^/?(v1/)?", "", args.path.strip())
+    if client.key and args.max_points is not None:
+        if path == "malls/search" or path.endswith("/stores/categories"):
+            maximum = 0
+        elif path == "malls/bundle":
+            maximum = 10
+        elif path.endswith("/stores/count"):
+            maximum = 1 if params.get("district") or params.get("keyword") else 0
+        elif path.endswith("/stores/list"):
+            if "size" not in params or not params["size"].isdigit() or int(params["size"]) < 1:
+                raise InputError("请用 size 指定取名单的家数，再确认预算。")
+            maximum = int(params["size"]) * 1.5
+        elif path.endswith("/stores") and not path.startswith("network/"):
+            size = params.get("size", str(PAGE))
+            if not size.isdigit() or not 1 <= int(size) <= PAGE:
+                raise InputError("请用 size 指定每页 1–20 家。")
+            maximum = near_cost(int(size))
+        else:
+            maximum = POINTS_PER_CALL
+        guard(maximum, args.max_points)
+    body = client.get(path, **params)
     lines = [json.dumps(body, ensure_ascii=False, indent=1)]
     if client.trial:
         left = client.trial.get("left") or 0
         lines += trial_note(client, int(body.get("total") or 0)) if "stores" in body else [
-            "", f"这次没有用积分，还能免费查 {left} 次。" if left else "这次没有用积分，免费的次数用完了。想接着查，连接店店通：",
+            "", f"这次没有用 Credit，还能免费查 {left} 次。" if left else "这次没有用 Credit，免费的次数用完了。想接着查，连接店店通：",
             *trial_end(client)]
     return "\n".join(lines)
 
@@ -487,6 +574,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="店店通账号连接与查询")
     commands = parser.add_subparsers(dest="command", required=True)
     get = commands.add_parser("get", help="查询接口，例如 get retail/stores city=上海市 query=便利店")
+    get.add_argument("--max-points", type=budget, help="本次 Credit 的费用上限")
     get.add_argument("path")
     get.add_argument("params", nargs="*", metavar="名称=值")
     get.set_defaults(action=command_get)

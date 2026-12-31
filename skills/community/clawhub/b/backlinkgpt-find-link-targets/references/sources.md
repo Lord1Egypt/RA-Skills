@@ -2,14 +2,14 @@
 
 ## 1. Pages AI answers cite
 
-Needs AI visibility running (`ai-visibility` skill). `list_ai_visibility_targets` lists pages AI answers cite for prompts that rarely name the brand (named in 10% of answers or fewer over the last 7 days), that don't name the brand themselves, aren't home pages, and are cited by at least 2 such answers on several days. Reading it costs nothing.
+Needs AI visibility running (`ai-visibility` skill). `list_ai_visibility_targets` lists pages AI answers cite for prompts that rarely name the brand (named in 10% of answers or fewer over the last 7 days, or the last weekly runs), that don't name the brand themselves, aren't home pages, and are cited by at least 2 such answers on several days or in several weekly runs. Reading it costs nothing.
 
 - **Class first.** `publisher` is the realistic ask. `rival` is a competitor's own roundup: never a normal pitch (an ask-first competitor may trade, see `link-swaps`). `skip`: docs, support, government. Open the homepage before deciding: a site that sells a competing product, or runs its own program for the same buyer, is a rival. Expect most cited gap pages to be rivals' content; a few real publishers a week is normal.
-- **Persistence.** Sources churn daily: "best X" citations swap most of their pages from one day to the next. With at least 9 days of history, keep only pages cited on at least 4 of the last 9 days. With less history, require 3 or more gap answers or 2 or more engines. A page with a big total and nothing in the last 9 days has gone cold.
+- **Persistence.** Sources churn daily: "best X" citations swap most of their pages from one day to the next. For prompts that run daily, with at least 9 days of history, keep only pages cited on at least 4 of the last 9 days. For weekly prompts count runs: keep pages cited in two of the last four. The target list can be short or empty then, so also read the cited pages directly (`ai-visibility`, section 3). With less history, require 3 or more gap answers or 2 or more engines. A page with a big total and nothing in the last 9 days (weekly prompts: in the last three runs) has gone cold.
 - **Rank** by citations on gap prompts, not by all citations, and not by DR: the most-cited lists are often small sites. A page cited 50 times on prompts the brand already wins is worth less than one cited 20 times on a gap prompt.
 - **Already listed?** Fetch the page and search it for the brand. A tiny response means a bot wall: mark it unknown, not missing.
 - **Own pages first when the theme is empty.** Answers that cite one of the user's own pages name the brand far more often (typically 80 to 100% against 5 to 20%). If no own page is cited for a gap theme, the fix is content on the user's site, not more links: say so.
-- **Yield.** Roughly one pitchable page per six unworked pages that pass the 4-of-9 test: most drop for having no listed address, being competitor content, or a prior thread.
+- **Yield.** Roughly one pitchable page per six unworked pages that pass the persistence test: most drop for having no listed address, being competitor content, or a prior thread.
 - Record with `create_prospect`; the target's `status` turns `registered`.
 - Never tell the publisher their page is cited by AI in a first message: it raises the price. Citation numbers stay internal (one exception in `replies-and-deals`, price counters).
 

@@ -13,6 +13,14 @@ class EngineValidationError(ValueError):
 
 _ID = re.compile(r"^[A-Z][A-Z0-9_-]+$")
 _HARDNESS = {"required", "recommended", "optional"}
+_BUILTIN_ENGINES = {"jin-yong"}
+
+
+def resolve_engine_root(project_root, engine_id):
+    """Resolve a built-in or project-installed engine directory."""
+    if engine_id in _BUILTIN_ENGINES:
+        return Path(__file__).resolve().parents[1] / "engines" / engine_id
+    return Path(project_root) / ".novelforge" / "engines" / engine_id
 
 
 def _read(path):

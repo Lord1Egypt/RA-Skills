@@ -15,7 +15,13 @@ description: Assess A-share market breadth, six-dimension sentiment radar, limit
   python3 ../../scripts/alphaloom_client.py call <tool_name> '<json_args>'
   ```
 
-> **Schema 校验规则**：不要假设或编造未核实的 `inputSchema` 参数；首次传入非空参数前请先通过 `tools/list` 核对线上实时定义。
+> **Schema 校验规则**：不要假设或编造未核实的 `inputSchema` 参数；首次传入非空参数前请先通过 `tools/list` 核对线上实时定义；可以用发现工具查契约，但不得借 Profile 扩大当前白名单或绕过私人数据、写入授权。2026-12-30 新契约见 `../../configs/mcp-contract-v2.json`。
+
+## Guest 轻量模式（服务上线后）
+
+游客只调用 `market_overview`、`sentiment_radar`、`limit_up_calendar`、`theme_cycle_matrix`（days=5、topThemes=5）、`limit_up_ladder`（days≤5）。使用 market_overview 确认历史交易日与就绪状态；不调用 data_source_status 或 stock_hot_rank，不输出未核实热度/状态。日历仅对应月份与近5个已收盘交易日交集；题材矩阵最早交易日的晋级率可能为 null，明确标注缺失而非0；保留 scoreBasis 与 archiveNote，不混淆情绪雷达、日历和题材评分。
+
+无 Key 时先核对 Manifest `guest.enabled` 和实时工具清单，并遵守已固定角色的工具/模式白名单；仅真实已归档数据，近5个已收盘交易日。不可用明确说明，请勿以其他日期替代或模拟。下面是注册账户的完整模式。
 
 ## 适用场景
 
@@ -24,10 +30,10 @@ description: Assess A-share market breadth, six-dimension sentiment radar, limit
 
 ## 推荐调用顺序
 
-1. **基础行情与状态**：调用 `data_source_status`、`market_overview`、`limit_stats`。
-2. **六维情绪与晋级率**：调用 `sentiment_radar`、`limit_up_promotion_stats`。
-3. **周期定位与历史对比**：调用 `limit_up_calendar`、`theme_cycle_matrix`、`multi_day_ladder`。
-4. **市场热度补充**：调用 `stock_hot_rank`；如需结构化长文摘要可调用 `ai_market_brief`。
+1. **基础行情与状态**：调用 `data_source_status`、`market_overview`（明确 section=all 或省略，核对日期和 readiness）。
+2. **六维情绪与晋级率**：调用 `sentiment_radar`，晋级率优先复用 `market_overview` 全景的 limitStats；仅需晋级数据时 section=promotion。
+3. **周期定位与历史对比**：调用 `limit_up_calendar`、`theme_cycle_matrix`、`limit_up_ladder`（2–15 日，days 参数）。
+4. **市场热度补充**：调用 `stock_hot_rank`；由已核实数据自行生成摘要，不调用有副作用的 AI 报告生成工具。
 
 ## 输出结构
 
@@ -37,18 +43,15 @@ description: Assess A-share market breadth, six-dimension sentiment radar, limit
 4. **风险偏好与亏钱效应客观描述**
 5. **合规声明**
 
-## 核对过的客观工具白名单（10 个）
+## 核对过的客观工具白名单（7 个）
 
 - `data_source_status`
 - `market_overview`
-- `limit_stats`
 - `sentiment_radar`
-- `limit_up_promotion_stats`
 - `limit_up_calendar`
 - `theme_cycle_matrix`
-- `multi_day_ladder`
+- `limit_up_ladder`
 - `stock_hot_rank`
-- `ai_market_brief`
 
 ---
 

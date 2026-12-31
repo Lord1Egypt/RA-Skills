@@ -1,0 +1,25 @@
+{
+  "goal": "给一场北斋夜场做页面",
+  "headline": "夜与花",
+  "lead": "五件公有领域原作，在深靛蓝里重排一次：夜不是背景，是留白。",
+  "content": ["展览", "图像", "票务"],
+  "tone": ["安静", "仪式感"],
+  "density": "medium",
+  "hero": "image",
+  "avoid": ["数据密集"],
+  "cta": "预约夜展",
+  "facts": [["年代", "1799—1833"], ["数量", "5 件"], ["灯光", "夜场"], ["馆藏", "The Met"]],
+  "points": [
+    "北斋的夜不是黑的。他把最亮的东西放在最暗的底上，然后让中间的空自己发光。",
+    "看这五幅，先看边缘：花篮的竹帘、鸟的尾羽、村屋的雪线。线从不解释，只负责把形体推到纸边。",
+    "所以夜场只开五件。少不是姿态，是让每一件都有地方呼吸。",
+    "灯关掉之后，画面才开始说话；读者离得越近，越能看见留白里的呼吸。"
+  ],
+  "assets": [
+    {"src": "assets/hokusai/hero.jpg", "title": "花篮与竹帘", "meta": "ca. 1799–1810 · 纸本设色", "alt": "花篮与竹帘"},
+    {"src": "assets/hokusai/bird.jpg", "title": "迦陵频伽", "meta": "1820–33 · 绢本设色", "alt": "迦陵频伽"},
+    {"src": "assets/hokusai/seaside.jpg", "title": "冬之海滨村", "meta": "1814 · 纸本墨绘", "alt": "冬之海滨村"},
+    {"src": "assets/hokusai/stilllife.jpg", "title": "静物：樱花与香鱼", "meta": "ca. 1804–13 · 纸本设色", "alt": "静物"},
+    {"src": "assets/hokusai/album.jpg", "title": "北斋与门人画帖", "meta": "19th century · 纸本墨绘", "alt": "北斋与门人画帖"}
+  ]
+}

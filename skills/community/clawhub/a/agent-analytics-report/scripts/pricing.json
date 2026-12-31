@@ -60,13 +60,18 @@
     "hy4flash_trace_key": "本机 trace 实测（2026-11-16 起）：Hy4 flash 免费期调用在 spans[].toolOutput[].model 中记为 `hy4flash-free`（无连字符形式，非账单页的 `hy4-flash`）；额度用尽后的收费期调用记为 `hy4flash`（同为无连字符）。对照历史 key：Hy4 免费期 `hy4free`、Hy3 免费/收费 `hy3`/`hy3-x`、Hy4 preview 免费/收费 `hy4-preview`/`hy4-preview-x`。因付费调用切换到独立 key `hy4flash`，免费 key `hy4flash-free` 在 11-16~11-30 期间可安全归零（timed_free），不会把付费调用误算为 ¥0；2026-12-08 更新：期限已延续至 12-31，key 切换逻辑不变",
     "qwenwork_10models_1116": "智东西/新浪财经/凤凰科技/微信公众号多源一致（2026-11-16）：千问办公一次性上线 10 款模型——Qwen4-Max（阿里当日发布、首发）、Qwen3.8-Flash、Kimi-K3.1-Pro、GLM-5.3、GLM-5.3-Flash、DeepSeek-V4-Pro、DeepSeek-V4.1-Flash、MiniMax-M3.1-Flash、Step-5-Preview、Ling-3.1-Flash；此前仅标准/高级/Qwen3.8-Max 三档。个人版与企业标准版可自由切换，企业管理员可按部门/用户组/成员配置模型权限。https://finance.sina.com.cn/stock/t/2026-11-16/doc-iniyxufc2714269.shtml",
     "qwenwork_model_prices": "模型调用 ID 与官方直连 API 人民币刊例价（阿里云百炼 help.aliyun.com/zh/model-studio、Kimi 官方 kimi.com/resources）：qwen4-max ¥10/¥30（2026-11-11 预览发布、11-16 千问办公首发；预览期 2 折）；qwen3.8-max ¥12/¥36/缓存1.5（qwen3.8-max-0902）；qwen3.8-flash ¥0.8/¥2.7/缓存0.1（2026-08-26 发布，alizila 与澎湃口径 ¥1/¥3 为发布期宣传价，以百炼现行 ¥0.8/¥2.7 为准）；kimi-k3.1-pro ¥13/¥68/缓存1.3（2026-10-24 发布，较 K3 的 ¥20/¥100 降 35%/32%）；ling-3.1-flash 蚂蚁官方定价页标注 ¥0/¥0/¥0、限时免费两周、后续价未公布。⚠️ 以上均为各模型**直连 API 刊例价**；千问办公平台内按积分倍率计费（截图 0.1x~2.4x），两套口径正交、不得互换。",
+    "qwen4max_workbuddy_1219": "2026-12-19 WorkBuddy 官方模型接口新增 Qwen4-Max，积分倍率 0.53x，UI 标「订阅优先」。国内直连 API 刊例价（百炼华北2北京）：输入 ¥10 / 输出 ¥30 / 缓存命中 ¥0.5 每百万 tokens；海外 $1.50 / $4.50 / $0.075。2.4T 总参 / 71B 激活，原生视觉理解，1M 上下文。平台积分倍率（0.53x）与直连 ¥ 价属不同口径，不得互换；「订阅优先」为平台分人群调度策略，属 low_confidence（bias=mixed）。",
     "hy4flash_paid_key_1119": "用户实测（2026-11-19，WorkBuddy 积分消耗明细 https://www.workbuddy.cn/pricing/plans-usage 截图）+ 本机 trace 交叉验证：00:07 的 `hy4-flash-free` 两条积分为 0（免费额度内）；00:12~00:15 的 `hy4-flash` 三条积分为 5.76 / 0.68 / 0.62（额度用尽后按积分计费）。对应本地 trace key 分别为 `hy4flash-free` / `hy4flash`（无连字符）——账单页连字符形式与 trace 无连字符形式属不同命名空间，本表按 trace key 建条目。据此新增 models.hy4flash（刊例价同 0.5/2/0.02）、display_merge hy4flash-free→hy4flash，并把 hy4flash-free 加入 timed_free 至 2026-11-30（2026-12-08 更新：现延至 2026-12-31）",
     "qwenwork_credits_cash_anchor": "阿里云帮助中心《个人版权益 — 千问办公(QwenWork)》「2.2 积分包套餐」（用户提供的一手官方页面；URL 未在材料中给出，故按标题+章节引用，不臆造链接；2026-11-22 核实）：积分包 200 积分=10 元、2,000=100 元、20,000=1,000 元、自定义上限 600,000=30,000 元 → 官方 1 积分 = ¥0.05。同页套餐内积分：免费 0（每日登录 100，限时）、个人标准版 2,000/月 + 每日 200、个人高级版 4,000/月 + 每日 300、新用户赠 2,000（3 个月）、企业席位 2,000/月、积分包 12 个月有效。⚠️ 本来源只锚定「积分→¥」；官方从未公布 token↔积分 兑换率，credits_index.T=1600 仍是第三方实测倒推值，不得升级为官方。",
     "glm54_api_1202": "https://docs.bigmodel.cn/cn/guide/start/pricing (智谱开放平台官方 API 定价页：GLM-5.4 输入8 / 输出28 / 缓存命中2 / 缓存存储限时免费 元每百万 tokens，1M 上下文，图片/视频/文件/文本输入；max output 128K) + https://ai.360.com/open/zh/models/z-ai/glm-5.4 (360 智脑转售页交叉核验 ¥8/¥28/¥2，发布时间 2026-11-25；Loop Transformer 架构首款旗舰、新增视觉理解) + https://tech.ifeng.com/c/8yWX4QEuQMl (2026-12-02 智谱宣布 GLM-5.4 API 上线，延续上代定价) — glm-5.4。⚠️ 与 GLM-5.3 完全同价，两者 trace 需按模型名分别计价，不得互相覆盖。",
     "minimax_m4_1203": "https://platform.minimax.cn/subscribe/token-plan (MiniMax 开放平台官方定价概览：MiniMax-M4 输入5 / 输出20 / 缓存读取0.30 元每百万 tokens) + https://digital.gmw.cn/2026-12/04/content_39139967.htm (光明网 2026-12-04：MiniMax 发布 M4，2.74 万亿总参/660 亿激活、1M 上下文、原生多模态；国内 API 5/20/0.3，海外 $0.8/$3.1/$0.05) + https://www.cnstock.com/commonDetail/838307 (上证报 12-04 交叉核验) — minimax-m4。",
+    "minimax_m4_highspeed_1215": "MiniMax M4 Highspeed（2026-12-14 晚发布、API 同期开放；同智能水平，输出 200+ tok/s、约标准版 2~3 倍；1M 上下文/原生多模态）。官方国内 API 刊例价：输入10 / 输出40 / 缓存读取0.6 元每百万 tokens（恰为标准 M4 5/20/0.3 的 2 倍；海外 $1.60/$6.20，标准版 $0.80/$3.10）。WorkBuddy 2026-12-15 晚接入（本机 acc-product-config-v3 缓存核实官方模型 id minimax-m4-highspeed、name MiniMax-M4-Highspeed、credits x0.7、默认上下文 300K/上限 1M），卡片标「订阅优先」（资源紧张，订阅会员享受优先调度），积分倍率 0.7x 为标准 M4 0.35x 的 2 倍——属平台积分口径、与 ¥ 刊例价正交，不得互换。来源：https://www.toutiao.com/a7720599103524045373 + https://www.woshipm.com/ai/6512081.html + https://agenticmedia.cn/story/856295/ + WorkBuddy 官方公众号 2026-12-15 贴图（转引，未直连）。",
     "kimi_k3pro_alias_1205": "https://mp.weixin.qq.com/s?__biz=MzI5MDM4OTg5NA==&mid=2247483779&idx=1&sn=470b2040cf0e9546330103eb4077a2d7 (WorkBuddy 2026-11-15 模型速查表：Kimi-K3.1-Pro x0.97、Kimi-K3.1-Pro-Highspeed x1.56、Kimi-K3 x1.62) + https://ndcsp.com/13545150.html (K3.1Pro 倍率 0.97 实证) + 用户 2026-12-05 客户端截图 (下拉显示 Kimi-K3-Pro 0.97x 订阅优先) — 证实截图「Kimi-K3-Pro」= 官方 kimi-k3.1-pro 的 UI 简写（0.97x 一致），非独立新模型。官方 API 价 ¥13/¥68/缓存命中¥1.3（platform.moonshot.cn/docs/pricing）。按 display_merge 把 kimi-k3-pro 归一到 kimi-k3.1-pro，避免重复计价与假「未配置」。",
     "workbuddy_panel_1205": "用户 2026-12-05 WorkBuddy 国内版客户端模型下拉截图（3 张）：档位 快速0.15x/均衡0.50x/极致1.00x；Hy4 0.29x；Hy4 flash 0.00x 限时免费；MiniMax-M4（新上架）；DeepSeek-V4.1-Flash 0.11x 标限时免费；GLM-5.4 0.69x 订阅优先；GLM-5.3 0.69x 订阅优先；GLM-5.3-Flash 0.08x 订阅优先；GLM-5.2 0.79x 标限时免费；Space-Bunny 0.08x；MiniMax-M3.1-Flash 0.08x；Kimi-K3-Pro 0.97x 订阅优先；Kimi-K3 1.62x；Kimi-K2.8-Preview 0.77x 订阅优先；DeepSeek-V4-Pro 0.51x 限时折扣；Step-5 0.33x；Xiaomi MiMo-V2.6 Pro 0.13x。⚠️ 倍率/标签均为平台积分口径、分人群与时段动态变化，与 ¥ 刊例价正交、不得互换；本表只据官方 API 文档记 ¥ 标准价，平台活动不写进 models。",
-    "qwenwork_tier_id_rename": "千问办公档位入口 id 历史改名（本机 ~/.qwenworkcn/projects 实测，已按 requestId 全局去重；见 scripts/qwenwork_model_timeline.py）：qmodel_latest 2026-08-06~08-19（3375 次）、qwork-lite 08-06~08-12（24 次）、qwork-auto 08-09~10-06（230 次）、qwork-advanced 08-10~09-10（87 次）、pro 09-02（26 次）、flash 09-03~11-22（271 次）、qwen3.8-max-preview 10-21~10-22（45 次）。文档侧：Qwen3.8-Flash 2026-08-26 发布并首发「标准」模式（多源一致），档位收拢为标准/高级两档；旧四档（经济 0.1x / 基础 0.25x / 高级 1x / 前沿 Qwen3.8-Max 1.1x）无任何官方文档把档位名映射到模型名。QoderWork CN release notes（前身产品，帮助中心更新 2026-09-24）0.6.2「model selector now displays the consumption multipliers for each tier」、0.6.3「off-peak discounts … Qwen3.7-Max and Qwen3.7-Plus」只证明倍率体系来源与当时可点名模型，**不构成把 qwork-lite 折成 Qwen3.7-Plus 单价的依据**。"
+    "qwenwork_tier_id_rename": "千问办公档位入口 id 历史改名（本机 ~/.qwenworkcn/projects 实测，已按 requestId 全局去重；见 scripts/qwenwork_model_timeline.py）：qmodel_latest 2026-08-06~08-19（3375 次）、qwork-lite 08-06~08-12（24 次）、qwork-auto 08-09~10-06（230 次）、qwork-advanced 08-10~09-10（87 次）、pro 09-02（26 次）、flash 09-03~11-22（271 次）、qwen3.8-max-preview 10-21~10-22（45 次）。文档侧：Qwen3.8-Flash 2026-08-26 发布并首发「标准」模式（多源一致），档位收拢为标准/高级两档；旧四档（经济 0.1x / 基础 0.25x / 高级 1x / 前沿 Qwen3.8-Max 1.1x）无任何官方文档把档位名映射到模型名。QoderWork CN release notes（前身产品，帮助中心更新 2026-09-24）0.6.2「model selector now displays the consumption multipliers for each tier」、0.6.3「off-peak discounts … Qwen3.7-Max and Qwen3.7-Plus」只证明倍率体系来源与当时可点名模型，**不构成把 qwork-lite 折成 Qwen3.7-Plus 单价的依据**。",
+    "kimi_k32flash_1222": "2026-12-22 月之暗面发布 Kimi K3.2 Flash（Kimi 首款 Flash 模型，1M 上下文，原生图片+视频输入），2026-12-23 WorkBuddy 官方接入（0.10x 积分倍率，见 _sources.kimi_k32flash_1222）。官方 API 定价：输入 ¥2 / 输出 ¥8 / 缓存命中 ¥0.04 每百万 tokens（platform.moonshot.cn/docs/pricing/chat；kimi-k3.2-flash 暂未上线 API 开放平台，按量计费 API 预计未来几周开放）。国际版 WorkBuddy 12-23~12-26 三天限免 0 积分（已结束，国内版未参与）；国内版按 0.10x 标准积分倍率。来源：https://news.qq.com/rain/a/20261224A09H9500（腾讯混元 Hy4.1 flash 发布稿，含 WorkBuddy 接入说明）+ https://platform.moonshot.cn/docs/pricing/chat（Kimi 官方定价）+ https://cloud.tencent.com/developer/article/2819585（腾讯云开发者，2026-12-23 WorkBuddy 接入报道）+ https://www.aipromonow.com/en/promos/workbuddy-international-kimi-k3-2-flash-free（国际版 3 天限免，12-26 已到期）",
+    "hy41flash_1224": "2026-12-24 腾讯混元正式发布并开源 Hy4.1 flash（220B 总参、12B 激活、多模态、1M 上下文；OSWorld 2.1 电脑操作成功率 74.9%，较 Hy4 flash 提升 6.8pp；PPT/Word/表格任务显著提升；许愿式前端编程、SVG/2D 动画超过 Hy4）。官方 CNY 刊例价 输入0.5 / 输出2 / 缓存命中0.02 元每百万 tokens，与 Hy4 flash 完全相同（能力提升、价格不变）。WorkBuddy 首发接入，限免至 2027-01-31（截止日含当天）；每日赠送免费额度、订阅用户更高配额；额度当日有效不结转。来源：https://news.qq.com/rain/a/20261224A09H9500（腾讯混元官方发布稿）+ https://www.163.com/dy/article/LEU5NM3Q053144S4.html（网易财经，2026-12-24 转载）+ https://www.aipromonow.com/en/promos/workbuddy-hy4-1-flash-free（每日免费额度至 2027-01-31）",
+    "hy4flash_delisted_1224": "2026-12-24 官方公告：免费模型 Hy4 flash 已下线，取而代之的是全新的 Hy4.1 flash（见 _sources.hy41flash_1224）。Hy4 flash 端内下线后，历史调用仍按官方价 0.5/2/0.02 计价（delisted.hy4flash）；限免截止 2026-12-31（timed_free.hy4flash-free 保持不变）。来源：https://news.qq.com/rain/a/20261224A09H9500 + 官方公众号截图"
   },
   "default_model": "glm-5.2",
   "models": {
@@ -98,6 +103,18 @@
       "output": 2.0,
       "cache_hit_input": 0.02,
       "note": "腾讯混元 Hy4 flash 付费期入口（2026-11-19 实测确认）：WorkBuddy 每日免费额度用尽后，trace key 从 `hy4flash-free` 切换为 `hy4flash`，客户端按积分计费（账单页连字符展示名 `hy4-flash`，实测消耗 5.76/0.68/0.62 积分，见 _sources.hy4flash_paid_key_1119）。官方 CNY 刊例价同免费期：输入0.5 / 输出2 / 缓存命中0.02 元每百万 tokens。经 display_merge 与 hy4flash-free 合并显示为同一模型；本条为全时段按刊例计价（无免费期），不进 timed_free。⚠️ 客户端积分消耗速度与 ¥ 刊例价正交，不得互换；如需精确对账请用 --import-official。"
+    },
+    "hy41flash-free": {
+      "input": 0.5,
+      "output": 2.0,
+      "cache_hit_input": 0.02,
+      "note": "腾讯混元 Hy4.1 flash 免费期入口（2026-12-24 发布并开源，WorkBuddy 首发接入；220B 总参、12B 激活、多模态、1M 上下文）。官方 CNY 刊例价 输入0.5 / 输出2 / 缓存命中0.02 元每百万 tokens，与 Hy4 flash 完全相同（能力提升、价格不变，见 _sources.hy41flash_1224）。WorkBuddy 内 2026-12-24~2027-01-31 23:59 每日赠送免费额度、倍率 0.00x（订阅用户更高配额）。限免截止 2027-01-31（截止日含当天，见 timed_free.hy41flash-free）。2026-12-31 起 Hy4 flash（hy4flash/hy4flash-free）端内下线，由本模型取代（见 delisted.hy4flash）。trace key 暂用 hy41flash-free（与 hy4flash-free 命名规则一致），待实测确认。"
+    },
+    "hy41flash": {
+      "input": 0.5,
+      "output": 2.0,
+      "cache_hit_input": 0.02,
+      "note": "腾讯混元 Hy4.1 flash 付费期入口（免费额度用尽后切换）。官方 CNY 刊例价 输入0.5 / 输出2 / 缓存命中0.02 元每百万 tokens（与 Hy4 flash 相同）。经 display_merge 与 hy41flash-free 合并显示为同一模型；本条为全时段按刊例计价（无免费期），不进 timed_free。客户端积分消耗速度与 ¥ 刊例价正交，不得互换；如需精确对账请用 --import-official。trace key 暂用 hy41flash（与 hy4flash 命名规则一致），待实测确认。"
     },
     "glm-5.2": {
       "input": 8.0,
@@ -137,6 +154,12 @@
       "output": 20.0,
       "cache_hit_input": 0.3,
       "note": "MiniMax-M4（2026-12-03 晚正式发布；2.74 万亿总参 / 660 亿单 token 激活、1M 上下文、原生多模态，编程/Computer Use/金融/芯片设计领先，见 _sources.minimax_m4_1203）。MiniMax 开放平台官方国内 API 刊例价：输入5 / 输出20 / 缓存读取0.3 元每百万 tokens（海外 $0.8/$3.1/$0.05）。WorkBuddy 2026-12-05 客户端已上架（截图倍率未显示完整）。⚠️ 平台积分倍率属积分口径、与 ¥ 价正交，不得互换。"
+    },
+    "minimax-m4-highspeed": {
+      "input": 10.0,
+      "output": 40.0,
+      "cache_hit_input": 0.6,
+      "note": "MiniMax-M4 高速版（2026-12-14 晚发布，同智能水平、输出 200+ tok/s、约标准版 2~3 倍；1M 上下文、原生多模态；见 _sources.minimax_m4_highspeed_1215）。官方国内 API 刊例价恰为标准 M4 的 2 倍：输入10 / 输出40 / 缓存读取0.6 元每百万 tokens（海外 $1.60/$6.20）。WorkBuddy 2026-12-15 晚接入，官方模型 id minimax-m4-highspeed，平台积分倍率 0.7x（标准 M4 0.35x 的 2 倍）并标「订阅优先」——属积分口径、与 ¥ 价正交，不得互换；已在 low_confidence.minimax-m4-highspeed 标注平台订阅优先偏差。⚠️ 与标准 M4 是独立计价模型，不得合并或互相覆盖。"
     },
     "minimax-m3": {
       "input": 2.1,
@@ -270,7 +293,8 @@
     "qwen4-max": {
       "input": 10.0,
       "output": 30.0,
-      "note": "阿里通义千问第四代旗舰（2026-11-11 预览发布，11-16 千问办公首发上线，见 _sources.qwenwork_10models_1116）。官方直连 API 刊例价 ¥10/¥30 每百万 tokens（阿里云百炼 help.aliyun.com/zh/model-studio/qwen4-max，华北2北京；Batch 5/15；预览期限时 2 折、新用户再 5 折最低 1 折，见 _sources.qwenwork_model_prices）。2.4T 总参/71B 激活、原生视觉理解、1M 上下文。⚠️ 千问办公平台内按积分倍率计费（截图 1.6x）、非直连 ¥ 价，本条仅作「按同款模型直连单价估算的 token 价值」，不代表订阅真实支出；如需精确请用官方用量导出。"
+      "cache_hit_input": 0.5,
+      "note": "阿里通义千问第四代旗舰（2026-11-11 预览发布，11-16 千问办公首发上线；2026-12-19 起同时接入 WorkBuddy 官方模型接口，积分倍率 0.53x，标「订阅优先」，见 _sources.qwen4max_workbuddy_1219 与 _sources.qwenwork_10models_1116）。官方直连 API 刊例价 ¥10/¥30/缓存命中¥0.5 每百万 tokens（阿里云百炼 help.aliyun.com/zh/model-studio/qwen4-max，华北2北京；海外 $1.50/$4.50/$0.075；2.4T 总参/71B 激活，原生视觉理解，1M 上下文；预览期限时 2 折、新用户再 5 折最低 1 折，见 _sources.qwenwork_model_prices）。⚠️ WorkBuddy 平台内与千问办公内均按积分倍率计费（WorkBuddy 0.53x / 千问办公截图 1.6x）、与直连 ¥ 价正交，本条仅作「按同款模型直连单价估算的 token 价值」，不代表订阅真实支出；如需精确请用官方用量导出（--import-official）或本机 pricing.local.json 覆盖。"
     },
     "qwen3.8-max": {
       "input": 12.0,
@@ -301,6 +325,12 @@
       "output": 68.0,
       "cache_hit_input": 1.3,
       "note": "月之暗面 Kimi K3.1 Pro（2026-10-24 发布，K3 后训练版、3T 级参数、1M 上下文，代码/3D/金融/长程 Agent 增强）。官方 API 价 ¥13/¥68/缓存命中1.3 每百万 tokens（kimi.com/resources/kimi-k3-1-pro-pricing，较 K3 的 ¥20/¥100 降 35%/32%；高速版 kimi-k3.1-pro-highspeed 价格 2 倍）。2026-11-16 上线千问办公（截图 2.4x 为平台积分倍率）。⚠️ 平台积分倍率与直连 ¥ 价正交，本条为 token 价值估算、非订阅真实支出。"
+    },
+    "kimi-k3.2-flash": {
+      "input": 2.0,
+      "output": 8.0,
+      "cache_hit_input": 0.04,
+      "note": "月之暗面 Kimi K3.2 Flash（2026-12-22 发布，Kimi 首款 Flash 模型；2026-12-23 WorkBuddy 官方接入，0.10x 积分倍率，见 _sources.kimi_k32flash_1222）。官方 API 价 输入2 / 输出8 / 缓存命中0.04 每百万 tokens（platform.moonshot.cn/docs/pricing/chat；kimi-k3.2-flash 暂未上线 API 开放平台，采购需联系销售）。1M 上下文，原生支持图片+视频输入，主打高频低延迟任务。国际版 12-23~12-26 三天限免 0 积分（已结束）；国内版 0.10x 标准积分倍率。平台积分倍率与 ¥ 刊例价正交，本条为 token 价值估算。"
     },
     "ling-3.1-flash": {
       "input": 0.0,
@@ -388,13 +418,24 @@
       "input": 1.0,
       "output": 4.0,
       "note": "Hy3 收费版（每日免费额度用尽后的变体）；官方定价 输入1 / 输出4 每百万 tokens（缓存命中输入0.25）。2026-11-16 随 Hy3 端内下架；display_merge 仍保留 hy3-x→hy3 供历史报告合并显示。"
+    },
+    "hy4flash": {
+      "input": 0.5,
+      "output": 2.0,
+      "note": "腾讯混元 Hy4 flash（2026-11-16 上线，WorkBuddy 首发接入；224B 总参含 64B Engram、12B 激活、多模态、1M 上下文）。2026-12-24 Hy4.1 flash 发布并接入 WorkBuddy 后，Hy4 flash 端内下线（官方公告：免费模型 Hy4 flash 已下线，取而代之的是 Hy4.1 flash），由 delisted 段标记端内已下架；历史调用仍按官方价 输入0.5 / 输出2 / 缓存命中0.02 元每百万 tokens 计价（models.hy4flash 已移入 delisted，历史条目见 delisted.hy4flash）。2026-12-31 限免到期后彻底下线（timed_free.hy4flash-free=2026-12-31 保持不变，历史 11-16~12-31 调用归零）。"
+    },
+    "hy4flash-free": {
+      "input": 0.5,
+      "output": 2.0,
+      "note": "Hy4 flash 免费期入口（2026-11-16 上线）。2026-12-24 随 Hy4.1 flash 接入端内下线，移入 delisted 段；11-16~12-31 限免期调用按 timed_free.hy4flash-free=2026-12-31 归零；12-31 后调用按本条刊例价 0.5/2 计价。display_merge 保留 hy4flash-free→hy4flash 供历史报告合并显示。"
     }
   },
   "timed_free": {
     "step-5-preview": "2026-10-25",
     "hy3": "2026-11-15",
     "hy4-preview": "2026-09-10",
-    "hy4flash-free": "2026-12-31"
+    "hy4flash-free": "2026-12-31",
+    "hy41flash-free": "2027-01-31"
   },
   "low_confidence": {
     "_comment": "成本置信度（v1.5.2 新增）：静态单价 × token 量 的估算与**实际计费**存在已知系统性偏差的模型。这些模型在 L2（未导入官方用量导出）下被标注为「低置信度」，报告里不参与成本结论。根因一律是服务端按用户 / 时段 / 配额减免 —— 静态价表在数学上无法表达，唯一真值是官方用量导出的「积分」字段（v1.6.0 --import-official）。值为给用户看的原因说明，会原样渲染进报告。",
@@ -406,14 +447,17 @@
     "hy4": "2026-11-04~11-15 期间为『每日赠送免费额度』（订阅用户更高配额、消耗速度 0.00x），额度当日有效不结转、用尽后才按积分计费；本表按官方刊例价 6/18 全量计价，会系统性高估这段时间的实际花费。该规则是分人群 + 每日额度制，静态价表无法表达；如需精确请用官方用量导出（--import-official）或本机 pricing.local.json 覆盖。另：每日额度具体数值、精确截止时刻待确认。2026-11-16 更新：限免已于 11-15 23:59 结束、11-16 起按刊例价计费，本条偏差仅对历史 11-04~11-15 调用成立；客户端倍率 0.29x 属积分口径，与 ¥ 刊例价正交不得换算。",
     "hy4flash-free": "2026-11-16~12-31 23:59 期间 WorkBuddy 内每日赠送免费额度、倍率 0.00x（订阅用户更高配额），额度当日有效不结转、用尽后 key 切换为 `hy4flash` 按积分计费、生图生视频切多模态模型正常扣积分（见 _sources.hy4flash_paid_key_1119）。v2.0.0 起本 key 的 timed_free 延至 12-31（原 11-30，2026-12-08 更新），免费期调用记 ¥0，不再高估；此前版本按刊例价 0.5/2 全量计价会高估。残余偏差：每日额度具体数值 / 订阅用户配额差异未公开，若同一 key 在额度用尽后未及时切换则本表会低估，如需精确请用官方用量导出（--import-official）。",
     "glm-5.4": "WorkBuddy 客户端标「订阅优先」0.69x（2026-12-05 截图），另一 12 月教程截图订阅用户显示 0.00x——属平台分人群/订阅状态动态减免，静态价表按官方刊例价 8/28 计会高估订阅用户实付金额（方向 over）。¥ 价取自智谱官方 API 文档，对直连 API 调用可靠；仅 WorkBuddy 平台内调用存在该偏差。如需精确请用官方用量导出（--import-official）或本机 pricing.local.json。",
-    "qwen4-max": "千问办公数据源的 token 多为本地字符估算（上游 tokens 字段全为 0，trace 标 _tokens_estimated=True），本条按官方**直连 API** 刊例价 ¥10/¥30 估算 token 价值；千问办公内实际按积分倍率计费（截图 1.6x）、与 ¥ 价正交，且平台内调用可能非直连 API 价。故本条金额仅供参考，精确对账请用官方用量导出或本机 pricing.local.json 覆盖。",
+    "minimax-m4-highspeed": "2026-12-15 接入 WorkBuddy；客户端标「订阅优先」积分倍率 0.7x（标准 M4 0.35x 的 2 倍，见本机 acc-product-config-v3 缓存与官方公众号 12-15 贴图）；资源紧张时订阅会员优先调度。平台内按积分计费、与直连 ¥ 刊例价（10/40/0.6）正交，静态价表按刊例价全量计会与实付不一致，方向不确定（mixed）。¥ 价对直连 API 调用可靠；仅 WorkBuddy 平台内调用存在偏差，如需精确请用官方用量导出（--import-official）或 pricing.local.json 覆盖。",
+    "qwen4-max": "千问办公数据源的 token 多为本地字符估算（上游 tokens 字段全为 0，trace 标 _tokens_estimated=True）；WorkBuddy 官方接口 2026-12-19 接入后按积分倍率 0.53x 计费、标「订阅优先」，与直连 API 刊例价 ¥10/¥30/缓存0.5 正交；静态价表按刊例价全量计会与 WorkBuddy 平台实付不一致，方向不确定（mixed）。如需精确请用官方用量导出（--import-official）或本机 pricing.local.json 覆盖。",
     "qwen3.8-max": "同 qwen4-max：千问办公 token 多为字符估算，按直连 API 刊例价 ¥12/¥36 估算；平台内积分倍率 1.8x 与 ¥ 价正交。金额仅供参考。",
     "qwen3.8-max-preview": "同 qwen3.8-max：本 key 是 Qwen3.8-Max 档的真实 trace id（含 -preview 后缀），千问办公 token 多为字符估算，按直连 API 刊例价 ¥12/¥36 估算；平台内积分倍率 1.8x 与 ¥ 价正交。金额仅供参考。",
     "qwen3.8-flash": "同 qwen4-max：千问办公 token 多为字符估算，按直连 API 价 ¥0.8/¥2.7 估算；平台内积分倍率 0.1x 与 ¥ 价正交。金额仅供参考。",
     "flash": "标准档入口：① 2026-08-26 起底层为 Qwen3.8-Flash，已按日期门归一并按 ¥0.8/¥2.7 计价；此前（<08-26）的 0.1x 是经济档、底层官方未公布，不映射、不出 ¥；② 多模态子调用（生图/生视频）可能切到其它模型但仍记为 flash，归一会把它们算作 Qwen3.8-Flash，可能低估这些子调用的真实消耗。token 亦为字符估算，金额仅供参考。",
     "kimi-k3.1-pro": "同 qwen4-max：千问办公 token 多为字符估算，按官方 API 价 ¥13/¥68 估算；平台内积分倍率 2.4x 与 ¥ 价正交。金额仅供参考。",
     "ling-3.1-flash": "蚂蚁官方定价页标注限时免费 ¥0（两周，后续费率未公布），本表按 ¥0 计；千问办公 UI 亦标「限时免费」。风险：限免到期后费率未定，届时本条会低估，需人工更新 trace id 与单价。",
-    "hy4flash": "2026-11-19 实测的付费期 key（免费额度用尽后切换）。本表按官方 CNY 刊例价 0.5/2/0.02 全时段计价，与客户端积分消耗速度（账单实测有消耗但具体倍率未公布）属不同口径、不得互换；精确对账请用 --import-official。"
+    "hy4flash": "2026-11-19 实测的付费期 key（免费额度用尽后切换）。本表按官方 CNY 刊例价 0.5/2/0.02 全时段计价，与客户端积分消耗速度（账单实测有消耗但具体倍率未公布）属不同口径、不得互换；精确对账请用 --import-official。",
+    "hy41flash-free": "2026-12-24~2027-01-31 23:59 期间 WorkBuddy 内每日赠送免费额度、倍率 0.00x（订阅用户更高配额），额度当日有效不结转、用尽后 key 切换为 `hy41flash` 按积分计费（见 _sources.hy41flash_1224）。v2.0.7 起本 key 的 timed_free 截止 2027-01-31，免费期调用记 ¥0，不再高估；残余偏差：每日额度具体数值 / 订阅用户配额差异未公开，若同一 key 在额度用尽后未及时切换则本表会低估，如需精确请用官方用量导出（--import-official）。",
+    "kimi-k3.2-flash": "同 qwen4-max：千问办公 token 多为字符估算，按官方 API 价 ¥2/¥8/缓存0.04 估算；WorkBuddy 平台内积分倍率 0.10x 与 ¥ 价正交；国际版 12-23~12-26 三天限免已结束，国内版按 0.10x 标准倍率。金额仅供参考。"
   },
   "low_confidence_bias": {
     "_comment": "偏差方向（v1.7.0 新增，机读）：与 low_confidence 同键。over=静态估算高于实际（如夜间免费被全时段计费）；under=静态估算低于实际（如峰谷双档取空闲价，高峰被低估）；mixed=方向不明。报告据此渲染 ⚠↑/⚠↓，让用户一眼看出 L2 数字是虚高还是虚低。",
@@ -432,7 +476,10 @@
     "flash": "mixed",
     "kimi-k3.1-pro": "mixed",
     "ling-3.1-flash": "mixed",
-    "glm-5.4": "over"
+    "glm-5.4": "over",
+    "minimax-m4-highspeed": "mixed",
+    "hy41flash-free": "over",
+    "kimi-k3.2-flash": "mixed"
   },
   "scheduled_pricing": {
     "_comment": "时段定价（v1.7.1 新增）：模型名 -> 规则列表，按【调用时刻】改写静态单价 —— 解决「夜间免费 / 峰谷双档 / 限期促销」这类静态价表在数学上无法表达的服务端规则（此前只能靠 low_confidence 标注，数字仍是错的）。规则字段：from/until='YYYY-MM-DD' 生效区间（含端点）；dow=星期列表 1=周一…7=周日（也接受 mon/tue/.../sun）；hours='HH:MM-HH:MM' 北京时间、左闭右开、支持跨午夜（如 23:00-08:00）；effect=free|peak|discount；factor=peak/discount 的倍率（缺省 peak=2.0、discount=1.0）；note=给用户看的说明。按配置顺序取**第一条命中**的规则，故更特殊的规则写在前面。缺失的维度按「不套用该维度规则」处理（宁可少打折，也不把白天误判成夜间免费）。所有时间均为北京时间（Asia/Shanghai），与官方用量导出的时间列同口径。",
@@ -567,7 +614,8 @@
     "hy4flash-free": "hy4flash",
     "deepseek-flash": "deepseek-v4.1-flash",
     "qwen3.8-max-preview": "qwen3.8-max",
-    "kimi-k3-pro": "kimi-k3.1-pro"
+    "kimi-k3-pro": "kimi-k3.1-pro",
+    "hy41flash-free": "hy41flash"
   },
   "mode_rates": {
     "_comment": "档位（路由三档：快速/均衡/极致）估算单价（v1.3.0 新增分析维度）。档位倍率是「积分维度」，与 ¥ 刊例价正交——已确认不参与金额计算，仅作分析维度。下方 ¥ 单价为「倍率锚定法」估算：按已知模型倍率线性外推（见各档 anchor）。服务端配置缓存 acc-product-config-v3.json 的官方 credits 倍率会覆盖这里的 multiplier，但 ¥ 单价仍以本段锚定值为准（官方只给倍率不给 ¥）。若想更精确，请按你实际积分消耗反推后改本段 input/output；改完无需动 Python。别名 alias 为配置缓存规范 id（极致在缓存里叫 deep-model，trace 里是 extreme-model，采集器已自动归一）。",

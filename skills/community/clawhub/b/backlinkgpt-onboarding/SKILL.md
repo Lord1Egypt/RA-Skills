@@ -2,8 +2,8 @@
 name: backlinkgpt-onboarding
 description: Use when the user asks BacklinkGPT to set up link building for a site, wants to connect BacklinkGPT, finish its setup or diagnose an inactive BacklinkGPT routine, or when get_workspace_status shows incomplete onboarding. General questions about building backlinks do not qualify. Guides a new or returning BacklinkGPT user from a website to their first backlink prospects, checked draft and working routine. Turns search data and one buyer question into ranked publishers and pitches. Guides Google Search Console, Bing and email setup. Resumes unfinished work across sessions.
 metadata:
-  version: "3.9.0"
-  updated: "2026-12-28"
+  version: "3.11.0"
+  updated: "2026-12-30"
 ---
 
 # BacklinkGPT onboarding
@@ -108,7 +108,7 @@ They show which pages are close to ranking and, later, whether won links moved a
 
 ## 8. Ongoing AI visibility (optional, metered)
 
-Follow the privacy checks in `ai-visibility` before any external query or prompt change. Ask separately for one-off searches and recurring tracking of Search Console terms. The first campaign covers one buyer question. Use its results to recommend what to track. Show `estimate_ai_visibility_cost` for the whole proposed schedule. Only after approval of scope, frequency and monthly cap use `update_ai_visibility_settings`. Verify settings. When the user explicitly declines ongoing checks, mark `ai_visibility` done with the reason and the real baseline status. Never mark monitoring active because a one-off was queued.
+Follow the privacy checks in `ai-visibility` before any external query or prompt change. Ask separately for one-off searches and recurring tracking of Search Console terms. The first campaign covers one buyer question. Use its results to recommend what to track. Only when the user wants ongoing tracking, offer the question test in `ai-visibility` (`references/choosing-questions.md`): a few different angles, one approved paid run, keep what finds new pages, then weekly for most. Show `estimate_ai_visibility_cost` for the whole proposed schedule. Only after approval of scope, frequency and monthly cap use `update_ai_visibility_settings`. Verify settings. When the user explicitly declines ongoing checks, mark `ai_visibility` done with the reason and the real baseline status. Never mark monitoring active because a one-off was queued.
 
 ## 9. Who does what
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kaelon-preswap-guard"
-version = "1.2.6"
+version = "1.2.7"
 description = "Fail-closed KaelOn pre-swap guard and stdio MCP bridge"
 license = "MIT"
 requires-python = ">=3.10"

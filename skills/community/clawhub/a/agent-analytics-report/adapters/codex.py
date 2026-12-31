@@ -47,7 +47,7 @@ from pathlib import Path
 _HERE = Path(os.path.dirname(os.path.abspath(__file__)))
 _SCRIPTS = _HERE.parent / "scripts"
 if str(_SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(_SCRIPTS))
+    sys.path.append(str(_SCRIPTS))
 
 from ca_core import (
     CACHE_DISCOUNT,

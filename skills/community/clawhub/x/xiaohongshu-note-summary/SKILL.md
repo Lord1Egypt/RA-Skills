@@ -1,7 +1,7 @@
 ---
 name: xiaohongshu-note-summary
 description: "小红书笔记总结 / Xiaohongshu (RedNote) note summary. 用户发来小红书笔记（xiaohongshu.com、xhslink.com、rednote.com 链接或整段分享文字），想知道「这篇笔记讲了什么」「值不值得看完」「结论和推荐是什么」时使用。读的是笔记本身：正文、每张图里的字（OCR）和图片描述，视频笔记读口播和画面文字；先给一段话总结和几条要点，每条要点附它出自第几张图或哪句原话，可以核对，不是凭标题猜。没有 Key 也能先免费看一条摘要；完整内容需要 LinkDigest API Key（注册送 5 积分）。不登录小红书、不要 Cookie、不下载图片；读不了不扣费。"
-version: 1.0.6
+version: 1.0.7
 homepage: https://linkdigest.dev/zh/xiaohongshu-biji-tiqu?ref=skill-xiaohongshu-note-summary
 metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":false,"description":"可选。LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/signin?ref=skill-xiaohongshu-note-summary&next=/app/keys 创建，注册送 5 积分；没有 Key 时每个地址每天可免费看 2 条摘要"}],"homepage":"https://linkdigest.dev/zh/xiaohongshu-biji-tiqu?ref=skill-xiaohongshu-note-summary"}}
 required_environment_variables:
@@ -45,7 +45,7 @@ Sign-up gives 5 credits once, no card.
 
 - `title`, `author`, `posted_at`, `caption` (the body) and the tags.
 - `images`: one entry per picture, in order, each with `ocr` (the words in the picture) and `description` (what the picture shows). `ocr_text` at the top level is the same words as one list of lines.
-- For a video note: `transcript`, the speech by segment with start times. It is speech recognition (`transcript_source: asr`), so names, numbers and brand names can be misspelt. Tell the user to check those before quoting.
+- For a video note: `transcript`, the speech, sentence by sentence, with start times. It is speech recognition (`transcript_source: asr`), so names, numbers and brand names can be misspelt. Tell the user to check those before quoting.
 - `key_points`: the points, written from the above.
 - `comments`: the first few comments the share page itself carries, on reads that have them (an older cached read may not). Not the whole comment section.
 - In Markdown (drop `--format json`): the same, plus likes, saves, comments and shares as of the read.

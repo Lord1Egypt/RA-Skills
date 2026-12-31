@@ -126,6 +126,24 @@ class SettlementTests(unittest.TestCase):
                 review = json.loads((root / ".novelforge" / "reviews" / ("v01-c01-" + kind + ".json")).read_text(encoding="utf-8"))
                 self.assertEqual(review["status"], "STALE")
 
+    def test_settlement_refuses_to_overwrite_corrupted_fact_page(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            init_project(root)
+            (root / "characters" / "hero.md").write_text("---\nname: [broken\n---\n重要人物背景\n", encoding="utf-8")
+            (root / "blueprints" / "v01-c01.md").write_text('---\nid: v01-c01\nphase: scene\ndependencies: {}\n---\n# Scene\n', encoding="utf-8")
+            body = root / "chapters" / "v01-c01.md"
+            body.write_text("Hero arrives.", encoding="utf-8")
+            digest = sha256_file(body)
+            transition_chapter(root, "v01-c01", "BLUEPRINT_VALID")
+            build_context(root, "v01-c01")
+            transition_chapter(root, "v01-c01", "DRAFTED")
+            for kind in ("text", "engine"):
+                apply_review(root, {"chapter": "v01-c01", "kind": kind, "source_hash": digest, "result": "PASS"})
+            with self.assertRaises(SettlementError):
+                apply_settlement(root, {"chapter": "v01-c01", "source_hash": digest, "facts": [{"id": "hero", "type": "character", "name": "Hero"}]})
+            self.assertIn("重要人物背景", (root / "characters" / "hero.md").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -25,7 +25,7 @@ These features are supported in ohi LinkML but not in LinkML-Python (or are supp
   - A `range_expression` allows any extra data, which is not checked against it (see below)
   - Extra data is only validated, not kept: decoding drops it, so it is lost on a round trip (see below)
 - Support for `union_of`
-  - JSON Schema, Scala, TypeScript, Pydantic and Java generators support type unions.
+  - JSON Schema, Scala, TypeScript, Pydantic, Java and Kotlin generators support type unions.
   - Some constraints on unioned types may be lost, depending on the expressiveness of the target language.
 - Support for [language strings](#language-strings)
 - Better support for [imports](#imports)
@@ -96,6 +96,14 @@ Both support import maps, which load an import from another location (see [Impor
 | A key that is a CURIE, such as `units:core` | Matches the import `units:core`, but not the import `https://example.org/units/core` | Expanded with the prefixes of the importing schema, so it matches both imports |
 | A location that is a URL | Downloaded | Import error: schemas are never downloaded |
 | A relative location | Joined to the directory of the importing schema | Used as it is: relative to the current directory, or a key of the in-memory map |
+
+### Schemas from untrusted sources
+
+An import can read any local `.yaml` or `.yml` file that the user running ohi LinkML can read, including through symbolic links.
+Be careful with schemas from sources you don't trust.
+
+The Java, pydantic, JSON Schema and SHACL generators copy the schema's `pattern` regexes into the validators they write.
+A slow regex makes data validation with those validators slow.
 
 ## Eager validation of references
 
@@ -214,7 +222,7 @@ But rejects:
 * `simple_dict`: dict object mapping the key field to the value field of the object instances
 
 LinkML-Python doesn't know this extension, so its generators always expect one object.
-In ohi LinkML, the JSON Schema, Pydantic, Java, Scala and TypeScript generators use it.
+In ohi LinkML, the JSON Schema, Pydantic, Java, Kotlin, Scala and TypeScript generators use it.
 See [Whole documents in generators](https://linkml.ohi.dev/docs/tree-root-as/) for the type that each code generator adds for a document.
 
 ## Language strings
@@ -240,7 +248,7 @@ classes:
     description: You can also still use the plain string syntax!
 ```
 
-Generators that write documentation in one language, such as the JSON Schema, GraphQL, TypeScript, Pydantic, Java, Scala, Ossie and Frictionless generators, take the language from their `metadataLanguage` option (`en` by default).
+Generators that write documentation in one language, such as the JSON Schema, GraphQL, TypeScript, Pydantic, Java, Kotlin, Scala, Ossie and Frictionless generators, take the language from their `metadataLanguage` option (`en` by default).
 When a text has no entry for that language, they use the `en` entry, or if there is none, the entry of the alphabetically first language tag.
 A plain string is used as is, whatever language is requested.
 In multivalued slots, such as `keywords`, this is done for each value separately, so one list can mix languages.

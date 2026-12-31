@@ -1,0 +1,21 @@
+name: anomaly-scan
+slug: anomaly-scan
+version: 0.1.0
+category: data
+subgroup: -
+description: "Ищет аномалии в CSV: выбросы в числовых колонках, редкие значения, пропуски, дубликаты строк и несогласованные форматы. Используй, когда выгрузка из CRM или кабинета содержит мусор и выбросы. Keywords: аномалии, выбросы, csv, дубликаты, пропуски.…"
+summary: "Сканер аномалий (anomaly-scan)"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [data, beta]

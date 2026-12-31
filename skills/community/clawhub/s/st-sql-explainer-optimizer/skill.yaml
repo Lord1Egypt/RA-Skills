@@ -1,0 +1,46 @@
+name: sql-explainer-optimizer
+version: 0.1.0
+summary: "SQL-ассистент"
+description: "SQL assistant for agents: builds a safe SELECT query from a schema (DDL, table list) and a question, then runs it locally in a temporary SQLite database (CREATE TABLE/INDEX/VIEW only, temporary file is deleted). Keywords: sql, query, select, schema, sqlite."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: false
+permissions:
+  read: "только текст, переданный вызывающим, и файл схемы по пути из --schema"
+  write: "только временная sqlite-база в системном temp-каталоге (создаётся на время прогона и удаляется сразу после); чужие файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "sql_assistant.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+triggers:
+  - "Есть DDL/схема и вопрос: «сколько заказов оплачено по городам», «сумма по статусам»."
+  - "Нужно проверить, что запрос к неизвестной БД ничего не меняет."
+  - "Агент собирается сделать `UPDATE`/`DELETE`/`DROP` по чужой таблице — сначала сгенерируй read-only SELECT."

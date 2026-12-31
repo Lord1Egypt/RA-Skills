@@ -1,8 +1,7 @@
 # Project profile
 
 The project profile is the only place where a project chooses its genre,
-format, language register, style detectors, and narrative engines. Novel Core
-does not assume a genre or author.
+format, language register, style detectors, and narrative engines.
 
 ```json
 {

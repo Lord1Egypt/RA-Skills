@@ -1,7 +1,8 @@
 const constants = require("../config/constants");
 const { SkillError } = require("../utils/errors");
 const { requestApi, pollTaskResult } = require("../utils/request");
-const { pickCost, pickTaskId } = require("../utils/cost");
+const { pickCost, requireTaskId } = require("../utils/cost");
+const { keepResultObjects } = require("../utils/results");
 
 async function createSearchTask(token, keyword, searchType, limit) {
   const response = await requestApi(
@@ -13,16 +14,13 @@ async function createSearchTask(token, keyword, searchType, limit) {
     constants.CREATE_MAX_ATTEMPTS,
     "创建任务",
   );
-  return pickTaskId(response);
+  return requireTaskId(response);
 }
 
-async function getSearchTask(token, keyword, searchType, limit, taskId) {
-  const params = taskId
-    ? { id: taskId }
-    : { keyword, search_type: searchType, limit };
+async function getSearchTask(token, taskId) {
   const response = await pollTaskResult(
     "/api/weibo/search/info",
-    params,
+    { id: taskId },
     token,
     "查询任务",
   );
@@ -33,7 +31,7 @@ async function getSearchTask(token, keyword, searchType, limit, taskId) {
   if (!Array.isArray(response.data)) {
     throw new SkillError("API_SCHEMA_CHANGED", "搜索结果格式异常", true);
   }
-  return { results: response.data, cost };
+  return { results: keepResultObjects(response.data), cost };
 }
 
 module.exports = { createSearchTask, getSearchTask };

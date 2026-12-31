@@ -603,7 +603,7 @@ iterate report --format junit --out iterate-junit.xml  # JUnit XML，供 CI 测�
 
 Markdown 包含技术栈、生效的审查配置（目标分支、范围、维度、维度集、校验命令/白名单、个性化规则数）、doctor 全项检查表、漂移与建议、以及可直接执行的下一步命令。单元格中的 `|`、换行、反引号与 HTML 标记会转义，粘贴后表格不会散，也不会被项目内容注入裸 HTML。`--out` 默认拒绝覆盖已存在文件（以及 iterate 自己的状态文件），需显式 `--force`，避免误删你的笔记。健康时退出码 0，阻塞时 1（错误；`--strict` 下还包括警告），可直接作为 CI 门禁。
 
-在 GitHub Actions 里报告还能落到开发者本来就会看的地方：`--github-summary` 把它追加到 workflow 的 run-summary 页（配合 `--annotate` 把每条失败检查钉在 diff 上），开发者无需翻 job 日志。`iterate template show ci-workflow` 可打印一份可直接粘贴的 `.github/workflows/iterate.yml`，把两者接好并额外上传 JSON artifact。
+在 GitHub Actions 里报告还能落到开发者本来就会看的地方：`--github-summary` 把它追加到 workflow 的 run-summary 页（配合 `--annotate` 把每条失败检查钉在 diff 上），开发者无需翻 job 日志。`iterate template apply ci-workflow` 可直接把 `.github/workflows/iterate.yml` 写进项目（`show ci-workflow` 仍可只读查看原文），把两者接好并额外上传 JSON artifact。
 
 `--format sarif` 输出 SARIF 2.1.0 文档：每条失败/警告的 doctor 检查变成一条 result（`error`/`warning`），定位到 `iterate.config.yaml` 或 `ITERATE.md`，并带稳定指纹，Code scanning 跨运行跟踪同一告警而不会重复开单。用 `github/codeql-action/upload-sarif` 上传即可：
 
@@ -646,6 +646,23 @@ source <(iterate completion bash)      # 或直接 source
 ```
 
 补全命令、各命令参数（隐藏参数不会出现）、固定取值（如 `init --language zh|en`）、`-p/--project` 目录、`import`/`--out` 文件路径，以及 `iterate help <command>` 的命令名。加 `--install` 会按 shell 惯例写入用户补全目录（遵循 `XDG_DATA_HOME` / `XDG_CONFIG_HOME`），自动创建父目录；已有文件默认拒绝覆盖，需 `--force`；`--json` 输出单个 `{shell, path, bytes, reload_hint}` 结果文档。加 `--uninstall` 只删除安装时写入的那一个文件（绝不触碰任意路径），且幂等——没装过也退出 0 并返回 `removed:false`，可安全放进卸载脚本；`--json` 输出 `{shell, path, removed, reload_hint}`。
+
+### iterate template（内置模板：列出 / 查看 / 落地）
+
+skill 自带的模板（`ITERATE.md` 骨架、AI onboarding playbook、决策日志结构、GitHub Actions CI workflow）过去只能在包里翻文件，或 `show` 出来再手动复制。`iterate template` 把这些模板变成可发现、可打印、也可直接落地进项目的资产：
+
+```bash
+iterate template                     # 列出全部模板（含各自的默认落地路径）
+iterate template list --json         # 结构化元数据，含 default_target
+iterate template show ITERATE.template.md  # 原样打印一个模板
+iterate template show playbook       # 别名：iterate / playbook / decisions / ci-workflow
+iterate template apply ci-workflow   # 生成 .github/workflows/iterate.yml（自动建目录）
+iterate template apply decisions --out docs/decision-log.md  # 自定义落盘路径
+iterate template apply ci --dry-run  # 只预览，不写任何文件
+iterate template apply ci --force    # 覆盖内容不同的已有文件
+```
+
+`apply` 原子写入单个文件，默认目标：`ci-workflow` → `.github/workflows/iterate.yml`（模板自身注明的路径），其余参考模板 → `.iterate/templates/<文件名>`。`--out PATH` 可覆盖目标（相对路径基于 `-p/--project`，绝对路径原样使用，缺失的父目录会自动创建）。目标已存在且内容不同时默认拒绝覆盖（exit 1），需显式 `--force`；重复执行且内容一致时为幂等成功（`status: "unchanged"`），可安全放在初始化脚本里。`--dry-run` 报告 `would_write` / `would_overwrite` 而不落盘；`--json` 成功输出单个 `{ok, action, template, path, status, bytes, dry_run}` 文档，失败输出 `{ok: false, error, hint, ...}`。`list`/`show` 仍为只读、可在任意目录使用；模板名拼错属用法错误（exit 2）并提示 `iterate template list`。
 
 ---
 

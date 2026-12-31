@@ -1,0 +1,21 @@
+name: metric-defs
+slug: metric-defs
+version: 0.1.0
+category: data
+subgroup: -
+description: "Считает пропуски, уникальные значения, минимум, максимум. Применяй, когда описать метрики таблицы перед отчётом. Keywords: метрики, определения, kpi, справочник."
+summary: "Metric Defs — словарь метрик"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [data, beta]

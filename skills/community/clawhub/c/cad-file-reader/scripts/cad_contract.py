@@ -66,7 +66,9 @@ REASON_NOTES = {
     "ocr_uncertain": "OCR 自标不确定行，需人工复核",
     "ocr_rotation_applied": "OCR 使用图像旋转，bbox 不可用，需人工核对原图",
 }
-CANDIDATE_KINDS = ("text", "block", "line", "polyline", "route", "room", "device", "measurement")
+CANDIDATE_KINDS = ("text", "block", "line", "polyline", "route", "room", "device", "measurement",
+                   # 位图几何薄层 cad_raster_draw（0.70.0）：圆/弧候选，坐标=像素、恒 review
+                   "circle", "arc")
 # 专项候选的关键结论原样带进契约行，避免下游只能看到通用字段而丢掉塔吊型号/臂长状态。
 PASSTHROUGH_FIELDS = (
     "crane_id", "center_xy_m", "center_status", "insert_xyz_mm", "rotation_deg",
@@ -137,6 +139,8 @@ SECTION_KINDS = {
     "rebars": "text",
     "structural_geometry": "line",
     "blocks": "block",
+    # 构件几何落位（cad_member_geometry.py）
+    "member_geometry": "line",
     # 总图/场地识图
     "site_geometry": "line",
     # 园林/景观识图

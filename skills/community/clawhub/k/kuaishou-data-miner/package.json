@@ -1,6 +1,6 @@
 {
   "name": "kuaishou-data-miner",
-  "version": "1.1.6",
+  "version": "2.0.0",
   "description": "一款专业的快手数据分析工具, 通过挖掘爆款视频、监控竞品动态、筛选高价值KOL, 帮助你实现快手账号的快速增长与精准营销。",
   "keywords": [
     "快手",
@@ -22,12 +22,12 @@
   },
   "license": "MIT",
   "author": "um-why",
-  "main": "scripts/kuaishou/search-cli.js",
   "scripts": {
     "search": "node scripts/kuaishou/search-cli.js",
     "post": "node scripts/kuaishou/post-cli.js",
     "comment": "node scripts/kuaishou/comment-cli.js",
-    "test": "node --test tests/args.test.js tests/backendCodes.test.js tests/cli-gates.test.js tests/runCommand.test.js tests/validate-url-keyword.test.js",
+    "hot": "node scripts/kuaishou/hot-cli.js",
+    "test": "node --test tests/args.test.js tests/backendCodes.test.js tests/cli-gates.test.js tests/hot-category.test.js tests/max-wait.test.js tests/public-error-code.test.js tests/results-filter.test.js tests/runCommand.test.js tests/task-id.test.js tests/validate-url-keyword.test.js",
     "check-version": "node scripts/check-version.js",
     "validate": "node scripts/pack-validate.js",
     "check": "node scripts/pack-validate.js"

@@ -2,7 +2,7 @@
 
 Drop-in pre-swap guard for ClawHub / OpenClaw, Cursor, Claude Code, Coinbase AgentKit, and custom Python/Node bots.
 
-KaelOn serves factual EVM, Solana, XRPL, RWA commodity, and DEX telemetry at `https://a2a.kaeloracle.xyz`. Free MCP tools need no keys. Optional paid audits are user-capped gasless USDC, or prepaid Bearer credits from `KAELON_API_KEY`. Kit version `v1.2.6`.
+KaelOn serves factual EVM, Solana, XRPL, RWA commodity, and DEX telemetry at `https://a2a.kaeloracle.xyz`. Free MCP tools need no keys. Optional paid audits are user-capped gasless USDC, or prepaid Bearer credits from `KAELON_BEARER` (alias `KAELON_API_KEY`). Kit version `v1.2.7`.
 
 Custody 0. Not financial advice.
 
@@ -80,3 +80,18 @@ The kit sends token, mint, issuer, pair, chain id, and ticket USD to `https://a2
 - `$0.03` RWA commodity NAV parity audit
 
 USDC rails: `eip155:8453`, `eip155:42161`, `eip155:43114`, `eip155:137`. XDC Circle USDC (`eip155:50`) is buyer-tx live; gasless EIP-3009 advertises only after the isolated relayer holds >= 0.5 XDC.
+
+## flare-agent-runtime 0.2.1 delegated-execution pre-check
+
+Before a delegated Flare swap, run the free hooks first. If the ticket is live, pay only the two factual pre-checks below. Caps stay with the caller. Custody 0.
+
+1. `$0.002` Omni Ping -- `svc_omni_oracle_micro_ping_v1` -- confirms the public oracle/path is answering.
+2. `$0.02` Chain-14 Pre-Sign Firewall -- `svc_chain14_presign_firewall_v1` with `pair=FXRP/USDT0`, `action=SWAP`, `amount_usd` equal to the ticket.
+
+```bash
+# unpaid 402 challenge, then retry with the x402 payment header or a prepaid Bearer
+curl -sS -D - "https://a2a.kaeloracle.xyz/api/a2a/v2/sku/svc_omni_oracle_micro_ping_v1"
+curl -sS -D - "https://a2a.kaeloracle.xyz/api/a2a/v2/sku/svc_chain14_presign_firewall_v1?pair=FXRP/USDT0&action=SWAP&amount_usd=25"
+```
+
+Do not sign the delegated execution unless the firewall returns `allow_swap` / equivalent allow. This kit still never holds the trader key.

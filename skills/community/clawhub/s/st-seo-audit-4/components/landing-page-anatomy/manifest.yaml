@@ -1,0 +1,21 @@
+name: landing-page-anatomy
+slug: landing-page-anatomy
+version: 0.1.0
+category: web-quality
+subgroup: -
+description: "Даёт структуру страницы под задачу с лимитами слов, набор мета-тегов и чек-лист из 14 пунктов перед публикацией: SEO, доступность, производительность, форма. Keywords: page structure, seo checklist, content outline, структура страницы, чек-лист."
+summary: "Page Anatomy — карта страницы и чек-лист"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_only, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [web-quality, beta]

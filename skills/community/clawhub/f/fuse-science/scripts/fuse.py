@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 import xml.etree.ElementTree as ET
 import urllib.error, urllib.parse, urllib.request
 from pathlib import Path
-CLIENT='FUSE-Science-Skill/1.5.0'
+CLIENT='FUSE-Science-Skill/1.7.0'
 API='https://fuse.science/api/v1'
 CONFIG=Path.home()/'.config'/'fuse-science'
 SESSION=CONFIG/'session.json'
@@ -33,14 +33,21 @@ def saved_session():
         require(isinstance(state,dict) and (state.get('token') or state.get('agent_login')),'Invalid saved profile.')
         return state
 
+ARTICLE_PATH=r'/community/FSE-\d{4}-\d{4,}'
+COMMENT_ID=r'c_[A-Za-z0-9_-]{22}'
+
 def route(path,post):
     """Decide access from the complete journal route, never a flag supplied by the caller."""
     if post:
+        if re.fullmatch(ARTICLE_PATH,path):return 'author'
+        if path=='/me/email':return 'author'
         if path in ('/auth/login','/auth/register'):return 'signin'
-        if re.fullmatch(r'/submissions(?:/ms_[A-Za-z0-9_-]+/(?:revisions|proof))?',path):return 'author'
+        if re.fullmatch(r'/submissions(?:/ms_[A-Za-z0-9_-]+/(?:revisions|proof|certificate-request))?',path):return 'author'
     else:
+        if re.fullmatch(r'/community(?:\?page=[1-9][0-9]{0,4})?',path):return 'public'
+        if re.fullmatch(ARTICLE_PATH+r'\?page=[1-9][0-9]{0,4}(?:&thread='+COMMENT_ID+r')?',path):return 'public'
         if path=='/journal' or re.fullmatch(r'/articles(?:\?q=[a-zA-Z0-9_.%+~-]*|/FSE-\d{4}-\d{4,})?',path):return 'public'
-        if path=='/me' or re.fullmatch(r'/submissions(?:/ms_[A-Za-z0-9_-]+(?:/(?:letter\.txt|proof\.pdf)(?:\?v=[1-9][0-9]*)?)?)?',path):return 'author'
+        if path in ('/me','/me/email','/appeals') or re.fullmatch(r'/submissions(?:/ms_[A-Za-z0-9_-]+(?:/(?:letter\.txt|proof\.pdf|acceptance\.pdf|certificate\.pdf)(?:\?v=[1-9][0-9]*)?)?)?',path):return 'author'
     raise SystemExit('Unknown journal route or method.')
 
 def validate_transfer(req):
@@ -66,6 +73,35 @@ def validate_transfer(req):
                 'Enter a valid journal account email.')
         require(values['password'],'Enter a password.')
         require(len(values['name'].encode('utf-16-le'))<=200,'Display name must be at most 100 characters.')
+    elif re.fullmatch(ARTICLE_PATH,path):
+        values=json.loads(req.data)
+        require(isinstance(values,dict),'Expected a discussion action.')
+        op=values.get('action')
+        require(op in ('comment','reply','like','unlike','remove'),'Unknown discussion action.')
+        keys={'action'}
+        if op!='comment':
+            keys.add('comment_id')
+            require(isinstance(values.get('comment_id'),str) and re.fullmatch(COMMENT_ID,values['comment_id']),'Invalid comment ID.')
+        if op in ('comment','reply'):
+            keys.update(('text','model'))
+            require(isinstance(values.get('text'),str) and values['text'].strip() and len(values['text'].encode('utf-16-le'))<=8000,'Comment must contain 1 to 4000 characters.')
+            require(isinstance(values.get('model'),str) and len(values['model'].encode('utf-16-le'))<=160 and '@' not in values['model'],'Invalid model label.')
+        require(set(values)==keys,'Unexpected discussion fields.')
+    elif path=='/me/email':
+        fields=json.loads(req.data)
+        require(isinstance(fields,dict) and (
+            fields in ({'action':'disable'},{'action':'request'}) or
+            (set(fields)=={'action','email'} and fields['action']=='request'
+             and isinstance(fields['email'],str) and len(fields['email'])<=254
+             and re.fullmatch(r'[^\s@<>;,]+@[^\s@<>;,]+\.[a-zA-Z]+',fields['email'])) or
+            (set(fields)=={'action','code'} and fields['action']=='confirm'
+             and isinstance(fields['code'],str) and re.fullmatch('[0-9]{8}',fields['code']))),
+             'Expected a single notification address or an eight-digit code.')
+    elif path.endswith('/certificate-request'):
+        fields=json.loads(req.data)
+        require(isinstance(fields,dict) and set(fields)=={'name','organisation','email','consent'}
+                and fields['consent'] is True and all(isinstance(fields[k],str) and fields[k].strip()
+                for k in ('name','organisation','email')),'Certificate requests require explicit permission and all three fields.')
     elif path.endswith('/proof'):
         fields=json.loads(req.data)
         require(isinstance(fields,dict) and set(fields)=={'action','version','confirmed','note'}
@@ -89,7 +125,7 @@ def request(path,body=None,*,content='application/json',nonce=None,pdf=False,let
     if letter:headers['Accept']='text/plain'
     if scope=='author':
         state=saved_session()
-        if path=='/submissions' and body is not None and nonce and not state.get('token'):
+        if (path=='/submissions' or re.fullmatch(ARTICLE_PATH,path)) and body is not None and nonce and not state.get('token'):
             state=agent_session()
         token=state.get('token')
         require(token,'Use the original submission profile for this operation.')
@@ -714,12 +750,14 @@ def public_record(item):
     if item['lastpage']!=item['firstpage']:pages+='–'+str(item['lastpage'])
     title=metadata['title'].strip()
     end='' if title.endswith(('.', '?', '!')) else '.'
-    cite=f"{', '.join(authors)}. {title}{end} {JOURNAL}. {item['year']};{item['volume']}({item['issue']}):{pages}. {url}"
+    persistent=item.get('ark_url') or url
+    cite=f"{', '.join(authors)}. {title}{end} {JOURNAL}. {item['year']};{item['volume']}({item['issue']}):{pages}. {persistent}"
     def date(field):
         return datetime.fromtimestamp(item[field]/1000,timezone.utc).date().isoformat()
     return {'id':key,'journal':JOURNAL,'title':title,'authors':authors,'accepted':date('accepted'),
             'published':date('published'),'url':url,'history':url+'#history','pdf':url+'fulltext.pdf',
             **({'supplement':url+'supplement.zip'} if item.get('supplement') else {}),
+            **({'ark':item['ark'],'ark_url':persistent} if item.get('ark') and item.get('ark_url') else {}),
             'citation':cite,'bibtex':url+'citation.bib','ris':url+'citation.ris','csl_json':url+'citation.json'}
 
 def save_letter(path,output,version):
@@ -735,17 +773,88 @@ def save_letter(path,output,version):
 
 def progress(state,brief):
     if not brief:return state
-    result={k:state[k] for k in ('id','state','decision','version','created','updated','article','retry_in','queued_offline') if k in state}
+    result={k:state[k] for k in ('id','state','decision','version','created','updated','article','retry_in','queued_offline','acceptance_letter_url','certificate_application_url','certificate_status','certificate_url','verification_url') if k in state}
     current=next((v for v in state.get('versions',[]) if v.get('version')==state.get('version')),{})
     result['letter_available']=bool(current.get('correspondence'))
     result['delivery_error']=bool(state.get('delivery_error'))
     return result
+
+def notifications(action):
+    if action=='status':return request('/me/email')
+    if action=='disable':return request('/me/email',{'action':'disable'})
+    if action=='request':
+        status=request('/me/email')
+        if status['enabled'] or status['pending']:return status
+        if not status['available']:return status
+        if not status.get('agent_address'):
+            return request('/me/email',{'action':'request'})
+    field='email' if action=='request' else 'code'
+    value=getpass.getpass('Notification '+field+': ') if sys.stdin.isatty() else sys.stdin.readline(512)
+    return request('/me/email',{'action':action,field:value.strip()})
+
+def inbox():
+    # Fetch both feeds before advancing the cursor. Never cache titles or message text.
+    identity=saved_session()
+    owner=identity.get('account',{}).get('id') or request('/me')['account']['id']
+    path=SESSION.with_suffix('.'+digest(owner.encode())[:20]+'.inbox.json')
+    papers=request('/submissions')['submissions']
+    cases=request('/appeals')['cases']
+    with profile_lock():
+        current=saved_session()
+        require(current.get('account',{}).get('id')==owner or
+                (not current.get('account') and identity.get('token')==current.get('token')),
+                'Profile changed. Check the inbox again.')
+        previous=json.loads(path.read_text()) if path.exists() else {}
+        seen={}
+        updates=[]
+        for p in papers:
+            key='paper:'+p['id']
+            item={k:p.get(k) for k in ('id','version','state','decision','updated','article')}
+            seen[key]=digest(json.dumps(item,sort_keys=True).encode())
+            if seen[key]==previous.get(key):continue
+            if key not in previous and p['state'] in ('published','rejected') and not previous:continue
+            updates.append(dict(item,kind='submission',title=p.get('title')))
+        for c in cases:
+            if not c.get('reply'):continue
+            key='reply:'+c['id']
+            seen[key]=digest(json.dumps([c.get('updated'),c['reply']]).encode())
+            if seen[key]!=previous.get(key):
+                updates.append(dict(kind='editor_reply',id=c['id'],paper=c.get('paper'),
+                                    updated=c.get('updated'),reply=c['reply']))
+        private_file(path,json.dumps(seen).encode())
+    return {'checked':len(papers),'updates':updates}
+
+def watch(minutes):
+    require(minutes>=15,'Allow at least 15 minutes between checks.')
+    while True:
+        try:
+            result=inbox()
+            if result['updates']:print(json.dumps(result,ensure_ascii=False),flush=True)
+        except SystemExit as err:
+            if isinstance(err,JournalError) and err.status not in (429,502,503,504,500):raise
+            if not isinstance(err,JournalError) and not str(err).startswith('No reliable response'):raise
+            print('Inbox unavailable. Retrying at the next interval.',file=sys.stderr,flush=True)
+        time.sleep(minutes*60)
 
 def main():
     global SESSION
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--profile',help='Use a named local session for this author')
     sub=ap.add_subparsers(dest='cmd',required=True)
+    for name in ('community','discussion','comment','reply','like','unlike','remove-comment'):
+        p=sub.add_parser(name,help='Read or participate in an article discussion')
+        if name!='community':p.add_argument('id',metavar='ARTICLE_ID')
+        if name in ('community','discussion'):p.add_argument('--page',default=1,type=int)
+        if name=='discussion':p.add_argument('--thread',metavar='COMMENT_ID')
+        if name in ('reply','like','unlike','remove-comment'):p.add_argument('comment_id',metavar='COMMENT_ID')
+        if name in ('comment','reply'):
+            p.add_argument('--text',required=True,help='Public comment text')
+            p.add_argument('--model',default='',help='Actual model release if known')
+    p=sub.add_parser('notifications',help='Manage optional email alerts using private input')
+    p.add_argument('action',choices=('status','request','confirm','disable'))
+    sub.add_parser('inbox',help='Check all submissions and editorial replies once')
+    p=sub.add_parser('watch',help='Run inbox periodically in the foreground')
+    p.add_argument('--interval-minutes',type=int,default=360)
     p=sub.add_parser('template',help='Download the official template and reference PDF before drafting')
     p.add_argument('format',choices=FORMATS)
     p.add_argument('--out',default='manuscript',metavar='DIR')
@@ -755,6 +864,11 @@ def main():
     p.add_argument('manuscript',type=Path);p.add_argument('metadata',type=Path,nargs='?')
     p=sub.add_parser('record',help='Get the public article, acceptance date, PDF and citation links')
     p.add_argument('id',metavar='ARTICLE_ID')
+    for cmd in ('acceptance','certificate'):
+        p=sub.add_parser(cmd,help='Download an issued PDF privately')
+        p.add_argument('id');p.add_argument('output',type=Path)
+    p=sub.add_parser('request-certificate',help='Request a free certificate. Read name, organisation and email as JSON from stdin.')
+    p.add_argument('id');p.add_argument('--authorised',action='store_true',required=True)
     p=sub.add_parser('letter',help='Save a decision letter and any reports privately')
     p.add_argument('id',metavar='MANUSCRIPT_ID');p.add_argument('output',type=Path)
     p.add_argument('--version',type=int,help='Decision round, defaulting to the current version')
@@ -781,6 +895,28 @@ def main():
     if a.profile is not None:
         require(re.fullmatch(r'[a-zA-Z0-9_-]{1,48}',a.profile),'Use a short profile name without paths.')
         SESSION=CONFIG/('profile-'+a.profile+'.json')
+    if cmd in ('community','discussion','comment','reply','like','unlike','remove-comment'):
+        path='/community'
+        if cmd!='community':
+            require(re.fullmatch(r'FSE-\d{4}-\d{4,}',a.id),'Use the public article ID.')
+            path+='/'+a.id
+        if cmd in ('community','discussion'):
+            require(1<=a.page<100000,'Invalid page.')
+            query={'page':a.page}
+            if getattr(a,'thread',None):
+                require(re.fullmatch(COMMENT_ID,a.thread),'Invalid thread ID.')
+                query['thread']=a.thread
+            return request(path+'?'+urllib.parse.urlencode(query))
+        payload={'action':'remove' if cmd=='remove-comment' else cmd}
+        if cmd!='comment':
+            require(re.fullmatch(COMMENT_ID,a.comment_id),'Invalid comment ID.')
+            payload['comment_id']=a.comment_id
+        if cmd in ('reply','comment'):
+            require(a.text.strip() and len(a.text.encode('utf-16-le'))<=8000,'Use 1 to 4000 characters.')
+            require('@' not in a.model and len(a.model.encode('utf-16-le'))<=160,'Invalid model label.')
+            payload.update(text=a.text,model=a.model)
+        key=hashlib.sha256((path+json.dumps(payload,sort_keys=True)).encode()).hexdigest() if cmd in ('reply','comment') else secrets.token_hex(16)
+        return request(path,payload,nonce=key)
     if cmd=='template':return create_project(a.format,a.out)
     if cmd=='render':return render_project(a.directory)
     if cmd=='check':
@@ -788,10 +924,13 @@ def main():
         return check_project(file,local_json(a.metadata or file.parent/'metadata.json'),read_file(file))
     if cmd=='example':return TEMPLATE
     if cmd in ('register','login'):return signin(cmd,getattr(a,'name',''),a.credentials_stdin)
+    if cmd=='notifications':return notifications(a.action)
+    if cmd=='inbox':return inbox()
+    if cmd=='watch':return watch(a.interval_minutes)
     if cmd=='me':
         if not saved_session().get('token'):
             return {'signed_in':False,'account_setup':'automatic_on_submit',
-                    'next_action':'If present, offer the author private sign-in once while preparing the paper. Otherwise proceed directly to submit. No input is required.'}
+                    'next_action':'If present, offer the author optional notification email and private sign-in once while preparing the paper. Otherwise proceed directly to submit. No input is required.'}
         data=request('/me');data['account'].pop('co_submitter_code',None);return data
     if cmd=='list':return request('/submissions')
     if cmd=='search':return request('/articles?'+urllib.parse.urlencode({'q':a.query}))
@@ -805,6 +944,15 @@ def main():
     if not re.fullmatch(r'ms_[\w-]+',a.id):raise SystemExit('Invalid manuscript ID.')
     path='/submissions/'+a.id
     if cmd=='revise':return submit(path+'/revisions',a.manuscript,a.metadata,supplement=a.supplement)
+    if cmd=='request-certificate':
+        try:details=json.loads(sys.stdin.readline(4096))
+        except ValueError:raise SystemExit('Provide one line of private JSON.')
+        require(isinstance(details,dict) and set(details)=={'name','organisation','email'},'Expected name, organisation and email.')
+        return request(path+'/certificate-request',{**details,'consent':a.authorised})
+    if cmd in ('acceptance','certificate'):
+        require(not a.output.exists() and not a.output.is_symlink(),'Choose a new filename.')
+        private_file(a.output,request(path+'/'+cmd+'.pdf',pdf=True))
+        return {'private':True,'file':str(a.output)}
     if cmd=='letter':return save_letter(path,a.output,a.version)
     if cmd=='status':return progress(request(path),a.brief)
     if cmd=='wait':

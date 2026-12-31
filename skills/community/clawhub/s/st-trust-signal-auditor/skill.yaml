@@ -1,0 +1,47 @@
+name: trust-signal-auditor
+version: 0.1.0
+summary: "Trust Check — проверка перед отправкой"
+description: "Сверяет цены, площади, даты, телефоны и ссылки в готовом тексте с исходными источниками. Применяй, когда объявление, пост или КП готовы, но в тексте есть цены, площади, даты и контакты. Keywords: проверка фактов, цифры, цены, перед публикацией."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "trust_check.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+triggers:
+  - "объявление, пост или КП готовы, но в тексте есть цены, площади, даты и контакты;"
+  - "текст писал автомат или переписывал человек — риск чужой цифры;"
+  - "перед отправкой ссылки или файла: сначала проверь, что в тексте нет расхождений с источником;"
+  - "нужно понять, что конкретно «не готово» к публикации."

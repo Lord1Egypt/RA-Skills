@@ -5,7 +5,7 @@ description: Use when the user asks to read, write, edit, export, or comment on 
 
 # gogcli-mcp-docs
 
-Extended Google Docs MCP server via [gogcli](https://github.com/openclaw/gogcli) — 88 tools: 8 auth + 7 base Docs + 72 extra dedicated Docs tools + `gog_upload_slots`.
+Extended Google Docs MCP server via [gogcli](https://github.com/openclaw/gogcli) — 91 tools: 8 auth + 7 base Docs + 75 extra dedicated Docs tools + `gog_upload_slots`.
 
 - **Source:** [github.com/chrischall/gogcli-mcp](https://github.com/chrischall/gogcli-mcp)
 
@@ -39,6 +39,9 @@ Extended Google Docs MCP server via [gogcli](https://github.com/openclaw/gogcli)
 | `gog_docs_delete` | Delete content by character index range |
 | `gog_docs_edit` | Find and replace with case-sensitivity |
 | `gog_docs_export` | Export as PDF, TXT, HTML, DOCX, RTF, ODT, or EPUB |
+| `gog_docs_suggestions_insert` | Propose inserting text as a pending suggestion (asks first) |
+| `gog_docs_fetch` | Save many Docs as resumable JSON snapshots on the gog server |
+| `gog_docs_sync` | Push local Markdown files into tabs of a Doc from a manifest (previews by default) |
 | `gog_docs_format` | Apply character / paragraph formatting |
 | `gog_docs_insert` | Insert text at a specific position |
 | `gog_docs_insert_file_chip` | Insert a native Drive file smart chip for a Drive file ID |

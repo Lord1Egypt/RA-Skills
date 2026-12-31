@@ -730,3 +730,40 @@ def elevation_point_cloud(texts: list[dict[str, Any]], rules: dict[str, Any] | N
                      f"高程 {zvals[0]:.2f}~{zvals[-1]:.2f} m（高差 {spread:.2f} m、{len(zvals)} 种取值），"
                      f"铺满 {res['extent'][0]:.0f}×{res['extent'][1]:.0f} 单位")
     return res
+
+
+def import_numpy_pil() -> tuple[Any, Any]:
+    """robust numpy+PIL 导入，返回 (numpy, PIL.Image)。
+
+    背景（2026-12-28）：vendor/ 里的 numpy 是 cp313 编译，run_cad 自举到
+    3.12 运行时（自带 numpy/PIL）时 vendor 路径在前会抢失败（ABI 不匹配）。
+    先按常规导入；失败则剔除 vendor 路径后重试解释器自带实现。
+    都没有时抛 ImportError，由调用方转成可读错误。
+    """
+    try:
+        import numpy as np_mod
+    except ImportError:
+        np_mod = _retry_import_without_vendor("numpy")
+    try:
+        from PIL import Image as pil_image
+    except ImportError:
+        pil_image = _retry_import_without_vendor("PIL")
+    return np_mod, pil_image
+
+
+def _retry_import_without_vendor(module: str) -> Any:
+    """剔除 vendor 目录后重试导入（vendor ABI 与当前解释器不匹配时的回退）。"""
+    vendor = Path(__file__).resolve().parent.parent / "vendor"
+    for key in [k for k in sys.modules if k == module or k.startswith(module + ".")]:
+        del sys.modules[key]
+
+    def _is_vendor(p: str) -> bool:
+        rp = os.path.realpath(p or ".")
+        return rp.rstrip("/").endswith("/vendor") or os.path.realpath(vendor) == rp
+
+    saved_path = sys.path[:]
+    try:
+        sys.path = [p for p in sys.path if not _is_vendor(p)]
+        return __import__(module)
+    finally:
+        sys.path = saved_path

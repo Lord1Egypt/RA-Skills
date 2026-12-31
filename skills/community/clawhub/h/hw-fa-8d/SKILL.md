@@ -1,8 +1,8 @@
 ---
 displayName: 现场失效 FA 与 8D 证据闭环
 name: hw-fa-8d
-version: 1.0.0
-allowed-tools: "Read, Bash, Glob, Grep"
+version: 1.0.1
+allowed-tools: "Read, Bash, Glob, Grep, Write"
 description: Offline FA and 8D report evidence-chain linter (D1-D8, lot traceability, confirmed root cause requires reproduction and evidence, D5/D7 closure) plus CSV failure-mode Pareto and lot clustering with explicit denominator limits.
 examples_en:
   - Audit our customer-return 8D report for root-cause evidence and closure gaps
@@ -39,8 +39,8 @@ python scripts/fa8d_check.py --selftest
 
 | 子命令 | 输入 | 干什么 | 退出码 |
 |---|---|---|---|
-| `lint --report <json> [--out <路径>]` | 8D JSON（`d1`–`d8`） | 核 D1 团队、D2 现象与批次追溯、D4 根因证据与复现一致性、D5 永久对策、D7 防再发与 D8 签批状态 | 0 无 ERROR / 1 规则 FAIL / 2 输入错 |
-| `cluster --csv <csv> [--min-lot-count N] [--min-cluster N] [--out <路径>]` | 含 `lot`、`failure_mode` 列的 CSV | 输出失效模式 Pareto、`(failure_mode, lot)` 簇与候选批次簇，附分母口径警示 | 0 正常输出 / 2 表头或文件错 |
+| `lint --report <json> [--out <路径> [--force]]` | 8D JSON（`d1`–`d8`） | 核 D1 团队、D2 现象与批次追溯、D4 根因证据与复现一致性、D5 永久对策、D7 防再发与 D8 签批状态 | 0 无 ERROR / 1 规则 FAIL / 2 输入错 |
+| `cluster --csv <csv> [--min-lot-count N] [--min-cluster N] [--out <路径> [--force]]` | 含 `lot`、`failure_mode` 列的 CSV | 输出失效模式 Pareto、`(failure_mode, lot)` 簇与候选批次簇，附分母口径警示 | 0 正常输出 / 2 表头或文件错 |
 
 字段要求、状态枚举与规则码见 [FA/8D 规则分册](references/fa8d-rules.md)，可对照 [8D 示例](examples/valid_8d.json) 与 [CSV 示例](examples/field_returns.csv)。
 
@@ -57,7 +57,7 @@ python scripts/fa8d_check.py --selftest
    - `FAIL`（退出码 1）：存在硬缺口，典型是 `FA8D-ROOT-UNPROVEN`（`status=confirmed` 但 `reproduced` 不是 `true`）或缺批次追溯；
    - `INCOMPLETE_UNVERIFIED`（退出码 0）：无硬错误但有 `unverified`（如根因仍是假设、D6 措施未确认导入），必须继续跟进；
    - `COMPLETE_STRUCTURAL_ONLY`（退出码 0）：字段与内部一致性齐全，**仍不代表物理根因已独立证实或可放行量产**。
-4. **可选落盘与回读（A1）**：加 `--out report.json` 后风险标签变为 `Local-File-Write`。写完必须重新读取 `report.json` 核对 `status`、`errorCount` 与 `unverified` 条数，确认落盘与终端一致。
+4. **可选落盘与回读（A1）**：加 `--out report.json` 后风险标签变为 `Local-File-Write`；**默认拒绝覆盖已有文件**（防误覆盖/截断用户数据），确需覆盖时显式加 `--force`。写完必须重新读取 `report.json` 核对 `status`、`errorCount` 与 `unverified` 条数，确认落盘与终端一致。
 
 ## Gotchas（踩坑实录）
 

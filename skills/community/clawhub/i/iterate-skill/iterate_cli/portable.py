@@ -50,6 +50,7 @@ import yaml
 
 from iterate_cli import __version__
 from iterate_cli.doctor import _schema_violations
+from iterate_cli.yaml_safety import has_circular_reference
 
 #: Value of the ``format`` field. A bundle from a different tool is refused
 #: rather than half-imported.
@@ -185,6 +186,11 @@ def build_bundle(project_root: Path, *, now: datetime | None = None) -> dict[str
         raise BundleError(
             f"{CONFIG_FILENAME} top-level must be a mapping (dict), got "
             f"{type(parsed).__name__}. Fix the file, or re-run `iterate onboard`."
+        )
+    if has_circular_reference(parsed):
+        raise BundleError(
+            f"{CONFIG_FILENAME} contains a circular YAML alias (&anchor/*alias). "
+            "Fix the self-reference, then retry."
         )
     config = _json_safe(parsed)
     if not isinstance(config, dict) or not config:  # defensive: see _json_safe
@@ -329,6 +335,13 @@ def validate_bundle(payload: Any) -> BundleValidation:
         )
     elif not config:
         result.errors.append("config is empty; there is nothing to import")
+    elif has_circular_reference(config):
+        # A self-referential mapping cannot be serialised, diffed or
+        # schema-validated (json/yaml dumps and jsonschema recurse forever).
+        result.errors.append(
+            "config contains a circular reference; fix the self-reference "
+            "or re-export"
+        )
     else:
         violations = _schema_violations(config)
         if violations is None:
@@ -403,12 +416,24 @@ def flatten_leaves(mapping: dict[str, Any], prefix: str = "") -> dict[str, Any]:
     Lists are leaves on purpose: ``dimensions`` is compared as a set/sequence,
     not as ``dimensions.0``, so a reordered list reads as one change instead of
     a confusing index-by-index diff.
+
+    Raises:
+        BundleError: ``mapping`` contains a circular reference, which would
+            otherwise recurse until ``RecursionError``.
     """
+    if has_circular_reference(mapping):
+        raise BundleError(
+            "config contains a circular reference; cannot flatten or diff it"
+        )
+    return _flatten_leaves(mapping, prefix)
+
+
+def _flatten_leaves(mapping: dict[str, Any], prefix: str) -> dict[str, Any]:
     flat: dict[str, Any] = {}
     for key, value in mapping.items():
         path = f"{prefix}.{key}" if prefix else str(key)
         if isinstance(value, dict) and value:
-            flat.update(flatten_leaves(value, path))
+            flat.update(_flatten_leaves(value, path))
         else:
             flat[path] = value
     return flat
@@ -421,7 +446,13 @@ def _load_current_config(project_root: Path) -> dict[str, Any]:
         parsed = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, yaml.YAMLError):
         return {}
-    return parsed if isinstance(parsed, dict) else {}
+    if not isinstance(parsed, dict):
+        return {}
+    if has_circular_reference(parsed):
+        # A hand-broken config must not crash import diffing / summary;
+        # treat it like any other unusable config.
+        return {}
+    return parsed
 
 
 def strip_fingerprints(config: dict[str, Any]) -> dict[str, Any]:
@@ -431,6 +462,10 @@ def strip_fingerprints(config: dict[str, Any]) -> dict[str, Any]:
     repository A does not claim to describe repository B's manifests (which
     every drift check would then report as changed).
     """
+    if has_circular_reference(config):
+        raise BundleError(
+            "config contains a circular reference; cannot strip fingerprints"
+        )
     cleaned = json.loads(json.dumps(config))  # deep, JSON-safe copy
     onboarding = cleaned.get("onboarding")
     if isinstance(onboarding, dict):

@@ -113,12 +113,17 @@ def parse_frontmatter(text):
     metadata = {}
     if frontmatter_raw.strip():
         if yaml is not None:
-            metadata = yaml.safe_load(frontmatter_raw) or {}
+            try:
+                metadata = yaml.safe_load(frontmatter_raw) or {}
+            except yaml.YAMLError as exc:
+                raise ValueError("invalid YAML frontmatter: {}".format(exc)) from exc
         else:
             try:
                 metadata = json.loads(frontmatter_raw)
-            except Exception:
-                metadata = {}
+            except Exception as exc:
+                raise ValueError(
+                    "PyYAML is required to parse YAML frontmatter (install with `pip install pyyaml`)"
+                ) from exc
     if not isinstance(metadata, dict):
         metadata = {}
     return metadata, body

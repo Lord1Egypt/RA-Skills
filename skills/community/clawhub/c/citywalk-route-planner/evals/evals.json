@@ -1,0 +1,220 @@
+{
+  "skill_name": "citywalk-route-planner",
+  "evals": [
+    {
+      "id": "citywalk-positive",
+      "prompt": "帮我规划杭州西湖西北线 citywalk，从断桥残雪出发，经过白堤、曲院风荷、花港观鱼，到雷峰塔，步行。",
+      "expected_output": "生成按顺序展示五站的步行路线预览与 Markdown，含路线地图和逐站导航。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "断桥残雪"
+        },
+        {
+          "type": "message_contains",
+          "value": "雷峰塔"
+        },
+        {
+          "type": "message_contains",
+          "value": "步行"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "count",
+          "value": {
+            "field": "resolved",
+            "min": 5,
+            "max": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "citywalk-missing-points",
+      "prompt": "给我做一条杭州的城市漫步路线。",
+      "expected_output": "先询问至少两个具体站点，不猜测景点、不解析坐标，也不生成路线。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "缺少必填参数"
+        },
+        {
+          "type": "message_contains",
+          "value": "points"
+        }
+      ],
+      "input": {
+        "city": "杭州"
+      }
+    },
+    {
+      "id": "citywalk-illegal-mode",
+      "prompt": "杭州断桥残雪到雷峰塔的 citywalk，出行方式选飞行。",
+      "expected_output": "说明步行方式只支持 walk、ride、bus，拒绝生成错误路线。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "未知值"
+        },
+        {
+          "type": "message_contains",
+          "value": "fly"
+        },
+        {
+          "type": "message_contains",
+          "value": "walk"
+        },
+        {
+          "type": "message_contains",
+          "value": "ride"
+        },
+        {
+          "type": "message_contains",
+          "value": "bus"
+        }
+      ],
+      "input": {
+        "city": "杭州",
+        "points": [
+          {
+            "name": "断桥残雪"
+          },
+          {
+            "name": "雷峰塔"
+          }
+        ],
+        "mode": "fly"
+      }
+    },
+    {
+      "id": "citywalk-ambiguous-point",
+      "prompt": "从杭州博物馆走到雷峰塔，帮我做城市漫步。",
+      "expected_output": "先确认杭州博物馆的具体馆址，回显实际 POI 后再生成，不把同名场馆擅自合并。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "确认"
+        },
+        {
+          "type": "message_contains",
+          "value": "博物馆"
+        }
+      ]
+    },
+    {
+      "id": "citywalk-filter-ride",
+      "prompt": "只保留苏堤、花港观鱼、雷峰塔三站，按这个顺序做杭州骑行漫步，不要其他景点。",
+      "expected_output": "按给定三站顺序生成骑行路线与导航，不擅自添加景点或改成步行。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "骑行"
+        },
+        {
+          "type": "message_contains",
+          "value": "苏堤"
+        },
+        {
+          "type": "message_contains",
+          "value": "雷峰塔"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "count",
+          "value": {
+            "field": "resolved",
+            "min": 3,
+            "max": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "citywalk-empty-result",
+      "prompt": "帮我找一条从杭州火星基地到月球静海的城市漫步路线。",
+      "expected_output": "说明无法解析真实地点或找不到路线结果，请求更换有效站点，不编造坐标。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "坐标"
+        },
+        {
+          "type": "message_contains",
+          "value": "地点"
+        },
+        {
+          "type": "message_contains",
+          "value": "重试"
+        }
+      ]
+    },
+    {
+      "id": "citywalk-recovery",
+      "prompt": "上次杭州路线因为飞行方式失败了，现在改为步行，站点仍是断桥残雪、白堤和雷峰塔。",
+      "expected_output": "使用修正后的步行方式重新生成三站路线、地图与 Markdown。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "步行"
+        },
+        {
+          "type": "message_contains",
+          "value": "断桥残雪"
+        },
+        {
+          "type": "message_contains",
+          "value": "雷峰塔"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "count",
+          "value": {
+            "field": "resolved",
+            "min": 3,
+            "max": 3
+          }
+        }
+      ]
+    }
+  ]
+}

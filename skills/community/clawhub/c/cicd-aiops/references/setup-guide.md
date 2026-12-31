@@ -31,13 +31,12 @@ cicd-aiops init
 The wizard asks for:
 
 1. **Master password** — encrypts `~/.cicd-aiops/secrets.enc` (Fernet +
-   scrypt). For MCP / non-interactive use export
-   `CICD_AIOPS_MASTER_PASSWORD=...`.
+   scrypt). For unattended use, inject
+   `CICD_AIOPS_MASTER_PASSWORD` at launch.
 2. **Target name** (e.g. `gl1`), **platform** (`gitlab` / `gitea`), and
    **base URL** (e.g. `https://git.example.com` — scheme optional, added
    automatically).
-3. **TLS verification** — defaults to **Yes**; answer No only for
-   self-signed lab certs.
+3. **TLS verification** — defaults to **Yes**; trust the issuing CA for private certificates.
 4. **Access token** — prompted hidden, stored encrypted, never in
    config.yaml.
 
@@ -73,17 +72,23 @@ dud token is reported as unhealthy.
   "mcpServers": {
     "cicd-aiops": {
       "command": "uvx",
-      "args": ["--from", "cicd-aiops", "cicd-aiops-mcp"],
-      "env": {
-        "CICD_AIOPS_MASTER_PASSWORD": "your-master-password"
-      }
+      "args": [
+        "--from",
+        "cicd-aiops==0.14.5",
+        "cicd-aiops-mcp"
+      ]
     }
   }
 }
 ```
 
-MCP clients do not source your shell profile — set
-`CICD_AIOPS_MASTER_PASSWORD` in the `env` block.
+If the server needs to unlock `secrets.enc`, inject `CICD_AIOPS_MASTER_PASSWORD`
+at launch from a secret manager or a protected launcher. Check that the MCP
+client passes it to the server. Keep the value out of client JSON, shell
+history and logs. Restrict access to the process environment and its children.
+Client settings, legacy files and backups can contain plaintext even when
+the store is encrypted. Rotate exposed credentials and secure or remove old copies.
+
 
 ## Audit-annotation env vars (optional)
 
@@ -103,7 +108,7 @@ export CICD_AUDIT_RATIONALE='why this destructive op is justified'
 |---|---|
 | `401/403` in doctor | token expired or missing `api` scope — reissue and `cicd-aiops secret set <target>` |
 | `Could not reach ...` | check `base_url`, VPN/network path, and that the API is enabled |
-| self-signed cert errors | re-run `init` and answer No to TLS verify (lab only) |
+| self-signed cert errors | Install the issuing CA and keep certificate checks enabled |
 | `Resource ... not available on platform 'gitea'` | expected: runner admin / pipeline retry / artifact delete are GitLab surfaces in v0.1 |
 | a write fails with `403` | the token lacks the write scope — reissue with write access (or keep it read-only by design) |
 

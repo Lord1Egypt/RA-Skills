@@ -1,0 +1,21 @@
+name: ad-copy-generator
+slug: ad-copy-generator
+version: 0.1.0
+category: marketing
+subgroup: -
+description: "Собирает текст из данных объекта: цена, площадь, адрес, особенности, телефон, домен. Применяй, когда написать объявление под конкретную площадку. Keywords: объявление, рекламный текст, avito, telegram, пост."
+summary: "Ad Copy — тексты объявлений"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [marketing, beta]

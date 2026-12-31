@@ -1,0 +1,51 @@
+name: budget-check
+version: 0.1.0
+summary: "Budget Check — сверка бюджета"
+description: "Сравнивает план и факт по бюджету из CSV: отклонения, итоги, перерасход. Keywords: бюджет, план-факт, csv, отчёт."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "budget_check.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "`-h, --help show this help message and exit`"
+  - "`--input INPUT, -i INPUT`"
+  - "`--tolerance TOLERANCE, -t TOLERANCE`"
+  - "`--json`"
+  - "`--out OUT файл для отчёта`"
+  - "`--demo`"
+triggers:
+  - "сравнивает план и факт по бюджету из CSV: отклонения по статьям, итоги, перерасход и недобор, отчёт в Markdown."

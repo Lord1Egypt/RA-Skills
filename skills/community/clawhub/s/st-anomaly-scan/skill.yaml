@@ -1,0 +1,46 @@
+name: anomaly-scan
+version: 0.1.0
+summary: "Сканер аномалий (anomaly-scan)"
+description: "Ищет аномалии в CSV: выбросы в числовых колонках, редкие значения, пропуски, дубликаты строк и несогласованные форматы. Используй, когда выгрузка из CRM или кабинета содержит мусор и выбросы. Keywords: аномалии, выбросы, csv, дубликаты, пропуски.…"
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только файл, указанный вызывающим (--file), только на чтение"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "anomaly_scan.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+triggers:
+  - "выгрузка из CRM или кабинета содержит мусор и выбросы"
+  - "нужно понять, какие строки требуют ручной проверки"
+  - "подготовка данных к загрузке или анализу"

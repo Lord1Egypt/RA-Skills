@@ -93,7 +93,7 @@
 
 ## 数据库坑点
 
-1. **Prisma 迁移不要手动改数据库**：用 `prisma migrate dev` 生成迁移文件，生产用 `prisma migrate deploy`，不要手动改表结构。
+1. **Prisma 迁移不要手动改数据库**：用 `prisma migrate dev` 生成迁移文件，生产用 `prisma migrate deploy`，不要手动改表结构；生产迁移前先备份/在副本演练并让用户确认，保留回滚方案。
 
 2. **N+1 查询问题**：循环里查数据库非常慢，用 include/select 预加载一次性查出来。
 

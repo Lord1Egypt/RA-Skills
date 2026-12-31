@@ -4,7 +4,7 @@ An OpenClaw Agent Skill for connecting to and controlling Blender via the offici
 
 用于连接和控制 Blender 的 OpenClaw Agent 技能，通过官方 [Blender MCP Server](https://www.blender.org/lab/mcp-server/) 实现；**并在同一技能里**按硬规格做可交付美术资产（建模 → UV → 材质 → 灯光 → 绑定 → GN/FX → 导出 → QA）。
 
-**Version: 4.2.1** — Blender 5.1+（官方硬性要求）/ **生产基准 = 5.3，现行补丁 `5.3.1`（2026-12-09 发布；基础版 5.3.0 = 2026-11-10）** / **兼容下限 = 5.2 LTS，现行补丁 `5.2.6`（2026-12-15~16 落地）** / 4.5 LTS 现行 `4.5.18` / 5.4 仍 Alpha（until 2027-02-03），change_log 已 **107 条**（12-24 +2：RenderSlot Animation Output 槽；含 🔴 Render Viewer 重构：Render Result / Viewer 移出 `bpy.data.images`；只做 `hasattr` 兜底、不基于它开发）
+**Version: 4.3.0** — Blender 5.1+（官方硬性要求）/ **生产基准 = 5.3，现行补丁 `5.3.1`（2026-12-09 发布；基础版 5.3.0 = 2026-11-10）** / **兼容下限 = 5.2 LTS，现行补丁 `5.2.6`（2026-12-15~16 落地）** / 4.5 LTS 现行 `4.5.18` / 5.4 仍 Alpha（until 2027-02-03），change_log 已 **106 条**（12-31 107 → 106：`PreferencesEdit.render_keep_previous` / `template_render_slots` 新增、旧 Scene 属性与 `show_render_snapshot` 删；含 🔴 Render Viewer 重构：Render Result / Viewer 移出 `bpy.data.images`；只做 `hasattr` 兜底、不基于它开发）
 
 > ⚠️ **平台前提**（2026-10-25 核验）：官方 add-on 要求 Blender ≥ 5.1，而 **Blender 5.0 起 macOS 只出 Apple Silicon 构建** → **Intel Mac 上没有可用的「5.1+ × 官方 MCP」组合**（4.5 LTS 是最后一个支持 Intel 的版本）。Windows / Linux 不受影响（Windows 需 4 核 SSE4.2 + OpenGL 4.3 或 Vulkan 1.3、8 GB RAM）。来源：<https://www.blender.org/download/requirements/>
 
@@ -31,6 +31,12 @@ This skill provides full access to Blender's Python API (`bpy`) through the MCP 
 ---
 
 ## What's New in v4.2.1 / 更新内容
+
+### v4.3.0 (2026-12-31) — MCP 新 PR #86（SDK ≥2.4.0 迁移）+ issue #84/#85 + 5.4 API 面修订至 106 条（MINOR）
+
+- 🔧 **官方 MCP 新 PR #86**（12-27，`mergeable=True` **未合并**）：`mcp[cli]` 改 `>=2.4.0`、`requires-python` 改 `>=3.11`、`FastMCP` → `MCPServer`，取代因冲突无法合并的 #43/#47。**现行发布 v1.0.3 仍是 `mcp<2` → 不要手动把扩展环境 `mcp` 升 2.x**；未来 Python 下限升 3.11 方向明确（`3.13/3.14` 仍是避开 3.15 pywin32 坑的甜点位）。open PR 5 → 6、open issues 38 → 40（#85 日企问遥测官方未答 / #84 无日志）；stars 49 / forks 65，releases 仍 v1.0.3。
+- 📝 **5.4 change_log 107 → 106**（commit `20b33f526089` / PR #167602）：新增 `PreferencesEdit.render_keep_previous`（全局偏好取代 `Scene.render_keep_previous`）与 `UILayout.template_render_slots()`（C++ TreeView，仅 Render Viewer 绘制）；删除 `SpaceImageEditor.show_render_snapshot`（无替代）与 Python `IMAGE_UL_render_slots` 类（`draw_item` 条目撤下）；`template_render_status()` 改 menu。`references/api.md` 守卫代码已更新。
+- ✅ **补丁线零变化**：5.3.1 / 5.2.6 / 4.5.18；探针 `5.3.2` / `5.2.7` / `4.5.19` 全 404。
 
 ### v4.2.1 (2026-12-24) — 运行态事实订正：5.4 API 面 107 条（Animation Output 渲染槽）
 

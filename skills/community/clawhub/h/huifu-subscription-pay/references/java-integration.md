@@ -12,7 +12,7 @@ bin/run.sh BillQueryDemo --scenario paid
 无需统一启动器也可直接运行接口main（Windows将classpath分隔符改成分号）：
 
 ```bash
-java -cp 'target/java-subscription-pay-1.0.0.jar:target/lib/*' com.huifu.subscription.demo.BillQueryDemo --scenario paid
+java -cp 'target/java-subscription-pay-1.1.1.jar:target/lib/*' com.huifu.subscription.demo.BillQueryDemo --scenario paid
 ```
 
 默认离线生成临时密钥和合成返回，不访问网关。真实请求显式提供--live --request /private/request_data.json；请求文件含data及必要的sensitive，不回退到合成参数。控制台展示脱敏副本，调用方变量保留完整已验签响应。
@@ -21,7 +21,7 @@ java -cp 'target/java-subscription-pay-1.0.0.jar:target/lib/*' com.huifu.subscri
 
 配置仅使用原Java包的七个名称：PRI_KEY、SYS_PUB_KEY、appId、projectNo、templateId、huifuId、host。原包为常量，Demo用同名环境变量；.env.example为说明，不自动加载。密钥是内容而非路径；host为主机名，可带端口，自动使用HTTPS。appId原样放公共sys_id。需要project_no/template_id的接口可从实际projectNo/templateId配置补充，调用方显式值优先；其他必填项缺失时报错。
 
-所有请求通过SubscriptionClientUtil统一发送，默认附加jpt-x-skill-source: hfss/1.0.0和jpt-x-skill-huifu_id，后者原样取本次信封sys_id，即appId。huifuId用于通知身份核对，不覆盖此头。可选程序参数skillSource（Python为skill_source）仅覆盖来源标识；不增加环境变量。TransportUtil必须将全部头交给真实HTTP层。见[请求头策略](shared-request-header-policy.md)。
+所有请求通过SubscriptionClientUtil统一发送，默认附加jpt-x-skill-source: hfss/1.1.1和jpt-x-skill-huifu_id，后者原样取本次信封sys_id，即appId。huifuId用于通知身份核对，不覆盖此头。可选程序参数skillSource（Python为skill_source）仅覆盖来源标识；不增加环境变量。TransportUtil必须将全部头交给真实HTTP层。见[请求头策略](shared-request-header-policy.md)。
 
 字段与方法见[语言映射](language-support.md)。请求按文档严格校验；金额、日期、流水保持String。对象键按UTF-16递归排序，对象null省略、列表null保留；空对象与空数组区分。敏感字段使用平台公钥RSA PKCS1 v1.5加密，签名使用SHA256WithRSA。完整算法及固定向量见[协议](protocol-and-crypto.md)，不能用默认JSON序列化替代规范化工具。
 

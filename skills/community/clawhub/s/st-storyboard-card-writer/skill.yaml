@@ -1,0 +1,46 @@
+name: storyboard-card-writer
+version: 0.1.0
+summary: "Карточки раскадровки (storyboard-card-writer)"
+description: "Разбирает сценарий на карточки раскадровки: тайминг, текст на экране, тип кадра, длительность и общий хронометраж ролика. Используй, когда нужно выполнить задачу из блока «Видео и виал». Keywords: раскадровка, сцены, сториборд, видео. Keywords:…"
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "storyboard_cards.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+triggers:
+  - "есть сценарий ролика, нужно разложить его по кадрам"
+  - "нужно проверить, что хронометраж укладывается в формат"
+  - "нужен список карточек для монтажа"

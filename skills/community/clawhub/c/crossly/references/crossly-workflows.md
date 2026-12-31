@@ -2,6 +2,8 @@
 
 # Build and run Crossly workflows
 
+> **Toolsets.** Some tools here are not in the hosted server's default list. Enable `automation` by adding `?toolsets=directory,automation` to the server URL (`https://crossly.net/mcp?toolsets=directory,automation`; `directory` is the default list, and `?toolsets=all` has everything). The local `@crossly/mcp` server already has every tool.
+
 A **workflow** is a graph of nodes. A trigger node (`on.*`) emits items; every other node takes items in on a port and sends items out of one or more ports; edges connect ports. A one-step automation is just a small workflow (trigger → action). Old automation rules, workflow chains and standalone sales events were converted into workflows, and the `/v1/automation/rules`, `/v1/automation/runs` and `/v1/workflow-chains` endpoints are deprecated facades over them (sunset 2027-03-01, see the last section).
 
 Scopes: `automation:read` for every read and for `POST /v1/workflows/expressions/preview`; `automation:write` for every other write (create, save, activate, test, run, cancel, retry, decide approvals, rotate webhook URLs, end sales). Auth: **crossly-api-setup**. Paging, errors, idempotency: **crossly-api-conventions**.

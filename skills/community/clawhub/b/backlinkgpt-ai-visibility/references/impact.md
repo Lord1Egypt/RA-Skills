@@ -2,11 +2,11 @@
 
 ## A baseline before the change
 
-Before a link goes live (a swap, a paid entry, a new article), store a baseline in agent state (`set_agent_state`, namespace `impact`, key per partner or page): the go-live date, and for every tracked prompt on that topic the answers, the answers naming the brand, the answers citing the partner page, the answers citing the user; plus the target page's Search Console clicks, impressions and position. Never add prompts or engines just to measure one deal: each one adds cost every day.
+Before a link goes live (a swap, a paid entry, a new article), store a baseline in agent state (`set_agent_state`, namespace `impact`, key per partner or page): the go-live date, and for every tracked prompt on that topic the answers, the answers naming the brand, the answers citing the partner page, the answers citing the user; plus the target page's Search Console clicks, impressions and position. Never add prompts or engines just to measure one deal: each one adds cost on every run.
 
 ## Weekly for four weeks
 
-- AI half: the last 7 days against the 7 before, per engine (engines without web search reported apart). The signal that matters is whether answers citing the partner page start naming or citing the user.
+- AI half: for prompts that run daily, the last 7 days against the 7 before, per engine (engines without web search reported apart). For weekly prompts one week is a single run: note what it cites, and compare only four runs against the four before go-live. The signal that matters is whether answers citing the partner page start naming or citing the user.
 - Search half: the target page's numbers for the last 7 days against the 7 before go-live (`list_search_console_pages`, `list_search_console_link_impacts`). Rankings move slowly; a flat first week means nothing.
 - Both links still live and followed (`link-integrity`). A missing link leads the update.
 - First fair read: one full week after go-live; a verdict only after about four. Split before and after at the exact go-live date.

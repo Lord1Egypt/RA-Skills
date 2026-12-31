@@ -1,0 +1,22 @@
+name: deliverability
+slug: deliverability
+version: 0.1.0
+category: risk
+subgroup: -
+description: "Офлайн-аудит почтовой доставляемости: разбор SPF/DKIM/DMARC, оценка риска баунса, план исправлений. Keywords: email, spf, dkim, dmarc, bounce, доставляемость. Keywords: email, spf, dkim, dmarc, bounce."
+summary: "Deliverability — SPF, DKIM, DMARC и риск баунса"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_only, no_write, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [risk, beta]
+disclaimer: "Проверяет текст на спам-признаки и доставляемость."

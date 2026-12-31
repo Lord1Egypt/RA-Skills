@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# heavy — flock-based serial execution guard for low-RAM hosts (e.g. 2 GB ARM64 boxes).
+#
+# Prevents multiple concurrent AI agent windows from running RAM/CPU-heavy jobs
+# (ffmpeg, LaTeX, LibreOffice, TTS, Chromium, builds) at the same time and OOM-ing the box.
+#
+# Usage:
+#   heavy <command> [args...]   Run command exclusively (queues automatically if busy)
+#   heavy --status              Show whether a heavy job is currently running
+#   heavy --help                Show help
+
+set -u
+
+STATE_DIR="${AGENTBOX_STATE_DIR:-${TMPDIR:-/tmp}/agentbox}"
+mkdir -p "$STATE_DIR" 2>/dev/null || STATE_DIR="/tmp"
+LOCK="${AGENTBOX_HEAVY_LOCK:-$STATE_DIR/heavy.lock}"
+WHO="${AGENTBOX_HEAVY_WHO:-$STATE_DIR/heavy.who}"
+
+usage() {
+  cat <<'EOF'
+heavy — serialize RAM/CPU-heavy commands across concurrent agent windows
+
+Usage:
+  heavy <command> [args...]   Execute command under exclusive flock
+  heavy --status              Check current lock status
+  heavy --help                Show this help
+
+Environment:
+  AGENTBOX_STATE_DIR          Directory for lock/status files (default: /tmp/agentbox)
+  AGENTBOX_HEAVY_LOCK         Custom lock file path
+EOF
+}
+
+if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
+  usage
+  exit 0
+fi
+
+if [ "${1:-}" = "--status" ]; then
+  if command -v flock >/dev/null 2>&1; then
+    if flock -n "$LOCK" true 2>/dev/null; then
+      echo "idle: no heavy job running"
+    else
+      echo "busy: $(cat "$WHO" 2>/dev/null || echo 'running')"
+    fi
+  else
+    echo "error: flock not found in PATH" >&2
+    exit 1
+  fi
+  exit 0
+fi
+
+if [ $# -eq 0 ]; then
+  usage >&2
+  exit 2
+fi
+
+if ! command -v flock >/dev/null 2>&1; then
+  echo "[heavy] warning: flock not found; running without lock" >&2
+  exec "$@"
+fi
+
+exec 9>>"$LOCK"
+if ! flock -n 9; then
+  echo "[heavy] another heavy job is running ($(cat "$WHO" 2>/dev/null || echo 'unknown')); queuing..." >&2
+  flock 9
+fi
+
+cleanup() {
+  : > "$WHO" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+printf '%s pid=%s | %s\n' "$(date +%H:%M:%S)" "$$" "$*" | cut -c1-160 > "$WHO"
+"$@"
+rc=$?
+exit $rc

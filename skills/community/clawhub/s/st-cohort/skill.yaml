@@ -1,0 +1,46 @@
+name: cohort
+version: 0.1.0
+summary: "Когорты (лайт) (cohort-lite)"
+description: "Считает когорты по дате регистрации и удержание по периодам: таблица «месяц когорты × период» с долями активных. Используй, когда есть выгрузка с датой регистрации и датой активности. Keywords: когорты, удержание, retention, когортный анализ.…"
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только файл, указанный вызывающим (--file), только на чтение"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "cohort_lite.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+triggers:
+  - "есть выгрузка с датой регистрации и датой активности"
+  - "нужно понять, удерживаются ли новые пользователи после первого месяца"
+  - "готовится короткий раздел отчёта по удержанию"

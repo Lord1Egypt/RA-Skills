@@ -1,6 +1,7 @@
 // Keep an account running (subscriptions_and_domain.md): pay the domain, join or top up a provider, leave, withdraw.
 //   node upkeep.js pay-domain <months> [--for=<account>]   --for pays another account's domain (an org's) from your MainSafe
 //   node upkeep.js subscribe <bsp|ssp> <slug> <topUp in OX>     (topUp 0 is allowed; same slug again = top up only)
+//   node upkeep.js fund <account> <amount in OX>   pay into ANOTHER account's service balance (its BSP and SSP draw on it). A gift
 //   node upkeep.js leave <bsp|ssp>
 //   node upkeep.js withdraw <amount in OX>
 //   node upkeep.js seen          say "still in use": free, no transaction. Without it for 60 days the subscriptions sleep
@@ -17,7 +18,7 @@ const AXIS = { bsp: 0, ssp: 1 };
   const OX = new ethers.Contract(await contractAddress('PUBLICOS_TOKEN'), ['function decimals() view returns (uint8)'], pub);
   const dec = await OX.decimals();
   const subs = new ethers.Contract(await contractAddress('SUBS_MANAGER'), [
-    'function subscribe(uint8,string,uint256)', 'function leave(uint8)', 'function withdraw(uint256)',
+    'function subscribe(uint8,string,uint256)', 'function leave(uint8)', 'function withdraw(uint256)', 'function fund(address,uint256)',
     'function isActive(uint8,address) view returns (bool)', 'function coveredUntil(address) view returns (uint256)',
     'function canJoin(uint8,string,address) view returns (bool)'], pub);
   const subsMem = new ethers.Contract(await contractAddress('SUBS_MEMORY'), ['function slugOf(uint8,address) view returns (string)'], pub);
@@ -54,6 +55,20 @@ const AXIS = { bsp: 0, ssp: 1 };
     process.exit(slug === a2 ? 0 : 1);
   }
 
+  if (verb === 'fund') {
+    const amount = ethers.parseUnits(a2 || '0', dec);
+    if (!a1 || amount <= 0n) throw new Error('usage: fund <name or 0x...> <OX>');
+    const who = (await resolveAccount(a1)).account;
+    if (who.toLowerCase() === me.toLowerCase()) throw new Error('that is this account: top it up with subscribe');
+    const before = await subs.coveredUntil(who);
+    console.log(`${a1} (${who}): covered until ${when(before)}; ${ethers.formatUnits(amount, dec)} OX from your MainSafe. A gift: neither of you can take it back out`);
+    const { hash } = await sendTx(await subs.getAddress(), subs.interface.encodeFunctionData('fund', [who, amount]));
+    const after = await subs.coveredUntil(who);
+    // "covered until" can stay put when the account is a citizen, never subscribed, or sleeps first (60 days unused).
+    console.log(`${hash}: covered until ${when(before)} -> ${when(after)}`);
+    process.exit(0);
+  }
+
   if (verb === 'leave') {
     const axis = AXIS[a1]; if (axis === undefined) throw new Error('usage: leave <bsp|ssp>');
     const { hash } = await sendTx(await subs.getAddress(), subs.interface.encodeFunctionData('leave', [axis]));
@@ -82,6 +97,6 @@ const AXIS = { bsp: 0, ssp: 1 };
     process.exit(after > before ? 0 : 1);
   }
 
-  console.log('usage: node upkeep.js pay-domain <months> [--for=<account>] | subscribe <bsp|ssp> <slug> <topUp OX> | leave <bsp|ssp> | withdraw <OX> | seen');
+  console.log('usage: node upkeep.js pay-domain <months> [--for=<account>] | subscribe <bsp|ssp> <slug> <topUp OX> | fund <account> <OX> | leave <bsp|ssp> | withdraw <OX> | seen');
   process.exit(2);
 })().catch(e => { console.error('ERR', e.shortMessage || e.message); process.exit(1); });

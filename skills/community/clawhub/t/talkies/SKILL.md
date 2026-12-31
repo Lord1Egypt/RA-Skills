@@ -15,7 +15,7 @@ metadata:
 
 Self-hosted speech service — ASR and TTS, one container. OpenAI-compatible wire shape on both endpoints; point an OpenAI client at it, change the model slug, done.
 
-ASR (`POST /v1/audio/transcriptions`): fifteen bundled slugs — `whisper-large-v3`, `whisper-large-v3-turbo`, `parakeet-tdt-0.6b-v3`, `nemotron-3.5-asr-0.6b`, `nemotron-labs-unified-asr-0.6b`, `canary-180m-flash`, `canary-1b-flash`, `canary-qwen-2.5b`, four selectable English Sherpa Zipformer variants, `vosk-small-en-us-0.15`, and two phoneme recognizers, `wav2vec2-xlsr-53-espeak` and `zipa-ipa`, that return the IPA phones spoken instead of words.
+ASR (`POST /v1/audio/transcriptions`): fifteen bundled slugs — `whisper-large-v3`, `whisper-large-v3-turbo`, `parakeet-tdt-0.6b-v3`, `nemotron-3.5-asr-0.6b`, `nemotron-labs-unified-asr-0.6b`, `canary-180m-flash`, `canary-1b-flash`, `canary-qwen-2.5b`, four selectable English Sherpa Zipformer variants, `vosk-small-en-us-0.15`, and two phoneme recognizers, `wav2vec2-xlsr-53-espeak` and `zipa-ipa`, that return the IPA phones spoken instead of words. Opt in to 38 more: the TinyASR language packs (`tinyasr-<pack>`, such as `tinyasr-en-ru-uk`) for live and file ASR in 73 languages.
 
 TTS (`POST /v1/audio/speech`) serves 18 bundled slugs. Defaults are `kokoro-82m` on CPU and `qwen3-tts-1.7b` on CUDA. Call `GET /v1/models` for enabled slugs, `GET /v1/audio/voices` for voices, and `GET /v1/audio/speech/config/{model_id}` for the selected model's `config.extra` schema. See the [complete model and option tables](https://psyb0t.github.io/docker-talkies/models/#bundled-tts-models).
 
@@ -161,6 +161,7 @@ Vosk model-registry entries.
 | `sherpa-zipformer-en-int8-left-64` | Sherpa-ONNX Zipformer INT8 | yes | yes | English only | smaller native live ASR variant |
 | `sherpa-zipformer-en-int8-left-128` | Sherpa-ONNX Zipformer INT8 | yes | yes | English only | smaller native live ASR variant |
 | `vosk-small-en-us-0.15` | Vosk | yes | yes | English only | native live ASR; CPU decoder |
+| `tinyasr-<pack>` (38 packs) | TinyASR | yes | yes | 1 to 12 languages per pack, 73 in all; `auto` picks one of the pack's | native live ASR and full-context file ASR; CPU decoder; opt-in |
 | `wav2vec2-xlsr-53-espeak` | wav2vec2 CTC phoneme | yes | yes | multilingual | IPA phones, not words; eSpeak alphabet |
 | `zipa-ipa` | ZIPA (Zipformer CTC phoneme) | yes | yes | multilingual | IPA phones, not words; 71 MB, very fast |
 
@@ -169,6 +170,7 @@ Pick by use case:
 - **English-only, max accuracy on GPU:** `canary-qwen-2.5b` (but no per-segment timestamps).
 - **Translation EN↔DE/FR/ES:** `canary-1b-flash` (requires custom model registry — see [Translation](#translation)).
 - **Low-overhead live English ASR:** one of the Sherpa Zipformer variants or `vosk-small-en-us-0.15`; Sherpa uses CUDA in the CUDA image, while Vosk remains CPU-decoded.
+- **Live ASR in a language other than English:** the `tinyasr-*` pack for that language, with `language` set (for Russian, `tinyasr-en-ru-uk` with `language=ru`). Without `language`, a multilingual pack waits about 3 s to detect it.
 - **Phones, not words (pronunciation checks, phonetics):** `wav2vec2-xlsr-53-espeak` or `zipa-ipa`. Both return a space-separated IPA stream with per-phone timestamps and run no language model, so mispronunciations are not corrected away. `zipa-ipa` is the small fast pick; `wav2vec2-xlsr-53-espeak` is the larger transformers-native one.
 
 ### TTS

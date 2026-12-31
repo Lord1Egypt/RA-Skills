@@ -26,7 +26,7 @@ curl -sG https://api.socialscraper.ai/v1/search/many -H "Authorization: Bearer $
   -d since=2026-12-13 -d limit=20 -d max_credits=40
 ```
 
-`null` means not known, never 0; `meta.missing` says why. An error with `retryable: true`: wait `details.retry_after` seconds and ask again, three times at most. A failed or empty call is free. The next page is the same call with `cursor` set to the answer's `page.cursor`, while `page.has_more`; each page is paid. Status 202 with `job`: ask `https://api.socialscraper.ai` + `job.url` every 5 seconds until it is done.
+`null` means not known, never 0; `meta.missing` says why. An error with `retryable: true`: wait `details.retry_after` seconds, or 2 where it is not given, and ask again, three times at most. A failed or empty call is free. The next page is the same call with `cursor` set to the answer's `page.cursor`, while `page.has_more`; each page is paid. Status 202 with `job`: ask `https://api.socialscraper.ai` + `job.url` every 5 seconds until it is done.
 
 The answer is `results.<network>`, each with its own `status`, `credits`, `data` or `error`. A network that is `pending` gives a `job_id`: ask `/v1/jobs/<job_id>` for the rest. With MCP: `search` with `networks`.
 

@@ -253,12 +253,14 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd")
     p_l = sub.add_parser("lint", help="核验 8D JSON 证据链")
     p_l.add_argument("--report", required=True, help="8D JSON 路径")
-    p_l.add_argument("--out", default="", help="可选：另存核验报告 JSON 路径")
+    p_l.add_argument("--out", default="", help="可选：另存核验报告 JSON 路径（默认拒绝覆盖已有文件，需 --force）")
+    p_l.add_argument("--force", action="store_true", help="允许覆盖 --out 指定的已有文件（覆盖前建议确认路径）")
     p_c = sub.add_parser("cluster", help="对失效 CSV 做 Pareto 与批次聚类")
     p_c.add_argument("--csv", required=True, help="失效记录 CSV 路径")
     p_c.add_argument("--min-lot-count", type=int, default=2, help="候选批次簇最少条数（默认 2）")
     p_c.add_argument("--min-cluster", type=int, default=1, help="进入 lotClusters 的最少条数（默认 1）")
-    p_c.add_argument("--out", default="", help="可选：另存聚类报告 JSON 路径")
+    p_c.add_argument("--out", default="", help="可选：另存聚类报告 JSON 路径（默认拒绝覆盖已有文件，需 --force）")
+    p_c.add_argument("--force", action="store_true", help="允许覆盖 --out 指定的已有文件（覆盖前建议确认路径）")
     argv_list = list(sys.argv[1:] if argv is None else argv)
     strict_flag = "--strict" in argv_list
     if strict_flag:
@@ -295,6 +297,12 @@ def main(argv=None) -> int:
         return 2
 
     if args.out:
+        if os.path.exists(args.out) and not getattr(args, "force", False):
+            res["riskLabel"] = RISK_READ
+            res["status"] = "INPUT_ERROR"
+            res["message"] = "输出路径已存在，拒绝覆盖（如确需覆盖请显式加 --force）: %s" % args.out
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+            return 2
         res["riskLabel"] = RISK_WRITE
         try:
             with io.open(args.out, "w", encoding="utf-8", newline="\n") as f:

@@ -1,3 +1,3 @@
 """iterate CLI — onboarding and project knowledge management for iterate skill."""
 
-__version__ = "3.26.0"
+__version__ = "3.27.0"

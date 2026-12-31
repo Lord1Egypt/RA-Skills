@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>语文阅读组卷（原卷）</title>
+<style>
+@page { size: A4; margin: 17mm 14mm 19mm 14mm; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Songti SC","SimSun",serif; color: #1a1a1a; font-size: 10.6pt; line-height: 1.92; }
+
+/* 卷头紫色渐变 banner（主色可整体替换） */
+.banner { background: linear-gradient(120deg,#60238a 0%,#7c3aed 60%,#4f46e5 100%); color:#fff; border-radius: 10px; padding: 15px 22px 13px; margin-bottom: 6px; }
+.banner .tag { display:inline-block; font-size:8.5pt; letter-spacing:2px; color:#f3e8ff; border:1px solid rgba(243,232,255,.6); border-radius:3px; padding:0 9px; margin-bottom:5px; font-family:"PingFang SC","Microsoft YaHei",sans-serif; }
+.banner h1 { font-size: 17pt; letter-spacing: 1.5px; font-family:"PingFang SC","Microsoft YaHei",sans-serif; }
+.banner .sub { font-size: 9.5pt; opacity:.9; margin-top:3px; font-family:"PingFang SC","Microsoft YaHei",sans-serif;}
+
+/* meta 行 + 班级姓名得分栏 */
+.meta { display:flex; justify-content:space-between; align-items:flex-end; margin: 7px 2px 10px; font-family:"PingFang SC",sans-serif; font-size:9.5pt; }
+.meta .line { color:#444; }
+.meta .line b { color:#60238a; }
+.namebar { display:flex; gap:14px; color:#333; }
+.namebar span { flex:1; border-bottom: 1px solid #999; padding: 0 6px 1px; }
+
+/* 篇目分隔头 */
+.piece { margin-top: 13px; }
+.piece-head { display:flex; align-items:flex-end; justify-content:space-between; border-bottom: 2.2px solid #60238a; padding-bottom: 5px; margin-bottom: 9px; }
+.piece-head .t { font-family:"PingFang SC","Microsoft YaHei",sans-serif; }
+.piece-head .num { color:#e0245e; font-weight:800; font-size:16pt; font-style:italic; margin-right:6px; }
+.piece-head .ti { font-size: 14pt; font-weight: 700; letter-spacing:.5px; }
+.piece-head .au { font-size: 10pt; color:#555; margin-left:10px; }
+.piece-head .score { font-size: 9pt; color:#60238a; font-family:"PingFang SC",sans-serif; text-align:right; line-height:1.5; }
+
+/* 正文 */
+.text p { text-indent: 2em; margin: 2px 0; }
+.poem { margin: 4px 0 4px 2em; font-family:"Kaiti SC","KaiTi",serif; }
+.note { font-size: 9.2pt; color: #444; margin: 5px 0 2px; line-height:1.7; }
+.source { text-align: right; font-size: 9.5pt; color: #555; margin: 3px 0; }
+
+/* 语文特有标记 */
+.u { text-decoration: underline; text-underline-offset: 4px; text-decoration-color:#b91c1c; text-decoration-thickness: 1.3px; }
+.dot { -webkit-text-emphasis: filled dot #b91c1c; -webkit-text-emphasis-position: under left; text-emphasis: filled dot #b91c1c; text-emphasis-position: under left; }
+.abc { color: #b91c1c; font-weight: 700; font-family:"PingFang SC",sans-serif; } /* 【甲】/A/B 等题内标记 */
+
+/* 题目区 */
+.qs { margin-top: 8px; }
+.qs .q { margin: 7px 0 1px; }
+.qs .opt { margin: 1px 0 1px 2em; }
+.qs .subq { margin: 2px 0 1px 2em; text-indent: 0; }
+
+/* 答题横线：每行 25px，小题缩进版加 ansline2 */
+.ansline { border-bottom: 1px dotted #aaa; height: 25px; margin: 0 2px; }
+.ansline2 { margin-left: 2em; }
+</style>
+</head>
+<body>
+
+<div class="banner">
+  <span class="tag">现代文阅读 · 体裁 · 来源汇编</span>
+  <h1>卷头标题（例：记叙文阅读　第一单元　三测：中考真题）</h1>
+  <div class="sub">素材来源 · 原卷 ｜ 练习时间：YYYY年MM月DD号 星期X</div>
+</div>
+<div class="meta">
+  <div class="line">共X篇，总分 <b>XX 分</b>，建议总用时 <b>XX 分钟</b>；各篇分值与用时见篇首。</div>
+  <div class="namebar"><span>班级</span><span>姓名</span><span>得分</span></div>
+</div>
+
+<!-- ============ 篇目模板（每篇复制一份替换内容） ============ -->
+<div class="piece">
+<div class="piece-head">
+  <div class="t"><span class="num">11</span><span class="ti">篇目标题</span><span class="au">…… 作者（出处，如 2024·XX中考）</span></div>
+  <div class="score">总　分：20分<br>建议用时：22分</div>
+</div>
+<div class="text">
+  <p>①正文段落，圆圈编号照题册抄。题册没印编号的按自然段自编并做闭环核对。</p>
+  <p>②画线句用 &lt;span class="u"&gt;包裹&lt;/span&gt；<span class="dot">加</span><span class="dot">点</span>字用 class="dot"；题内标记【甲】/A 用 class="abc"。</p>
+  <div class="poem">
+    <div>诗歌独立分行，楷体缩进。</div>
+    <div>每行一个 div。</div>
+  </div>
+</div>
+<div class="source">（选自《XXX》，有删改）</div>
+<div class="note">【注】①注释按原书照抄，含背景介绍。</div>
+<div class="qs">
+  <div class="q"><b>1.</b> 选择题题干（3分）（　　）</div>
+  <div class="opt">A. 选项A</div>
+  <div class="opt">B. 选项B</div>
+  <div class="opt">C. 选项C</div>
+  <div class="opt">D. 选项D</div>
+  <div class="q"><b>2.</b> 简答题题干。（4分）</div>
+  <!-- 答题横线数量按分值给：约每1分1行，留足书写空间 -->
+  <div class="ansline"></div>
+  <div class="ansline"></div>
+  <div class="ansline"></div>
+  <div class="ansline"></div>
+  <div class="q"><b>3.</b> 含小题的大题。（8分）</div>
+  <div class="subq">（1）小题1。（4分）</div>
+  <div class="ansline ansline2"></div>
+  <div class="ansline ansline2"></div>
+  <div class="ansline ansline2"></div>
+  <div class="subq">（2）小题2。（4分）</div>
+  <div class="ansline ansline2"></div>
+  <div class="ansline ansline2"></div>
+  <div class="ansline ansline2"></div>
+</div>
+</div>
+<!-- ============ 篇目模板结束 ============ -->
+
+<div style="margin-top:16px;text-align:center;color:#8a8a8a;font-size:9pt;font-family:'PingFang SC',sans-serif;">—— 全卷完 · 答案与解析见《解析卷》 ——</div>
+</body></html>

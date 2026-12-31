@@ -1,0 +1,52 @@
+name: log-parser
+version: 0.1.0
+summary: "Разбор логов"
+description: "извлечение времени и уровня из строки лога. Применяй, когда задача из блока «Данные и аналитика»: разбор логов. Keywords: логи, парсер логов, анализ логов."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только файл, указанный вызывающим (--file), только на чтение"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "log_parser.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "извлечение времени и уровня из строки лога"
+  - "подсчёт строк по уровням, отдельно считаются ERROR и FATAL"
+  - "частые сообщения с нормализацией чисел и id"
+  - "таймлайн по часам или по дням"
+  - "фильтры: по уровню, по подстроке, только ошибки"
+triggers:
+  - "задача из блока «Данные и аналитика»: разбор логов;"
+  - "вход — локальный файл, сеть и API-ключи не нужны;"
+  - "нужно понятное объяснение и код выхода, а не «магия» без отчёта."

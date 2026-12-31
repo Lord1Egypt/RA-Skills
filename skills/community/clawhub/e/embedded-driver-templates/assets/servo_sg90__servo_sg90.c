@@ -14,9 +14,10 @@ int servo_angle_to_pulse_us(int angle)
         return -1;
     if (angle > 180)
         return -2;
-    /* 先乘后除防精度损失：500 + angle*2000/180
-     * 0°→500  45°→1000  90°→1500  180°→2500 */
-    return SERVO_PULSE_MIN_US + (int)((int32_t)angle * 2000 / 180);
+    /* 先乘后除防精度损失：MIN + angle*(MAX-MIN)/180
+     * 默认 500-2500us：0°→500  45°→1000  90°→1500  180°→2500
+     * 收紧 MIN/MAX 后按实际行程线性换算，两端都被约束（不再固定 2000 跨度） */
+    return SERVO_PULSE_MIN_US + (int)((int32_t)angle * (SERVO_PULSE_MAX_US - SERVO_PULSE_MIN_US) / 180);
 }
 
 int servo_pulse_to_ccr(uint32_t pulse_us, uint32_t tim_clk_hz,

@@ -1,7 +1,7 @@
 ---
 name: long-video-transcript
-description: "长视频转文字（最长 2 小时）：讲座、课程、播客、直播回放的完整逐字稿（带时间）+ 每分钟一帧的画面文字 + 章节和要点。用户发来抖音、小红书、TikTok、YouTube 的长视频链接要全文逐字稿、课程笔记或总结时使用。走 transcript 省钱档：每 2 分钟 1 积分（1 小时约 ¥4.4），免费账户最长 60 分钟，Dev 月付最长 2 小时。不需要 Key 也能先免费看一条摘要；注册拿 Key 送 5 积分。不下载视频，不需要平台账号。"
-version: 1.0.10
+description: "长视频转文字（最长 2 小时）：讲座、课程、播客、直播回放的完整逐字稿（带时间）+ 每分钟一帧的画面文字 + 章节和要点。用户发来抖音、小红书、TikTok、YouTube 的长视频链接要全文逐字稿、课程笔记或总结时使用。走 transcript 省钱档：每 2 分钟 1 积分（1 小时约 ¥4.4），免费积分最长 60 分钟，买过加量包或 Dev 月付最长 2 小时。不需要 Key 也能先免费看一条摘要；注册拿 Key 送 5 积分。不下载视频，不需要平台账号。"
+version: 1.0.11
 homepage: https://linkdigest.dev/zh/docs?ref=skill-long-video-transcript
 metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":false,"description":"可选。LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/signin?ref=skill-long-video-transcript&next=/app/keys 创建，注册送 5 积分；没有 Key 时每天可免费看 1 条摘要"}],"homepage":"https://linkdigest.dev/zh/docs?ref=skill-long-video-transcript"}}
 required_environment_variables:
@@ -16,20 +16,19 @@ required_environment_variables:
 > 没有 Key 也可以直接运行：脚本会用网站的免费看一条（每天 1 条，返回摘要）。要完整输出，在 https://linkdigest.dev/signin?ref=skill-long-video-transcript&next=/app/keys 创建 Key（注册送 5 积分，不用卡）。
 > 没有 Key 时脚本会先发起设备登录：把它打印的那段话（链接 + 6 位验证码）原样发给用户；用户确认后运行 `python3 scripts/linkdigest.py --login`，Key 自动保存，之后就是完整版（新账号送 5 积分）。
 
-> 本技能默认加 `--depth transcript`：全程逐字稿 + 稀疏截帧，每 2 分钟 1 积分。
+> 本技能默认加 `--depth transcript`：全程逐字稿，加上少量画面文字，每 2 分钟 1 积分。
 
-把抖音、小红书视频笔记、TikTok、YouTube、X 的视频链接读成文字：口播逐字稿（没有平台字幕时用 Qwen3-ASR 语音识别；YouTube 例外，由 Gemini 看视频写出）、画面上出现的字和大致时间、标题和简介、要点、点赞评论收藏分享数、话题标签。不用下载视频，不用在本机装 ffmpeg 或语音识别模型，不需要你的平台账号或 Cookie。
+把抖音、小红书视频笔记、B站、TikTok、YouTube、X 的视频链接读成文字：逐句带时间的口播逐字稿、画面上出现的字和大致时间、标题和简介、要点、点赞评论收藏分享数、话题标签。不用下载视频，不用在本机装 ffmpeg 或语音识别模型，不需要你的平台账号或 Cookie。
 
 ## 什么时候用
 
 - 「提取这条抖音的文案」「视频转文字」「把口播扒下来」「这个视频讲了什么」。
-- 整理对标账号的视频内容（一条一条调；一次多条见文档里的批量接口 `POST /api/v1/digest/batch`，最多 50 条）。
+- 整理对标账号的视频内容（一条一条调；一次多条见文档里的批量接口 `POST /api/v1/digest/batch`，买过积分包最多 100 条，免费账户 10 条）。
 - 画面上的字幕、花字比口播更重要的视频（教程、带货、知识类）。
+- 要逐句的时间、要做 SRT 字幕：逐字稿每句都带开始的秒数，见下文「时间戳的精度」。
 
 ## 什么时候不用
 
-- 需要逐句时间轴（比如生成 SRT 字幕）：逐字稿的时间是分段级的，见下文「时间戳的精度」。
-- B站链接：可以读（2026-10-24 起）。
 - 直播、私密、已删除、需要登录才能看的视频：读不了（返回 422，不扣费）。
 - 只想下载无水印视频：这个技能不提供视频文件。
 
@@ -111,10 +110,10 @@ printf '%s\n' "$body"
 | 字段 | 内容 |
 | --- | --- |
 | `title` / `author` / `posted_at` / `caption` | 标题、作者、发布日期、简介原文 |
-| `transcript[]` | 口播逐字稿，`[{t, text}]`，`t` 是这一段开始的秒数 |
-| `transcript_source` | 逐字稿来源：`asr`（Qwen3-ASR 语音识别）、`native_captions`（平台自带字幕）、`gemini_video`（YouTube：Gemini 看视频写出，见下文）、`none`（没有可识别的语音） |
+| `transcript[]` | 口播逐字稿，一句一行，`[{t, text, approx}]`：`t` 是这句开始的秒数，`approx` 为 true 表示这个秒数是估算的 |
+| `transcript_source` | 逐字稿来源：`asr`（语音识别）、`native_captions`（平台自带字幕）、`gemini_video`（YouTube，见下文）、`none`（没有可识别的语音） |
 | `on_screen[]` | 画面上的字，`[{t, text}]`，`t` 是大致时间（秒）。YouTube 没有这一项 |
-| `ocr_text[]` | 画面文字的汇总列表（不带时间）。YouTube 的画面文字只在这里，也是 Gemini 写出的 |
+| `ocr_text[]` | 画面文字的汇总列表（不带时间）。YouTube 的画面文字只在这里 |
 | `key_points[]` | 要点，用原文语言 |
 | `stats` | `likes`、`comments`、`collects`、`shares`、`plays`；读取当天平台给的数，`as_of` 是日期，拿不到的是 `null` |
 | `tags[]` | 话题标签 |
@@ -127,9 +126,9 @@ printf '%s\n' "$body"
 
 ### 时间戳的精度
 
-- `transcript[]`（`asr`）：Qwen3-ASR 只返回文字、不返回逐句时间，所以音频按最长约 170 秒切段上传，每段一个开始时间。时间是段级的：不到 170 秒的视频只有一段（`t=0`）；一条 15:42 的抖音视频返回的段落从 0、170、340、510、680、850 秒开始。这不是逐句时间轴。
-- `on_screen[]`：全片均匀抽帧读字（目前最多 40 帧），时间取最近的关键帧，误差在一个关键帧间隔内（通常 2–5 秒）；同样的字连续出现只记一次。视频越长抽帧越稀，一闪而过的字可能漏掉。要按秒定位，看 `on_screen`。
-- YouTube 例外：YouTube 不让我们的服务器地址下载视频，所以 YouTube 链接一般由 Gemini 直接看视频来读，`degraded` 里会写 `read by Gemini watching the video directly`。这时 `transcript_source` 是 `gemini_video`，逐字稿和它的时间 `t`、画面文字（`ocr_text`）、标题和作者都是 Gemini 写出的，属于模型输出，不是平台字幕，也不是 Qwen3-ASR；没有 `on_screen`。
+- `transcript[]`：一句一行，`t` 是这句开始的秒数。完整读取带字幕的视频时，秒数和画面上的字幕对过：341 行字幕里 88% 误差在 1 秒以内，98% 在 2 秒以内（2026-12-26 用公开的抖音视频测）。没有字幕可对、或只要口播时，秒数按位置估算，`approx` 为 true。做 SRT：这一句的 `t` 是开始，下一句的 `t` 是结束。
+- `on_screen[]`：画面上的字，时间是大致的，误差通常 2–5 秒；同样的字连续出现只记一次，一闪而过的字可能漏掉。
+- YouTube：`transcript_source` 是 `gemini_video` 时，逐字稿和时间由模型看视频写出，要逐字引用请以视频本身为准；画面文字在 `ocr_text` 里，没有 `on_screen`。
 
 ## 把结果交给用户时
 
@@ -159,10 +158,10 @@ printf '%s\n' "$body"
 
 ## 长视频
 
-- 单条视频长度上限：免费账户和只买了加量包的账户 10 分钟；Dev 月付 30 分钟。
-- 超过上限默认返回 402（`error_code: media_too_long`），不扣费。
-- 免费账户和加量包账户可以加 `--partial-ok`（HTTP 里是 `"partial_ok": true`）：只读开头，读多长取决于剩余积分，最多 10 分钟；结果里的 `partial` 写明读了多少秒。
-- 长视频省钱档 `--depth transcript`（HTTP 里是 `"depth": "transcript"`，2026-10-06 起）：全程逐字稿 + 少量截帧，基础 1 积分 + 每开始的 2 分钟 1 积分（44 分钟的视频 23 积分，完整档要 45）。长度上限也更高：免费和加量包账户 60 分钟，Dev 月付 2 小时。画面文字只读少量截帧，结果里的 `coverage` 会写明。YouTube 不支持这一档。
+- 单条视频长度：完整档最长 10 分钟（Dev 月付 30 分钟）。更长的视频不用改参数，会自动换成长视频档：全程逐字稿 + 少量截帧，免费积分最长 60 分钟，买过加量包或 Dev 月付最长 2 小时。YouTube 只有完整档。
+- 再长就返回 402（`error_code: media_too_long`），不扣费。
+- 免费账户和加量包账户可以加 `--partial-ok`（HTTP 里是 `"partial_ok": true`）：只读开头，读多长取决于剩余积分；结果里的 `partial` 写明读了多少秒。
+- 长视频省钱档 `--depth transcript`（HTTP 里是 `"depth": "transcript"`，2026-10-06 起）：全程逐字稿 + 少量截帧，基础 1 积分 + 每开始的 2 分钟 1 积分（44 分钟的视频 23 积分，完整档要 45）。长度上限也更高：免费积分 60 分钟，买过加量包或 Dev 月付 2 小时。画面文字只读少量截帧，结果里的 `coverage` 会写明。YouTube 不支持这一档。
 - 长视频处理要几分钟，一定会走 202 + 轮询，不要因为第一次返回 202 就重新提交。
 
 ## 限制

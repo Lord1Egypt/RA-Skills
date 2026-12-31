@@ -1,0 +1,21 @@
+name: sql-explainer-optimizer
+slug: sql-explainer-optimizer
+version: 0.1.0
+category: data
+subgroup: -
+description: "SQL assistant for agents: builds a safe SELECT query from a schema (DDL, table list) and a question, then runs it locally in a temporary SQLite database (CREATE TABLE/INDEX/VIEW only, temporary file is deleted). Keywords: sql, query, select, schema, sqlite."
+summary: "SQL-ассистент"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_temp_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [data, beta]

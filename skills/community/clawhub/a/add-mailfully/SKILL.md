@@ -39,12 +39,11 @@ Ground rules for every phase:
 
 - Never ask the user to paste the key into the chat. Never read, print, grep or parse the env file or the key in shell.
   If a key shows up in the conversation anyway, tell the user to revoke it and create a new one.
-- The user pastes secrets into the env file themselves; the one exception is the key from the browser
-  sign-in in phase 2, which the CLI writes. You never write a key: the only thing you write about
-  one is the empty placeholder `MAILFULLY_API_KEY=` in `.env.example`. Never put a key on a command
-  line or in any file.
+- The user pastes secrets into the env file themselves, and changes their own settings themselves. You
+  never write a key and never run a command that stores one: the only thing you write about a key is
+  the empty placeholder `MAILFULLY_API_KEY=` in `.env.example`. Never put a key on a command line or
+  in any file.
 - Never fill in a sign-up or sign-in form, a CAPTCHA, or a bot check for the user, and never ask for their password.
-- Never open the approval link or press Approve or Deny yourself, even if you can drive a browser. Only the user approves.
 - Transactional mail only. Marketing and bulk sends stay on the old provider in this version:
   Mailfully cannot import an old provider's unsubscribe list, so moving them could mail people who
   opted out. Find them, leave them alone, and list them in the report.
@@ -148,35 +147,16 @@ no webhook handler, and a new branch. Never treat silence as a yes for anything 
 3. Add the line `MAILFULLY_API_KEY=` (empty) to `.env.example`, creating the file if the project has
    none. Whenever phase 3 adds an `EMAIL_PROVIDER` switch (every migration), also add
    `EMAIL_PROVIDER=` (empty) so teammates see the switch. Nothing else about the key is written by you.
-4. Get a test key in one of two ways. Every safety step above comes BEFORE either command.
-
-   **(a) Browser sign-in:** Node 24 or later here and the user present. It makes a test key only; live
-   sending still needs a verified domain and approval in the dashboard. Run:
-
-   ```bash
-   npx -y mailfully@1.4.1 login --web --no-wait --write-env <envfile> --json
-   ```
-
-   Show the user the `verification_uri_complete` link and `user_code`; they open it, sign in or sign up
-   (Google or GitHub works), check the code matches, and approve. Then run
-   `npx -y mailfully@1.4.1 login --web --wait --timeout 90`, again whenever it exits 3 (pending). Any
-   other non-zero exit (denied or expired, exit 1): tell the user the message, and start again from
-   `--no-wait` only if they ask. Never loop. A stored live key needs `--force` on both commands.
-   The CLI writes the key to the env file and its own config; never read the env file or the CLI config afterwards, and never print the key.
-   This key can add and verify domains and send test mail. It cannot delete domains, change tracking,
-   switch receiving or change templates: do those in the dashboard.
-
-   **(b) The dashboard:** older Node, or an unattended run. Ask the user to:
+4. Get a test key. Every safety step above comes BEFORE this one. Ask the user to:
    - open https://dashboard.mailfully.com/api-keys with the dashboard switched to test, and create a key (it starts `mf_test_`);
    - paste it into the env file themselves as `MAILFULLY_API_KEY=<the key>`;
-   - if this machine's Node is 24 or later, also store it for the CLI. They run this in their own
-     terminal window, outside this session; it reads the key through a hidden prompt and keeps it in
-     the CLI's own config file (a macOS form typed at this session's prompt is under Logging the CLI
-     in, in `references/api-essentials.md`):
+   - if this machine's Node is 24 or later and they want the CLI checks in phases 4 and 6, also store
+     the key for the CLI. They run this in their own terminal window, outside this session; it reads
+     the key through a hidden prompt and keeps it in the CLI's own config file:
 
    ```bash
    # The user types this in their own terminal window. Never run it yourself.
-   npx -y mailfully@1.4.1 login
+   npx -y mailfully@1.4.2 login
    ```
 
    `login` confirms with the key's prefix and last four characters, the same hint the dashboard shows. That is expected; you never repeat it or print any part of the key yourself.
@@ -188,9 +168,12 @@ no webhook handler, and a new branch. Never treat silence as a yes for anything 
 Read `references/api-essentials.md` for the send body, test keys, the `canceled` status and the
 errors. Then build ONE send helper that every transactional call site uses:
 
-- **Node 24 or later, ES modules:** install the SDK with the project's package manager (`npm install mailfully@^1`,
-  `pnpm add mailfully@^1` or `yarn add mailfully@^1`; in a monorepo into the app's own package: `pnpm --filter <app> add mailfully@^1`,
-  `npm install -w <app> mailfully@^1`, `yarn workspace <app> add mailfully@^1`, or `bun add mailfully@^1` in its directory) and create the client module in `references/api-essentials.md`.
+- **Node 24 or later, ES modules:** install the SDK at the exact version with the project's package manager
+  (`npm install --save-exact mailfully@1.4.2`, `pnpm add --save-exact mailfully@1.4.2` or `yarn add --exact mailfully@1.4.2`;
+  in a monorepo into the app's own package: `pnpm --filter <app> add --save-exact mailfully@1.4.2`,
+  `npm install -w <app> --save-exact mailfully@1.4.2`, `yarn workspace <app> add --exact mailfully@1.4.2`, or
+  `bun add --exact mailfully@1.4.2` in its directory) and create the client module in `references/api-essentials.md`.
+  Keep the exact version in `package.json`: never a range such as `^1`.
 - **Node older than 24, or CommonJS (TypeScript or JavaScript):** the `fetch` helper in `references/rest-clients.md`. No package to install.
 - **Python, Ruby, Go, PHP:** that language's helper in `references/rest-clients.md`.
 - **Django or Rails:** add the adapter in `references/rest-clients.md` (a Django email backend, a
@@ -259,7 +242,7 @@ a database, payments or queues, unless the user asks for that.
 Optional cross-check, only when this machine's Node is 24 or later and the user ran `login`:
 
 ```bash
-npx -y mailfully@1.4.1 emails get <id> --json
+npx -y mailfully@1.4.2 emails get <id> --json
 ```
 
 Delete the smoke script afterwards unless the user wants to keep it.
@@ -282,14 +265,14 @@ Read `references/webhooks.md`.
 Live mail needs a verified domain for every From domain from phase 1: add each one, or have the user
 pick one sender domain (a subdomain such as `mail.example.com` is its own domain). Then, for each:
 
-1. Check the MAIL FROM name BEFORE adding the domain, with the `dig` lookups (or their DNS-over-HTTPS
-   form, and the wildcard probe) in `references/dns-providers.md`: if `send.<domain>` already has a CNAME, an MX or a `v=spf1` TXT,
+1. Check the MAIL FROM name BEFORE adding the domain, with the `dig` lookups (and the
+   wildcard probe) in `references/dns-providers.md`: if `send.<domain>` already has a CNAME, an MX or a `v=spf1` TXT,
    pick a free label (such as `mail`). The label can be set only when the domain is added. Never modify an existing `send.` record.
 2. Add the domain. With Node 24 or later on this machine and the CLI logged in (phase 2), adding
    `--mail-from-prefix <label>` if step 1 picked one:
 
    ```bash
-   npx -y mailfully@1.4.1 domains add <domain> --json
+   npx -y mailfully@1.4.2 domains add <domain> --json
    ```
 
    Otherwise the user adds it in the dashboard (Domains, then Add domain; a label from step 1 goes under Advanced
@@ -297,19 +280,19 @@ pick one sender domain (a subdomain such as `mail.example.com` is its own domain
    the record table here (records are not secret) so you can still run the conflict check. If the CLI is not
    logged in (an unattended run), or `domains add` fails on auth, use this dashboard path;
    never pass the key on the command line. A domain already added with a taken label: follow the delete-and-re-add steps in `references/dns-providers.md`.
-3. Follow `references/dns-providers.md` to find the DNS provider, run the conflict check, and
-   present the records and the exact provider commands. Two of its rules, restated:
-   - DNS writes: print by default; write only in an interactive session, after the user says yes naming that zone.
+3. Follow `references/dns-providers.md` to find where the DNS is hosted, run the conflict check, and
+   print the record table for the user to add. Two of its rules, restated:
+   - Never write DNS yourself: print the records, or point the user to one-click setup on the domain's dashboard page.
    - Never overwrite, delete or edit an existing record; never add a second `v=spf1` TXT on a name.
-4. Poll verification as that file describes, in short rounds, and report each round. Without the
+4. Check verification as that file describes, and report each check. Without the
    CLI, the domain's page in the dashboard does the polling while it is open.
 5. Once the domain is `verified`: set the `from` address on that domain in the Mailfully branch of
    the switch only, never into code the old provider still uses, and ask the user to create a live key (dashboard switched to live, API keys) and set it as
    `MAILFULLY_API_KEY` in the hosting environment themselves. Keep the test key for local work.
 
 Opens and clicks are tracked by default, which rewrites links (password-reset links too); the
-domain's Tracking switch in the dashboard turns it off. (A key the user pasted from the dashboard can also run
-`npx -y mailfully@1.4.1 domains tracking <domain_id> --disable`; a browser-signed-in key cannot.)
+domain's Tracking switch in the dashboard turns it off. (A key the user pasted from the dashboard and stored with `login` can also run
+`npx -y mailfully@1.4.2 domains tracking <domain_id> --disable`.)
 
 For a migration: Keep `EMAIL_PROVIDER` on the old provider until your account is approved, then flip it to `mailfully`.
 
@@ -335,7 +318,7 @@ Set in your hosting environment (not only the local env file):
   - MAILFULLY_API_KEY: a live key once the domain is verified
   - EMAIL_PROVIDER=mailfully: a migration, only after your account is approved; a new Django or Rails integration, once the domain is verified
   - MAILFULLY_WEBHOOK_SECRET: only if a webhook handler was added
-Sending domain: <domain>, status <status>; records <printed for you | written to ZONE with your yes>
+Sending domain: <domain>, status <status>; records printed for you
 From domains: <domain>: verified | not added (one line each)
 Suppressions carried over: yes | no | n/a
 Marketing and bulk sends stay on <old provider>: <file:line list, or none>
@@ -366,4 +349,4 @@ Then:
 - `references/migrate-sendgrid.md`: from SendGrid, and `sendEach` for any per-recipient send.
 - `references/migrate-postmark.md`: from Postmark (message streams, tracking flags, templates).
 - `references/migrate-nodemailer.md`: from Nodemailer, `smtplib` or any framework's SMTP settings.
-- `references/dns-providers.md`: phase 6. Provider detection, conflict check, commands, verification.
+- `references/dns-providers.md`: phase 6. Where the DNS is hosted, conflict check, the record table, verification.

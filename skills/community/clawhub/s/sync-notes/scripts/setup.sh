@@ -41,6 +41,10 @@ echo
 confirm_overwrite "$RCLONE_CONFIG_FILE"
 confirm_overwrite "$ENV_FILE"
 
+echo "--- Local vault ---"
+prompt LOCAL_NOTES_PATH "Absolute path to your local notes vault (CLOUD_NOTES_PATH)" "${CLOUD_NOTES_PATH:-}"
+
+echo
 echo "--- Cloudflare R2 (S3) ---"
 prompt R2_ENDPOINT     "R2 endpoint URL (https://<account>.r2.cloudflarestorage.com)"
 prompt R2_ACCESS_KEY   "R2 Access Key ID"
@@ -95,6 +99,7 @@ EOF
 chmod 600 "$RCLONE_CONFIG_FILE"
 
 cat > "$ENV_FILE" <<EOF
+CLOUD_NOTES_PATH="${LOCAL_NOTES_PATH}"
 RCLONE_REMOTE=${RCLONE_REMOTE}
 BACKUP_KEEP=${BACKUP_KEEP}
 RCLONE_EXTRA_FLAGS="${EXTRA_FLAGS}"
@@ -106,6 +111,6 @@ echo "✅ wrote $RCLONE_CONFIG_FILE"
 echo "✅ wrote $ENV_FILE"
 echo
 echo "Next:"
-echo "  1. export CLOUD_NOTES_PATH=/path/to/your/local/vault"
-echo "  2. $SCRIPT_DIR/sync.sh status   # sanity-check"
-echo "  3. $SCRIPT_DIR/sync.sh init     # establish bisync baseline"
+echo "  1. $SCRIPT_DIR/sync.sh status   # sanity-check"
+echo "  2. $SCRIPT_DIR/sync.sh init     # establish bisync baseline"
+echo "  3. $SCRIPT_DIR/sync.sh bisync   # routine bidirectional sync"

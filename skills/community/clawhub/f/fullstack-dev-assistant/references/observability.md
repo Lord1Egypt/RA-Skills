@@ -127,20 +127,22 @@ fastify.get('/health', async (request, reply) => {
 
   const ready = dbOk && redisOk;
   reply.code(ready ? 200 : 503);
+  // 健康检查端点对公网只返回最小必要状态：ok/unavailable + 时间，不暴露 uptime、内存、依赖拓扑等运行细节
   return {
     status: ready ? 'ok' : 'unavailable',
     timestamp: new Date().toISOString(),
-    uptime: process.uptime(),
-    memory: process.memoryUsage(),
-    db: dbOk ? 'connected' : 'disconnected',
-    redis: redisOk ? 'connected' : 'disconnected',
   };
 });
 
-// /metrics 指标（Prometheus 格式）
+// /metrics 指标（Prometheus 格式）：只在管理网/鉴权后开放，不要裸露到公网
 import promClient from 'prom-client';
 promClient.collectDefaultMetrics();
 fastify.get('/metrics', async (request, reply) => {
+  // ① 仅允许内网/本机来源；② 或校验管理令牌（从环境变量读，不写死在代码里）
+  const ip = request.ip || '';
+  const localOnly = ip === '127.0.0.1' || ip === '::1' || ip.startsWith('10.') || ip.startsWith('192.168.');
+  const tokenOk = request.headers.authorization === `Bearer ${process.env.METRICS_TOKEN || ''}` && Boolean(process.env.METRICS_TOKEN);
+  if (!localOnly && !tokenOk) { reply.code(403).send({ error: 'forbidden' }); return; }
   reply.header('Content-Type', promClient.register.contentType);
   return promClient.register.metrics();
 });

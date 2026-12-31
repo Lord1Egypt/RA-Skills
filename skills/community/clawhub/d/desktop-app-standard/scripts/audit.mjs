@@ -418,7 +418,7 @@ if (dotnet) {
   }
   if (!dotnetProjects.length) incomplete('--dotnet 未发现 .NET 项目（.csproj/.fsproj/.vbproj）；确认路径或去掉该模式。');
 }
-report.scan.configFiles = scan.files.filter(f => /tauri\.conf\.|capabilities\/|electron-builder|forge\.config|rust-toolchain|\.node-version|\.nvmrc|dependabot|renovate|\.desktop-policy|\.(?:csproj|fsproj|vbproj)$|global\.json$|Directory\.Build\.(?:props|targets)$|Directory\.Packages\.props$/.test(f));
+report.scan.configFiles = scan.files.filter(f => /tauri\.conf\.|capabilities\/|electron-builder|forge\.config|rust-toolchain|\.node-version|\.nvmrc|renovate|\.desktop-policy|\.(?:csproj|fsproj|vbproj)$|global\.json$|Directory\.Build\.(?:props|targets)$|Directory\.Packages\.props$/.test(f));
 
 // ---------------- online upstream ----------------
 let sourceFiles = null;

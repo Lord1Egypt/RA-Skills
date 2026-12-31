@@ -118,6 +118,33 @@ def test_gen_rules(tmp):
     check("adopt 后被篡改能抓到（标记删了也照样报）", rc == 1, out)
 
 
+    # sync 单独运行（不经 init）也必须把写出目标登记进受控清单，
+    # 否则标记被删后会被当成手写文件豁免漂移（ClawScan instruction_scope concern）
+    proj4 = os.path.join(tmp, "proj_sync_only")
+    os.makedirs(os.path.join(proj4, "docs"))
+    write(os.path.join(proj4, "docs", "ai-rules.md"), "# 规则\n\n- 只做必须做的事\n")
+    rc, out = run(GEN, "sync", "--root", proj4)
+    check("sync 无 init 直接运行返回 0", rc == 0, out)
+    ledger4 = os.path.join(proj4, "docs", ".ai-rules-controlled.json")
+    check("sync 后受控清单已生成", os.path.isfile(ledger4), out)
+    rc, out = run(GEN, "check", "--root", proj4)
+    check("sync 后 check 通过", rc == 0, out)
+    tgt4 = os.path.join(proj4, "CLAUDE.md")
+    write(tgt4, "TAMPERED, marker removed\n")
+    rc, out = run(GEN, "check", "--root", proj4)
+    check("sync 生成文件删标记篡改后仍报漂移", rc == 1, out)
+
+    # dry-run 不写派生、不建清单
+    proj5 = os.path.join(tmp, "proj_sync_dry")
+    os.makedirs(os.path.join(proj5, "docs"))
+    write(os.path.join(proj5, "docs", "ai-rules.md"), "# 规则\n")
+    rc, out = run(GEN, "sync", "--root", proj5, "--dry-run")
+    check("sync --dry-run 返回 0", rc == 0, out)
+    check("dry-run 不写受控清单",
+          not os.path.exists(os.path.join(proj5, "docs", ".ai-rules-controlled.json")), out)
+    check("dry-run 不写派生文件", not os.path.exists(os.path.join(proj5, "CLAUDE.md")), out)
+
+
 def test_layers(tmp):
     print("\n[check_layers] 分层依赖检查")
     proj = os.path.join(tmp, "proj_layers")

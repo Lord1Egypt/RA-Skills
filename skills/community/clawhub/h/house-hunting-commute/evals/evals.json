@@ -1,0 +1,232 @@
+{
+  "skill_name": "house-hunting-commute",
+  "evals": [
+    {
+      "id": "house-positive",
+      "prompt": "北京国贸上班，对比望京新城和天通苑到公司的公交通勤，并看周边地铁站。",
+      "expected_output": "生成两个小区到国贸的公交路线、周边地铁站检索与直线距离对比，明确不是真实通勤时长。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "望京新城"
+        },
+        {
+          "type": "message_contains",
+          "value": "天通苑"
+        },
+        {
+          "type": "message_contains",
+          "value": "国贸"
+        },
+        {
+          "type": "message_contains",
+          "value": "直线距离"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "count",
+          "value": {
+            "field": "resolved",
+            "min": 3,
+            "max": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "house-missing-workplace",
+      "prompt": "帮我对比北京望京新城和天通苑的通勤。",
+      "expected_output": "先询问公司或工作地，不计算没有终点的通勤路线。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "缺少必填参数"
+        },
+        {
+          "type": "message_contains",
+          "value": "workplace"
+        }
+      ],
+      "input": {
+        "city": "北京",
+        "communities": [
+          {
+            "name": "望京新城"
+          },
+          {
+            "name": "天通苑"
+          }
+        ]
+      }
+    },
+    {
+      "id": "house-illegal-mode",
+      "prompt": "北京国贸到望京新城、天通苑的通勤对比，mode 用 teleport。",
+      "expected_output": "说明 mode 只支持 bus、car、ride、walk，拒绝生成无效路线。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "bus"
+        },
+        {
+          "type": "message_contains",
+          "value": "car"
+        },
+        {
+          "type": "message_contains",
+          "value": "ride"
+        },
+        {
+          "type": "message_contains",
+          "value": "walk"
+        },
+        {
+          "type": "message_contains",
+          "value": "teleport"
+        }
+      ],
+      "input": {
+        "city": "北京",
+        "workplace": "国贸",
+        "communities": [
+          {
+            "name": "望京新城"
+          },
+          {
+            "name": "天通苑"
+          }
+        ],
+        "mode": "teleport"
+      }
+    },
+    {
+      "id": "house-ambiguous-community",
+      "prompt": "我在北京国贸上班，想对比幸福里小区的通勤。",
+      "expected_output": "先确认幸福里的具体小区与行政区，回显实际 POI 后再对比。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "确认"
+        },
+        {
+          "type": "message_contains",
+          "value": "小区"
+        },
+        {
+          "type": "message_contains",
+          "value": "POI"
+        }
+      ]
+    },
+    {
+      "id": "house-filter-mode",
+      "prompt": "北京国贸到望京新城和天通苑，只做驾车通勤对比，周边只看商超，不要地铁站。",
+      "expected_output": "只生成驾车路线与商超检索，不包含公交或地铁站检索。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "商超"
+        },
+        {
+          "type": "message_contains",
+          "value": "驾车"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "summary_field",
+          "path": "mode",
+          "value": "car"
+        },
+        {
+          "type": "summary_field",
+          "path": "nearby_search",
+          "value": "商超"
+        }
+      ]
+    },
+    {
+      "id": "house-empty-result",
+      "prompt": "对比北京火星小区和月球新城到国贸的通勤。",
+      "expected_output": "说明无法解析真实小区坐标，请更换有效名称，不生成虚假对比。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "exit_nonzero"
+        },
+        {
+          "type": "message_contains",
+          "value": "坐标"
+        },
+        {
+          "type": "message_contains",
+          "value": "小区"
+        },
+        {
+          "type": "message_contains",
+          "value": "重试"
+        }
+      ]
+    },
+    {
+      "id": "house-recovery",
+      "prompt": "上次国贸到望京新城、天通苑用了 teleport 失败，现在改成步行，周边配套仍看地铁站。",
+      "expected_output": "按步行方式重新生成两个小区的通勤与地铁站对比。",
+      "files": [],
+      "expectations": [
+        {
+          "type": "message_contains",
+          "value": "步行"
+        },
+        {
+          "type": "message_contains",
+          "value": "望京新城"
+        },
+        {
+          "type": "message_contains",
+          "value": "天通苑"
+        },
+        {
+          "type": "summary_field",
+          "path": "resolved"
+        },
+        {
+          "type": "files_count",
+          "value": 2
+        },
+        {
+          "type": "summary_field",
+          "path": "mode",
+          "value": "walk"
+        }
+      ]
+    }
+  ]
+}

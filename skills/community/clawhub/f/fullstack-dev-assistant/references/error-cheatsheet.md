@@ -9,7 +9,7 @@
 | 错误 | 原因 | 解决 |
 |---|---|---|
 | `EACCES: permission denied` | 文件/端口权限不足 | 不要用 sudo 跑 npm；1024 以下端口用 Nginx 反代 |
-| `EADDRINUSE :::3000` | 端口被占用 | `node scripts/port-check.mjs 3000 --kill`，或换端口 |
+| `EADDRINUSE :::3000` | 端口被占用 | 先 `node scripts/port-check.mjs 3000` 核对占用进程，确认是自己的开发服务再加 `--kill`（或换端口） |
 | `MODULE_NOT_FOUND` | 依赖没装 / 路径大小写错 | `npm ci`（按 lockfile 安装）；Linux 区分大小写，检查 import 路径 |
 | `Cannot use import statement outside a module` | CJS 项目里用了 ESM | package.json 加 `"type": "module"`，或改用 `require` |
 | `JavaScript heap out of memory` | 内存不足（大项目构建） | `NODE_OPTIONS=--max-old-space-size=4096 npm run build` |

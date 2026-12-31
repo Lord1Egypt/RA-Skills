@@ -3,43 +3,9 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 6,
   "count": 16,
-  "product_count": 163
+  "product_count": 162
  },
  "products": [
-  {
-   "id": "NEW_DX_0463",
-   "name": "太平洋保险守护者定期寿险",
-   "company": "太平洋人寿",
-   "type": "定期寿险",
-   "subtype": "定额定期寿险",
-   "premium_per_10k": 96,
-   "min_coverage": 10,
-   "max_coverage": 500,
-   "coverage_period": "20年",
-   "waiting_period": "90天",
-   "key_benefits": [
-    "投保人豁免可选",
-    "等待期90天",
-    "保单贷款功能"
-   ],
-   "notes": "保费低廉，杠杆率高",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "20年",
-   "payment_choices": [
-    "趸交",
-    "5年",
-    "10年",
-    "20年"
-   ],
-   "highlights": "投保人豁免可选、等待期90天、保单贷款功能",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 20,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
   {
    "id": "NEW_DX_0464",
    "name": "天安人寿家庭保定期寿险",

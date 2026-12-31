@@ -1,0 +1,6 @@
+interface:
+  display_name: "TT Small Model Fine-Tuning"
+  short_description: "Fine-tune a small model and check what improved"
+  icon_small: "assets/icon.png"
+  icon_large: "assets/icon.png"
+  default_prompt: "Use $tt-fine-tuning to check my hardware and preview a small model for classifying email. Stop before training."

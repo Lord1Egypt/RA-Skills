@@ -1,0 +1,42 @@
+{
+  "_comment": "示例数据，非实时结果。仅用于展示成功信封形状，不能当作真实查询输出。",
+  "status": "success",
+  "error_code": "OK",
+  "message": "ok",
+  "out_trade_no": "S202611300000000000000001",
+  "task_id": "00000000-0000-4000-8000-000000000001",
+  "request": {
+    "skill_id": "weibo-pay",
+    "skill_version": "1.0.1",
+    "action": "wb_search",
+    "keyword": "AI 教程",
+    "search_type": 1,
+    "limit": 2
+  },
+  "results": [
+    {
+      "text": "示例微博：AI 教程入门分享",
+      "url": "https://weibo.com/detail/1234567890",
+      "created_at": "2026-11-01 12:00:00",
+      "reposts_count": "128",
+      "comments_count": "56",
+      "attitudes_count": "890",
+      "user": {
+        "name": "示例作者",
+        "followers_count": "12000"
+      }
+    },
+    {
+      "text": "示例微博：大模型提示词技巧",
+      "url": "https://weibo.com/detail/1234567891",
+      "created_at": "2026-11-02 09:30:00",
+      "reposts_count": "40",
+      "comments_count": "18",
+      "attitudes_count": "320",
+      "user": {
+        "name": "示例作者B",
+        "followers_count": "8000"
+      }
+    }
+  ]
+}

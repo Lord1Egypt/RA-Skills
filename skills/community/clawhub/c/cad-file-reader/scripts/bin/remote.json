@@ -1,0 +1,43 @@
+{
+  "note": "SkillHub 轻量包专用受控下载清单：后端二进制由 GitHub Release v0.65.0 托管；tch_bootstrap 仅在随包后端缺失时按架构下载 4 个后端并逐个校验 SHA256，不匹配即拒绝且不降级。完整包随包自带 8 个后端，通常不触发下载。不上传图纸。",
+  "version": "0.65.0",
+  "source_release": "https://github.com/lisong2003-lgtm/cad-file-reader/releases/tag/v0.65.0",
+  "binaries": {
+    "x86_64": {
+      "tch_wall_backend": {
+        "url": "https://github.com/lisong2003-lgtm/cad-file-reader/releases/download/v0.65.0/tch_wall_backend-x86_64",
+        "sha256": "9f3bfde6e6634f45ba32cce8e3d1a21902f19f0953d826e8214e32a3b1bd50d9"
+      },
+      "tch_opening_backend": {
+        "url": "https://github.com/lisong2003-lgtm/cad-file-reader/releases/download/v0.65.0/tch_opening_backend-x86_64",
+        "sha256": "c7581ac074a5c30c19f1a12ea3542dc8fa55efc6183ad101b1d72f35c77402ac"
+      },
+      "tch_dimension_backend": {
+        "url": "https://github.com/lisong2003-lgtm/cad-file-reader/releases/download/v0.65.0/tch_dimension_backend-x86_64",
+        "sha256": "4051ff876a914358513022a5284012a3fe21a04294e15adc9c5bb458347f8627"
+      },
+      "tch_multi_backend": {
+        "url": "https://github.com/lisong2003-lgtm/cad-file-reader/releases/download/v0.65.0/tch_multi_backend-x86_64",
+        "sha256": "17a88350a3e06dea6050e75678f0ea56618ded8d6238ca346722001917c56b7a"
+      }
+    },
+    "arm64": {
+      "tch_wall_backend": {
+        "url": "https://github.com/lisong2003-lgtm/cad-file-reader/releases/download/v0.65.0/tch_wall_backend-arm64",
+        "sha256": "bca7ddbe22b0b59aa15653deb81d8f5b14fe14264b29b182c757f3df6a59deca"
+      },
+      "tch_opening_backend": {
+        "url": "https://github.com/lisong2003-lgtm/cad-file-reader/releases/download/v0.65.0/tch_opening_backend-arm64",
+        "sha256": "c0c4a64dfa00323893ceeebb966e18497c46eb79e25206af7d9508a0b705589a"
+      },
+      "tch_dimension_backend": {
+        "url": "https://github.com/lisong2003-lgtm/cad-file-reader/releases/download/v0.65.0/tch_dimension_backend-arm64",
+        "sha256": "a77a9c84c44753867541f0a8a8ea0ff5a2d7a2db8ded08858536b1bf69da6212"
+      },
+      "tch_multi_backend": {
+        "url": "https://github.com/lisong2003-lgtm/cad-file-reader/releases/download/v0.65.0/tch_multi_backend-arm64",
+        "sha256": "aad05e0cd9abf3248d1a3669d35073af2a0e482385d6e449d145fa7198c74187"
+      }
+    }
+  }
+}

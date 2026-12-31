@@ -1,0 +1,47 @@
+name: test-case-generator
+version: 0.1.0
+summary: "Генератор тест-кейсов (test-case-generator)"
+description: "Генерирует тест-кейсы из спецификации или фикстуры: схема given/when/then, чек-лист и граничные случаи. Детерминированный офлайн-разбор, ничего не выдумывает. Keywords: тест-кейсы, тесты, TDD, given when then, чек-лист."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: true
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим"
+  write: "нет — навык ничего не пишет на диск"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "test_gen.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+triggers:
+  - "написана спецификация и нужны тест-кейсы по ней"
+  - "нужен чек-лист проверок перед релизом"
+  - "нужно выделить граничные случаи из требований"
+  - "тесты пишутся вручную и каждый раз одинаково"

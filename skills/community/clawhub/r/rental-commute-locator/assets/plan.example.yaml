@@ -1,0 +1,45 @@
+# 这是填法示例，不是实际推荐。把占位内容替换成用户信息后作为 plan.json 使用。
+# 地址、公司名只是占位；不要原样拿去查询。
+
+company: "公司地址或 POI（需要能唯一定位）"
+city: "深圳"
+timezone: "Asia/Shanghai"
+
+trip:
+  direction: to_work          # 单程去公司；如要返程，另做一次并写明
+  day: weekday
+  depart_time: "08:00"        # 未提供时默认工作日 08:00 从家出发
+
+budget_min: 45                # 必填：单程、门到门、含候车/换乘/进出站
+
+segments:
+  - role: access
+    name: "家→地铁站"
+    modes: [walk, ebike]      # 只有这里允许电动车
+    max_min: 12               # 可选的分段上限
+  - role: trunk
+    name: "地铁"
+    modes: [metro]            # 也支持 bus；不要加入用户没允许的方式
+    max_transfers: 1          # 可选，未说时按“最多 1 次、优先 0 次”
+  - role: egress
+    name: "地铁站→公司"
+    modes: [walk]
+    max_min: 12
+
+hub_policy:
+  hub_scope: major_hubs                           # major_hubs | all_interchanges
+  hub_boarding_policy: avoid_if_alternative       # 同一个住处有非大站方案就优先
+  hub_residential_radius_m: 1500
+  strict_no_hub_boarding: false                   # true = 所有位置都不允许在大站上车
+
+amenities:
+  radius_min: 15
+  priority: [market, supermarket, mall]           # 菜市场 > 超市 > 购物中心
+  weights: null                                   # null = 按优先级权重 3/2/1；也可写 [w1,w2,w3]
+
+rent_filter:               # 可选，不影响通勤可行区
+  budget_monthly: null
+  room_type: null
+  move_in: null
+
+# 允许的 mode 值：walk, ebike, bicycle, bus, metro, car, taxi

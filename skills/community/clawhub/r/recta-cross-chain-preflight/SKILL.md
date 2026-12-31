@@ -10,8 +10,9 @@ the bridge (LI.FI, Across, Stargate, CCTP, deBridge, Relay…). It costs nothing
 answers in a few seconds:
 
 - what your route will cost in all (USDC, as a range) and when it arrives;
-- whether Recta proves a cheaper route for that exact transfer, the saving (a proven lower bound) and Recta's fee
-  (exactly 5 % of the saving; nothing when there is no saving).
+- whether Recta proves a cheaper route for that exact transfer, the saving (a proven lower bound, or against
+  LI.FI's quote where `your_route.checked_on_chain` is false) and Recta's fee (exactly 5 % of the saving; nothing when
+  there is no saving).
 
 Example measured on 2026-11-19: Base → Arbitrum, 1,000 USDC, against LI.FI: Recta proved a route 2.39 USDC cheaper.
 Savings change with the market; the check tells you today's figure.
@@ -48,7 +49,7 @@ Without MCP: `POST https://api.recta.build/v1/preflight` with the same fields as
 - **`SAVING_FOUND`**: a cheaper route is proven. If you want it, `execute_via_recta.body_to_sign` is the request to
   sign: put your own `sender` and `recipient`, sign it with your EVM wallet and send it as `how` says (by MCP, the two
   steps in `with_mcp`). The evaluation is free; executing Recta's route pays exactly 5 % of the saving Recta verifies on
-  chain, and you keep the rest. Until 2027-01-04 00:00 UTC, `execute_via_recta.free_route` also gives the cheaper
+  chain, and you keep the rest. Until 2027-02-03 00:00 UTC, `execute_via_recta.free_route` also gives the cheaper
   route free: POST `body_to_sign`, unsigned and with your own `sender` and `recipient`, to its `url`, and the answer
   carries the route's transactions for your wallet to sign and send. No fee for that route (it shares the 20 a day).
 - **`NO_SAVING`**, **`NOT_PROVEN`** or **`NO_SAVING_EXPECTED`**: keep your own route. Nothing is owed. You still get

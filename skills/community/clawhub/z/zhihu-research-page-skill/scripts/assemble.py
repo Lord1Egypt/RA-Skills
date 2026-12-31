@@ -4,7 +4,12 @@
 保留外壳（顶栏/问题头/侧栏/页脚），更新侧栏导航、回答数、浏览量。
 使用方式：先编辑下方的 CHAPTERS，再运行 python assemble.py
 """
-import re, os, sys
+import re, os, sys, argparse
+from html import escape, unescape
+from html.parser import HTMLParser
+from urllib.parse import urlsplit
+from pathlib import Path
+from workflow import load, ready, atomic, safe
 
 # ============================================================
 # 每章格式：(显示名, 锚点id, [候补文件名列表，取有效字较大者])
@@ -27,6 +32,21 @@ CHAPTERS = [
 MAIN_HTML = "index.html"
 # 字数达标阈值（完整版 100000；N% 模式按 floor(100000 × N/100) 调整）
 TARGET_WORDS = 100000
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--plan", help="已验收工作区账本")
+args = parser.parse_args()
+if args.plan:
+    try:
+        state = load(args.plan)
+        ready(state)
+        CHAPTERS = [(t["title"], i, [Path(t["artifact"]).name])
+                    for i,t in sorted(state["tasks"].items()) if t["kind"]=="writer"]
+        TARGET_WORDS = state["budget"]["total_chars"]
+    except (ValueError, OSError, KeyError, TypeError) as e:
+        print(f"[FAIL] {e}")
+        sys.exit(1)
+
 
 # ============================================================
 # 以下为通用逻辑，无需修改
@@ -56,11 +76,19 @@ def pick_file(cands):
                 break   # 找到一个就跳出
     return best
 
-# ---- 读主文件 ----
-if not os.path.exists(MAIN_HTML):
-    print(f"[错误] 未找到主 HTML 文件: {MAIN_HTML}")
+# ---- 读原始骨架；每次从同一个输入重建，保证幂等 ----
+skeleton = Path("other/index_skeleton.html")
+source = skeleton if skeleton.is_file() else Path(MAIN_HTML)
+if not source.is_file():
+    print("[FAIL] 未找到骨架")
     sys.exit(1)
-html = open(MAIN_HTML, encoding='utf-8').read()
+html = source.read_text(encoding="utf-8")
+if html.count("<!-- ASSEMBLE -->") != 1:
+    print("[FAIL] 骨架必须含唯一 ASSEMBLE 标记；请先恢复原始骨架")
+    sys.exit(1)
+if len({aid for _,aid,_ in CHAPTERS}) != len(CHAPTERS):
+    print("[FAIL] 回答 ID 重复")
+    sys.exit(1)
 
 # ---- 1) 补 h2/h3 标题样式（若不存在） ----
 if '.zh-answer__body h3' not in html:
@@ -85,20 +113,144 @@ all_chapters = []
 for name, aid, cands in CHAPTERS:
     fp = pick_file(cands)
     if not fp:
-        print(f"[跳过] 未找到文件: {name} ({cands})")
-        continue
-    frag = open(fp, encoding='utf-8', errors='ignore').read().strip()
+        print(f"[FAIL] 未找到文件: {name} ({cands})")
+        sys.exit(1)
+    frag = Path(fp).read_text(encoding='utf-8').strip()
+    if len(re.findall(r'<article\b',frag,re.I)) != 1 or len(re.findall(r'</article\s*>',frag,re.I)) != 1:
+        print(f'[FAIL] {fp} 非单个完整 article')
+        sys.exit(1)
     # 注入锚点 id：用宽松正则匹配 <article ...>，不依赖原草稿的属性顺序
-    frag = re.sub(r'(<article[^>]*?)(>)', rf'\1 id="{aid}"\2', frag, count=1, flags=re.S)
+    def add_anchor(match):
+        tag = re.sub(r"""\s+id\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)""", "", match.group(0), flags=re.I)
+        return tag[:-1] + f' id="{aid}">'
+    frag = re.sub(r'<article\b[^>]*>', add_anchor, frag, count=1, flags=re.I|re.S)
     vc = valid_chars(frag)
     all_chapters.append((name, aid, frag, vc))
     print(f"[准备] {name:32s} id={aid:14s} 有效中文 {vc:6d} 字  <- {fp}")
 
+
+# Source presentation is deterministic: accepted draft URLs remain unchanged.
+# Number by first appearance across the page; repeat citations reuse the number.
+class CitationParser(HTMLParser):
+    def __init__(self, text):
+        super().__init__(convert_charrefs=True)
+        self.text = text
+        self.offsets = [0]
+        for m in re.finditer(r"\n", text):
+            self.offsets.append(m.end())
+        self.current = None
+        self.links = []
+        self.feed(text)
+        self.close()
+        if self.current:
+            raise ValueError("未闭合来源链接")
+
+    def absolute_position(self):
+        line, col = self.getpos()
+        return self.offsets[line-1] + col
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "a":
+            return
+        if self.current:
+            raise ValueError("来源链接嵌套")
+        a = dict(attrs)
+        u = (a.get("href") or "").strip()
+        if urlsplit(u).scheme.lower() not in ("http", "https"):
+            return
+        start = self.absolute_position()
+        self.current = [start, start+len(self.get_starttag_text()), u, a, []]
+
+    def handle_data(self, data):
+        if self.current:
+            self.current[4].append(data)
+
+    def handle_endtag(self, tag):
+        if tag != "a" or not self.current:
+            return
+        end_tag = re.match(r"</a\s*>", self.text[self.absolute_position():], re.I)
+        if not end_tag:
+            raise ValueError("异常来源链接结束标签")
+        start, content, u, a, label = self.current
+        self.links.append((start, self.absolute_position()+end_tag.end(), u, a,
+                           "".join(label).strip(), self.text[content:self.absolute_position()]))
+        self.current = None
+
+
+class References:
+    def __init__(self):
+        self.items = {}
+
+    def render(self, text):
+        pieces, last = [], 0
+        for start, end, u, a, label, inner in CitationParser(text).links:
+            title = (a.get("data-source-title") or label).strip().strip("〔〕[]【】").strip()
+            if not title or title in ("来源", "参考", "链接", "原文"):
+                title = urlsplit(u).netloc + urlsplit(u).path
+            n, title, ids = self.items.setdefault(u, (len(self.items)+1, title, []))
+            anchor = f"zh-ref-{n}-{len(ids)+1}"
+            ids.append(anchor)
+            citation = (f'<sup class="source-ref"><a id="{anchor}" href="#zh-source-{n}" '
+                        f'aria-label="参考资料 {n}：{escape(title, quote=True)}" '
+                        f'title="{escape(title, quote=True)}">[{n}]</a></sup>')
+            # Explicit citation-only links disappear; ordinary prose links retain
+            # their inner markup and text, so the surrounding sentence is unchanged.
+            citation_only = ("data-source" in a or
+                             bool(re.fullmatch(r"[〔【\[][^\n]+[〕】\]]", label)) or
+                             label in ("来源", "参考", "链接", "原文"))
+            pieces.append(text[last:start] + ("" if citation_only else inner) + citation)
+            last = end
+        return "".join(pieces) + text[last:]
+
+    def section(self):
+        if not self.items:
+            return ""
+        rows = []
+        for u, (n, title, ids) in self.items.items():
+            back = " ".join(f'<a class="source-back" href="#{i}" aria-label="返回引用 {n} 第 {k} 处">↩</a>'
+                            for k, i in enumerate(ids,1))
+            rows.append(f'<li id="zh-source-{n}"><a href="{escape(u, quote=True)}" '
+                        f'target="_blank" rel="noopener noreferrer">{escape(title)}</a> '
+                        f'<span class="source-domain">{escape(urlsplit(u).netloc)}</span> {back}</li>')
+        return ('<section id="zh-references" class="zh-card source-list" aria-label="参考资料">'
+                '<h3>参考资料</h3><ol>'+"".join(rows)+"</ol></section>")
+
+citation_css = """
+.source-ref{font-size:.68em;vertical-align:super;line-height:0;position:relative;margin-left:.18em;font-weight:400;white-space:nowrap}
+.zh-answer__body .source-ref a{color:var(--text-secondary);text-decoration:none}
+.zh-answer__body .source-ref a:hover,.zh-answer__body .source-ref a:focus-visible{color:var(--zhihu-blue);text-decoration:underline}
+.source-list h3{font-size:15px;color:var(--text-title);margin:0 0 10px}
+.source-list ol{margin:0;padding-left:23px;font-size:13px;line-height:1.8}
+.source-list li{padding:2px 0;scroll-margin-top:64px;overflow-wrap:anywhere}
+.source-list li:target{background:var(--bg-page)}
+.source-list a{color:var(--text-secondary)}
+.source-list a:hover,.source-list a:focus-visible{color:var(--zhihu-blue)}
+.source-domain{font-size:11px;color:var(--text-secondary);opacity:.8}
+.source-back{margin-left:4px;font-size:11px}
+.source-ref a{scroll-margin-top:64px}
+"""
+sources = References()
+try:
+    # Old accepted drafts may still carry the old markers. Only presentation is
+    # changed, never the source or the accepted draft itself.
+    rendered_chapters = []
+    for _, _, frag, _ in all_chapters:
+        frag = re.sub(r'(<div\b[^>]*class=["\'][^"\']*\bzh-author__bio\b[^"\']*["\'][^>]*>\s*)模拟答主\s*·\s*',
+                      r'\1AI 研究视角 · ', frag, flags=re.I)
+        frag = re.sub(r'(<div\b[^>]*class=["\'][^"\']*\bzh-answer__actions\b[^"\']*["\'][^>]*>\s*)模拟回答\s*·\s*',
+                      r'\1', frag, flags=re.I)
+        rendered_chapters.append(sources.render(frag))
+    if sources.items:
+        html = html.replace("</style>", citation_css+"</style>",1)
+    html = html.replace("<span>AI 模拟研究页 · 非知乎原帖</span>", "")
+except (ValueError, TypeError) as e:
+    print(f"[FAIL] 来源脚标组装: {e}")
+    sys.exit(1)
 # ---- 4) 一次性注入到骨架的 <!-- ASSEMBLE --> 占位标记 ----
 if '<!-- ASSEMBLE -->' not in html:
     print("[错误] 骨架中缺少 <!-- ASSEMBLE --> 占位标记，请先在 </main> 前添加该行。")
     sys.exit(1)
-chapters_html = '\n\n'.join(frag for _, _, frag, _ in all_chapters)
+chapters_html = '\n\n'.join(rendered_chapters) + sources.section()
 html = html.replace('<!-- ASSEMBLE -->', chapters_html, 1)
 print(f"[注入] 共 {len(all_chapters)} 个章节已写入 <!-- ASSEMBLE --> 标记处")
 # 构建兼容旧格式的 inserted 列表（用于后续侧栏/统计）
@@ -175,7 +327,7 @@ html = re.sub(r'(\d+)\s*个回答', f'{n_ans} 个回答', html, count=1)
 
 # ---- 8) 重建侧栏（自动从 inserted 列表生成） ----
 nav_items = "".join(
-    f'      <li><a href="#{aid}">{name}</a></li>' for name, aid, _ in inserted)
+    f'      <li><a href="#{aid}">{escape(name)}</a></li>' for name, aid, _ in inserted)
 sidebar = f'''<aside class="zh-sidebar">
 
   <div class="zh-card zh-sideblock">
@@ -188,7 +340,7 @@ sidebar = f'''<aside class="zh-sidebar">
   <div class="zh-card zh-sideblock">
     <h3>🔗 相关资源</h3>
     <ul>
-      <li>可在 HTML 骨架的 <code>zh-sidebar</code> 中自行补充</li>
+      {'<li><a href="#zh-references">查看全部参考资料</a></li>' if sources.items else '<li>暂无外部参考资料</li>'}
     </ul>
   </div>
 
@@ -271,12 +423,38 @@ def autocheck(html):
         print("[自查] ✅ 全部 5 项检查通过\n")
 
 autocheck(html)
-
-# ---- 10) 写回 ----
-open(MAIN_HTML, 'w', encoding='utf-8').write(html)
+expected_ids = {aid for _, aid, _ in inserted}
+actual_ids = re.findall(r'<article\b[^>]*\bid="(ch-\d+)"', html, re.I)
+nav_ids = set(re.findall(r'href="#(ch-\d+)"', html))
+if len(actual_ids) != len(CHAPTERS) or set(actual_ids) != expected_ids or nav_ids != expected_ids:
+    print("[FAIL] 回答/导航 ID 不匹配")
+    sys.exit(1)
+body_total = sum(vc for _,_,vc in inserted)
+if body_total < TARGET_WORDS:
+    print(f"[FAIL] 回答正文合计 {body_total} < {TARGET_WORDS}，原成品未改动")
+    sys.exit(1)
+# Every source is retained once in the reference list; every citation and
+# backlink must resolve to a unique DOM id.
+try:
+    final_links = {u for _,_,u,_,_,_ in CitationParser(html).links}
+    if not set(sources.items).issubset(final_links):
+        raise ValueError("最终来源缺失")
+    for u, (n, _, ids) in sources.items.items():
+        if html.count(f'id="zh-source-{n}"') != 1:
+            raise ValueError("来源编号重复或缺失")
+        for anchor in ids:
+            if html.count(f'id="{anchor}"') != 1 or html.count(f'href="#{anchor}"') != 1:
+                raise ValueError("脚标或返回链接无效")
+        if html.count(f'href="#zh-source-{n}"') != len(ids):
+            raise ValueError("脚标目标数不一致")
+except (ValueError, TypeError) as e:
+    print(f"[FAIL] {e}")
+    sys.exit(1)
+# Atomic write only after all gates.
+atomic(safe(MAIN_HTML), html)
 
 # ---- 11) 统计 ----
-total = valid_chars(html)
+total = sum(vc for _, _, vc in inserted)
 print("\n================ 字数核验 ================")
 for name, aid, vc in inserted:
     print(f"  {name:32s} {vc:6d} 字")

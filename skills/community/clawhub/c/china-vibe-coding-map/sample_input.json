@@ -1,0 +1,9 @@
+{
+  "slug": "vibe-coding-map-demo",
+  "city": "上海",
+  "title": "把 Google Maps 换成国内能打开的高德嵌入地图",
+  "place": "武康大楼",
+  "keyword": "咖啡",
+  "stack": "html",
+  "before": "<iframe src=\"https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3416.9!2d121.436!3d31.204\" width=\"600\" height=\"450\" style=\"border:0\" loading=\"lazy\"></iframe>"
+}

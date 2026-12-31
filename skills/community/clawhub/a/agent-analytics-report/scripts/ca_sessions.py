@@ -16,7 +16,7 @@ from collections import defaultdict
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
-    sys.path.insert(0, _HERE)
+    sys.path.append(_HERE)
 
 from ca_core import (  # 共享常量与纯函数
     ALL_CUSTOM_MODELS,
@@ -124,11 +124,20 @@ def classify_task(session_text):
         return result["top"]
     return "其他"
 
-def collect_task_types(sessions, classifier=None):
+def collect_task_types(sessions, classifier=None, source=None,
+                       start_date=None, end_date=None):
     """为每个会话分配任务类型
 
     classifier: 可选 callable(text) -> task_type（如 LLM 分类器）；
                 缺省用内置加权启发式 classify_task。
+    source: 数据源名（workbuddy / claude-code / codex / qwenwork / dumate /
+            generic）。会话 transcript 读取（get_session_content /
+            get_session_artifact_fingerprint）只对 WorkBuddy 源有意义：其他源的
+            session_id 在本机 ~/.workbuddy/projects 下没有对应归档，去查既读不到
+            内容、又构成跨数据源读取，故显式跳过，只用适配器给的 _dialogue_text
+            与标题分类。缺省 None 视作非 workbuddy（fail-closed，不读 transcript）。
+    start_date, end_date: 可选 YYYY-MM-DD 报告窗口；WorkBuddy 源读 transcript 时
+            只纳入窗口内的行，窗口外创建的长会话不再把窗口外对话带进分类。
 
     分类依据（按优先级合并，全面覆盖「对话内容 + 生成物（含已删除）」）：
       1. 后台自动化会话（is_background_automation）直接归为「自动化配置」；
@@ -141,16 +150,26 @@ def collect_task_types(sessions, classifier=None):
     透明度：启发式模式下把置信度写入 s["_task_confidence"]（0~1，
     「最高分 − 次高分」占最高分的比例；0 = 平票不确定，1 = 一边倒）。
     """
+    read_transcript = source == "workbuddy"
     task_map = {}
     for s in sessions:
         if s.get("is_background_automation"):
             task_type = "自动化配置"
             s["_task_confidence"] = 1.0
         else:
-            content = get_session_content(s["id"], s.get("cwd", ""))
-            artifacts = get_session_artifact_fingerprint(s["id"], s.get("cwd", ""))
+            if read_transcript:
+                content = get_session_content(
+                    s["id"], s.get("cwd", ""),
+                    start_date=start_date, end_date=end_date,
+                )
+                artifacts = get_session_artifact_fingerprint(
+                    s["id"], s.get("cwd", ""),
+                    start_date=start_date, end_date=end_date,
+                )
+            else:
+                content, artifacts = "", ""
             title = (s.get("title", "") + " " + s.get("custom_title", "")).strip()
-            dialogue = s.get("_dialogue_text", "") or ""  # claude-code 适配器的对话兜底
+            dialogue = s.get("_dialogue_text", "") or ""  # 适配器给的对话兜底
             combined = " ".join(p for p in (content, artifacts, dialogue, title) if p)
             text = combined if combined.strip() else (s.get("title", "") + " " + s.get("custom_title", ""))
             if classifier is not None:

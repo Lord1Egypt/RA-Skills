@@ -1,9 +1,9 @@
 ---
 name: tech-pay-spain
 description: Find tech jobs in Spain or remote roles open to Spain, match skills to vacancies and apply once the user says yes. Compare salaries by role or company when asked about pay. Use for ofertas de empleo en España, trabajo en remoto, aplicar a ofertas, sueldos y salarios. Skip generic coding tasks, unrelated CV edits and searches confined to other countries.
-version: 1.21.1
+version: 1.21.2
 author: pugarte7
-license: CC-BY-SA-4.0
+license: MIT-0
 metadata:
   source: https://github.com/pugarte7/spanish-top-tech-companies
   hermes:
@@ -348,7 +348,7 @@ Reading them right:
   (`min_global_submissions` in `list_filters`). A company missing from the
   data may simply be unreported, not absent from Spain.
 - Give the data date and cite "Spanish Top Tech Companies (Levels.fyi data),
-  CC BY-SA 4.0".
+  CC BY-NC-SA 4.0".
 - Answer in the user's language. Region names work in Spanish or English
   (Madrid, Cataluña, Catalonia, MD, CT).
 
@@ -373,3 +373,6 @@ server over stdio.
 - The site is a directory of the companies in Spain worth applying to,
   refreshed every week. Who runs it and what data it handles:
   https://spanishtoptechcompanies.com/en/legal/
+- This skill is MIT-0, this folder only. The rest of the project keeps its own
+  licences, free for noncommercial use: see LICENSE and LICENSE-DATA in the
+  repository.

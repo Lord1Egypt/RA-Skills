@@ -1,5 +1,6 @@
 """Read a portable projection of an ISA without executing its contents."""
 from dataclasses import dataclass
+from graphlib import CycleError, TopologicalSorter
 import json
 import re
 
@@ -119,7 +120,10 @@ def document(text):
 
 
 def parse(text: str) -> Record:
-    values, rows = document(text)
+    return _record(*document(text))
+
+
+def _record(values, rows) -> Record:
     decisions, proposals, remaining, issues = [], [], [], []
     goal = ""
     proofs, owners, claims = {}, {}, {}
@@ -176,7 +180,9 @@ def parse(text: str) -> Record:
             anti = section.startswith("anti-") or content.lower().startswith("anti:") or body.lower().startswith("anti:") or bool(re.match(r"A\d", key))
             claims[key] = body, state, anti, sub
 
-    if not (set(values) - {"title", "name", "task"}) and not (claims or decisions or proposals):
+    if not (set(values) - {"title", "name", "task"}) and not (claims or decisions or proposals
+            or any(s in ("open", "only pit can judge", "only the owner can judge", "not yet specified")
+                   for s, _, _ in rows)):
         raise ValueError("unrecognized ISA document")
     criteria = tuple(Criterion(key, body, state, anti, owners.get(sub, ""), proofs.get(key, ""))
                      for key, (body, state, anti, sub) in claims.items())
@@ -191,6 +197,9 @@ def parse(text: str) -> Record:
     missing = [c.id for c in live if c.state == "done" and not c.proof]
     if missing:
         issues.append("No verification reference for " + ", ".join(missing) + ".")
+    for c in live:
+        if c.state == "done" and _UNVERIFIED.fullmatch(c.proof.strip()):
+            issues.append("Verification contradicts the marked result for " + c.id + ".")
     for key in sorted(proofs.keys() - claims.keys()):
         issues.append(f"Verification refers to unknown criterion {key}.")
     fields = {k: values.get(k, "Unknown") for k in _FIELDS}
@@ -207,3 +216,105 @@ def parse(text: str) -> Record:
                   goal=goal, criteria=criteria, remaining=tuple(remaining), progress=progress,
                   declared_progress=declared, warnings=tuple(issues), operation=operation,
                   operation_state=state, inspect=inspect)
+
+
+_CHECK = re.compile(r"^(.*?)\s+[—-]\s+\x60([^\x60]+)\x60(?:\s+=>\s+\x60([^\x60]*)\x60)?\s*$")
+_AFTER = re.compile(r"\(after:\s*([^)]+)\)\s*\.?\s*$", re.I)
+_ANSWER = re.compile(r'^(.+?)\s+[—-]\s+yes:\s+"(.+)"\s+\((.+)\)\s*$')
+_UNVERIFIED = re.compile(
+    r"^(?:not (?:yet )?verified(?: yet)?|unverified|pending|unknown|failed|"
+    r"não verificad[oa]|por verificar|pendente|desconhecid[oa]|falhou)[.!]?$", re.I)
+
+
+def coverage(text):
+    values, rows = document(text)
+    record = _record(values, rows)
+    questions, judgments, strategies, ladder = [], [], {}, {}
+    ids = {c.id for c in record.criteria}
+    findings = list(record.warnings)
+    columns = None
+    for section, sub, line in rows:
+        if section in ("criteria", "ideal state criteria", "bridge criteria", "isc criteria", "claims", "anti-criteria", "anti-claims"):
+            if not _BOX.match(line) and not _CLAIM.match(re.sub(r"^[-*+]\s+", "", line.strip())):
+                findings.append("Unparsed criterion in " + section)
+        elif section == "not yet specified":
+            questions.append(dict(id=None, text=line.strip()))
+        elif section == "ideal state" and sub[:2] in ("l1", "l2", "l3"):
+            ladder.setdefault(sub[:2], []).append(line.strip())
+        elif section in ("open", "only pit can judge", "only the owner can judge"):
+            item = _CLAIM.match(re.sub(r"^[-*+]\s+", "", line.strip()))
+            if not item:
+                findings.append("Unparsed entry under " + section)
+                continue
+            key, body = item.groups()
+            if key in ids:
+                raise ValueError("Duplicate ISA id: " + key)
+            ids.add(key)
+            if section == "open":
+                questions.append(dict(id=key, text=body))
+            else:
+                answer = _ANSWER.fullmatch(body)
+                judgments.append(dict(id=key, text=answer[1] if answer else body,
+                                      recorded_yes=answer[2] if answer else None,
+                                      source=answer[3] if answer else None))
+        elif section == "test strategy":
+            if not line.strip().startswith("|"):
+                findings.append("Unsupported Test Strategy row")
+                continue
+            cells = [x.strip() for x in re.split(r"(?<!\\)\|", line.strip()[1:].removesuffix("|"))]
+            names = [x.lower() for x in cells]
+            if {"isc", "type", "check", "threshold", "tool"}.issubset(names):
+                columns = names if len(set(names)) == len(names) else None
+                if not columns:
+                    findings.append("Duplicate Test Strategy columns")
+                continue
+            if all(re.fullmatch(r":?-+:?", x) for x in cells):
+                continue
+            if not columns or len(cells) != len(columns):
+                findings.append("Unreadable Test Strategy row")
+                continue
+            row = dict(zip(columns, cells))
+            key = row.pop("isc")
+            if key in strategies or not key or not all(row[k] for k in ("type", "check", "threshold", "tool")):
+                findings.append("Duplicated or incomplete strategy: " + key)
+                strategies[key] = None
+            else:
+                strategies[key] = row
+
+    live = {c.id for c in record.criteria if c.state != "dropped"}
+    checks, items, edges = {}, [], {}
+    for c in record.criteria:
+        if c.state == "dropped":
+            continue
+        inline = _CHECK.fullmatch(c.text)
+        title = inline[1] if inline else c.text
+        after = _AFTER.search(title)
+        needs = re.split(r"[,\s]+", after[1].strip()) if after else []
+        if "(after:" in (title[:after.start()] if after else title).lower():
+            findings.append("Unreadable dependencies: " + c.id)
+        edges[c.id] = set(needs)
+        if edges[c.id] - live:
+            findings.append("Unknown or dropped dependency: " + c.id)
+        if inline:
+            signature = (inline[2], inline[3])
+            if signature in checks:
+                findings.append("Shared check: " + checks[signature] + ", " + c.id)
+            checks[signature] = c.id
+        strategy = strategies.get(c.id)
+        if strategies and not strategy and not inline:
+            findings.append("Missing strategy: " + c.id)
+        items.append(dict(id=c.id, declared=c.state, owner=c.owner, anti=c.anti,
+                          command=inline[2] if inline else None,
+                          expect=inline[3] if inline else None, strategy=strategy,
+                          after=needs, reference=bool(c.proof), verified=None))
+    for key in sorted(strategies.keys() - {c.id for c in record.criteria}):
+        findings.append("Orphan strategy: " + key)
+    try:
+        TopologicalSorter(edges).prepare()
+    except CycleError as error:
+        findings.append("Dependency cycle: " + " -> ".join(error.args[1]))
+    if not items:
+        findings.append("No live criteria")
+    return dict(schema="aegis.coverage.v1", declared=record.progress, ladder=ladder,
+                criteria=items, open=questions, human=judgments,
+                pending=bool(record.operation), findings=findings)

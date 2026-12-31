@@ -14,9 +14,10 @@
 #
 # Configuration comes from environment variables only. This script reads no
 # files, stores no secrets on disk, and persists nothing: the auth cookie jar
-# is a temp file deleted on exit. It also isolates curl from user config files
-# (CURL_HOME / XDG_CONFIG_HOME point at an empty temp dir) so no hidden
-# per-user curl options can alter the requests below.
+# is a temp file deleted on exit. Every curl call also runs with HOME,
+# CURL_HOME and XDG_CONFIG_HOME pointed at a fresh empty temp dir, so no
+# user-level curl config (~/.curlrc, ~/.config/curl/curlrc, ~/.netrc) or
+# other home-derived option files can alter the requests below.
 #
 # Network policy, enforced before any request:
 #   - Every request is pinned to the origin of LDR_BASE_URL; LDR_LOGIN_URL
@@ -147,11 +148,13 @@ RETRY_DELAY="${RETRY_DELAY:-2}"
 
 # Ephemeral cookie jar for this run only; removed on exit.
 COOKIE_JAR=$(mktemp)
-# Neutralize curl's automatic config-file loading: without this, a user-level
-# ~/.curlrc or XDG curl/curlrc could silently add options (proxy, redirects,
-# extra headers) that bypass the network restrictions enforced above. curl
-# reads $CURL_HOME/.curlrc and $XDG_CONFIG_HOME/curl/curlrc, so both are
-# pointed at a fresh empty temp dir containing no config files.
+# Neutralize curl's automatic config-file loading: without this, user-level
+# config files (~/.curlrc, ~/.config/curl/curlrc, ~/.netrc) could silently
+# add options (proxy, redirects, extra headers) that bypass the network
+# restrictions enforced above. The guard dir is a fresh empty temp dir, and
+# EVERY curl call below runs with HOME, CURL_HOME and XDG_CONFIG_HOME pointed
+# at it, so no home-derived config location exists to fall back to. The
+# exports cover child processes; the inline HOME= prefix covers the calls.
 CURL_GUARD_DIR=$(mktemp -d)
 cleanup_run_files() {
     rm -f "$COOKIE_JAR"
@@ -173,7 +176,7 @@ login() {
 
     log_info "Logging in to LDR (form login + CSRF)..."
     local login_page
-    login_page=$(curl -s -c "$COOKIE_JAR" -b "$COOKIE_JAR" --max-time "$HTTP_TIMEOUT" "$LDR_LOGIN_URL" 2>/dev/null) || login_page=""
+    login_page=$(HOME="$CURL_GUARD_DIR" curl -s -c "$COOKIE_JAR" -b "$COOKIE_JAR" --max-time "$HTTP_TIMEOUT" "$LDR_LOGIN_URL" 2>/dev/null) || login_page=""
     if [ -z "$login_page" ]; then
         log_error "Could not fetch login page at $LDR_LOGIN_URL"
         return 1
@@ -200,7 +203,7 @@ login() {
     fi
 
     local http_code
-    http_code=$(curl -s -o /dev/null -w "%{http_code}" -c "$COOKIE_JAR" -b "$COOKIE_JAR" --max-redirs 0 --max-time "$HTTP_TIMEOUT" \
+    http_code=$(HOME="$CURL_GUARD_DIR" curl -s -o /dev/null -w "%{http_code}" -c "$COOKIE_JAR" -b "$COOKIE_JAR" --max-redirs 0 --max-time "$HTTP_TIMEOUT" \
         -X POST \
         -H "Content-Type: application/x-www-form-urlencoded" \
         --data-raw "$post_data" \
@@ -224,14 +227,14 @@ http_request() {
     local attempt=0 response="" http_code body
     while [ "$attempt" -lt "$RETRY_COUNT" ]; do
         if [ "$method" = "GET" ]; then
-            response=$(curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" -c "$COOKIE_JAR" --max-redirs 0 --max-time "$HTTP_TIMEOUT" "$url" 2>/dev/null) || response=""
+            response=$(HOME="$CURL_GUARD_DIR" curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" -c "$COOKIE_JAR" --max-redirs 0 --max-time "$HTTP_TIMEOUT" "$url" 2>/dev/null) || response=""
         elif [ -n "$CSRF_TOKEN" ]; then
-            response=$(curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" -c "$COOKIE_JAR" --max-redirs 0 --max-time "$HTTP_TIMEOUT" \
+            response=$(HOME="$CURL_GUARD_DIR" curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" -c "$COOKIE_JAR" --max-redirs 0 --max-time "$HTTP_TIMEOUT" \
                 -H "X-CSRFToken: $CSRF_TOKEN" \
                 -H "Content-Type: application/json" \
                 --data-raw "$data" -X POST "$url" 2>/dev/null) || response=""
         else
-            response=$(curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" -c "$COOKIE_JAR" --max-redirs 0 --max-time "$HTTP_TIMEOUT" \
+            response=$(HOME="$CURL_GUARD_DIR" curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" -c "$COOKIE_JAR" --max-redirs 0 --max-time "$HTTP_TIMEOUT" \
                 -H "Content-Type: application/json" \
                 --data-raw "$data" -X POST "$url" 2>/dev/null) || response=""
         fi
@@ -309,7 +312,7 @@ detect_api_style() {
         return 0
     fi
     local code
-    code=$(curl -s -o /dev/null -w "%{http_code}" -b "$COOKIE_JAR" --max-redirs 0 --max-time "$HTTP_TIMEOUT" "$LDR_BASE_URL/api/queue/status" 2>/dev/null) || code="000"
+    code=$(HOME="$CURL_GUARD_DIR" curl -s -o /dev/null -w "%{http_code}" -b "$COOKIE_JAR" --max-redirs 0 --max-time "$HTTP_TIMEOUT" "$LDR_BASE_URL/api/queue/status" 2>/dev/null) || code="000"
     if [ "$code" = "000" ]; then
         log_error "Cannot reach $BASE_ORIGIN for API style detection"
         return 1

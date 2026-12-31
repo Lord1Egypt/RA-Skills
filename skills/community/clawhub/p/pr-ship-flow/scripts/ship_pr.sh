@@ -35,6 +35,12 @@ CUR=$(git branch --show-current)
 git diff --quiet && git diff --cached --quiet || { echo "REFUSED: uncommitted changes in working tree."; exit 1; }
 [ -f "$BODY_FILE" ] || { echo "REFUSED: body file not found: $BODY_FILE"; exit 1; }
 
+# per-repo convention file: .ship-author holds the expected "Name <email>" line
+# precedence: --expect-author flag > .ship-author file > git config identity
+if [ -z "$EXPECT_AUTHOR" ] && [ -f "$REPO/.ship-author" ]; then
+  EXPECT_AUTHOR=$(head -n 1 "$REPO/.ship-author" | tr -d '\r\n')
+fi
+
 TIP_AN=$(git log -1 --format='%an'); TIP_AE=$(git log -1 --format='%ae')
 TIP_ID="$TIP_AN <$TIP_AE>"
 if [ -n "$EXPECT_AUTHOR" ]; then

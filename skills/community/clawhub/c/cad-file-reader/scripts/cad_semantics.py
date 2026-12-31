@@ -28,14 +28,54 @@ LAYER_RULES: list[tuple[str, tuple[str, ...]]] = [
     ("annotation", ("文字", "标注", "图名", "说明", "TEXT", "NOTE", "TITLE")),
     ("axis", ("轴", "AXIS", "GRID", "AXIS_TEXT")),
     ("dimension", ("尺寸", "DIM", "DIMS")),
-    ("architecture", ("建筑", "墙体", "门", "窗", "家具", "房间", "地面", "天花", "吊顶", "保温", "楼梯", "电梯", "A-", "ARCH")),
-    ("structure", ("结构", "梁", "板", "柱", "剪力墙", "基础", "钢筋", "承台", "桩", "钢结构", "S-")),
+    ("architecture", ("建筑", "墙体", "门", "窗", "家具", "房间", "地面", "天花", "吊顶", "保温", "楼梯", "电梯", "A-", "ARCH",
+                      "WINDOW", "WIND", "DOOR", "D&W", "RAIL", "STAIR", "STRS", "CURTAIN")),
+    ("structure", ("结构", "梁", "板", "柱", "剪力墙", "基础", "钢筋", "承台", "桩", "钢结构", "S-",
+                   "WALL", "COLUMN", "COLU", "BEAM", "SLAB")),
     ("electrical", ("电气", "照明", "插座", "电缆", "电线", "桥架", "配电", "E-", "ELEC", "LIGHT", "POWER", "CABLE", "TRAY")),
     ("water_fire", ("给水", "排水", "消防", "喷淋", "管道", "管路", "W-", "PIPE", "FIRE", "SPRINKLER")),
     ("hvac", ("暖通", "风管", "风口", "风机", "空调", "H-", "HVAC", "DUCT", "AIR")),
     ("telecom", ("弱电", "通信", "网络", "电视", "安防", "T-", "TELEC", "TELECOM", "SECURITY")),
     ("municipal", ("道路", "市政", "雨水", "污水", "检查井", "管廊", "R-", "ROAD", "STORM", "SEWER")),
 ]
+# 学科弱代号（"A-"/"S-"/"E-" 这类单字母加连字符）：整串子串匹配会把
+# "0A-S-WALL-STONE" 里的 "0A-" 误当成 "A-" 抢先命中 architecture。
+# 这类 token 改为按分隔符拆段后的独立段匹配（0A-S-WALL → [0A, S, WALL]，
+# "S" 命中 structure，"0A" 不是独立段不命中）。强词（WALL/WINDOW 等完整词）
+# 仍走整串子串匹配，且按 LAYER_RULES 顺序先判—— annotation/axis 等靠前的
+# 语义优先级保持与历史行为一致。
+_DISCIPLINE_TOKEN = re.compile(r"^[A-Z]{1,2}-$")
+_REF_PREFIX = re.compile(r"(?i)REF_[0-9A-F]{4,}\$0\$")
+_DOLLAR_INFIX = re.compile(r"\$0\$")
+_SEG_SPLIT = re.compile(r"[^0-9A-Za-z\u4e00-\u9fff]+")
+
+
+def normalize_layer_name(name: Any) -> str:
+    """通用前缀归一：剥离 REF_XXXX$0$ 引用前缀与 $0$ 中缀，不针对特定项目。"""
+    value = str(name or "")
+    value = _REF_PREFIX.sub("", value)
+    value = _DOLLAR_INFIX.sub("", value)
+    return value
+
+
+def classify_layer_name(name: Any, rules: list[tuple[str, tuple[str, ...]]]) -> tuple[str, str, float]:
+    """图层名分类：学科代号按段匹配、完整词按子串匹配，规则顺序决定优先级。"""
+    normalized = normalize_layer_name(name).upper()
+    if not normalized:
+        return "unknown", "", 0.42
+    segments = {seg for seg in _SEG_SPLIT.split(normalized) if seg}
+    for semantic, tokens in rules:
+        for token in tokens:
+            text = str(token).upper()
+            if not text:
+                continue
+            if _DISCIPLINE_TOKEN.match(text):
+                letter = text[:-1]
+                if letter in segments:
+                    return semantic, str(token), 0.95
+            elif text in normalized:
+                return semantic, str(token), 0.95
+    return "unknown", "", 0.42
 BLOCK_RULES: list[tuple[str, tuple[str, ...]]] = [
     ("door", ("门", "DOOR", "-D", "M-")),
     ("window", ("窗", "WINDOW", "WIN", "-C")),
@@ -85,7 +125,7 @@ def layer_rows(data: dict[str, Any], max_layers: int) -> tuple[list[dict[str, An
     rows: list[dict[str, Any]] = []
     total = len(names)
     for name in sorted(names[:max_layers]):
-        semantic, token, confidence = classify_by_rules(name, LAYER_RULES)
+        semantic, token, confidence = classify_layer_name(name, LAYER_RULES)
         evidence: list[dict[str, Any]] = [
             {"kind": "layer_name", "value": name, "matched_token": token},
             {"kind": "text_count", "value": int(text_by_layer[name])},

@@ -132,7 +132,7 @@ All URLs start with https://pixvibe.ai. `{name}` marks a parameter; leave out th
 - Example: https://pixvibe.ai/tools/passport-photo?img=https://pixvibe.ai/agents/sample-candle.jpg&spec=us-passport&bg=keep
 - Parameters:
   - `img`: Source image to load and process when the page opens (Public https URL of an image)
-  - `spec`: Document size and rules (`passport-size` | `2x2` | `1x1` | `3x4` | `tamano-infantil` | `br-5x7` | `br-evisa` | `us-passport` | `us-visa` | `us-dv` | `ca-passport` | `ca-pr-card` | `uk-passport` | `ie-passport` | `schengen` | `fr-passport` | `it-passport` | `es-dni` | `nl-passport` | `be-passport` | `at-passport` | `pl-passport` | `fi-passport` | `bg-id` | `tr-passport` | `cn-passport` | `cn-visa` | `hk-passport` | `tw-passport` | `jp-passport` | `jp-my-number` | `jp-residence` | `jp-resume` | `kr-arc` | `au-passport` | `za-passport` | `in-passport` | `in-neet-ug` | `in-jee-main` | `in-cuet-ug` | `in-upsc` | `dz-passport` | `de-passport` | `mx-visa` | `in-passport-upload` | `in-oci` | `in-evisa` | `in-visa-regular`)
+  - `spec`: Document size and rules (`passport-size` | `2x2` | `1x1` | `3x4` | `tamano-infantil` | `br-5x7` | `br-evisa` | `us-passport` | `us-visa` | `us-dv` | `ca-passport` | `ca-pr-card` | `uk-passport` | `ie-passport` | `schengen` | `fr-passport` | `it-passport` | `es-dni` | `nl-passport` | `be-passport` | `at-passport` | `pl-passport` | `fi-passport` | `bg-id` | `tr-passport` | `cn-passport` | `cn-visa` | `hk-passport` | `tw-passport` | `jp-passport` | `jp-my-number` | `jp-residence` | `jp-resume` | `kr-arc` | `au-passport` | `za-passport` | `in-passport` | `in-neet-ug` | `in-jee-main` | `in-cuet-ug` | `in-upsc` | `in-kerala-psc` | `dz-passport` | `de-passport` | `mx-visa` | `in-passport-upload` | `in-oci` | `in-evisa` | `in-visa-regular`)
   - `bg`: Background. auto and hex colors replace the original background; bg=keep leaves it as it is. US passport rules do not allow changing the background, so US passport photos go with bg=keep. Some other authorities also reject edited photos (`auto` | `keep` | `ffffff`; auto, keep, or a 6-digit hex color without #, e.g. cfe3f7)
   - `out`: One photo, or a print sheet of copies (`single` | `sheet`)
   - `sheet`: Print sheet paper size (implies out=sheet) (`4x6` | `10x15` | `l` | `2l` | `a4` | `letter`)
@@ -148,7 +148,7 @@ All URLs start with https://pixvibe.ai. `{name}` marks a parameter; leave out th
 - Example: https://pixvibe.ai/tools/signature-resizer?img=https://pixvibe.ai/agents/sample-signature.jpg&preset=ibps
 - Parameters:
   - `img`: Photo or scan of a signature on paper, processed when the page opens (Public https URL of an image)
-  - `preset`: Exam upload size: pixels, file size and format. w, h, minkb, maxkb and fmt in the same URL override it (`ibps` | `ssc` | `upsc` | `gate-2027` | `jee-main-2027` | `neet-ug-2026` | `ctet-2026` | `tnpsc` | `india-post-gds` | `ibps-thumb` | `ibps-declaration`)
+  - `preset`: Exam upload size: pixels, file size and format. w, h, minkb, maxkb and fmt in the same URL override it (`ibps` | `ssc` | `rrb` | `upsc` | `gate-2027` | `jee-main-2027` | `neet-ug-2026` | `ctet-2026` | `tnpsc` | `india-post-gds` | `ibps-thumb` | `ibps-declaration`)
   - `w`: Width in the unit set by unit (px: 20 to 4000; cm, mm, in: decimals allowed)
   - `h`: Height in the unit set by unit (px: 20 to 4000; cm, mm, in: decimals allowed)
   - `unit`: Unit of w and h (`px` | `cm` | `mm` | `in`)

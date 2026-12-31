@@ -1,0 +1,52 @@
+name: thumbnail-plan
+version: 0.1.0
+summary: "Thumbnail Plan — план обложек"
+description: "Проверяет наличие хука в первом кадре и призыва в последнем. Применяй, когда подготовить обложку перед рендером. Keywords: превью, thumbnail, обложка, ютуб."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только файл, указанный вызывающим (--file), только на чтение"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "thumbnail_plan.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "Три варианта обложки: цена или площадь, название объекта, заголовок ролика"
+  - "Требования к холсту 1080x1920, 30 fps и безопасным зонам"
+  - "Таблица кадров с таймингом и текстом"
+  - "Проверки: длина текста, пересечение кадров, выход за длительность"
+  - "Проверяет наличие хука в первом кадре и призыва в последнем"
+triggers:
+  - "подготовить обложку перед рендером"
+  - "проверить тайминг кадров ролика"
+  - "убедиться, что есть хук и призыв"

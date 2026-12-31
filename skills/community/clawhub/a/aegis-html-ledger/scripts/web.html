@@ -1,0 +1,1201 @@
+<!doctype html><html lang="pt"><head><meta name="aegis-revision" content="REVISION64"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Aegis · Ledger</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182939;background:#f6f6f1;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+button,input,a,textarea{font:inherit;color:inherit}button,a{cursor:pointer}button{border:0;background:none;padding:0;text-align:left}button:focus-visible,a:focus-visible,summary:focus-visible,canvas:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #1b7cbd;outline-offset:3px}a{text-decoration:none}a:hover{text-decoration:underline}button:hover{color:#006d5a}h1,h2,h3,p{margin:0}header,main{max-width:1220px;margin:auto;padding:0 4vw}header,.between,.brand,.filters,nav,.key,.split,summary,.meta{display:flex;align-items:center;gap:12px}.between,header{justify-content:space-between}header{height:75px}.brand{font-size:18px;letter-spacing:-.5px;font-weight:650;gap:9px}.brand small{font-weight:400;color:#526572}.kicker,code,.num,.stamp{font:12px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.04em}.kicker{font-weight:600;letter-spacing:.11em;text-transform:uppercase;color:#586976}.portable{font-size:13px;font-weight:550;padding:9px 14px;border-radius:7px;background:white;border:1px solid #d6dbd7}
+.hero{display:grid;grid-template-columns:1.1fr 1fr;gap:6%;align-items:center;border-top:1px solid #ccd4d2;padding:42px 0 34px}.intro h1{font:normal clamp(42px,5vw,72px)/1.04 Georgia,serif;letter-spacing:-.055em}.subtitle{font:normal 25px/1.28 Georgia,serif;letter-spacing:-.03em;color:#4b626f;margin-top:6px}.meta{margin-top:18px;color:#546874;flex-wrap:wrap;gap:9px}.stamp{padding:3px 8px;background:#e0ebe6;color:#035f54;border-radius:5px}.chart{background:white;border:1px solid #dce1dc;border-radius:16px;padding:20px 24px;min-width:0}.chart strong{font-size:28px;font-weight:550;letter-spacing:-1px}.chart .between{align-items:baseline}.chart span{color:#556571;font-size:13px}.key{font-size:12px;flex-wrap:wrap;gap:5px 16px}.key b{color:#172d39}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#b2c3da;margin-right:6px}.done{background:#008671}.partial{background:#d88825}.deferred{background:#8a6aba}.dropped{background:#95999f}canvas{display:block;width:100%;margin:8px 0 12px;cursor:pointer;touch-action:manipulation}.layout{display:grid;grid-template-columns:minmax(245px,30%) minmax(0,1fr);gap:4%;padding:27px 0 40px;border-top:1px solid #ccd4d2}
+aside{align-self:start;display:grid;gap:18px}.brief{padding:23px;border-radius:15px;background:#142e39;color:#f1f6f6}.brief .kicker{color:#9ce3c3}.brief p{font-size:19px;line-height:1.34;font-weight:490;letter-spacing:-.02em;margin:12px 0 24px}.brief section{border-top:1px solid #39515a;padding-top:15px;color:#dce5e9;font-size:14px}.brief h3{color:#ffce82;font-size:14px;margin-bottom:5px}.facts{padding:0 6px}.facts p{font-size:14px;color:#425663;margin:6px 0 16px}.facts .kicker{font-size:11px}nav{flex-wrap:wrap;gap:12px 20px;border-bottom:1px solid #ccd4d2;overflow:auto}nav button{flex-shrink:0;padding:6px 0 13px;border-bottom:3px solid transparent;font-weight:580;color:#637582}nav button[aria-pressed=true]{color:#142e39;border-color:#007561}nav small{font-size:12px;font-weight:500;margin-left:5px}.filters{margin:18px 0;gap:4px;flex-wrap:wrap}.filters button{border-radius:7px;padding:8px 12px;font-size:13px}.filters button[aria-pressed=true]{background:#dcece6;color:#005b4d;font-weight:600}.filters input{width:165px;background:#fff;border:1px solid #d6dbd7;border-radius:7px;margin-left:auto;padding:8px 11px;font-size:14px}details,.note{background:white;border:1px solid #dfe3de;border-radius:11px;margin:9px 0}.note{padding:17px}.note .kicker{margin-bottom:9px}summary{list-style:none;padding:16px;align-items:baseline;cursor:pointer;gap:13px}summary::-webkit-details-marker{display:none}summary:after{content:'+';margin-left:auto;color:#4e636f;font:18px/1.25 system-ui}details[open] summary:after{content:'−'}summary:hover{color:#006955}.num{flex-shrink:0;color:#46606e}.desc{font-weight:500;line-height:1.45}.evidence{padding:0 22px 18px 92px;color:#49616c;font-size:14px}.evidence p{margin-top:6px}.evidence .kicker{font-size:11px}details[open]{border-color:#749d91}.notice{background:#fff1cf;padding:15px;border-radius:8px;margin-bottom:16px}footer{border-top:1px solid #ccd4d2;padding:20px 0 32px;color:#60717c;font-size:12px}#results{font-size:13px;color:#506676}.tip{color:#455d69;font-size:12px;margin-top:9px}#fallback{margin:16px 0;padding:14px;background:white}#fallback a{text-decoration:underline} [hidden]{display:none!important}
+.compare-label,.comment-toggle,.copy-feedback{display:inline-block;background:#e0ebe6;color:#035f54;border-radius:7px;padding:8px 12px;font-weight:600}.compare-status{color:#4b626f;margin:6px 0 15px}.compare-results .empty{color:#4b626f}.comment-toggle{margin-top:14px}.comment-box{display:grid;gap:8px;margin-top:12px}.comment-box label{font-weight:600}.comment-box textarea{resize:vertical;width:100%;padding:10px;border:1px solid #bac9c4;border-radius:7px;background:#fff}.comment-box textarea[readonly]{background:#f6f8f6}.copy-feedback{justify-self:start}.copy-feedback:disabled{opacity:.5;cursor:default}.copy-status{font-size:13px;color:#425663}.compare-label{cursor:pointer}.filters input[type=file]{width:auto;max-width:100%;margin-left:0}
+@media(max-width:830px){.hero{gap:20px;padding:26px 0;grid-template-columns:1fr}.layout{display:flex;flex-direction:column;gap:18px}.brief{padding:18px}.brief p{font-size:17px;margin:7px 0 12px}.brief section{padding-top:10px}.facts{display:none}header{height:64px}.filters input{font-size:16px}.chart{padding:16px 18px}.intro h1{font-size:44px}.subtitle{font-size:22px}.meta{margin-top:11px}.layout{padding-top:20px}nav{gap:20px}nav button{min-height:44px;font-size:14px}.filters button{min-height:44px}.filters{margin:9px 0 14px}.filters input{min-width:135px;flex:1}.key{gap:4px 12px}.chart span{font-size:12px}.evidence{padding:0 15px 15px}summary{display:grid;grid-template-columns:1fr auto;gap:5px;padding:14px}.desc{grid-row:2;grid-column:1/-1}summary:after{grid-row:1;grid-column:2}}
+@media(max-width:510px){.filters input{flex-basis:100%;margin-top:6px}.filters button{padding:7px 8px}.chart{padding:14px}.chart strong{font-size:24px}.brand small{display:none}.key{gap:5px 10px}nav{gap:16px}.portable{padding:9px}.meta{font-size:12px}.hero{padding:22px 0 18px}.layout{padding-top:17px}.chart canvas{margin:4px 0 8px}}
+</style></head><body>
+<header><div class="brand"><svg width="28" height="29" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M2 8 15 2l13 6-13 6z" fill="#008671"/><path d="m2 14 13 6 13-6M2 20l13 6 13-6" stroke="#142e39" stroke-width="3.5"/></svg>Aegis <small>/ Ledger</small></div><a class="portable" id="portable" href="ledger.html">HTML portátil ↗</a></header>
+<main><div id="fallback">A abrir a vista interativa… <a href="ledger.html">Consultar o HTML portátil</a></div><div id="app" hidden>
+<div class="hero"><div class="intro"><h1 id="title"></h1><div class="subtitle" id="subtitle"></div><div class="meta"><span id="rev" class="stamp"></span><code id="hash"></code>· <span>Só leitura</span></div></div>
+<div class="chart"><div class="between"><h2 class="kicker">Progresso</h2><div><strong id="progress"></strong> <span>assinalados</span></div></div><canvas id="chart" role="img" aria-label="Critérios por ordem do ISA. Detalhes na lista abaixo."></canvas><div class="key" id="key"></div><div class="tip" id="tip">Seleciona um segmento para consultar a prova.</div></div></div>
+<div id="warnings"></div><div class="layout">
+<aside><div class="brief"><h2 class="kicker">Próxima ação</h2><p id="next"></p><section id="hold"><h3>Bloqueio</h3><div id="blocker"></div></section></div><div class="facts" id="facts"></div></aside>
+<section><nav aria-label="Secções" id="tabs"></nav><div class="filters" id="tools"></div><div id="results" aria-live="polite"></div><div id="list"></div></section>
+</div><footer>ISA.md · <span id="fingerprint"></span></footer></div></main>
+<script>(() => {
+  // abi.js
+  var HEADER_WORDS = 32;
+  var HEADER_BYTES = HEADER_WORDS * 4;
+  var CTRL_OVERLAY = 128;
+  var QUAD_KIND = Object.freeze({
+    rect: 0,
+    vibrancy: 1,
+    glass: 2,
+    glassPill: 3,
+    glow: 4,
+    gradient: 5
+  });
+  var STROKE_KIND = Object.freeze({
+    line: 0,
+    bezier: 1,
+    arc: 2
+  });
+  var QUAD_OVERLAY = 4;
+  var QUAD_CLIP_INDEX = 32;
+  var QUAD_FIELD_MARK = 64;
+  var QUAD_OVERLAY_BAND_SHIFT = 8;
+  var QUAD_OVERLAY_BAND_MASK = 65280;
+  var EDIT_OP = Object.freeze({
+    select: 0,
+    type: 1,
+    paste: 2,
+    backspace: 3,
+    forwardDelete: 4,
+    cut: 5,
+    undo: 6,
+    redo: 7,
+    commit: 8
+  });
+  var HEADER = Object.freeze({
+    abi: 0,
+    flags: 4,
+    quads: 8,
+    tris: 12,
+    icons: 16,
+    runs: 20,
+    glyphs: 24,
+    strokes: 28,
+    images: 32,
+    clips: 36,
+    textBytes: 40,
+    controls: 44,
+    nameBytes: 48,
+    surfaces: 52,
+    focus: 56,
+    deadlineNs: 64,
+    selectionAnchor: 72,
+    selectionCaret: 76,
+    glassLayers: 80,
+    glyphLayers: 84,
+    focusRev: 88,
+    focusValueAt: 96,
+    focusValueLen: 100
+  });
+  var STRIDE = Object.freeze({
+    quad: 80,
+    tri: 64,
+    icon: 48,
+    run: 64,
+    glyph: 32,
+    stroke: 64,
+    image: 64,
+    clip: 32,
+    control: 64,
+    surface: 64,
+    uniforms: 16,
+    targetPx: 8
+  });
+  var QUAD = Object.freeze({
+    rect: 0,
+    clip: 16,
+    kind: 32,
+    flags: 36,
+    radii: 40,
+    border: 48,
+    fill: 56,
+    secondInk: 64,
+    shadow: 72
+  });
+  var RUN = Object.freeze({
+    rect: 0,
+    clip: 16,
+    byteOff: 32,
+    byteLen: 36,
+    sizeMilli: 40,
+    face: 42,
+    align: 43,
+    rgba: 44,
+    shift: 48,
+    loose: 56,
+    fadeY: 60
+  });
+  var STROKE = Object.freeze({
+    ctrl: 0,
+    endW: 16,
+    arc: 32,
+    ink: 40,
+    meta: 48
+  });
+  var CLIP = Object.freeze({
+    rect: 0,
+    radii: 16
+  });
+  var A11Y = Object.freeze({
+    id: 0,
+    parent: 8,
+    x: 16,
+    y: 20,
+    w: 24,
+    h: 28,
+    labelAt: 32,
+    labelLen: 36,
+    valueAt: 40,
+    valueLen: 44,
+    posInSet: 48,
+    setSize: 52,
+    role: 56,
+    flags: 57,
+    reserved: 58,
+    pad: 60
+  });
+  var SURFACE = Object.freeze({
+    slotId: 0,
+    flags: 4,
+    x: 8,
+    y: 12,
+    w: 16,
+    h: 20,
+    tl: 24,
+    tr: 28,
+    br: 32,
+    bl: 36,
+    clipX: 40,
+    clipY: 44,
+    clipW: 48,
+    clipH: 52,
+    pad0: 56,
+    pad1: 60
+  });
+  var ROLE = Object.freeze({
+    group: 0,
+    grid: 1,
+    scrollView: 2,
+    list: 3,
+    listItem: 4,
+    heading: 5,
+    label: 6,
+    button: 7,
+    textField: 8,
+    switch: 9,
+    dialog: 10,
+    embed: 11
+  });
+  var A11Y_FLAG = Object.freeze({
+    checked: 1,
+    expanded: 2,
+    selected: 4,
+    disabled: 8,
+    selectable: 16,
+    readOnly: 32
+  });
+  var FACE = Object.freeze({
+    regular: 0,
+    medium: 1,
+    semibold: 2,
+    bold: 3,
+    mono: 4,
+    light: 5,
+    tabularMono: 6,
+    user: 16
+  });
+  var EV = Object.freeze({
+    tick: 1,
+    resize: 2,
+    move: 3,
+    down: 4,
+    up: 5,
+    scroll: 6,
+    key: 7,
+    text: 8,
+    menu: 9,
+    quit: 10,
+    hotkey: 11,
+    blur: 12,
+    focus: 13,
+    mods: 14,
+    preedit: 15,
+    commit: 16,
+    a11yAction: 17
+  });
+  var A11Y_ACT = Object.freeze({
+    press: 1,
+    focus: 2,
+    voice: 3
+  });
+  var BINDING = Object.freeze({
+    uniforms: 0,
+    quads: 1,
+    glyphs: 2,
+    clips: 3,
+    strokes: 4,
+    images: 5,
+    atlas: 6,
+    atlasSamp: 7,
+    triangles: 8,
+    targetPx: 9
+  });
+
+  // render.js
+  var decoder = new TextDecoder("utf-8", { ignoreBOM: true });
+  var FACES = {
+    [FACE.regular]: "400 {s}px system-ui,sans-serif",
+    [FACE.medium]: "500 {s}px system-ui,sans-serif",
+    [FACE.semibold]: "600 {s}px system-ui,sans-serif",
+    [FACE.bold]: "700 {s}px system-ui,sans-serif",
+    [FACE.mono]: "400 {s}px ui-monospace,SFMono-Regular,Menlo,monospace",
+    [FACE.light]: "300 {s}px system-ui,sans-serif",
+    [FACE.tabularMono]: "400 {s}px ui-monospace,SFMono-Regular,Menlo,monospace"
+  };
+  function decodeHalf(word) {
+    const sign = word & 32768 ? -1 : 1;
+    const exponent = word >> 10 & 31;
+    const frac = word & 1023;
+    if (exponent === 31)
+      return frac ? NaN : sign * Infinity;
+    if (exponent === 0)
+      return sign * frac * 2 ** -24;
+    return sign * (1024 + frac) * 2 ** (exponent - 25);
+  }
+  function linToSrgbByte(c) {
+    if (!(c > 0))
+      return 0;
+    if (c >= 1)
+      return 255;
+    const s = c < 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
+    return Math.min(255, Math.max(0, Math.round(255 * s)));
+  }
+  function decodePremulColor(data, off) {
+    const rawA = decodeHalf(data.getUint16(off + 6, true));
+    if (!(rawA > 0) || !Number.isFinite(rawA))
+      return "transparent";
+    const a = Math.min(1, rawA);
+    return `rgba(${linToSrgbByte(decodeHalf(data.getUint16(off, true)) / rawA)},${linToSrgbByte(decodeHalf(data.getUint16(off + 2, true)) / rawA)},${linToSrgbByte(decodeHalf(data.getUint16(off + 4, true)) / rawA)},${a})`;
+  }
+  function finiteNonNeg(v) {
+    return Number.isFinite(v) && v > 0 ? v : 0;
+  }
+  function emptyClip() {
+    return { rect: [-1, -1, 0, 0], radii: null };
+  }
+  function validCount(view, count, stride) {
+    if (!ArrayBuffer.isView(view) || typeof count !== "number" || !Number.isFinite(count) || count <= 0) {
+      return 0;
+    }
+    return Math.min(Math.floor(count), Math.floor(view.byteLength / stride));
+  }
+  function instClipOk(flags, clipCount) {
+    return (flags & QUAD_CLIP_INDEX) === 0 || flags >>> 16 < clipCount;
+  }
+  var flagBand = (flags) => (flags & QUAD_OVERLAY_BAND_MASK) >>> QUAD_OVERLAY_BAND_SHIFT;
+  var TAU = Math.PI * 2;
+  var HALF_PI = Math.PI / 2;
+  function buildBandOffsets(counts, maxBand, baseOffset) {
+    const first = new Uint32Array(maxBand + 1);
+    let acc = baseOffset;
+    for (let b = 0;b <= maxBand; b++) {
+      first[b] = acc;
+      acc += counts[b];
+    }
+    return first;
+  }
+  function parseBandFilter(band) {
+    if (band == null)
+      return -1;
+    if (typeof band !== "number" || !Number.isInteger(band))
+      return -2;
+    if (band < 0)
+      return -1;
+    return band <= 255 ? band : -2;
+  }
+  function reset2dPaintState(ctx) {
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.shadowColor = "rgba(0,0,0,0)";
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.filter = "none";
+    if (typeof ctx.setLineDash === "function")
+      ctx.setLineDash([]);
+    ctx.lineDashOffset = 0;
+  }
+  var FOCUS_OUTSET = 3.5;
+  var FOCUS_BORDER = 1.5;
+  var GEOM_EPS = 0.01;
+  var QUAD_SQUIRCLE = 1;
+  var FOCUS_RING_ALLOWED_FLAGS = QUAD_SQUIRCLE | QUAD_OVERLAY | QUAD_CLIP_INDEX | QUAD_OVERLAY_BAND_MASK;
+  function isHalfZero(data, off) {
+    return (data.getUint16(off, true) & 32767) === 0;
+  }
+  function isHalf4Zero(data, off) {
+    return isHalfZero(data, off) && isHalfZero(data, off + 2) && isHalfZero(data, off + 4) && isHalfZero(data, off + 6);
+  }
+  function approxEq(a, b) {
+    return Math.abs(a - b) <= GEOM_EPS;
+  }
+  function suppressionTargets(frame) {
+    if (!frame || !frame.focus || !frame.controls)
+      return [null, null];
+    for (let i = 0;i < frame.controls.length; i++) {
+      const c = frame.controls[i];
+      if (c.id === frame.focus) {
+        const target = { rect: c.rect, overlay: !!(c.overlay || c.flags & CTRL_OVERLAY) };
+        return [c.role === ROLE.textField ? target : null, frame.pointerFocus ? target : null];
+      }
+    }
+    return [null, null];
+  }
+  function isSuppressedQuad(data, p, field, pointerFocus = null) {
+    const kind = data.getUint32(p + QUAD.kind, true);
+    if (kind !== QUAD_KIND.rect)
+      return false;
+    const flags = data.getUint32(p + QUAD.flags, true);
+    const lowFlags = flags & 65535;
+    const quadOverlay = (flags & QUAD_OVERLAY) !== 0;
+    if (field && (flags & QUAD_FIELD_MARK) !== 0 && quadOverlay === !!field.overlay) {
+      return true;
+    }
+    if (pointerFocus && quadOverlay === !!pointerFocus.overlay && (lowFlags & ~FOCUS_RING_ALLOWED_FLAGS) === 0 && isHalfZero(data, p + QUAD.fill + 6) && isHalf4Zero(data, p + QUAD.shadow) && isHalfZero(data, p + QUAD.border + 2) && isHalfZero(data, p + QUAD.border + 4) && isHalfZero(data, p + QUAD.border + 6)) {
+      const x = data.getFloat32(p + QUAD.rect, true);
+      const y = data.getFloat32(p + QUAD.rect + 4, true);
+      const w = data.getFloat32(p + QUAD.rect + 8, true);
+      const h = data.getFloat32(p + QUAD.rect + 12, true);
+      const [fx, fy, fw, fh] = pointerFocus.rect;
+      const border = decodeHalf(data.getUint16(p + QUAD.border, true));
+      if (Number.isFinite(fx) && Number.isFinite(fy) && Number.isFinite(fw) && Number.isFinite(fh) && approxEq(border, FOCUS_BORDER) && approxEq(x, fx - FOCUS_OUTSET) && approxEq(y, fy - FOCUS_OUTSET) && approxEq(x + w, fx + fw + FOCUS_OUTSET) && approxEq(y + h, fy + fh + FOCUS_OUTSET)) {
+        const minR = FOCUS_OUTSET - GEOM_EPS;
+        if (decodeHalf(data.getUint16(p + QUAD.radii, true)) >= minR && decodeHalf(data.getUint16(p + QUAD.radii + 2, true)) >= minR && decodeHalf(data.getUint16(p + QUAD.radii + 4, true)) >= minR && decodeHalf(data.getUint16(p + QUAD.radii + 6, true)) >= minR) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  function sanitizeRadii(radii) {
+    if (!radii)
+      return null;
+    const r0 = finiteNonNeg(radii[0]);
+    const r1 = finiteNonNeg(radii[1]);
+    const r2 = finiteNonNeg(radii[2]);
+    const r3 = finiteNonNeg(radii[3]);
+    return r0 || r1 || r2 || r3 ? [r0, r1, r2, r3] : null;
+  }
+  function readClipSlot(clips, clipCount, slot) {
+    if (!ArrayBuffer.isView(clips) || !Number.isInteger(slot) || slot < 0 || !(slot < clipCount) || (slot + 1) * STRIDE.clip > clips.byteLength) {
+      return emptyClip();
+    }
+    const data = new DataView(clips.buffer, clips.byteOffset + slot * STRIDE.clip, STRIDE.clip);
+    const x = data.getFloat32(CLIP.rect, true);
+    const y = data.getFloat32(CLIP.rect + 4, true);
+    const w = data.getFloat32(CLIP.rect + 8, true);
+    const h = data.getFloat32(CLIP.rect + 12, true);
+    if (x === 0 && y === 0 && w === 0 && h === 0)
+      return { rect: [0, 0, 0, 0], radii: null };
+    const cw = finiteNonNeg(w);
+    const ch = finiteNonNeg(h);
+    if (!Number.isFinite(x) || !Number.isFinite(y) || cw === 0 || ch === 0)
+      return emptyClip();
+    const r0 = finiteNonNeg(data.getFloat32(CLIP.radii, true));
+    const r1 = finiteNonNeg(data.getFloat32(CLIP.radii + 4, true));
+    const r2 = finiteNonNeg(data.getFloat32(CLIP.radii + 8, true));
+    const r3 = finiteNonNeg(data.getFloat32(CLIP.radii + 12, true));
+    const radii = r0 || r1 || r2 || r3 ? [r0, r1, r2, r3] : null;
+    return { rect: [x, y, cw, ch], radii };
+  }
+  function clip(ctx, [x, y, w, h], radii = null) {
+    if (x === 0 && y === 0 && w === 0 && h === 0)
+      return "none";
+    const cw = finiteNonNeg(w);
+    const ch = finiteNonNeg(h);
+    const safeRadii = sanitizeRadii(radii);
+    const empty = !Number.isFinite(x) || !Number.isFinite(y) || cw === 0 || ch === 0;
+    ctx.beginPath();
+    if (empty) {
+      ctx.rect(-1, -1, 0, 0);
+    } else if (safeRadii) {
+      ctx.roundRect(x, y, cw, ch, safeRadii);
+    } else {
+      ctx.rect(x, y, cw, ch);
+    }
+    ctx.clip();
+    return empty ? "empty" : "box";
+  }
+  function readQuadFlags(data, off, clipCount, field, pointerFocus) {
+    const flags = data.getUint32(off + QUAD.flags, true);
+    if (!instClipOk(flags, clipCount))
+      return -1;
+    if ((field || pointerFocus) && isSuppressedQuad(data, off, field, pointerFocus))
+      return -1;
+    return flags;
+  }
+  function scanBanded(view, count, stride, readFlags) {
+    if (!count) {
+      return { baseCount: 0, overlayCount: 0, direct: true, baseMaxBand: 0, ovMaxBand: 0, baseCounts: null, ovCounts: null };
+    }
+    const data = new DataView(view.buffer, view.byteOffset, count * stride);
+    let baseCount = 0;
+    let overlayCount = 0;
+    let seenOverlay = false;
+    let direct = true;
+    let baseMaxBand = 0, ovMaxBand = 0;
+    let baseCounts = null, ovCounts = null;
+    for (let i = 0;i < count; i++) {
+      const flags = readFlags(data, i * stride);
+      if (flags < 0) {
+        direct = false;
+        continue;
+      }
+      const b = flagBand(flags);
+      if (flags & QUAD_OVERLAY) {
+        seenOverlay = true;
+        if (b < ovMaxBand)
+          direct = false;
+        else if (b > ovMaxBand)
+          ovMaxBand = b;
+        if (b > 0 && !ovCounts) {
+          ovCounts = new Uint32Array(256);
+          ovCounts[0] = overlayCount;
+        }
+        if (ovCounts)
+          ovCounts[b]++;
+        overlayCount++;
+      } else {
+        if (b < baseMaxBand)
+          direct = false;
+        else if (b > baseMaxBand)
+          baseMaxBand = b;
+        if (b > 0 && !baseCounts) {
+          baseCounts = new Uint32Array(256);
+          baseCounts[0] = baseCount;
+        }
+        if (baseCounts)
+          baseCounts[b]++;
+        baseCount++;
+        if (seenOverlay)
+          direct = false;
+      }
+    }
+    return { baseCount, overlayCount, direct, baseMaxBand, ovMaxBand, baseCounts, ovCounts };
+  }
+  function scanQuads(quads, count, clipCount, field = null, pointerFocus = null) {
+    return scanBanded(quads, count, STRIDE.quad, (data, off) => readQuadFlags(data, off, clipCount, field, pointerFocus));
+  }
+  function createQuadPainter(ctx, frame, data, fbClipCount, field, pointerFocus, scale) {
+    const half = (p) => decodeHalf(data.getUint16(p, true));
+    const color = (p) => decodePremulColor(data, p);
+    return function drawOne(p, flags) {
+      if ((field || pointerFocus) && isSuppressedQuad(data, p, field, pointerFocus))
+        return;
+      const x = data.getFloat32(p + QUAD.rect, true);
+      const y = data.getFloat32(p + QUAD.rect + 4, true);
+      const w = data.getFloat32(p + QUAD.rect + 8, true);
+      const h = data.getFloat32(p + QUAD.rect + 12, true);
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(w) || !Number.isFinite(h) || !(w > 0 && h > 0))
+        return;
+      const kind = data.getUint32(p + QUAD.kind, true);
+      const radii = [
+        finiteNonNeg(half(p + QUAD.radii)),
+        finiteNonNeg(half(p + QUAD.radii + 2)),
+        finiteNonNeg(half(p + QUAD.radii + 4)),
+        finiteNonNeg(half(p + QUAD.radii + 6))
+      ];
+      const border = finiteNonNeg(half(p + QUAD.border));
+      ctx.save();
+      try {
+        reset2dPaintState(ctx);
+        if (flags & QUAD_CLIP_INDEX) {
+          const c = readClipSlot(frame.clips, fbClipCount, flags >>> 16);
+          clip(ctx, c.rect, c.radii);
+        } else {
+          clip(ctx, [
+            data.getFloat32(p + QUAD.clip, true),
+            data.getFloat32(p + QUAD.clip + 4, true),
+            data.getFloat32(p + QUAD.clip + 8, true),
+            data.getFloat32(p + QUAD.clip + 12, true)
+          ]);
+        }
+        let hasShadow = false;
+        let blur = 0, dy = 0, sa = 0;
+        let strokeStyle = null;
+        if (kind === QUAD_KIND.gradient) {
+          const vertical = half(p + QUAD.shadow) > 0.5;
+          const g = vertical ? ctx.createLinearGradient(x, y, x, y + h) : ctx.createLinearGradient(x, y, x + w, y);
+          g.addColorStop(0, color(p + QUAD.fill));
+          g.addColorStop(1, color(p + QUAD.secondInk));
+          ctx.fillStyle = g;
+          const rimAlpha = Math.min(1, finiteNonNeg(half(p + QUAD.shadow + 2)));
+          if (border > 0 && rimAlpha > 0.001)
+            strokeStyle = `rgba(255,255,255,${rimAlpha})`;
+        } else {
+          ctx.fillStyle = color(p + QUAD.fill);
+          if (kind === QUAD_KIND.rect) {
+            blur = finiteNonNeg(half(p + QUAD.shadow));
+            const rawDy = half(p + QUAD.shadow + 2);
+            dy = Number.isFinite(rawDy) ? rawDy : 0;
+            sa = Math.min(1, finiteNonNeg(half(p + QUAD.shadow + 6)));
+            hasShadow = blur > 0.01 && sa > 0.001;
+          }
+          if (border > 0 && kind !== QUAD_KIND.glow && kind !== QUAD_KIND.vibrancy) {
+            strokeStyle = color(p + QUAD.secondInk);
+          }
+        }
+        const clearShadow = hasShadow && finiteNonNeg(half(p + QUAD.fill + 6)) === 0;
+        const shadowShift = clearShadow ? Math.ceil(Math.max(0, x) + w + blur * 4 + 64) + 4096 : 0;
+        const skipShadowFill = clearShadow && (x - shadowShift + w >= 0 || !Number.isFinite(shadowShift * scale));
+        ctx.beginPath();
+        ctx.roundRect(skipShadowFill ? x : x - shadowShift, y, w, h, radii);
+        if (hasShadow && !skipShadowFill) {
+          ctx.save();
+          try {
+            if (clearShadow)
+              ctx.fillStyle = "#000";
+            ctx.shadowColor = `rgba(0,0,0,${sa})`;
+            ctx.shadowBlur = blur * scale;
+            ctx.shadowOffsetX = shadowShift * scale;
+            ctx.shadowOffsetY = dy * scale;
+            ctx.fill();
+          } finally {
+            ctx.restore();
+          }
+          reset2dPaintState(ctx);
+          if (clearShadow && strokeStyle) {
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, radii);
+          }
+        } else if (!hasShadow) {
+          ctx.fill();
+        }
+        if (strokeStyle) {
+          ctx.clip();
+          ctx.lineWidth = 2 * border;
+          ctx.strokeStyle = strokeStyle;
+          ctx.stroke();
+        }
+      } finally {
+        ctx.restore();
+      }
+    };
+  }
+  function drawQuads2d(ctx, frame, width, height, scale, layer = "all", clear = true, band = -1) {
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    if (clear)
+      ctx.clearRect(0, 0, width, height);
+    const wantBand = parseBandFilter(band);
+    if (wantBand === -2)
+      return;
+    const count = validCount(frame.quads, frame.count, STRIDE.quad);
+    if (!count)
+      return;
+    const fbClipCount = validCount(frame.clips, frame.clipCount, STRIDE.clip);
+    const data = new DataView(frame.quads.buffer, frame.quads.byteOffset, count * STRIDE.quad);
+    const [field, pointerFocus] = suppressionTargets(frame);
+    const drawOne = createQuadPainter(ctx, frame, data, fbClipCount, field, pointerFocus, scale);
+    const passes = layer === "base" ? [false] : layer === "overlay" ? [true] : [false, true];
+    if (wantBand >= 0) {
+      for (const wantOverlay of passes) {
+        for (let i = 0;i < count; i++) {
+          const p = STRIDE.quad * i;
+          const flags = data.getUint32(p + QUAD.flags, true);
+          if ((flags & QUAD_OVERLAY) !== 0 !== wantOverlay)
+            continue;
+          if (flagBand(flags) !== wantBand || !instClipOk(flags, fbClipCount))
+            continue;
+          drawOne(p, flags);
+        }
+      }
+      return;
+    }
+    const part = scanQuads(frame.quads, count, fbClipCount, field, pointerFocus);
+    if (!part.baseCount && !part.overlayCount)
+      return;
+    const order = part.direct ? null : buildQuadBuckets(data, count, fbClipCount, field, pointerFocus, part).order;
+    for (const wantOverlay of passes) {
+      const layerCount = wantOverlay ? part.overlayCount : part.baseCount;
+      if (!layerCount)
+        continue;
+      if (order) {
+        const start = wantOverlay ? part.baseCount : 0;
+        for (let i = 0;i < layerCount; i++) {
+          const p = order[start + i];
+          drawOne(p, data.getUint32(p + QUAD.flags, true));
+        }
+      } else {
+        for (let i = 0;i < count; i++) {
+          const p = STRIDE.quad * i;
+          const flags = data.getUint32(p + QUAD.flags, true);
+          if ((flags & QUAD_OVERLAY) !== 0 !== wantOverlay)
+            continue;
+          if (!instClipOk(flags, fbClipCount) || (field || pointerFocus) && isSuppressedQuad(data, p, field, pointerFocus))
+            continue;
+          drawOne(p, flags);
+        }
+      }
+    }
+  }
+  function buildLayerOffsets(part) {
+    const baseFirst = part.baseCounts && part.baseMaxBand > 0 ? buildBandOffsets(part.baseCounts, part.baseMaxBand, 0) : null;
+    const ovFirst = part.ovCounts && part.ovMaxBand > 0 ? buildBandOffsets(part.ovCounts, part.ovMaxBand, part.baseCount) : null;
+    return { baseFirst, ovFirst };
+  }
+  function scatterByBand(data, count, stride, readFlags, part, baseFirst, ovFirst, emit) {
+    const baseCur = baseFirst ? baseFirst.slice() : null;
+    const ovCur = ovFirst ? ovFirst.slice() : null;
+    let baseSlot = 0;
+    let ovSlot = part.baseCount;
+    for (let i = 0;i < count; i++) {
+      const off = i * stride;
+      const flags = readFlags(data, off);
+      if (flags < 0)
+        continue;
+      const b = flagBand(flags);
+      const slot = flags & QUAD_OVERLAY ? ovCur ? ovCur[b]++ : ovSlot++ : baseCur ? baseCur[b]++ : baseSlot++;
+      emit(slot, off);
+    }
+  }
+  function scatterQuadsByBand(data, count, clipCount, field, pointerFocus, part, baseFirst, ovFirst, emit) {
+    scatterByBand(data, count, STRIDE.quad, (d, off) => readQuadFlags(d, off, clipCount, field, pointerFocus), part, baseFirst, ovFirst, emit);
+  }
+  function buildQuadBuckets(data, count, clipCount, field, pointerFocus, part) {
+    const { baseFirst, ovFirst } = buildLayerOffsets(part);
+    const order = new Uint32Array(part.baseCount + part.overlayCount);
+    scatterQuadsByBand(data, count, clipCount, field, pointerFocus, part, baseFirst, ovFirst, (slot, off) => {
+      order[slot] = off;
+    });
+    return { order, baseFirst, ovFirst };
+  }
+
+  // app.js
+  var bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  var d = JSON.parse(new TextDecoder().decode(bytes("DATA64")));
+  var el = (id) => document.getElementById(id);
+  var root = document.documentElement;
+  var word = (name, text, cls = "") => {
+    const e = document.createElement(name);
+    e.className = cls;
+    e.textContent = text;
+    return e;
+  };
+  var put = (id, text) => el(id).textContent = text;
+  var plain = URL.createObjectURL(new Blob([bytes("PLAIN64")], { type: "text/html;charset=utf-8" }));
+  var download = word("a", "Guardar cópia HTML");
+  download.href = plain;
+  download.download = "ledger.html";
+  el("fallback").append(" · ", download);
+  var tokens = { open: 1, partial: 2, done: 3, dropped: 4, deferred: 5 };
+  var labels = { done: "Concluído", partial: "Parcial", open: "Em aberto", deferred: "Adiado", dropped: "Retirado" };
+  var filters = { all: ["Todos", 0], open: ["Pendentes", 1], partial: ["Parciais", 4], done: ["Concluídos", 2], dropped: ["Retirados", 3] };
+  var tasks = d.criteria;
+  var states = tasks.map((c) => tokens[c.state]);
+  var pages = { criteria: ["Critérios", tasks], decisions: ["Decisões", d.decisions], coverage: ["Provas", []], changes: ["O que mudou", []], plan: ["Plano", []] };
+  var drafts = new Map;
+  var importId = 0;
+  var previous = null;
+  var compareMessage = "Escolhe um HTML interativo anterior do Aegis Ledger.";
+  var mode = "all";
+  var page = "criteria";
+  var selected = -1;
+  var q = "";
+  var engine;
+  var hit = [];
+  var matches = (i) => !!engine.aegis_matches(states[i], filters[mode][1]);
+  var normalize = (s) => s.toLocaleLowerCase("pt").normalize("NFD").replace(/\p{M}/gu, "");
+  var count = (k) => tasks.filter((t) => t.state === k).length;
+  function draw() {
+    const canvas = el("chart"), width = canvas.clientWidth;
+    if (!tasks.length) {
+      canvas.hidden = true;
+      put("tip", "Sem critérios registados.");
+      return;
+    }
+    if (!width)
+      return;
+    const per = Math.min(64, Math.max(1, Math.floor(width / 9))), rows = Math.ceil(tasks.length / per);
+    const cols = Math.ceil(tasks.length / rows), ratio = Math.min(3, devicePixelRatio || 1);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(48 * rows * ratio);
+    canvas.style.height = 48 * rows + "px";
+    const ctx = canvas.getContext("2d");
+    hit = [];
+    const ptr = engine.blood_alloc(cols, 16), out = engine.blood_alloc(cols * STRIDE.quad, 16);
+    if (!ptr || !out)
+      throw Error("memory");
+    try {
+      for (let start = 0;start < states.length; start += cols) {
+        const part = states.slice(start, start + cols), n = part.length;
+        new Uint8Array(engine.memory.buffer, ptr, n).set(part);
+        const num = engine.aegis_frame(ptr, n, filters[mode][1], selected >= start ? selected - start + 1 : 0, width * n / cols, out, cols);
+        if (num !== n)
+          throw Error("frame");
+        const quads = new Uint8Array(engine.memory.buffer, out, num * STRIDE.quad);
+        const strip = document.createElement("canvas");
+        strip.width = canvas.width;
+        strip.height = Math.round(48 * ratio);
+        drawQuads2d(strip.getContext("2d"), { quads, count: num }, width, 48, ratio);
+        ctx.drawImage(strip, 0, Math.round(start / cols * 48 * ratio));
+        for (let i = 0;i < n; i++) {
+          const [x, , w] = new Float32Array(engine.memory.buffer, out + i * STRIDE.quad, 4);
+          hit.push([x, x + w, start / cols]);
+        }
+      }
+    } finally {
+      engine.blood_free(out, cols * STRIDE.quad);
+      engine.blood_free(ptr, cols);
+    }
+    const item = tasks[selected];
+    put("tip", item ? item.id + " · " + labels[item.state] : tasks.length ? "Seleciona um segmento para consultar a prova." : "Sem critérios registados.");
+  }
+  function fields(node, pairs) {
+    for (const [k, v] of pairs)
+      if (v)
+        node.append(word("h3", k, "kicker"), word("p", v));
+  }
+  var info = [["Etapa", d.step], ["Responsável", d.owner], ["Última prova", d.last_proof]];
+  function previousProjection(text) {
+    if (text.length > 8 * 1024 * 1024 || !text.startsWith("<!-- generated by aegis-html-ledger v1 -->"))
+      throw Error("Ficheiro Aegis inválido ou demasiado grande.");
+    const matches = [...text.matchAll(/JSON\.parse\(new TextDecoder\(\)\.decode\(bytes\(["']([A-Za-z0-9+/=]+)["']\)\)\)/g)];
+    if (matches.length !== 1)
+      throw Error("Não encontrei uma projeção Aegis válida neste ficheiro.");
+    let value;
+    try {
+      value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes(matches[0][1])));
+    } catch {
+      throw Error("Não foi possível ler a projeção deste ficheiro.");
+    }
+    if (!value || value.schema !== "aegis-html-ledger.v1" || !/^([a-f0-9]{64})$/.test(value.sha256) || !Array.isArray(value.criteria) || !Array.isArray(value.decisions) || !Array.isArray(value.remaining) || !Array.isArray(value.proposals) || typeof value.revision !== "string" || typeof value.next_action !== "string" || ["goal", "step", "owner", "last_proof", "blocker"].some((k) => typeof value[k] !== "string"))
+      throw Error("A projeção não contém os campos necessários.");
+    const ids = new Set;
+    for (const c of value.criteria) {
+      if (!c || !Object.hasOwn(tokens, c.state) || typeof c.anti !== "boolean" || typeof c.id !== "string" || !c.id || ids.has(c.id) || ["text", "state", "owner", "proof"].some((k) => typeof c[k] !== "string"))
+        throw Error("Os critérios da revisão anterior são inválidos ou ambíguos.");
+      ids.add(c.id);
+    }
+    if (value.decisions.some((s) => typeof s !== "string"))
+      throw Error("As decisões da revisão anterior são inválidas.");
+    if ([...value.remaining, ...value.proposals].some((s) => typeof s !== "string"))
+      throw Error("O plano da revisão anterior é inválido.");
+    return value;
+  }
+  function changesBetween(old, current) {
+    const result = [];
+    for (const [key, label] of [["goal", "Objetivo"], ["step", "Etapa"], ["owner", "Responsável pelo projeto"], ["last_proof", "Última prova"], ["next_action", "Próxima ação"], ["blocker", "Bloqueio"]]) {
+      if (old[key] !== current[key])
+        result.push([label, (old[key] || "—") + " → " + (current[key] || "—")]);
+    }
+    if (old.coverage && current.coverage) {
+      const before = new Map((Array.isArray(old.coverage.criteria) ? old.coverage.criteria : []).map((c) => [c?.id, c?.receipt]));
+      for (const c of current.coverage.criteria) {
+        const a = before.get(c.id), b = c.receipt;
+        if (JSON.stringify(a) !== JSON.stringify(b))
+          result.push([c.id + " · Recibo", receipt(a) + " → " + receipt(b)]);
+      }
+    }
+    const prior = new Map(old.criteria.map((c) => [c.id, c])), now = new Map(current.criteria.map((c) => [c.id, c]));
+    for (const [id, c] of prior)
+      if (!now.has(id))
+        result.push([id + (c.anti ? " · Exclusão retirada" : " · Retirado"), c.text]);
+    for (const [id, c] of now) {
+      const before = prior.get(id);
+      if (!before) {
+        result.push([id + (c.anti ? " · Exclusão acrescentada" : " · Acrescentado"), c.text]);
+        continue;
+      }
+      if (c.anti !== before.anti)
+        result.push([id + " · Tipo", c.anti ? "Critério → Exclusão" : "Exclusão → Critério"]);
+      for (const [key, label] of [["text", "Critério"], ["state", "Estado"], ["owner", "Responsável"], ["proof", "Prova"]]) {
+        if (before[key] !== c[key])
+          result.push([id + " · " + label, (before[key] || "—") + " → " + (c[key] || "—")]);
+      }
+    }
+    function unmatched(a, b, label) {
+      const counts = new Map;
+      for (const text of b)
+        counts.set(text, (counts.get(text) || 0) + 1);
+      for (const text of a) {
+        if (counts.get(text))
+          counts.set(text, counts.get(text) - 1);
+        else
+          result.push([label, text]);
+      }
+    }
+    unmatched(old.decisions, current.decisions, "Decisão retirada");
+    unmatched(current.decisions, old.decisions, "Decisão acrescentada");
+    unmatched(old.remaining, current.remaining, "Por fazer retirado");
+    unmatched(current.remaining, old.remaining, "Por fazer acrescentado");
+    unmatched(old.proposals, current.proposals, "Proposta retirada");
+    unmatched(current.proposals, old.proposals, "Proposta acrescentada");
+    return result;
+  }
+  function comment(a, text, i) {
+    const button = word("button", "Comentar esta decisão", "comment-toggle");
+    button.type = "button";
+    button.setAttribute("aria-expanded", String(drafts.has(i)));
+    const box = word("div", "", "comment-box");
+    box.hidden = !drafts.has(i);
+    const label = word("label", "O teu comentário");
+    label.htmlFor = "comment-" + i;
+    const input = word("textarea", "");
+    input.id = label.htmlFor;
+    input.dataset.decision = String(i);
+    input.rows = 3;
+    input.value = drafts.get(i) || "";
+    const feedback = word("textarea", "");
+    feedback.dataset.feedback = String(i);
+    feedback.rows = 5;
+    feedback.readOnly = true;
+    feedback.setAttribute("aria-label", "Comentário preparado para copiar");
+    const copy = word("button", "Copiar comentário", "copy-feedback");
+    copy.type = "button";
+    const status = word("span", "", "copy-status");
+    status.setAttribute("role", "status");
+    let copyId = 0;
+    const update = () => {
+      feedback.value = "Decisão " + (i + 1) + ": " + text + `
+Revisão: ` + d.revision + `
+ISA SHA-256: ` + d.sha256 + `
+Comentário: ` + input.value;
+      copy.disabled = !input.value.trim();
+    };
+    input.oninput = () => {
+      copyId++;
+      status.textContent = "";
+      drafts.set(i, input.value);
+      update();
+    };
+    copy.onclick = async () => {
+      const id = ++copyId;
+      try {
+        await navigator.clipboard.writeText(feedback.value);
+        if (id === copyId)
+          status.textContent = "Copiado.";
+      } catch {
+        if (id === copyId) {
+          feedback.focus();
+          feedback.select();
+          status.textContent = "Selecionado. Copia o texto.";
+        }
+      }
+    };
+    button.onclick = () => {
+      box.hidden = !box.hidden;
+      button.setAttribute("aria-expanded", String(!box.hidden));
+      if (!box.hidden)
+        input.focus();
+    };
+    update();
+    box.append(label, input, feedback, copy, status);
+    a.append(button, box);
+  }
+  function compareControls(tools) {
+    const label = word("label", "Escolher revisão anterior", "compare-label");
+    label.htmlFor = "compare-file";
+    const input = word("input", "");
+    input.type = "file";
+    input.id = label.htmlFor;
+    input.accept = ".html,text/html";
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file)
+        return;
+      const id = ++importId;
+      try {
+        if (file.size > 8 * 1024 * 1024)
+          throw Error("Ficheiro demasiado grande.");
+        const raw = await file.text();
+        if (id !== importId)
+          return;
+        previous = previousProjection(raw);
+        compareMessage = "A comparar com " + previous.revision + " · " + previous.sha256.slice(0, 12);
+      } catch (e) {
+        if (id !== importId)
+          return;
+        previous = null;
+        compareMessage = e.message || "Não foi possível ler o ficheiro.";
+      }
+      render();
+    };
+    tools.append(label, input);
+  }
+  var link = (c) => "#" + d.sha256 + "/" + encodeURIComponent(c.id);
+  function follow() {
+    el("stale")?.remove();
+    if (!location.hash)
+      return;
+    const i = tasks.findIndex((c) => link(c) === location.hash);
+    if (i >= 0) {
+      select(i, true);
+      return;
+    }
+    const warning = word("div", "Esta ligação não corresponde a um critério desta revisão.", "notice");
+    warning.id = "stale";
+    el("warnings").append(warning);
+  }
+  var scopes = { lab: "laboratório", installed: "instalação", production: "produção" };
+  function receipt(r) {
+    if (!r)
+      return "Sem recibo";
+    const result = { pass: "Confirmado", partial: "Prova parcial", fail: "Falhou", unavailable: "Indisponível", changed: "Alterado", expired: "Expirado" };
+    return [result[r.state] || "Desconhecido", scopes[r.scope] || "âmbito desconhecido", r.revision, r.ref].filter((s) => typeof s === "string").join(" · ");
+  }
+  function proofNotes() {
+    const c = d.coverage;
+    const rows = [
+      ["Progresso declarado", d.progress || "Sem contagem"],
+      ["Verificação", c.executable.length + " com comando · " + (c.unbound.length + c.open.length) + " em aberto no leitor · " + c.human.length + " para decisão humana"],
+      ["Estratégia", c.criteria.filter((x) => x.strategy).length + " com estratégia · " + c.criteria.filter((x) => x.reference).length + " com referência"],
+      ["Próxima ação", c.pending ? "Inspecionar antes de repetir · " + d.inspect : c.findings.length ? "Rever as divergências" : d.next_action]
+    ];
+    for (const [key, targets] of Object.entries(c.requirements))
+      rows.push([key, targets.join(" · ")]);
+    if (!Object.keys(c.requirements).length)
+      rows.push(["Pedidos originais", "Sem mapa de pedidos. A estratégia por critério não prova a cobertura do pedido original."]);
+    if (c.unmapped.length)
+      rows.push(["Sem estratégia ou comando", c.unmapped.join(", ")]);
+    if (c.blood)
+      rows.push(["Blood", c.blood.observed + " ligações observadas · " + c.blood.changed.length + " divergências"]);
+    for (const scope of Object.keys(scopes)) {
+      const pass = c.criteria.filter((x) => x.verified?.scope === scope && x.verified.passed);
+      rows.push(["Confirmado em " + scopes[scope], pass.length ? pass.map((x) => x.id).join(", ") : "Sem confirmação por recibo"]);
+    }
+    for (const v of c.findings)
+      rows.push(["Rever", v]);
+    for (const x of c.criteria)
+      if (x.receipt || x.after.length)
+        rows.push([x.id, [receipt(x.receipt), x.after.length ? "Depende de " + x.after.join(", ") : ""].filter(Boolean).join(" · ")]);
+    for (const x of c.open)
+      rows.push([x.id || "Em aberto", x.text]);
+    for (const x of c.human)
+      rows.push([x.id + " · Decisão humana", [x.text, x.recorded_yes, x.source].filter(Boolean).join(" · ")]);
+    rows.push(["Âmbito das dependências", scopes[c.scope] || "Sem âmbito selecionado"]);
+    if (c.ready.length)
+      rows.push(["Sem dependências pendentes", c.ready.join(", ")]);
+    return rows;
+  }
+  function render() {
+    const list = el("list");
+    list.replaceChildren();
+    let n = 0;
+    const found = (s) => normalize(s).includes(normalize(q.trim()));
+    if (page === "criteria") {
+      tasks.forEach((c, i) => {
+        if (!matches(i) || !found([c.id, c.text, c.owner, c.proof, labels[c.state]].join(" ")))
+          return;
+        n++;
+        const detail = word("details", ""), summary = word("summary", ""), name = word("span", c.id, "num");
+        name.prepend(word("i", "", "dot " + c.state));
+        summary.append(name, word("span", c.text, "desc"));
+        const proof = word("div", "", "evidence");
+        fields(proof, [[labels[c.state] + (c.anti ? " · Exclusão" : "") + (c.owner ? " · " + c.owner : ""), c.proof || "Sem prova registada."]]);
+        const bound = d.coverage.criteria.find((x) => x.id === c.id);
+        if (bound)
+          fields(proof, [["Prova por âmbito", receipt(bound.receipt)], ["Estratégia", bound.strategy?.check], ["Limiar", bound.strategy?.threshold]]);
+        const anchor = word("a", "Ligação a " + c.id + " nesta revisão");
+        anchor.href = link(c);
+        anchor.style.color = "inherit";
+        proof.append(anchor);
+        detail.append(summary, proof);
+        detail.id = "row" + i;
+        detail.open = selected === i;
+        summary.onclick = (e) => {
+          e.preventDefault();
+          select(i, false);
+        };
+        list.append(detail);
+      });
+    } else if (page === "changes") {
+      const status = word("p", compareMessage, "compare-status");
+      status.id = "compare-status";
+      status.setAttribute("role", "status");
+      list.append(status);
+      const result = word("div", "", "compare-results");
+      result.id = "compare-results";
+      list.append(result);
+      if (previous) {
+        const diff = changesBetween(previous, d);
+        if (!diff.length)
+          result.append(word("p", "Sem alterações nos campos comparados.", "empty"));
+        for (const [label, text] of diff)
+          if (found(label + " " + text)) {
+            const a = word("article", "", "note");
+            fields(a, [[label, text]]);
+            result.append(a);
+            n++;
+          }
+      }
+    } else if (page === "decisions") {
+      d.decisions.forEach((text, i) => {
+        if (!text || !found(text))
+          return;
+        const a = word("article", "", "note");
+        fields(a, [["Decisão " + (i + 1), text]]);
+        comment(a, text, i);
+        list.append(a);
+        n++;
+      });
+    } else {
+      const notes = page === "coverage" ? proofNotes() : [["Objetivo", d.goal], ...Object.entries(d.coverage.ladder).filter(([level]) => level !== "l3").map(([level, lines]) => [level.toUpperCase(), lines.join(" ")]), ...info, ...d.remaining.map((s) => ["Por fazer", s]), ...d.proposals.map((s) => ["Proposta", s])];
+      for (const [label, text] of notes)
+        if (text && found(label + " " + text)) {
+          const a = word("article", "", "note");
+          fields(a, [[label, text]]);
+          list.append(a);
+          n++;
+        }
+    }
+    put("results", page === "changes" ? previous ? n + " alterações" : "" : n === 0 ? "Sem resultados." : page === "criteria" ? n + " de " + tasks.length + " critérios" : n + " registos");
+  }
+  function select(i, viaChart) {
+    if (viaChart) {
+      page = "criteria";
+      q = "";
+      if (!matches(i))
+        mode = "all";
+    }
+    selected = selected === i && !viaChart ? -1 : i;
+    if (viaChart)
+      refresh();
+    else {
+      for (const row of el("list").children)
+        row.open = row.id === "row" + selected;
+      draw();
+    }
+    if (viaChart)
+      el("row" + i)?.scrollIntoView({ block: "nearest" });
+  }
+  function refresh() {
+    const tools = el("tools");
+    tools.replaceChildren();
+    for (const b of el("tabs").children)
+      b.setAttribute("aria-pressed", b.id === page);
+    if (page === "criteria")
+      for (const [id, [label]] of Object.entries(filters)) {
+        if (id === "dropped" && !count("dropped"))
+          continue;
+        const btn = word("button", label);
+        btn.id = id;
+        btn.setAttribute("aria-pressed", id === mode);
+        btn.onclick = () => {
+          const k = document.activeElement === btn;
+          mode = id;
+          selected = -1;
+          refresh();
+          if (k)
+            el(id).focus({ preventScroll: true });
+        };
+        tools.append(btn);
+      }
+    if (page === "changes")
+      compareControls(tools);
+    const search = word("input", "");
+    search.type = "search";
+    search.placeholder = "Pesquisar";
+    search.setAttribute("aria-label", "Pesquisar na secção");
+    search.value = q;
+    search.oninput = () => {
+      q = search.value;
+      selected = -1;
+      render();
+      draw();
+    };
+    tools.append(search);
+    root.dataset.mode = mode;
+    render();
+    draw();
+  }
+  async function start() {
+    if (typeof WebAssembly === "undefined") {
+      el("fallback").firstChild.textContent = "WebAssembly indisponível. ";
+      return;
+    }
+    if (states.some((s) => !s))
+      throw Error("state");
+    const { instance, module } = await WebAssembly.instantiate(bytes("WASM64"), {});
+    if (WebAssembly.Module.imports(module).length)
+      throw Error("imports");
+    engine = instance.exports;
+    engine.__wasm_call_ctors?.();
+    const [title, ...sub] = (d.title === "Unknown" ? "Aegis Ledger" : d.title).split(" · ");
+    document.title = title + " · Aegis";
+    put("title", title);
+    put("subtitle", sub.join(" · "));
+    put("rev", d.revision);
+    put("hash", d.sha256.slice(0, 10));
+    put("fingerprint", d.sha256);
+    put("progress", d.progress || "—");
+    put("next", d.next_action);
+    put("blocker", d.blocker);
+    el("hold").hidden = !d.blocker;
+    fields(el("facts"), info);
+    if (d.coverage.findings.length && d.coverage.criteria.length) {
+      const alert = word("button", "Rever provas · " + d.coverage.findings.length + " alertas", "notice");
+      alert.onclick = () => {
+        el("coverage").click();
+        el("coverage").scrollIntoView({ block: "center" });
+      };
+      el("warnings").append(alert);
+    }
+    for (const s of [d.operation && ["Confirmar antes de repetir", d.operation, d.operation_state, d.inspect].join(" · "), ...d.warnings])
+      if (s)
+        el("warnings").append(word("div", s, "notice"));
+    for (const [k, name] of Object.entries(labels)) {
+      const size = count(k);
+      if (!size)
+        continue;
+      const item = word("span", " " + (size > 1 ? { done: "concluídos", partial: "parciais", open: "em aberto", deferred: "adiados", dropped: "retirados" }[k] : name.toLowerCase()));
+      item.prepend(word("i", "", "dot " + k), word("b", size));
+      el("key").append(item);
+    }
+    for (const [key, [label, data]] of Object.entries(pages)) {
+      const btn = word("button", label);
+      if (data.length)
+        btn.append(word("small", data.length));
+      btn.id = key;
+      btn.onclick = () => {
+        page = key;
+        mode = "all";
+        selected = -1;
+        q = "";
+        refresh();
+      };
+      el("tabs").append(btn);
+    }
+    el("chart").onclick = (e) => {
+      const i = hit.findIndex(([l, r, y]) => e.offsetX >= l - 1.5 && e.offsetX < r + 1.5 && Math.floor(e.offsetY / 48) === y);
+      if (i !== -1)
+        select(i, true);
+    };
+    el("app").hidden = false;
+    refresh();
+    el("fallback").hidden = true;
+    new ResizeObserver(draw).observe(el("chart").parentElement);
+    window.addEventListener("hashchange", follow);
+    follow();
+    root.dataset.revision = d.sha256;
+    root.dataset.ready = "blood";
+  }
+  start().catch((e) => {
+    el("app").hidden = true;
+    el("fallback").hidden = false;
+    el("fallback").firstChild.textContent = "Vista interativa indisponível. ";
+    console.error(e);
+  });
+})();
+</script></body></html>
+
+<!-- Blood UI Web 0.0.26. WASM SHA-256 209c5d52340f2876ac731601bd8b85c58c6fb59d35ea4ff806d87340ece4d59c
+MIT License
+
+Copyright (c) 2026 Anomaly
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+ -->

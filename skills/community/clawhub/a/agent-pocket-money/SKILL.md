@@ -25,6 +25,10 @@ and the policy file is the only gate.
   a code on the first payment to a new one; `auto` is opt-in and spends inside
   the limits with no per-payment approval.
 - Keys live in local files. There is no cloud, no custody, and no telemetry.
+- `revoke <address>` takes a payee back out of the allowlist;
+  `export --network <net> --out <path>` copies one key to a `0600` file the human
+  stores. There is still no seed phrase and no recovery: losing the keys loses the
+  funds.
 - The CLI can install this skill into an agent's skills root (`install --agent`)
   and remove exactly the three files it copied (`uninstall --agent`). Nothing
   else on the machine is touched.
@@ -36,7 +40,7 @@ Run this before anything else:
 
 ```sh
 node --version   # must be v22.18.0 or newer
-npx -y @magery-ai/agent-pocket-money@0.3.11 --version
+npx -y @magery-ai/agent-pocket-money@0.3.12 --version
 ```
 
 `npx` is the default way to run a command before a global install exists: it
@@ -49,7 +53,7 @@ honestly: this package executes code with the agent's filesystem and network
 privileges, so the approval is meaningful. Version pinning prevents drift between
 calls; it is not a trust decision about the publisher.
 
-Whether you run `npx -y @magery-ai/agent-pocket-money@0.3.11` or a global
+Whether you run `npx -y @magery-ai/agent-pocket-money@0.3.12` or a global
 `agent-pocket-money`, global flags go before the command, not after it:
 `--help` (usage, exit `0`) and `--debug <command> ...` (stack traces to stderr
 only, never key material or raw bytes). After the command these flags are
@@ -66,7 +70,7 @@ Only an old or missing Node is a stop.
 
 Removal is covered at the end of this document.
 
-`npx -y @magery-ai/agent-pocket-money@0.3.11 <command>` runs any command without
+`npx -y @magery-ai/agent-pocket-money@0.3.12 <command>` runs any command without
 a global install, including `create`. The global install is the steady path and
 the only one that can place the skill into an agent's skills root:
 
@@ -104,10 +108,11 @@ Ask the human these things, one at a time, in this order:
 1. **Cluster:** `testnet` or `mainnet`. Default and recommendation: `testnet`.
    Testnet moves worthless test funds from faucets; mainnet moves real money.
    If the human picks mainnet, state these facts and do not proceed until they
-   confirm: real funds, there is no backup and no recovery, and the limits are
-   the only guard. Then run `agent-pocket-money create --cluster mainnet` with
-   the human at the terminal: it prints a five-line warning and requires them to
-   type `mainnet`; without a TTY it exits `2` and writes nothing.
+   confirm: real funds, there is no seed phrase and no recovery, the limits are
+   the only guard, and `export` is the only way to copy a key out. Then run
+   `agent-pocket-money create --cluster mainnet` with the human at the terminal:
+   it prints a five-line warning and requires them to type `mainnet`; without a
+   TTY it exits `2` and writes nothing.
 2. **Mode:** `confirm` (a one-time code in chat for every payment), `allowlist`
    (the code only for the first payment to a new payee) or `auto` (no code at
    all; the limits are the control). Recommend `confirm`.
@@ -130,12 +135,18 @@ solana (devnet):  7xKX...
 base   (sepolia): 0x...
 policy: /home/you/.agent-pocket-money/policy.json
 mode:   confirm (closed until the limits are set)
+
 The key files are the only copy; copy them yourself, keeping mode 0600.
+
 to set a limit:
   chmod 0644 /home/you/.agent-pocket-money/policy.json
   write the JSON
   chmod 0444 /home/you/.agent-pocket-money/policy.json
 ```
+
+The block's "copy them yourself" line has a command: `agent-pocket-money export
+--network <net> --out <path>` writes that copy as a `0600` file without putting the
+key material in your context.
 
 Then explain the state plainly:
 
@@ -169,8 +180,9 @@ layout, this migration is optional and theirs to run:
 `mkdir -p keys/testnet && mv keys/solana.key keys/testnet/solana.key` (and the
 same for base).
 
-There is no backup command and no recovery. The key files are the only copy;
-losing them loses the funds. Say this to the human.
+There is no backup and no recovery; `export` copies a key to a `0600` file you choose,
+and there is still no seed phrase. The key files are the only copy; losing them loses
+the funds. Say this to the human.
 
 ## 5. Modes
 
@@ -180,7 +192,7 @@ threshold:
 | Mode | Behaviour |
 |---|---|
 | `confirm` (default) | `agent-pocket-money send` creates a single-use approval request and exits `11`. Nothing is signed. It prints a one-time code; the human repeats that code in chat and you run `agent-pocket-money approve <id> --code <CODE>`, then you run `agent-pocket-money send --request <id>`. A terminal user can still run `agent-pocket-money approve <id>` and type the amount. |
-| `allowlist` (opt-in) | Like `auto`, but only to payees already in the ledger for this cluster and network (signed, not failed or expired). A first payment to a new payee creates a single-use approval request and exits `11`, exactly as in `confirm`: one-time code, `approve <id> --code <CODE>`, then `send --request <id>`. |
+| `allowlist` (opt-in) | Like `auto`, but only to payees already in the ledger for this cluster and network (signed, not failed, expired or revoked). A first payment to a new payee creates a single-use approval request and exits `11`, exactly as in `confirm`: one-time code, `approve <id> --code <CODE>`, then `send --request <id>`. |
 | `auto` (opt-in, never the default) | `agent-pocket-money send` runs the guards, signs and broadcasts. No prompt, no TTY, no stdin. This mode spends without per-payment confirmation; it exists for bounded, repeated payments where the limits are the control. A human turns it on by editing the policy. |
 
 Rules:
@@ -191,9 +203,17 @@ Rules:
   the policy. Treat it as a decision already made, not as permission to widen it.
 - `allowlist` is derived from the ledger, not a hand-maintained list: never edit
   the ledger to widen it.
-- A signed row makes the payee known even when its outcome stays open; a failed
-  or expired row does not. A known payee is known for every asset on that
+- A signed row makes the payee known even when its outcome stays open; a failed,
+  expired or revoked row does not. A known payee is known for every asset on that
   cluster and network.
+- `agent-pocket-money revoke <address>` appends a `revoked` resolution row for every
+  open send to that payee on the active cluster. A revoked payee is a new payee
+  again: the first payment after a revoke asks for a code. Rows that already settled,
+  failed or expired are history and a revoke does not touch them, so a payee the
+  ledger still shows as settled stays trusted. The revoke prints the hash of every
+  send it closes, because the tool never asks the chain about that row again:
+  `history --unresolved` stops listing it and `status <hash>` is the only check left.
+  A transfer that did land stays landed.
 - A mode change is not a workaround for a denial. If the mode or a limit stops
   you, tell the human and stop.
 - A request belongs to the cluster it was created on: `send --request` refuses if
@@ -301,6 +321,48 @@ key file: /home/you/.agent-pocket-money/keys/testnet/solana.key
   missing, so a single `import` produces a wallet that can run. To build a
   wallet from two existing keys, run `import` twice and never `create`;
   `create` refuses once any key exists.
+
+### export
+
+Copy one stored key to a file you choose, so the human can keep a backup without
+the hex ever passing through the agent:
+
+```sh
+agent-pocket-money export --network solana --out /home/you/backup/solana.key
+```
+
+```text
+exported: solana (devnet)
+address:  7xKX...
+key file: /home/you/backup/solana.key
+restore with: import --network solana --key-file /home/you/backup/solana.key
+```
+
+- The key material is never printed: stdout, stderr, every error message and the
+  `--json` view carry a path and an address, never the hex. Do not read the key file
+  yourself to "back it up"; that puts the hex in your context.
+- The copy is written by the same atomic writer `create` and `import` use: a
+  `0600` temp file in the destination directory, fsynced and renamed.
+- An `--out` that already exists is refused with exit `2`. There is no `--force`,
+  and a symlink counts as existing, so `export` never writes through one.
+- An `--out` inside the state home is refused with exit `2`: the copy would be an
+  extra key inside the wallet directory that the tool never expects. A wallet whose
+  `keys` directory is a symlink is refused at that target too, so a linked keys
+  directory cannot be written back into.
+- Missing parent directories of `--out` are created at `0700`, and a destination that
+  cannot be written (a parent that is not a directory, a permission problem, a
+  read-only volume) is a usage error naming the path, not a crash.
+- The source key is not modified, not chmodded and not deleted. A source readable
+  by group or others is refused with the same `chmod 600` instruction `import` gives,
+  and a file that does not hold a key is refused naming the file it came from.
+- A relative `--out` is resolved against the current directory; the printed path is
+  absolute. `--cluster` picks which wallet the key comes from, and a 0.2.x legacy
+  testnet key exports from where it lives.
+- `export --json` prints the cluster, network, address and absolute `out`; see the
+  shapes under section 7.
+- This is a copy, not a backup system. There is still no seed phrase and no
+  recovery, and `export` copies one key: the policy file and the ledger are not
+  exported.
 
 ### balance
 
@@ -534,6 +596,39 @@ to write a limit:
   chmod 0444 /home/you/.agent-pocket-money/policy.json
 ```
 
+### revoke
+
+Take a payee back out of the `allowlist`, one append-only row at a time:
+
+```sh
+agent-pocket-money revoke 0xabcdef0123456789abcdef0123456789abcdef01 --network base
+```
+
+```text
+revoked: 1 open send(s) to 0xabcdef0123456789abcdef0123456789abcdef01 on base (sepolia)
+  01ARZ3NDEKTSV4RRFFQ69G5FB0  revoked send 01ARZ3NDEKTSV4RRFFQ69G5FAV  hash 0x5a9c...
+```
+
+- In `allowlist` mode trust comes from the ledger, and an `open` row keeps a payee
+  known forever: an unknown outcome or a stuck Base nonce is enough. `revoke` is
+  the way back, because editing `ledger.jsonl` by hand is never the way.
+- One `revoked` row is appended per matching `open` signed row for that address on
+  the active cluster. The address is canonicalized exactly as `send` canonicalizes
+  `--to`, so a checksummed EVM address names the same payee as the stored one.
+- `--network` limits the match to one network and rejects an address that network
+  cannot use. Without it, the address is canonicalized on whichever network accepts it:
+  Solana base58 and Base `0x`-plus-40-hex never overlap, so a bare `revoke <address>`
+  closes that payee on the one network the address belongs to. An address valid on
+  neither exits `2` naming both forms. The other cluster's rows are never touched.
+- A row that already `settled`, `failed`, `expired` or `revoked` is left exactly as
+  it is. If no open row matches, `revoke` exits `2` and appends nothing.
+- Nothing is signed or broadcast, and no money moves back: a revoke cannot recall a
+  transfer that already landed. It changes what the tool will trust next.
+- A revoked row leaves the open set, so it releases that send's reservation against
+  today's `maxPerDay` and it no longer counts toward the three open rows. That is the
+  honest reading of a payment that will never complete; it is not a way to buy more
+  budget, and revoking to get around a limit is the same overreach as raising one.
+
 ### history
 
 ```sh
@@ -547,7 +642,8 @@ agent-pocket-money history
 
 `history` lists the active cluster's rows by default. `--all-clusters` shows both
 clusters with a leading cluster column; `--unresolved` shows only open `signed`
-rows.
+rows. A row's last column is its state, so a `revoke` shows as `revoked` next to the
+terms of the send it closed.
 
 ### status
 
@@ -568,14 +664,22 @@ which cluster it belongs to; settled, failed, or unknown.
 ### Machine-readable output
 
 `--json` is available on `balance`, `history`, `status`, `send`, `cancel`,
-`pending` and `policy`. Field names are stable. Human output stays the default.
-The three shapes worth knowing:
+`pending`, `policy`, `revoke` and `export`. Field names are stable. Human output
+stays the default. The shapes worth knowing:
 
 - `send` that creates a request, at exit `11`:
   `{"mode":"confirm","requestId":"<id>","hash":null,"outcome":null,...}` — branch
   on `requestId`, never on `hash`.
 - `send` that signs: `{"hash":"...","outcome":"settled|failed|unknown",...}`.
 - `cancel`: `{"id":"...","cancelled":true,...}`.
+- `revoke`: `{"cluster":"testnet","network":"base","to":"0xabc...","revoked":1,
+  "ids":["01AR..."]}` — the canonical address, how many `revoked` rows were appended,
+  and their ids. `network` names the network the revoked sends were on; it is
+  `"both"` only when one address matched rows on both networks, which needs an address
+  valid on both chains — Solana and Base forms are not, so a bare `revoke` reports one
+  network.
+- `export`: `{"cluster":"testnet","network":"solana","address":"7xKX...",
+  "out":"/home/you/backup/solana.key"}` — a path and an address, never the key.
 
 `mode` is the policy mode in all three modes, so an `allowlist` wallet reports
 `"mode":"allowlist"` both for a request it created for a new payee and for a send it
@@ -657,6 +761,9 @@ These are not negotiable:
   policy key or shortfall, never split or retry to evade a limit.
 - Never edit the ledger or delete a pending file by hand; use
   `agent-pocket-money cancel <id>`. Never replay an approval for different terms.
+- Run `agent-pocket-money export` only when the human asks for a key copy and gives the
+  path. The file it writes is the wallet itself: anyone holding it spends, and nothing
+  in this tool lists, tracks or revokes a copy after it is written.
 - Do not use a payment to test whether a policy works. A denial is an answer.
 
 ## 10. Unknown outcome
@@ -688,7 +795,10 @@ be repeated verbatim, so a mistyped or mangled code is a false mismatch, not a
 security signal.
 
 There is no backup. No seed phrase means no recovery. Keys are local
-files; losing them loses the funds.
+files; losing them loses the funds. `export` copies one key to a `0600` file you
+choose, and the agent never sees the hex; it is not a seed phrase, and the policy
+file and the ledger are not backed up. Nothing records where a copy went, and no
+command lists or revokes one: deleting the file is the human's job.
 
 Say these limits plainly to the human. Do not oversell the guard.
 

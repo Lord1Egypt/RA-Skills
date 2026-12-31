@@ -1,0 +1,52 @@
+name: web-performance-auditor
+version: 0.1.0
+summary: "Page Speed Checklist — чек-лист скорости"
+description: "Проверяет размер HTML и количество ресурсов на странице. Применяй, когда проверить лендинг перед публикацией. Keywords: скорость сайта, lighthouse, чек-лист оптимизации."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только файл, указанный вызывающим (--file), только на чтение"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "page_speed_checklist.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "Проверяет размер HTML и количество ресурсов на странице"
+  - "Ищет картинки без loading=lazy, без alt и без width/height"
+  - "Проверяет наличие meta description и viewport"
+  - "Считает скрипты, CSS-файлы, веб-шрифты и инлайн-стили"
+  - "Разделяет критичные замечания и предупреждения, код выхода 2 при критичных"
+triggers:
+  - "проверить лендинг перед публикацией"
+  - "найти тяжёлые картинки и лишние скрипты"
+  - "получить чек-лист правок"

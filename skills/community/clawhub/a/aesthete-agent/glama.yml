@@ -2,7 +2,7 @@
 # https://glama.ai/mcp/servers/docsor1212/aesthete-agent
 metadata:
   name: "aesthete-agent"
-  description: "Mechanically validated frontend aesthetics for coding agents: 13 MCP tools for palette ranking, OKLCH role derivation, WCAG + APCA contrast gates, color-blind simulation, AI-slop detection, scene visualization and one-verdict reporting over a 117-palette evidence library."
+  description: "Mechanically validated frontend aesthetics for coding agents: 21 MCP tools for palette ranking, OKLCH role derivation, WCAG + APCA contrast gates, color-blind simulation, AI-slop detection, scene visualization and one-verdict reporting over a 119-palette evidence library."
   author: "SorSor"
   license: "MIT"
   homepage: "https://github.com/docsor1212/aesthete-agent"

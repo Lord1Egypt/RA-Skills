@@ -1,0 +1,51 @@
+name: blog-outline-builder
+version: 0.1.0
+summary: "Blog Outline — каркас статьи"
+description: "Собирает каркас статьи: заголовки, подпункты и распределение слов по блокам. Keywords: структура статьи, оглавление, seo, план текста."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "blog_outline.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "`-h, --help show this help message and exit`"
+  - "`--topic TOPIC тема статьи`"
+  - "`--keywords KEYWORDS ключевые слова через запятую`"
+  - "`--sections SECTIONS число разделов (3-7)`"
+  - "`--total-words TOTAL_WORDS`"
+  - "`--input INPUT JSON-файл с полями topic, keywords, sections,`"
+triggers:
+  - "собирает структуру статьи: заголовки, подпункты и распределение слов по блокам на основе темы и ключевых слов."

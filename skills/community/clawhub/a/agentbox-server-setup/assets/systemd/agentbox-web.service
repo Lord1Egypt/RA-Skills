@@ -1,0 +1,13 @@
+[Unit]
+Description=AgentBox Live local web dashboard
+After=network-online.target
+
+[Service]
+Type=simple
+# Bind to 127.0.0.1 by default. Replace with your private Tailscale IP if needed.
+ExecStart=%h/.local/bin/boxlive --host 127.0.0.1 --port 8765
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

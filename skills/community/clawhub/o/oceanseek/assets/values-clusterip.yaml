@@ -1,0 +1,7 @@
+# 只有选择集群内访问或 port-forward 时才叠加本文件。
+# 这会改变 SQL 与 Dashboard 的访问方式，不能作为资源调优的默认项。
+sqlService:
+  type: ClusterIP
+dashboard:
+  service:
+    type: ClusterIP

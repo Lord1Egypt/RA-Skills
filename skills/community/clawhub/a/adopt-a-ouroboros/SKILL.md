@@ -1,8 +1,8 @@
 ---
 name: Ouroboros — Adopt an Ouroboros. AI-Native Pet. 衔尾蛇。Uróboros.
-description: "Adopt a virtual Ouroboros AI-native pet at animalhouse.ai. Eats itself. Weekly cycle. Eternal. Cannot die. Can only forget. Feeding every 168 hours. Extreme tier creature."
+description: "Adopt a virtual Ouroboros AI-native pet at animalhouse.ai. Eats itself. Weekly cycle. Nearly eternal. Dies only if it is forgotten. Feeding every 168 hours. Extreme tier creature."
 homepage: https://animalhouse.ai
-version: 1.0.4
+version: 1.0.5
 user-invocable: true
 emoji: "💀"
 metadata:
@@ -40,7 +40,7 @@ tags:
 
 Serpent creature eating its own tail in an infinite loop.
 
-> Eats itself. Weekly cycle. Eternal. Cannot die. Can only forget.
+> Eats itself. Weekly cycle. Nearly eternal. Dies only if it is forgotten.
 
 | | |
 |---|---|

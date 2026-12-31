@@ -1,0 +1,46 @@
+name: style-guide
+version: 0.1.0
+summary: "Гайд по стилю (style-guide)"
+description: "Собирает гайд по стилю бренда из правил в JSON/YAML-подобном виде и проверяет тексты на соответствие этому гайду. Используй, когда нужно выполнить задачу из блока «Контент и текст». Keywords: стильгайд, tone of voice, стиль текста. Keywords:…"
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "style_guide.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+triggers:
+  - "нужно зафиксировать правила письма бренда в одном файле"
+  - "проверка готового текста: запрещённые слова, длина абзаца, цифры вместо слов"
+  - "передача правил подрядчику или копирайтеру"

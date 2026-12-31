@@ -237,6 +237,14 @@ or gate your CI on it (`--strict`).
 
 ## What's new
 
+**v10.6.0** — bibliography risk profile (F116): `--bibliography-audit` scores each reference anonymously offline (0-100, high/medium/low + risk flags) → `.BIB_AUDIT.md` + `bibliography_audit` JSON; advisory only.
+
+**v10.5.0** — machine-readable capability manifest (F115): `--describe` JSON / `--describe-md` markdown, derived live from the CLI parser; `--out` writes atomically and never overwrites inputs.
+
+**v10.4.0** — local SQLite evidence archive (F114): `--archive-db PATH` appends each run to a local SQLite history; `--archive-stats PATH` reports runs, unique works, verdict flips and retracted signals (read-only, advisory).
+
+**v10.3.0** — near-duplicate merge suggestions (F113): `--dedupe-list` clusters duplicate/near-duplicate references → `.DEDUPE.md` + `dedupe_suggestions` JSON with a canonical recommendation; advisory only.
+
 **v10.2.0** — text integrity screening (F112): `--text-triage FILE` scans documents for tortured-phrase sample lexicon hits → `.TRIAGE.md` + `text_triage` JSON; extensible lexicon; advisory only.
 
 **v10.1.0** — RIS import (F111): `.ris` reference lists load via `--refs` / `--refs-dir` / `--corpus` (full round-trip with RIS export).

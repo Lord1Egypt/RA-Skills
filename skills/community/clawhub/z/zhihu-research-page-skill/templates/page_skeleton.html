@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>知乎 · {{TITLE}}</title>
+<style>
+  {{CSS}}
+</style>
+</head>
+<body>
+
+<header class="zh-header">
+  <div class="zh-header__inner">
+    <a class="zh-logo" href="#">知乎</a>
+    <nav class="zh-nav">
+      <a href="#" class="active">首页</a><a href="#">会员</a><a href="#">发现</a><a href="#">等你来答</a>
+    </nav>
+    <div class="zh-search"><input class="zh-search__input" placeholder="{{TITLE}}"></div>
+    <div class="zh-actions"><button class="zh-btn--follow" style="margin-left:0;padding:4px 16px;font-weight:600;">提问</button></div>
+  </div>
+</header>
+
+<div class="zh-page"><div class="zh-container">
+<main class="zh-main">
+
+  <div class="zh-card">
+    <h1 class="zh-question__title">{{TITLE}}</h1>
+    <div class="zh-question__meta"><span style="margin-left:12px;">关注问题 · 分享</span></div>
+    <button class="zh-question__follow">关注问题</button>
+    <span style="font-size:14px;color:var(--text-secondary);margin-left:12px;">0 个回答</span>
+  </div>
+
+  <!-- 预留 1~2 条引导回答（可选） -->
+
+  <!-- ASSEMBLE -->
+
+</main>
+
+<aside class="zh-sidebar">
+  <div class="zh-card zh-sideblock">
+    <h3>📑 本页回答</h3>
+    <ol><li>（组装时自动填充）</li></ol>
+  </div>
+</aside>
+
+</div></div>
+</body>
+</html>

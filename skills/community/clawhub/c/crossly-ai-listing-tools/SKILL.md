@@ -5,7 +5,7 @@ description: Use Crossly's AI helpers on the seller's own AI provider key. Draft
 
 # AI listing tools with Crossly
 
-Every `/v1/ai/*` helper runs on an AI provider key that the seller (or their store) saved: OpenAI, Anthropic, Google, xAI, OpenRouter, Groq, Together or a custom OpenAI-compatible endpoint. Crossly has no shared fallback model. With no key, a helper answers `400 no_key`. The provider bills the seller for usage, and some helpers also count against the plan's monthly allowance.
+Every `/v1/ai/*` helper runs on an AI provider key that the seller (or their store) saved: OpenAI, Anthropic, Google, xAI, OpenRouter, Groq, Together or a custom OpenAI-compatible endpoint (for a partner-managed seller, the managing partner's). Crossly has no shared fallback model. With no key, a helper answers `400 no_key`. The provider bills the seller for usage, and some helpers also count against the plan's monthly allowance.
 
 The helpers return drafts only. Nothing is saved: you write the result into `/v1/inventory` or `/v1/listings` yourself (see **crossly-crosspost**).
 

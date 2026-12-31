@@ -1,0 +1,21 @@
+name: spreadsheet-insight-analyzer
+slug: spreadsheet-insight-analyzer
+version: 0.1.0
+category: data
+subgroup: -
+description: "Читает CSV и XLSX (zip+xml, без openpyxl), нормализует значения, считает сводку по колонкам, находит дубли и выбросы по IQR, пишет report.md, report.json и. Keywords: csv analysis, xlsx analysis, data cleaning, excel, таблица."
+summary: "Spreadsheet Insights — анализ CSV/XLSX без pandas"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [data, beta]

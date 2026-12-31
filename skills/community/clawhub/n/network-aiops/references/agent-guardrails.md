@@ -69,11 +69,11 @@ CONFIG CHANGES
   full — anything absent from your text is REMOVED, including the management
   interface, AAA, and your own access. Never pass a partial config to
   config_replace.
-- Never generate a full replacement config from scratch. Start from the output
-  of config_backup and edit that — but call it with `include_secrets=True`
-  for that purpose, or the `<redacted>` placeholders become literal
-  passwords on the device. Better still, take the backup with the CLI's
-  `-o <path>` and edit the file.
+- Never apply a backup containing literal `<redacted>` placeholders. For full
+  replacement, have an authorized operator capture a complete backup with the
+  CLI on a trusted host. Use an owner-only directory and restrict file access.
+  Treat the file and any copies as secrets. Keep them out of chat, tickets,
+  version control and logs. Remove temporary copies after validation.
 - config_rollback reverts the last commit only, and rollback depth is
   device-dependent — treat it as a single shot, not an undo history.
 - Never change more than one device per confirmed request.

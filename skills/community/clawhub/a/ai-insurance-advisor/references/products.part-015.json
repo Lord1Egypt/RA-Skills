@@ -3,7 +3,7 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 15,
   "count": 16,
-  "product_count": 180
+  "product_count": 181
  },
  "products": [
   {
@@ -5213,6 +5213,32 @@
    "validity_status": "已停售",
    "validity_reason": "delisting_time: 2023-07",
    "validity_checked_at": "2026-11-05T17:40:10.606207+00:00"
+  },
+  {
+   "id": "雇主保雇主责任险-959",
+   "name": "雇主保雇主责任险",
+   "company": "亚太财险",
+   "type": "责任险",
+   "subtype": "雇主责任险",
+   "premium_per_10k": 186,
+   "min_coverage": 5,
+   "max_coverage": 50,
+   "coverage_period": "长期",
+   "waiting_period": "无",
+   "key_benefits": [
+    "含全残保障",
+    "保费豁免",
+    "包含轻症"
+   ],
+   "notes": "亚太财险出品，雇主责任险",
+   "delisting_time": "仍在售",
+   "is_active": true,
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": null,
+   "coverage_period_duration_unit": "long_term",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "在售新品"
   }
  ]
 }

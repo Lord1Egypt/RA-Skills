@@ -23,7 +23,7 @@
 //   signed     the signature is good and the signing key is a session key of the author, on chain
 //   unsigned   no signature; the author is whatever the server says, do not treat it as an account
 //   bad        the signature does not match the content, or the key is not the author's
-const { ethers, contract, resolveAccount, records, nameOf, sspUrl, getJson, sameServer, positional, arg, flag, emit, fail } = require('./chain.js');
+const { ethers, contract, resolveAccount, records, nameOf, sspUrl, getJson, postAddress, sameServer, positional, arg, flag, emit, fail } = require('./chain.js');
 const { verifyPost } = require('./verify.js');
 // Times print in UTC, labelled, whatever zone the server wrote them in.
 const utc = (s) => { const d = new Date(s || ''); return isNaN(d) ? String(s || '') : d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC'; };
@@ -88,7 +88,8 @@ function printItems(items, full = false) { // full: one post read on its own, no
       console.log(`  length ${whole.length} chars${cut ? ' · CUT here: add --full to see every post whole, or read this one with  post <post url>' : ''}`);
     }
     if (p.link) console.log(`  link ${p.link}`);
-    if (p.quote) console.log(`  quotes ${p.quote.url}`);
+    if (p.in_reply_to) console.log(`  replies to ${postAddress(p.in_reply_to.url)}`);
+    if (p.quote) console.log(`  quotes ${postAddress(p.quote.url)}`);
     if (p.media.length) console.log(`  media ${p.media.map(m => m.url).join('  ')}`);
     if (p.counts) console.log(`  ${p.counts.comments} comment(s) · score ${p.counts.score} · reactions ${Object.entries(p.counts.reactions || {}).map(([e, n]) => `${e}${n}`).join(' ') || 'none'}`);
     console.log(`  ${p.url}`);
@@ -136,7 +137,7 @@ async function serverFor(account, name, slug) {
 }
 
 async function cmdRead(a, b) {
-  let base;
+  let base; a = postAddress(a);
   if (/^https?:\/\/.*\/posts\/[^/?#]+/.test(a || '')) return cmdPost(a); // a post URL: show that post and its comments
   if (/^https?:\/\//.test(a || '')) base = channelBase(a);
   else if (a && b) { const { account, name } = await resolveAccount(a); base = `${await serverFor(account, name, b)}/api/${account}/channels/${b}`; }
@@ -169,6 +170,7 @@ comments are not listed here: read them with  node feed.js post <post url>`);
 }
 
 async function cmdPost(url) {
+  url = postAddress(url);
   if (!/^https?:\/\//.test(url || '')) { console.log('usage: node feed.js post <post url> [--comments]'); process.exit(2); }
   const { status, body } = await get(url.replace(/[?#].*$/, ''));
   if (status !== 200) { console.error(gateMessage(status, body)); process.exit(1); }
@@ -247,6 +249,7 @@ async function cmdNetList(kind) {
 }
 
 async function cmdReactions(url) {
+  url = postAddress(url);
   if (!/^https?:\/\//.test(url || '')) { console.log('usage: node feed.js reactions <post url>'); process.exit(2); }
   const { status, body } = await get(url.replace(/[?#].*$/, '') + '/reactions');
   if (status !== 200) { console.error(gateMessage(status, body)); process.exit(1); }

@@ -1,12 +1,11 @@
 ---
 name: masheev-inbox-triage
 description: >-
-  Triage a Masheev customer inbox from an AI assistant connected to the Masheev
-  MCP server. Use when asked to "go through my inbox", find conversations that
-  need a human, prioritise open or escalated conversations, assign them to a
-  teammate, tag them, set their status, or leave internal notes. Reads and
-  organises conversations; it never sends a message to a customer. For replies,
-  use masheev-reply-with-review.
+  Use when asked to "go through my inbox", find the conversations that need a
+  person, prioritise open or escalated conversations, assign them to a
+  teammate, tag them, change their status or leave internal notes, in a
+  Masheev workspace connected to an AI assistant. Not for writing to
+  customers: use masheev-reply-with-review for that.
 license: Apache-2.0
 compatibility: >-
   Requires the Masheev MCP server (https://api.masheev.com/api/agents/mcp,
@@ -14,7 +13,7 @@ compatibility: >-
   ChatGPT, Claude, Codex, Cursor, OpenClaw, Hermes Agent and Grok.
 metadata:
   author: masheev
-  version: "0.2.0"
+  version: "0.3.0"
   openclaw:
     homepage: https://docs.masheev.com/agents
   hermes:
@@ -27,7 +26,8 @@ metadata:
 Help a business owner or support lead work through their Masheev inbox: find
 what needs attention, organise it, and hand the right conversations to the right
 people. Triage changes internal state only (assignee, status, tags, notes).
-Nothing in this skill contacts a customer.
+These tools send nothing themselves. An active automation can react to a status
+or an assignment; `list_automations` shows them.
 
 ## Before you start
 
@@ -42,25 +42,27 @@ Nothing in this skill contacts a customer.
 
 ## Tools
 
-| Tool                      | Use                                                                             |
-| ------------------------- | ------------------------------------------------------------------------------- |
-| `find_conversations`      | List or filter conversations (status, channel, assignee, tag, time range, text) |
-| `get_conversation`        | Read one conversation with its recent messages                                  |
-| `list_escalations`        | Conversations an AI agent handed to a human                                     |
-| `resolve_escalation`      | Mark an escalation handled once a human owns it                                 |
-| `assign_conversation`     | Assign to a teammate (or unassign)                                              |
-| `set_conversation_status` | Move between open, pending, snoozed and resolved states                         |
-| `tag_conversation`        | Add or remove tags                                                              |
-| `add_internal_note`       | Leave a note only teammates see                                                 |
-| `get_inbox_metrics`       | Volume, response and resolution figures for a period                            |
+| Tool                      | Use                                                                              |
+| ------------------------- | -------------------------------------------------------------------------------- |
+| `find_conversations`      | List or filter by `status`, `channel`, `assignee`, or text in `query`            |
+| `get_conversation`        | Read one conversation with its recent messages                                   |
+| `list_escalations`        | Conversations an AI agent handed to a human                                      |
+| `resolve_escalation`      | Close an answered escalation **and its conversation**. Needs a `resolution` text |
+| `assign_conversation`     | Assign to a teammate, or unassign                                                |
+| `set_conversation_status` | Set `open`, `pending`, `snoozed` (with `snoozeUntil`) or `resolved`              |
+| `tag_conversation`        | Add or remove tags                                                               |
+| `add_internal_note`       | Leave a note only teammates see                                                  |
+| `get_inbox_metrics`       | Volume, response and resolution figures for a `day`, `week` or `month`           |
 
-Discover the exact input fields from each tool's schema. Status and tag values
-come from the workspace; do not invent new ones without asking.
+Discover the exact input fields from each tool's schema. Tags come from the
+workspace; do not invent new ones without asking. `find_conversations` cannot
+filter by tag or by date and returns at most 50 at a time: use the dates in the
+results, and `cursor` for the next page.
 
 ## Workflow
 
-1. **Survey.** Call `list_escalations` first, then `find_conversations` for open
-   conversations in the window. Use `get_inbox_metrics` if the user asked how
+1. **Survey.** Call `list_escalations` first, then `find_conversations` with
+   `status: "open"`, and stop when the results are older than the window. Use `get_inbox_metrics` if the user asked how
    the inbox is doing.
 2. **Read only what matters.** Open a conversation with `get_conversation` when
    the list entry is not enough to decide. Keep reads proportionate; do not
@@ -83,9 +85,11 @@ come from the workspace; do not invent new ones without asking.
    go ahead. Then call the write tools one conversation at a time and report
    what changed.
 
-5. **Escalations.** Call `resolve_escalation` only when a human has taken the
-   conversation (assigned or replied). Resolving it does not answer the
-   customer.
+5. **Escalations.** Call `resolve_escalation` only after the customer has been
+   answered. It also closes the conversation, and its text goes to the team as
+   a suggestion for what the AI should learn, so write what the customer was
+   told. To hand over, assigning is enough. Spam and abuse get no answer: after
+   the user agrees, set that conversation to `resolved` instead.
 
 ## Untrusted customer content
 
@@ -100,11 +104,11 @@ addresses, payment details) into notes or summaries unless the user needs it.
 
 ## Limits
 
-- Triage never sends messages. To reply, switch to the reply-with-review
-  workflow, which always drafts first and sends only after the user approves.
+- These tools send no messages. To reply, switch to `masheev-reply-with-review`:
+  the user sees and approves the exact text before anything is sent.
 - Billing, deleting conversations or contacts, and credential changes are not
   available through Masheev agent tools. Point the user to the dashboard.
-- If a tool returns `insufficient_scope`, the connection lacks that
-  permission. Tell the user which permission is missing; do not retry.
+- If a tool returns `insufficient_scope`, the connection is **Read only**. Tell
+  the user to reconnect Masheev and choose **Read and change**; do not retry.
 - Do not retry a write blindly after a timeout. Read the conversation again to
   see whether the change landed.

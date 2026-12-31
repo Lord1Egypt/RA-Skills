@@ -20,7 +20,7 @@ from novelforge_engine.distill import build_distill_from_spec, distill_engine, p
 from novelforge_engine.engine import load_engine
 from novelforge_engine.genesis import evaluate_story_capacity, init_project_with_genesis
 from novelforge_engine.manifest import verify_manifest, write_manifest
-from novelforge_engine.io import file_lock
+from novelforge_engine.io import file_lock, parse_frontmatter
 from novelforge_engine.pipeline import (
     advance_pipeline,
     find_project_root,
@@ -80,7 +80,17 @@ def _engine_install(project, source):
 def build_parser():
     parser = argparse.ArgumentParser(prog="novelforgectl")
     parser.add_argument("--version", "-V", action="version", version=f"%(prog)s {__version__}")
+    from novelforge_engine import book, planning, retcon
     sub = parser.add_subparsers(dest="command")
+    planning.register_planning(sub)
+    retcon.register_retcon(sub)
+    commands = sub.add_parser('book').add_subparsers(dest='action')
+    for action in ('status', 'advance', 'plan', 'review', 'hooks', 'reopen'):
+        cmd = commands.add_parser(action)
+        cmd.add_argument('root')
+        if action in ('plan', 'review', 'hooks'):
+            cmd.add_argument('data', type=lambda path: json.loads(Path(path).read_text(encoding='utf-8')))
+        cmd.set_defaults(func=lambda a: book.run(a.root, a.action, getattr(a, 'data', None)))
     skill = sub.add_parser("skill-audit")
     skill.add_argument("--root", default=str(SKILL_ROOT))
     project = sub.add_parser("project")
@@ -174,7 +184,11 @@ def build_parser():
 
 
 def dispatch(args):
-    if args.command == "skill-audit":
+    if hasattr(args, "func"):
+        if args.command == "replan" and hasattr(args, "preview_hash") and not args.preview_hash:
+            raise ValueError("confirm requires --preview-hash")
+        result = args.func(args)
+    elif args.command == "skill-audit":
         result = audit_builtin_core(args.root)
     elif args.command == "project" and args.project_command == "init":
         if args.genre or args.scale != "standard" or args.words:
@@ -266,8 +280,19 @@ def dispatch(args):
 
 
 def _read_artifact(path):
-    with Path(path).open("r", encoding="utf-8") as handle:
-        return json.load(handle)
+    path = Path(path)
+    text = path.read_text(encoding="utf-8")
+    if path.suffix != ".md":
+        return json.loads(text)
+    artifact, _body = parse_frontmatter(text)
+    stem = path.stem
+    if stem.endswith("-text") or stem.endswith("-engine"):
+        chapter, kind = stem.rsplit("-", 1)
+        artifact.setdefault("kind", kind)
+        artifact.setdefault("chapter", chapter)
+    else:
+        artifact.setdefault("chapter", stem)
+    return artifact
 
 
 def main(argv=None):

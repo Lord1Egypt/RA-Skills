@@ -20,7 +20,7 @@ Provides subcommands for onboarding and personalization management:
     iterate backup      — List or restore timestamped backups written by write commands
     iterate update      — Self-update the CLI + installed assistant skill dirs
     iterate completion  — Print a bash/zsh/fish completion script
-    iterate template    — List or show the skill's bundled templates (read-only)
+    iterate template    — List, show or apply the skill's bundled templates
     iterate help        — Print help for iterate or for one command
     iterate --version   — Print version
 
@@ -122,8 +122,45 @@ def _should_show_banner(args: argparse.Namespace) -> bool:
     return sys.stdout.isatty()
 
 
-def _json_requested(argv: list[str]) -> bool:
-    """Return whether ``--json`` is a real flag request.
+def _collect_value_options(parser: argparse.ArgumentParser) -> set[str]:
+    """Collect every option string that consumes a following value.
+
+    Walks the top-level parser into each subparser so ``--out``, ``--check``,
+    ``-p``/``--project`` etc. are all known, and returns the set of their
+    option strings. Used to disambiguate a literal ``--json`` token from a
+    *value* that happens to equal ``--json`` (e.g. ``iterate report --out
+    --json``), which is not a JSON request.
+
+    Args:
+        parser: The top-level parser.
+
+    Returns:
+        The set of option strings that take an argument.
+    """
+    value_options: set[str] = set()
+    seen_parsers: set[int] = set()
+
+    def _walk(p: argparse.ArgumentParser) -> None:
+        if id(p) in seen_parsers:
+            return
+        seen_parsers.add(id(p))
+        for action in p._actions:
+            if isinstance(action, argparse._SubParsersAction):
+                for sub in action.choices.values():
+                    if isinstance(sub, argparse.ArgumentParser):
+                        _walk(sub)
+                continue
+            if getattr(action, "nargs", None) == 0:
+                # store_true/store_false/const/help/version consume no value.
+                continue
+            value_options.update(action.option_strings)
+
+    _walk(parser)
+    return value_options
+
+
+def _json_requested(argv: list[str], parser: argparse.ArgumentParser) -> bool:
+    """Return whether ``--json`` is a real flag request, not an option value.
 
     argparse accepts long-option abbreviations (``--j`` / ``--js`` / ``--jso``)
     and treats ``--json=true`` as the ``--json`` flag with an illegal explicit
@@ -133,13 +170,33 @@ def _json_requested(argv: list[str]) -> bool:
     is still required because parsing has not happened yet when a usage error
     fires.
 
-    A token after the ``--`` terminator is a positional, never a flag, so
-    ``iterate status -- --json`` does not count. ``--out=--json`` is one value
-    token, so it does not count either.
+    A token that is the value of a preceding value-consuming option
+    (``--out``, ``--check``, ``-p``, ...) is never a flag, even if its text is
+    ``--json``: ``iterate report --out --json`` means "write the report to a
+    file literally named ``--json``". A token after the ``--`` terminator is a
+    positional, never a flag, so ``iterate status -- --json`` does not count.
+    ``--out=--json`` is one value token, so it does not count either.
+
+    Args:
+        argv: The raw argument list.
+        parser: The top-level parser (for value-option introspection).
+
+    Returns:
+        True when ``--json`` was passed as a flag.
     """
+    value_options = _collect_value_options(parser)
+    expect_value = False
     for token in argv:
         if token == "--":
             break
+        if expect_value:
+            # This token is the argument of the previous option; it is never a
+            # flag, even if its text happens to be ``--json``.
+            expect_value = False
+            continue
+        if token in value_options:
+            expect_value = True
+            continue
         if token == "--json" or token.startswith("--json="):
             return True
         # Long-option abbreviations of --json accepted by argparse's
@@ -276,7 +333,7 @@ def main(argv: list[str] | None = None) -> int:
     # ``--json`` that is the VALUE of a preceding option (e.g.
     # ``report --out --json``) is NOT a JSON request.
     raw_argv = list(sys.argv[1:] if argv is None else argv)
-    json_requested = _json_requested(raw_argv)
+    json_requested = _json_requested(raw_argv, parser)
     try:
         args = parser.parse_args(argv)
     except SystemExit as exc:
@@ -341,15 +398,19 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     if args.command == "template":
-        # Same rationale as help/completion: the templates belong to the skill,
-        # not to one project, so this works outside a project (and `-p` is
-        # irrelevant). Read-only by construction.
+        # Same rationale as help/completion: list/show describe the skill, not
+        # one project, so they work outside a project. `apply` scaffolds a
+        # template into the project selected by -p/--project.
         from iterate_cli.template_cmd import run_template
 
         return run_template(
             getattr(args, "template_action", None),
             getattr(args, "template_name", None),
             json_output=getattr(args, "json", False),
+            project_root=Path(getattr(args, "project", ".")).resolve(),
+            out=getattr(args, "out", None),
+            force=getattr(args, "force", False),
+            dry_run=getattr(args, "dry_run", False),
         )
 
     # Interactive commands never produce structured output; a caller passing
@@ -1534,37 +1595,60 @@ def _build_parser() -> argparse.ArgumentParser:
     template_parser = subparsers.add_parser(
         "template",
         parents=[parent],
-        help="List or show the skill's bundled templates (read-only).",
+        help="List, show or apply the skill's bundled templates.",
         description="List every bundled template the skill ships (the ITERATE.md "
-        "skeleton, the AI onboarding playbook, the decision-log structure) and "
-        "print one verbatim. Read-only: never writes and never touches the "
-        "project, so it works from any directory. This is the discoverable "
-        "surface for the templates the generator otherwise consumes silently — "
-        "see what structure onboarding produces, or copy a template to customise "
-        "it for your own team.",
+        "skeleton, the AI onboarding playbook, the decision-log structure, the "
+        "GitHub Actions CI workflow), print one verbatim, or scaffold one into "
+        "the project with 'apply'. 'list'/'show' are read-only and work from any "
+        "directory; 'apply NAME' writes exactly one file (atomically) to its "
+        "built-in target (ci-workflow -> .github/workflows/iterate.yml, the "
+        "other templates -> .iterate/templates/<name>), or to --out PATH. An "
+        "existing file with different content is never overwritten without "
+        "--force; re-applying identical content is a no-op (exit 0).",
     )
     template_parser.add_argument(
         "template_action",
         nargs="?",
-        choices=["list", "show"],
+        choices=["list", "show", "apply"],
         default="list",
         help="Action to perform: 'list' (default) enumerates every bundled "
-        "template; 'show NAME' prints one template's content verbatim.",
+        "template; 'show NAME' prints one template's content verbatim; "
+        "'apply NAME' writes one into the project (see --out/--force/--dry-run).",
     )
     template_parser.add_argument(
         "template_name",
         nargs="?",
         default=None,
-        help="Template to show (required with 'show'; accepts a filename or an "
-        "alias such as 'iterate', 'playbook' or 'decisions').",
+        help="Template to show or apply (required with 'show'/'apply'; accepts "
+        "a filename or an alias such as 'iterate', 'playbook', 'decisions', "
+        "'ci-workflow').",
     )
-    # Same reachable-gate rationale as help: parse --json so the friendly
-    # rejection can emit one JSON document instead of an argparse error.
+    template_parser.add_argument(
+        "--out",
+        metavar="PATH",
+        default=argparse.SUPPRESS,
+        help="With 'apply': destination path (relative to the project root "
+        "unless absolute) instead of the template's default target.",
+    )
+    template_parser.add_argument(
+        "--force",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="With 'apply': replace an existing destination file whose content "
+        "differs from the template.",
+    )
+    template_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="With 'apply': report what would be written without touching any file.",
+    )
     template_parser.add_argument(
         "--json",
         action="store_true",
         default=argparse.SUPPRESS,
-        help=argparse.SUPPRESS,
+        help="Emit one structured JSON document instead of TUI output "
+        "(list/show/apply).",
     )
 
     return parser

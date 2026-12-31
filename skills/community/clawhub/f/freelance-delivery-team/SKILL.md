@@ -2,7 +2,7 @@
 
 Finds fixed-scope work, qualifies it, writes the proposal, delivers it and tracks the payment.
 
-Version 1.0.0 · 5 roles · fingerprint `d48c4446b4a471eb`
+Version 1.0.0 · 5 roles · fingerprint `1461e00c0e232eec`
 
 ## Roles
 

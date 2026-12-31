@@ -1,3 +1,14 @@
+---
+name: task-closed-loop
+description: "通过明确任务目标、分配责任、持续汇报、严格验证和总结归档，实现任务全流程闭环管理，保证高效执行与质量。"
+source: ClawHub
+version: 1.0.0
+tags: [task-management, team-skill]
+compatible: [claude-code, openai-agents, hermes-agent, any-llm]
+---
+
+# 任务闭环管理
+
 # 任务闭环管理技能
 
 ## 📚 技能概述

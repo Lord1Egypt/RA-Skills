@@ -1,0 +1,8 @@
+{
+  "name": "@cobola/dsh-geo",
+  "version": "0.17.1",
+  "description": "Bundled CLI subset of dsh-geo for the website-geo-audit skill.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "private": true
+}

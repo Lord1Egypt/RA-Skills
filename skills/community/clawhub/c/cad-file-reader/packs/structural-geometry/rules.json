@@ -143,7 +143,9 @@
         "楼梯",
         "梯梁",
         "梯板",
-        "STAI"
+        "STAI",
+        "STAIR",
+        "STRS"
       ]
     },
     {
@@ -154,6 +156,17 @@
         "装配式",
         "PC",
         "叠合"
+      ]
+    },
+    {
+      "system": "architecture",
+      "patterns": [
+        "ARCHITECTURE",
+        "WINDOW",
+        "DOOR",
+        "D&W",
+        "CURTAIN",
+        "RAIL"
       ]
     },
     {
@@ -191,7 +204,9 @@
         "WKL",
         "XL",
         "连梁",
-        "梁"
+        "梁",
+        "BEAM",
+        "BEAM_CON"
       ]
     },
     {
@@ -214,7 +229,8 @@
         "YBZ",
         "GBZ",
         "AZ",
-        "COLUMN"
+        "COLUMN",
+        "COLU"
       ]
     },
     {
@@ -260,6 +276,30 @@
       ]
     },
     {
+      "category": "window",
+      "system": "architecture",
+      "patterns": [
+        "WINDOW",
+        "WIND"
+      ]
+    },
+    {
+      "category": "door",
+      "system": "architecture",
+      "patterns": [
+        "DOOR",
+        "D&W"
+      ]
+    },
+    {
+      "category": "railing",
+      "system": "architecture",
+      "patterns": [
+        "RAIL",
+        "RAILING"
+      ]
+    },
+    {
       "category": "foundation",
       "system": "foundation",
       "patterns": [
@@ -280,7 +320,9 @@
         "楼梯",
         "梯梁",
         "梯板",
-        "STAI"
+        "STAI",
+        "STAIR",
+        "STRS"
       ]
     },
     {
@@ -356,7 +398,8 @@
       "patterns": [
         "柱",
         "COLUMN",
-        "KZ"
+        "KZ",
+        "COLU"
       ]
     },
     {
@@ -369,6 +412,36 @@
         "临空墙",
         "密闭墙",
         "门框墙"
+      ]
+    },
+    {
+      "category": "window",
+      "patterns": [
+        "WINDOW",
+        "WIND"
+      ]
+    },
+    {
+      "category": "door",
+      "patterns": [
+        "DOOR",
+        "D&W"
+      ]
+    },
+    {
+      "category": "railing",
+      "patterns": [
+        "RAIL",
+        "RAILING"
+      ]
+    },
+    {
+      "category": "stair",
+      "patterns": [
+        "楼梯",
+        "STAI",
+        "STAIR",
+        "STRS"
       ]
     },
     {

@@ -1,0 +1,19 @@
+{
+ "_chart_type": "lollipop",
+ "_command": "python3 scripts/gen_figure.py -t lollipop -d templates/125-lollipop-tip-rate-slots.json -o lollipop_rate.pdf --cjk",
+ "_note": "棒棒糖图：人均小费率 Top 时段（样本 ≥10 单）。",
+ "_insight": "棒棒糖=横条减墨版——单值排序更干净。误用警示：小样本已过滤防噪声。要点：sort=value 默认降序。",
+ "values": [
+  1.37,
+  1.21,
+  1.21,
+  1.17
+ ],
+ "labels": [
+  "Fri Dinner",
+  "Sun Dinner",
+  "Sat Dinner",
+  "Thur Lunch"
+ ],
+ "show_values": true
+}

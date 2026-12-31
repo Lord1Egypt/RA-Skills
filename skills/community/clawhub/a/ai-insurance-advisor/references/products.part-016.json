@@ -3,35 +3,9 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 16,
   "count": 16,
-  "product_count": 232
+  "product_count": 234
  },
  "products": [
-  {
-   "id": "雇主保雇主责任险-959",
-   "name": "雇主保雇主责任险",
-   "company": "亚太财险",
-   "type": "责任险",
-   "subtype": "雇主责任险",
-   "premium_per_10k": 186,
-   "min_coverage": 5,
-   "max_coverage": 50,
-   "coverage_period": "长期",
-   "waiting_period": "无",
-   "key_benefits": [
-    "含全残保障",
-    "保费豁免",
-    "包含轻症"
-   ],
-   "notes": "亚太财险出品，雇主责任险",
-   "delisting_time": "仍在售",
-   "is_active": true,
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": null,
-   "coverage_period_duration_unit": "long_term",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "在售新品"
-  },
   {
    "id": "电梯保场所责任险-257",
    "name": "电梯保场所责任险",
@@ -4158,6 +4132,30 @@
    "validity_status": "信息缺失",
    "validity_status_last_updated": "2026-12-27T02:02:58.547745+00:00",
    "validity_status_verified_at": "2026-12-27T02:02:58.547745+00:00"
+  },
+  {
+   "name": "好医保2026版",
+   "company": "中国人保健康",
+   "type": "医疗险",
+   "is_active": true,
+   "validity_status": "信息缺失",
+   "id": "gen-3371db1b5748"
+  },
+  {
+   "name": "中国人保金医保3号少儿中高端医疗险（0免赔）",
+   "company": "中国人保健康",
+   "type": "医疗险",
+   "is_active": true,
+   "validity_status": "信息缺失",
+   "id": "gen-f52e21781e09"
+  },
+  {
+   "name": "增多多10号（分红型）",
+   "company": "富德生命人寿",
+   "type": "寿险",
+   "is_active": true,
+   "validity_status": "信息缺失",
+   "id": "gen-775b96531a27"
   }
  ]
 }

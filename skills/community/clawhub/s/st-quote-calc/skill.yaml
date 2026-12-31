@@ -1,0 +1,52 @@
+name: quote-calc
+version: 0.1.0
+summary: "Quote Calc — смета по прайсу"
+description: "Читает прайс и заказ из JSON, заказ принимается и текстом «код: количество». Применяй, когда посчитать КП по прайсу за минуту. Keywords: расчёт цены, смета, калькулятор цены."
+modes:
+  - cli
+  - npm
+  - mcp
+read_only: false
+network: false
+dry_run: true
+permissions:
+  read: "только текст, переданный вызывающим, и файлы из явных аргументов"
+  write: "только файл отчёта по пути из --out (путь задаёт вызывающий); иные файлы не создаются и не изменяются"
+  network: "сетевых вызовов нет"
+  delete: false
+  exec: false
+  secrets: false
+npm_package: "@szhmi/st-skills"
+script: "quote_calc.py"
+input_schema:
+  type: object
+  properties:
+    input:
+      type: string
+    demo:
+      type: boolean
+    text:
+      type: string
+    args:
+      type: array
+      items:
+        type: string
+output_schema:
+  type: object
+  required: []
+  properties: {}
+exit_codes:
+  ok: 0
+  data_error: 1
+  runtime_error: 2
+  contract_error: 3
+capabilities:
+  - "Читает прайс и заказ из JSON, заказ принимается и текстом «код: количество»"
+  - "Считает суммы по позициям, общую сумму, скидку в процентах и НДС"
+  - "Отмечает позиции, которых нет в прайсе, и не добавляет их в итог"
+  - "Печатает таблицу позиций и сохраняет Markdown-предложение"
+  - "Код выхода 2, если часть позиций не найдена в прайсе"
+triggers:
+  - "посчитать КП по прайсу за минуту"
+  - "применить скидку и НДС к заказу"
+  - "собрать предложение по списку позиций"

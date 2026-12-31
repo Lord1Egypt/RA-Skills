@@ -78,6 +78,22 @@
   {
     "query": "帮我润色一下这份外企求职的软件工程师简历",
     "should_trigger": false
+  },
+  {
+    "query": "帮我写一段 150 字的咖啡品牌公众号宣传微故事",
+    "should_trigger": false
+  },
+  {
+    "query": "只帮我改顺手头这段 300 字对话的标点和错别字，不要建项目也不要跑流水线",
+    "should_trigger": false
+  },
+  {
+    "query": "帮我推荐五本最近好看的硬科幻小说并简述看点",
+    "should_trigger": false
+  },
+  {
+    "query": "总结一下《三体》第一部的核心剧情，写成 500 字读书笔记",
+    "should_trigger": false
   }
 ]
 

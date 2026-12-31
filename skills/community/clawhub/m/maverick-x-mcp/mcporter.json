@@ -2,19 +2,24 @@
   "imports": [],
   "mcpServers": {
     "maverick-x": {
-      "baseUrl": "http://127.0.0.1:8765/mcp",
+      "baseUrl": "https://api.x.com/mcp",
       "transport": "http",
       "auth": "refreshable_bearer",
       "allowedTools": [
-        "getUsersMe",
-        "getUsersByUsername",
-        "getUsersById",
-        "getPostsById",
-        "getPostsByIds",
-        "getUsersPosts",
-        "searchPostsRecent",
-        "createPosts",
-        "deletePosts"
+        "get_users_me",
+        "get_users_by_username",
+        "get_users_by_usernames",
+        "get_users_by_id",
+        "search_users",
+        "get_posts_by_id",
+        "get_posts_by_ids",
+        "get_posts_quoted_posts",
+        "get_users_posts",
+        "get_users_timeline",
+        "get_users_mentions",
+        "search_posts_all",
+        "get_posts_counts_recent",
+        "create_posts"
       ],
       "refresh": {
         "tokenEndpoint": "https://api.x.com/2/oauth2/token",

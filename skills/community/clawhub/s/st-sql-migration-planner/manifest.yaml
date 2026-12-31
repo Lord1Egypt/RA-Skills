@@ -1,0 +1,21 @@
+name: sql-migration-planner
+slug: sql-migration-planner
+version: 0.1.0
+category: data
+subgroup: -
+description: "Строит план миграции схемы: шаги up/down, обратная совместимость и оценка блокировок. Детерминированный офлайн-разбор, ничего не выдумывает и ничего не выполняет. Keywords: миграция, схема, SQL, up down, блокировки."
+summary: "План миграции схемы (sql-migration-planner)"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_only, no_write, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [data, beta]

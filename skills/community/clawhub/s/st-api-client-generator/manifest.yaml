@@ -1,0 +1,21 @@
+name: api-client-generator
+slug: api-client-generator
+version: 0.1.0
+category: agent-infra
+subgroup: -
+description: "Читает OpenAPI 3 в JSON и собирает операции с параметрами. Применяй, когда получить клиент по готовой спецификации. Keywords: openapi, клиент api, python, эндпоинты."
+summary: "API Client Gen — генератор клиента"
+inputs:
+  - input
+  - demo
+  - text
+outputs:
+  - data
+tools: [cli, npm, mcp]
+permissions: [read_input_file, write_report_file, no_network, no_secrets]
+examples:
+  - examples/demo.md
+evals:
+  - evals/smoke.yaml
+license: MIT
+tags: [agent-infra, beta]

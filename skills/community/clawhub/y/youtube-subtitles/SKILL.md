@@ -29,7 +29,7 @@ For reading or quoting the text in the chat, use [`youtube-transcript`](https://
 [ -n "$YTT_API_KEY" ] && echo "key set" || echo "key missing"
 ```
 
-If it is missing, stop and ask the user to create a key at https://youtubetranscript.net/account/api-keys and export it as `YTT_API_KEY`. Do not ask them to paste it into the chat, and never print it.
+If it is missing, stop and ask the user to create a key at https://youtubetranscript.net/account/api-keys (it needs a subscription or a credit pack: https://youtubetranscript.net/pricing) and export it as `YTT_API_KEY`. Do not ask them to paste it into the chat, and never print it.
 
 ```bash
 API="${YTT_BASE_URL:-https://api.youtubetranscript.net}"
@@ -110,6 +110,7 @@ Error bodies look like `{"error": {"code": "...", "message": "..."}}`.
 | 400 | `INVALID_REQUEST`, `INVALID_VIDEO` | Not a single YouTube video, Short or 11-character id. Ask for a valid link. |
 | 401 | `API_KEY_REQUIRED`, `INVALID_API_KEY` | Key missing or wrong. Ask the user to fix `YTT_API_KEY`. |
 | 402 | `INSUFFICIENT_CREDITS` | `creditsRequired` and `creditsAvailable` say how short it is. Tell the user; each account gets 3 free credits a day (UTC) and packs are at https://youtubetranscript.net/pricing. Do not retry. |
+| 402 | `UPGRADE_REQUIRED` | The key is paused: its account has no subscription or credit pack. Stop and send the user to https://youtubetranscript.net/pricing. The same key works again after a purchase. |
 | 404 | `NO_TRANSCRIPT` on extract | No transcript could be made for this video. Do not retry. |
 | 404 | `NO_TRANSCRIPT` on download | The video is not in this account's library in that language. Extract it first (Step 3), and pass the `language` the extraction returned. |
 | 404 | `LANGUAGE_NOT_AVAILABLE` | `availableLanguages` lists what the video has. Offer one, or `"language": "asr"` to transcribe the audio. |

@@ -1,0 +1,15 @@
+{
+  "slug": "hangzhou-contact",
+  "city": "杭州",
+  "title": "联系我们",
+  "company": "纸间工作室",
+  "address": "黄龙国际中心",
+  "phone": "0571-5550 0188",
+  "email": "hello@example.com",
+  "hours": "周一至周五 09:30 - 18:30",
+  "stacks": [
+    "html",
+    "tailwind",
+    "react"
+  ]
+}

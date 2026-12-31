@@ -337,7 +337,7 @@ def fail(status: int, payload, headers, key_source: str = "") -> int:
             if link:
                 log(f"{name}: {link}")
         if code == "media_too_long":
-            log("免费/加量包账户单条视频最长 10 分钟；加 --partial-ok 只读开头，或用 Dev 月付（最长 30 分钟）。")
+            log("加 --partial-ok 可以先读开头，再决定要不要读全片。")
         return EXIT_PAYMENT
     if status == 422:
         log(f"这条链接读不了 (422)，不扣费: {message}")

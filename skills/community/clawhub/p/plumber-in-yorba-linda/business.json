@@ -1,0 +1,38 @@
+{
+  "name": "Plumber in Yorba Linda",
+  "website": "https://plumberinyorbalinda.com/",
+  "phone": "(877) 862-1755",
+  "address": "18261 Imperial Hwy, Yorba Linda, CA 92886",
+  "hours": "Open 24/7",
+  "licence": "1116332",
+  "established": 2006,
+  "services": [
+    "Emergency Plumbing",
+    "Drain Cleaning",
+    "Sewer Line Repair",
+    "Water Heater Repair",
+    "Water Heater Installation",
+    "Leak Detection",
+    "Pipe Repair and Replacement",
+    "Kitchen Plumbing",
+    "Bathroom Plumbing",
+    "Toilet Repair and Installation",
+    "Faucet Repair and Installation",
+    "Garbage Disposal Repair and Installation",
+    "Slab Leak Detection and Repair",
+    "Hydro Jetting",
+    "Commercial Plumbing",
+    "Residential Plumbing"
+  ],
+  "areas": [
+    "Yorba Linda",
+    "Anaheim Hills",
+    "Placentia",
+    "Brea",
+    "Fullerton",
+    "Anaheim",
+    "Orange",
+    "Tustin",
+    "Chino Hills"
+  ]
+}

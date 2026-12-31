@@ -1,6 +1,6 @@
 ---
 name: clipwright
-description: "Make short videos through Clipwright's MCP server: an AI actor speaking your script, or a faceless video of up to 90 seconds with narration over generated scenes. Quote first for free, then start a run and collect the MP4. Clipwright returns the file and does not publish anywhere."
+description: "Make short videos through Clipwright's MCP server: an ad that looks filmed on a phone, or a faceless video of up to 90 seconds with narration over generated scenes. Quote first for free, then start a run and collect the MP4. Clipwright returns the file and does not publish anywhere."
 metadata:
   openclaw:
     emoji: "🎬"
@@ -134,10 +134,16 @@ you run yourself.
       `analyze_reference` and read it with `get_reference_analysis`. For a
       first video, a reel up to 60 s keeps the breakdown cheap.
    4. Write the user's script on the reel's mechanic (hook, structure,
-      pacing), never its words. Compile it with `plan_reference_remake`, which
-      is free, and show the script for approval. Only the approved revision is
-      quoted and run. On trial credits a remake is a presenter video with
-      layers, not a bare presenter: pass the user's pictures to
+      pacing), never its words. Then follow the breakdown's `next`, by default
+      a phone clip, a remake of the reel too: read `get_ad_guide` first
+      (section 3). A drawn reel with no presenter goes to `quote_faceless`.
+      Only when the user asked
+      for a presenter, compile the script with
+      `plan_reference_remake`, which
+      is free, with their own words as `presenter_request`, and show the
+      script for approval. Only the approved revision is
+      quoted and run. Such a remake is never a bare presenter: pass the
+      user's pictures to
       `plan_reference_remake` in `assets`, each an `asset_id` (`create_asset`,
       with the rights confirmed) with `media_type: "image"` and its `anchor`
       on the script's words. In a direct `make_ugc` they go as `inserts`,
@@ -146,7 +152,7 @@ you run yourself.
       quotes, and an `asset_id` or a public https `media_url`. With no
       picture, use `scenes`, captions and `caption_emphasis` instead.
    5. After the first video, offer a Version B with another hook on the same
-      breakdown: `plan_reference_remake` with the same `analysis_id` charges
+      breakdown, made the way the first one was: it charges
       no second breakdown. Read the balance with `get_account` and quote it
       again.
 
@@ -342,8 +348,17 @@ and new assets refuse, naming the variable. Set it; do not reinstall.
 ## 3. CALL ORDER — quote first, paid call second
 
 ```
-quote_ugc  →  read source / resolved_aspect_ratio / warnings  →  make_ugc  →  get_run (polling)
+quote_video  →  read credits / warnings  →  generate_video  →  get_run (polling)
 ```
+
+**An ad, a product video or a UGC video is a phone clip by default:** one
+`generate_video` clip that looks filmed on a phone. Read `get_ad_guide` first;
+its section `phone_clip` holds the whole method. Never propose or pick a
+presenter video yourself. `quote_ugc` and `make_ugc` make one presenter talking
+to camera for the whole video, or a tour of an app's or a site's screens, and
+only when the user asked for that: pass the user's own words, copied from the
+chat, as `presenter_request` in both calls. Without them the call is refused
+with `presenter_not_requested`, free, and names the format to make instead.
 
 Every paid tool has a free quote that reserves nothing. Show the user the
 credits and start the paid call only after they agree. Take prices from the
@@ -359,9 +374,9 @@ the edit from the public price list (`GET /v1/public/prices`).
 
 | What | Free quote | Paid call | Poll with | The result |
 |---|---|---|---|---|
-| UGC video with a presenter | `quote_ugc` | `make_ugc` | `get_run` | `video_url` |
+| One image / one clip, an ad's phone clip too | `quote_image` / `quote_video` | `generate_image` / `generate_video` | `get_run` | `generation.url` |
 | Faceless video | `quote_faceless` | `make_faceless` | `get_run` | `video_url` |
-| One image / one silent clip | `quote_image` / `quote_video` | `generate_image` / `generate_video` | `get_run` | `generation.url` |
+| One presenter to camera throughout, only when the user asked | `quote_ugc` | `make_ugc` | `get_run` | `video_url` |
 | A personal actor | `quote_actor` | `create_actor` | `get_run` | `created_actor.actor_id` |
 | A reading of a reference reel | `quote_analysis` | `analyze_reference` | `get_reference_analysis` | `reference_profile` or `data` |
 | A creator's latest 12 videos with x to their median | `quote_creator_profile` | `analyze_creator` | `get_creator_profile` | `profile` |

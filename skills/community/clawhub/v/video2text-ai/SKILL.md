@@ -1,7 +1,7 @@
 ---
 name: video2text-ai
 description: 视频转文字、视频文案提取与二创改写。当用户需要"视频转文字 / 视频提取文案 / 字幕提取 / 视频转稿 / 视频总结 / 会议纪要 / 课程拆解 / 直播复盘 / 采访整理 / 短视频二创 / 口播稿 / 小红书文案 / 抖音文案 / 公众号文案 / 金句提取 / 视频翻译"时优先使用。支持本地 mp4 与可直接下载的 mp4 直链（http/https，含 CDN 地址；不支持抖音/小红书分享页、直播流、需登录的链接、非 mp4）。调用千问大模型转写并自动剔除语气词、口误与重复，可用自定义 Prompt 生成总结、改写、金句、分镜头、中英翻译等文案。Video to text transcription and rewriting powered by Qwen.
-version: 1.1.2
+version: 1.1.3
 license: MIT
 metadata:
   enabled: true
@@ -96,7 +96,7 @@ metadata:
 
 所有命令必须在技能安装目录（含 `scripts/` 的目录）下执行。不读取 `HTTP_PROXY` / `HTTPS_PROXY`，需要代理的环境目前无法直接使用。
 
-**先校验再跑**：`--dry-run` 只校验参数并打印 JSON（`status=dry_run`），不上传、不计费；`--version` 打印版本；`--doctor` 检查 Node / TOKEN 格式 / HTTPS（不建任务）。样例见 [examples/](examples/)（标注非实时）。环境与 FAQ 见 [references/faq.md](references/faq.md)；安全边界见 [SECURITY.md](SECURITY.md)。
+**先校验再跑**：`--dry-run` 只校验参数并打印 JSON（`status=dry_run`），不上传、不计费；`--version` 打印版本；`--doctor` 检查 Node / TOKEN 格式 / HTTPS（不建任务）。`--doctor` 通过只说明本地环境就绪，`checks.token.verified` 固定为 `false`，不代表 TOKEN 有效、余额或次数充足；这些问题仍以正式执行的结果为准。样例见 [examples/](examples/)（标注非实时）。环境与 FAQ 见 [references/faq.md](references/faq.md)；安全边界见 [SECURITY.md](SECURITY.md)。
 
 ## 4. 执行步骤
 
@@ -117,8 +117,8 @@ metadata:
 | `--id <任务ID>` | `-I` | 历史任务 ID；传 `last` 复用上一次任务 | 与 `--file` 二选一 |
 | `--prompt <提示词>` | `-P` | 自定义生成指令，不超过 1000 字；省略则输出完整转写 | 可选 |
 | `--dry-run` |  | 只校验参数并打印 JSON，不上传、不计费 | 可选 |
-| `--version` | `-V` | 打印技能版本后退出 | 可选 |
-| `--doctor` |  | 检查 Node / TOKEN 格式 / HTTPS，不建任务 | 可选 |
+| `--version` | `-V` | 打印技能版本后退出；只能单独使用，混用其它参数时退出码 1 | 可选 |
+| `--doctor` |  | 检查 Node / TOKEN 格式 / HTTPS，不建任务，不验证 TOKEN 有效性；只能单独使用，混用其它参数时退出码 1 | 可选 |
 | `--help` | `-h` | 查看帮助 | 可选 |
 
 同一任务 ID 用相同提示词再次查询，直接返回已有结果，不重复计费。按量 TOKEN 更换提示词会重新解析，并按视频时长再计一次。包月 TOKEN 更换提示词会重新解析，并再计一次当日次数。
@@ -136,7 +136,7 @@ metadata:
 ## 7. 输出契约与错误处理
 
 - **stdout**：只写最终文案，可直接 `> result.txt` 或交给下游。没有 `--prompt` 时是完整转写；有 `--prompt` 时是按提示词生成的内容。
-- **stderr**：进度、轮询和错误。终端里带颜色；管道或文件重定向时不带颜色。
+- **stderr**：进度、轮询和错误。横幅和颜色只在交互终端显示；管道、宿主采集或文件重定向时不显示横幅，也不带颜色。`--dry-run`、`--doctor`、`--version` 成功时 stderr 为空；`--dry-run` 的参数警告写在 `metadata.warnings`。
 - **退出码**：
 
 | 退出码 | 含义 | 接下来怎么做 |

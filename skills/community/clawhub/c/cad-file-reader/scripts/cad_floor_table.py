@@ -85,12 +85,12 @@ def row_pitch(texts: list[dict]) -> float:
 
 
 def _header_kind(txt: str, cfg: dict) -> str | None:
-    n = norm(txt)
+    n = norm(txt).lower()
     n = re.sub(r"\((m|mm)\)$", "", n)
     hdr = cfg.get("header") or {}
     for kind in ("floor_no", "elev_arch", "elev_struct", "height", "elev_any", "concrete"):
         for alias in hdr.get(kind) or []:
-            if n == norm(alias):
+            if n == norm(alias).lower():
                 return kind
     return None
 
@@ -149,26 +149,111 @@ def find_header(texts: list[dict], cfg: dict, pitch: float) -> list[dict]:
     return gs[0] if gs else []
 
 
+def _has_number(t: dict) -> bool:
+    s = norm(t.get("text"))
+    if not s:
+        return False
+    if to_num(s) is not None:
+        return True
+    if _pure_int(s) is not None:
+        return True
+    return bool(re.search(r"[CＣ]\d{2,3}", s))  # 混凝土等级 C35 之类
+
+
+def _only_data_rows(cand: list[dict]) -> list[dict]:
+    """按 y 聚行，丢掉不含数字的行（标题、旁注）。行容差用相邻 y 间隙中位数的 0.6 倍。"""
+    if len(cand) < 2:
+        return cand
+    ys = sorted(float(t["y"]) for t in cand)
+    gaps = [ys[i + 1] - ys[i] for i in range(len(ys) - 1) if ys[i + 1] - ys[i] > 1e-6]
+    if not gaps:
+        return cand
+    tol = median(gaps) * 0.6
+    rows: list[list[dict]] = []
+    for t in sorted(cand, key=lambda t: float(t["y"])):
+        if rows and float(t["y"]) - float(rows[-1][-1]["y"]) <= tol:
+            rows[-1].append(t)
+        else:
+            rows.append([t])
+    keep = [t for row in rows if any(_has_number(x) for x in row) for t in row]
+    return keep if keep else cand
+
+
+def _x_clusters(texts: list[dict], tol: float) -> list[list[dict]]:
+    """按 x 把文字聚成列簇（列内对齐方式不同、x 会有小幅偏移）。"""
+    rows = sorted(texts, key=lambda t: float(t["x"]))
+    out: list[list[dict]] = []
+    for t in rows:
+        if out and float(t["x"]) - float(out[-1][-1]["x"]) <= tol:
+            out[-1].append(t)
+        else:
+            out.append([t])
+    return out
+
+
 def assign_columns(texts: list[dict], header: list[dict], pitch: float,
                    cfg: dict | None = None) -> dict:
-    """按表头 x 锚定列，容差取最小列距的 45%。"""
+    """把数据文字分到列。
+
+    表头与数据的对齐方式不总一致（表头居中、数据右对齐或左对齐时 x 能差半个列宽），
+    只按「离表头最近且在 45% 列距内」会把整列漂到相邻列（北塔「标高H」列整列落进
+    「层号」列，层号就成了 -5.950、标高全空）。所以改成两步：
+    ① 数据按 x 聚成列簇；② 簇数等于列数时按 x 顺序与表头一一对应（不依赖对齐），
+    簇数不等时退回「簇中心→最近表头」的贪心匹配。
+    """
     cfg = cfg if cfg is not None else load_rules()
-    xs = sorted(h["x"] for h in header)
-    gaps = [xs[i + 1] - xs[i] for i in range(len(xs) - 1)]
-    tol = (min(gaps) if gaps else pitch * 2) * 0.45
-    cols: dict[str, list[dict]] = {h["kind"]: [] for h in header}
+    hdr = sorted(header, key=lambda h: float(h["x"]))
+    cols: dict[str, list[dict]] = {}
+    uniq, used = [], set()
+    for h in hdr:
+        if h["kind"] in used:
+            continue
+        used.add(h["kind"])
+        uniq.append(h)
+    hdr = uniq
+    for h in hdr:
+        cols[h["kind"]] = []
+    if not hdr:
+        return cols
+    xs = [float(h["x"]) for h in hdr]
+    gaps = [xs[i + 1] - xs[i] for i in range(len(xs) - 1) if xs[i + 1] > xs[i]]
+    mingap = min(gaps) if gaps else (pitch * 2 if pitch > 0 else 1.0)
+    tol = max(mingap * 0.45, 1e-6)
+    # 只取表头横向范围内的数据文字（表头所在的 y 附近以外的都算候选，行聚类后面再筛）
+    lo, hi = xs[0] - mingap * 2.2, xs[-1] + mingap * 2.2
+    cand = []
     for t in texts:
-        tx, ty = float(t["x"]), float(t["y"])
-        best, bd = None, None
-        for h in header:
-            d = abs(tx - h["x"])
-            if d <= tol and (bd is None or d < bd):
-                best, bd = h, d
-        if best is not None:
-            cols[best["kind"]].append(t)
-    # 表头文字本身不算数据
-    for k in cols:
-        cols[k] = [t for t in cols[k] if _header_kind(t.get("text"), cfg) != k]
+        tx = float(t["x"])
+        if not (lo <= tx <= hi):
+            continue
+        k = _header_kind(t.get("text"), cfg)
+        if k is not None:
+            continue  # 表头/组标题文字不算数据
+        cand.append(t)
+    # 先按 y 聚成行，只保留「含数字」的数据行：表头下方的组标题（「结构层楼面标高」
+    # 「结构层高」）、旁注（「底部加强区」「裙房柱：C40」）会被当作数据簇，把列对齐带偏。
+    cand = _only_data_rows(cand)
+    clusters = _x_clusters(cand, tol)
+    # 不含任何数字的簇是旁注（「底部加强部位」这类），会抢层号列；直接剔除
+    clusters = [cl for cl in clusters if any(_has_number(t) for t in cl)]
+    if len(clusters) == len(hdr):
+        for h, cl in zip(hdr, clusters):
+            cols[h["kind"]].extend(cl)
+        return cols
+    # 簇数不等：簇中心→最近表头贪心（每个表头只用一次）
+    centers = []
+    for cl in clusters:
+        cx = sum(float(t["x"]) for t in cl) / len(cl)
+        centers.append((cx, cl))
+    pairs = sorted(((abs(cx - float(h["x"])), ci, hi) for ci, (cx, _) in enumerate(centers)
+                    for hi, h in enumerate(hdr) if abs(cx - float(h["x"])) <= mingap * 1.2))
+    used_c, used_h = set(), set()
+    for d, ci, hi in pairs:
+        if ci in used_c or hi in used_h:
+            continue
+        used_c.add(ci)
+        used_h.add(hi)
+        cols[hdr[hi]["kind"]].extend(centers[ci][1])
     return cols
 
 
@@ -402,18 +487,30 @@ def _parse_with_header(texts: list[dict], header: list[dict], pitch: float, cfg:
             "elev_struct_m": None if elev_s[i] is None else round(elev_s[i] * scale, 3),
             "elev_arch_m": None if elev_a[i] is None else round(elev_a[i] * scale, 3),
             "height_m": None if h is None else round(h * scale, 3),
+            "height_source": None if h is None else "drawing",
         })
 
-    # 层高交叉校验：相邻标高差 vs 层高列
+    # 层高交叉校验：本层—上层标高差 vs 本层行层高列。
+    # 层高表惯例是「某行的层高 = 上一层标高 − 本层标高」（本层净高），所以拿 h[i] 对
+    # elev[i+1]-elev[i]（拿 h[i] 对 elev[i]-elev[i-1] 会整体错一位）。最后一行的层高
+    # 没有上一行可比，只保留不校验。
+    # 不等且差异悬殊（层高列 < 0.6 倍或 > 1.6 倍标高差）时，判为层高列读错列/错位
+    # （南塔 2F 读到夹层文字 2.0，而真实层高 6.000），按标高差校正并留痕，不静默改数。
     checks = []
-    for i in range(1, len(floors)):
-        a, b = floors[i - 1]["elev_m"], floors[i]["elev_m"]
+    for i in range(0, len(floors) - 1):
+        a, b = floors[i]["elev_m"], floors[i + 1]["elev_m"]
         h = floors[i]["height_m"]
         if a is None or b is None or h is None:
             continue
         diff = round(b - a, 3)
         if abs(diff - h) > 0.15:
-            checks.append({"floor": floors[i]["name"], "elev_diff_m": diff, "height_m": h})
+            item = {"floor": floors[i]["name"], "elev_diff_m": diff, "height_m": h}
+            if h > 0 and diff > 0 and (h < 0.6 * diff or h > 1.6 * diff):
+                floors[i]["height_raw_m"] = h
+                floors[i]["height_m"] = diff
+                floors[i]["height_source"] = "elev_diff"
+                item["corrected_to_m"] = diff
+            checks.append(item)
 
     noisy = sum(1 for f in floors if str(f["name_source"]).startswith("inferred"))
     return {
@@ -506,11 +603,13 @@ def render_md(res: dict, cfg: dict, src: str) -> str:
         L.append("")
         ch = t.get("height_checks") or []
         if ch:
-            L.append("**层高与相邻标高差不一致的行（可能是夹层、错层，或抄错）：**")
+            L.append("**层高与相邻标高差不一致的行（夹层/错层、或层高列读错）：**")
             L.append("")
             for c in ch[:8]:
+                extra = (f" → 已按标高差校正为 {c['corrected_to_m']:.3f} m（原读 {c['height_m']:.3f}）"
+                         if c.get("corrected_to_m") is not None else "（保留图面值，请人工复核）")
                 L.append(f"- {c['floor']}：上下标高差 {c['elev_diff_m']:.3f} m，"
-                         f"层高列写 {c['height_m']:.3f} m")
+                         f"层高列写 {c['height_m']:.3f} m{extra}")
             L.append("")
         else:
             L.append("*层高列与相邻标高差一致（误差 ≤0.15 m）。*")
@@ -537,13 +636,37 @@ def main() -> int:
     ap.add_argument("detail", help="cad_scan 产出的 detail JSON")
     ap.add_argument("--out-dir", default=".")
     ap.add_argument("--prefix", default="")
+    ap.add_argument("--blocks-json", default="",
+                    help="块展开文本 JSON（geometry-blocks/v1，含 text_records）："
+                         "detail 模型空间无层高表时（层高表画在块定义内）用它补读")
+    ap.add_argument("--roi", default="",
+                    help="限定文本框 x0,y0,x1,y1：同一张图里有多处层高表（多图幅重复块、"
+                         "主楼/裙楼表）时只解析该区域")
     args = ap.parse_args()
 
+    def _clip(d: dict) -> dict:
+        if not args.roi:
+            return d
+        x0, y0, x1, y1 = (float(v) for v in args.roi.split(","))
+        recs = [t for t in (d.get("text_records") or [])
+                if x0 <= float(t.get("x") or 0) <= x1 and y0 <= float(t.get("y") or 0) <= y1]
+        return dict(d, text_records=recs)
+
     p = Path(args.detail)
-    detail = json.loads(p.read_text(encoding="utf-8"))
+    detail = _clip(json.loads(p.read_text(encoding="utf-8")))
     cfg = load_rules()
 
     tables, notes = collect(detail, cfg)
+    # 块定义内的层高表（南塔结构图：主楼层高/裙楼层高画在块里，模型空间没有文字）
+    if not tables and args.blocks_json:
+        bp = Path(args.blocks_json)
+        if bp.is_file():
+            bd = _clip(json.loads(bp.read_text(encoding="utf-8")))
+            t2, n2 = collect(bd, cfg)
+            if t2:
+                tables, notes = t2, ["层高表画在块定义内，模型空间没有；由块展开文本补读（--blocks-json）"] + n2
+            else:
+                notes = notes + [f"块展开文本（{bp.name}）也没解析出层高表：" + "；".join(n2[:2])]
     srcs = detail.get("source_paths") or []
     src = srcs[0] if isinstance(srcs, list) and srcs else str(detail.get("source_path") or p)
 

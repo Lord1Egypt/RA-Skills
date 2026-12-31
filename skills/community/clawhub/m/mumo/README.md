@@ -70,7 +70,7 @@ Either way, the skill ships the canonical `SKILL.md`, four cognitive-shape playb
 
 ### 4. Restart OpenClaw
 
-Fully exit and restart OpenClaw so it picks up both the new MCP server registration and the new skill. After restart, the mumo tools become available to the agent as `mumo__create_deliberation`, `mumo__ask_a_model`, `mumo__wait_for_round`, `mumo__append_round`, `mumo__get_session`, `mumo__list_sessions`, `mumo__list_models`, `mumo__share_session`, `mumo__get_credit`.
+Fully exit and restart OpenClaw so it picks up both the new MCP server registration and the new skill. After restart, the mumo tools become available to the agent as `mumo__create_deliberation`, `mumo__ask_a_model`, `mumo__wait_for_round`, `mumo__append_round`, `mumo__create_upload`, `mumo__get_session`, `mumo__list_sessions`, `mumo__list_models`, `mumo__share_session`, `mumo__get_credit`.
 
 The `coding` and `messaging` tool profiles expose configured MCP servers by default. If you're on the `minimal` profile, MCP tools are hidden — switch to `coding` or add an explicit override.
 

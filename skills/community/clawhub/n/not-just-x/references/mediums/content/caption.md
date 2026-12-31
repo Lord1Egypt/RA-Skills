@@ -7,7 +7,7 @@ Use when: social posts, image or video captions, threads and short personal upda
 - Keep the draft's short lines, one-line paragraphs and a punchline on its own line. Do not fold them into a denser block to look tidy.
 - Keep one joke, one emoji and one sign-off if the draft uses them; add none the writer did not use. Do not invent a feeling, memory or reaction to sound human.
 - In a thread, the first line says the concrete thing and each part makes sense when shared alone. Cut "a thread 🧵", "let that sink in" and numbered filler.
-- Shop or event caption: what, price, where, until when and how to order. One reason to care, then stop. Keep the writer's specific encouraging line ("Siapa tahu berikutnya giliran kamu pamer rok buatan sendiri!"); end with a plain instruction ("Kalau mau ikut, daftar lewat DM").
+- Shop or event caption: what, price, where, until when and how to order. One reason to care, then stop. Keep a real personal line, not a sales hook; if the user says it reads like an ad, cut the pitch line ("Siapa tahu berikutnya giliran kamu pamer rok buatan sendiri!") and end with a plain instruction ("Kalau mau ikut, daftar lewat DM"), without "sekarang", "yuk" or urgency.
 - Hashtags: keep the ones the user has in an edit; none to three, spelled right, in a new text.
 
 ## Avoid

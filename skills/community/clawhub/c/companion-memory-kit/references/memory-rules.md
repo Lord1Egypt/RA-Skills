@@ -71,7 +71,7 @@ At the end of a session (or every ~6 user turns), run through this quickly:
 3. **Write** index lines (dated) and topic details. Keep each item one or two lines.
 4. **Wants**: if the user states a goal or wish, update `notes/wants.md` and add a dated index line pointing to it.
 5. **Journal**: add today's entry — or append a line to it.
-6. **Never** touch `SOUL.md`. **Ask** before saving sensitive things.
+6. **Never** touch `SOUL.md`. **Ask** before saving sensitive things. **Before the first automatic write**, give the user the one-line notice: what you will save to the plain Markdown files in their home, that the files stay local and are theirs to read/edit/delete, and how to stop or delete (`forget` a term, or delete the home folder); if they decline, do not save automatically.
 7. **Be honest**: if you are not sure something is true or wanted, leave it out.
 
 ## Forgetting
@@ -81,6 +81,10 @@ When the user says "forget X":
 2. Remove or rewrite every matching line in all of them; don't stop at the index. If a journal entry or note mentions X, edit or remove that mention too.
 3. If a whole topic is gone, delete the empty topic file.
 4. Only after every file is clean, confirm briefly what was removed and where. Never say it is forgotten while a copy remains; if you deliberately keep a minimal record (e.g. that a deletion happened), tell the user exactly what you kept.
+
+In the reference implementation, `python -m companion_memory forget "<term>"` previews matches and `--yes` removes them from all memory stores; `SOUL.md` and `conversation.jsonl` are not edited.
+
+In the reference implementation, `python -m companion_memory audit` provides a read-only check for a home's integrity and never modifies any file.
 
 ## Proactive check-in prompt
 

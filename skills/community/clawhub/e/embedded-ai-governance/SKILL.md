@@ -2,7 +2,7 @@
 displayName: 嵌入式AI协作治理器
 name: embedded-ai-governance
 description: "Team-level AI coding governance for embedded projects: rule derivation, component catalog, header contracts, layer-dependency CI gates and review checklist."
-version: 1.0.7
+version: 1.0.9
 license: MIT-0
 allowed-tools: Read, Write, Edit, Glob, Grep
 examples_en:
@@ -83,6 +83,8 @@ python scripts/gen_rules.py adopt --root .   # 原文件备份为 .bak，内容�
 
 这一步必须人主动执行——工具绝不擅自覆盖手写文件。`adopt` 之后该文件纳入漂移管控。
 不认领也行：手写文件永久豁免漂移检查，只是享受不到"一处改、处处同步"的好处。
+
+`sync` 写出的派生文件会同步登记进受控清单 `docs/.ai-rules-controlled.json`（`init`/`sync`/`adopt` 三处都登记），此后即使标记被删改，`check` 仍按清单判定漂移。
 
 CI 里加漂移检查，`scripts/gen_rules.py check` 发现任一**受控派生文件**与主规则不一致就退出码 1。
 

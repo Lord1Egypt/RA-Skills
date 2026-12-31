@@ -1,0 +1,4 @@
+interface:
+  display_name: "ChatPine Install"
+  short_description: "Install or check a customer support widget on a website"
+  default_prompt: "Use $chatpine-install to check my layout for duplicate support widgets without sending messages."

@@ -2,4 +2,4 @@
 interface:
   display_name: "Your Downloader"
   short_description: "Downloads video, audio, subtitles and comments from YouTube and other sites with yt-dlp."
-  icon_small: "./assets/icon-small.svg"
+  icon_small: "./assets/icon-small.png"

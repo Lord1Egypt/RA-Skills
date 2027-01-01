@@ -126,7 +126,8 @@ def render(doc):
 {stick}
 <footer class="wrap" style="padding-block:26px;border-top:1px solid var(--line);font:400 12px/1.7 {kit.MONO};color:var(--muted)">{footer}</footer>
 {kit.DIALOG}
-<script>{kit.LIGHTBOX}</script>
+<script>{kit.LIGHTBOX}
+{kit.MOTION_JS}</script>
 </body></html>"""
 
 

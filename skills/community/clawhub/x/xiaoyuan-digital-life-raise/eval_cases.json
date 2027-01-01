@@ -1,0 +1,211 @@
+{
+  "schema": "xiaoyuan.raise_negotiation.eval_cases.v1",
+  "cases": [
+    {
+      "id": "R-01",
+      "args": ["--current-monthly", "15000", "--target-monthly", "20000", "--acceptable-monthly", "18000", "--bottom-monthly", "16000", "--months", "12"],
+      "expect": {
+        "current_to_target.monthly_gap": "5000.00",
+        "current_to_target.pct": "33.33",
+        "current_to_target.annual_gap": "60000.00",
+        "current_to_acceptable.monthly_gap": "3000.00",
+        "current_to_acceptable.pct": "20.00",
+        "current_to_acceptable.annual_gap": "36000.00",
+        "current_to_bottom.monthly_gap": "1000.00",
+        "current_to_bottom.pct": "6.67",
+        "current_to_bottom.annual_gap": "12000.00",
+        "target_stretch_band": "20_to_35pct",
+        "employer_cap.provided": false,
+        "employer_cap.status": "not_provided",
+        "guard.does_not_predict_raise": true,
+        "guard.not_legal_tax_hr_advice": true
+      }
+    },
+    {
+      "id": "R-02",
+      "args": ["--current-monthly", "10000", "--target-monthly", "11000", "--acceptable-monthly", "10500", "--bottom-monthly", "10000"],
+      "expect": {
+        "current_to_target.monthly_gap": "1000.00",
+        "current_to_target.pct": "10.00",
+        "current_to_bottom.monthly_gap": "0.00",
+        "current_to_bottom.pct": "0.00",
+        "current_to_bottom.annual_gap": "0.00",
+        "target_stretch_band": "within_10pct",
+        "range.acceptable_minus_bottom_monthly": "500.00"
+      }
+    },
+    {
+      "id": "R-03",
+      "args": ["--current-monthly", "10000", "--target-monthly", "11000.01", "--acceptable-monthly", "10500", "--bottom-monthly", "10000"],
+      "expect": {
+        "current_to_target.monthly_gap": "1000.01",
+        "current_to_target.pct": "10.00",
+        "target_stretch_band": "10_to_20pct"
+      }
+    },
+    {
+      "id": "R-04",
+      "args": ["--current-monthly", "10000", "--target-monthly", "12000", "--acceptable-monthly", "11500", "--bottom-monthly", "10500"],
+      "expect": {
+        "current_to_target.pct": "20.00",
+        "target_stretch_band": "10_to_20pct"
+      }
+    },
+    {
+      "id": "R-05",
+      "args": ["--current-monthly", "10000", "--target-monthly", "12000.01", "--acceptable-monthly", "11500", "--bottom-monthly", "10500"],
+      "expect": {
+        "current_to_target.pct": "20.00",
+        "target_stretch_band": "20_to_35pct"
+      }
+    },
+    {
+      "id": "R-06",
+      "args": ["--current-monthly", "10000", "--target-monthly", "13500", "--acceptable-monthly", "13000", "--bottom-monthly", "11000"],
+      "expect": {
+        "current_to_target.pct": "35.00",
+        "target_stretch_band": "20_to_35pct",
+        "range.target_minus_acceptable_monthly": "500.00"
+      }
+    },
+    {
+      "id": "R-07",
+      "args": ["--current-monthly", "10000", "--target-monthly", "13500.01", "--acceptable-monthly", "13000", "--bottom-monthly", "11000"],
+      "expect": {
+        "current_to_target.pct": "35.00",
+        "target_stretch_band": "over_35pct"
+      }
+    },
+    {
+      "id": "R-08",
+      "args": ["--current-monthly", "20000", "--target-monthly", "24000", "--acceptable-monthly", "22000", "--bottom-monthly", "21000", "--months", "13"],
+      "expect": {
+        "current_to_target.annualized": "312000.00",
+        "current_to_target.annual_gap": "52000.00",
+        "current_to_target.pct": "20.00",
+        "current_to_acceptable.annual_gap": "26000.00",
+        "current_to_bottom.annual_gap": "13000.00",
+        "target_stretch_band": "10_to_20pct"
+      }
+    },
+    {
+      "id": "R-09",
+      "args": ["--current-monthly", "15000", "--target-monthly", "20000", "--acceptable-monthly", "18000", "--bottom-monthly", "16000", "--employer-cap-monthly", "20000"],
+      "expect": {
+        "employer_cap.provided": true,
+        "employer_cap.cap_minus_target_monthly": "0.00",
+        "employer_cap.cap_minus_acceptable_monthly": "2000.00",
+        "employer_cap.cap_minus_bottom_monthly": "4000.00",
+        "employer_cap.status": "meets_target"
+      }
+    },
+    {
+      "id": "R-10",
+      "args": ["--current-monthly", "15000", "--target-monthly", "20000", "--acceptable-monthly", "18000", "--bottom-monthly", "16000", "--employer-cap-monthly", "19000"],
+      "expect": {
+        "employer_cap.cap_minus_target_monthly": "-1000.00",
+        "employer_cap.cap_minus_acceptable_monthly": "1000.00",
+        "employer_cap.cap_minus_bottom_monthly": "3000.00",
+        "employer_cap.status": "between_acceptable_and_target"
+      }
+    },
+    {
+      "id": "R-11",
+      "args": ["--current-monthly", "15000", "--target-monthly", "20000", "--acceptable-monthly", "18000", "--bottom-monthly", "16000", "--employer-cap-monthly", "18000"],
+      "expect": {
+        "employer_cap.cap_minus_target_monthly": "-2000.00",
+        "employer_cap.cap_minus_acceptable_monthly": "0.00",
+        "employer_cap.cap_minus_bottom_monthly": "2000.00",
+        "employer_cap.status": "between_acceptable_and_target"
+      }
+    },
+    {
+      "id": "R-12",
+      "args": ["--current-monthly", "15000", "--target-monthly", "20000", "--acceptable-monthly", "18000", "--bottom-monthly", "16000", "--employer-cap-monthly", "17000"],
+      "expect": {
+        "employer_cap.cap_minus_target_monthly": "-3000.00",
+        "employer_cap.cap_minus_acceptable_monthly": "-1000.00",
+        "employer_cap.cap_minus_bottom_monthly": "1000.00",
+        "employer_cap.status": "between_bottom_and_acceptable"
+      }
+    },
+    {
+      "id": "R-13",
+      "args": ["--current-monthly", "15000", "--target-monthly", "20000", "--acceptable-monthly", "18000", "--bottom-monthly", "16000", "--employer-cap-monthly", "16000"],
+      "expect": {
+        "employer_cap.cap_minus_bottom_monthly": "0.00",
+        "employer_cap.status": "between_bottom_and_acceptable"
+      }
+    },
+    {
+      "id": "R-14",
+      "args": ["--current-monthly", "15000", "--target-monthly", "20000", "--acceptable-monthly", "18000", "--bottom-monthly", "16000", "--employer-cap-monthly", "15500"],
+      "expect": {
+        "employer_cap.cap_minus_target_monthly": "-4500.00",
+        "employer_cap.cap_minus_acceptable_monthly": "-2500.00",
+        "employer_cap.cap_minus_bottom_monthly": "-500.00",
+        "employer_cap.status": "below_bottom"
+      }
+    },
+    {
+      "id": "R-15",
+      "args": ["--current-monthly", "20000", "--target-monthly", "20001", "--acceptable-monthly", "20000.50", "--bottom-monthly", "20000", "--months", "12"],
+      "expect": {
+        "current_to_target.pct": "0.01",
+        "current_to_target.annual_gap": "12.00",
+        "current_to_target.annualized": "240012.00",
+        "target_stretch_band": "within_10pct"
+      }
+    }
+  ],
+  "invalid_cases": [
+    {
+      "id": "R-E01",
+      "desc": "当前月薪为 0",
+      "args": ["--current-monthly", "0", "--target-monthly", "20000", "--acceptable-monthly", "18000", "--bottom-monthly", "16000"],
+      "exit_code": 2
+    },
+    {
+      "id": "R-E02",
+      "desc": "目标月薪为负",
+      "args": ["--current-monthly", "15000", "--target-monthly", "-20000", "--acceptable-monthly", "18000", "--bottom-monthly", "16000"],
+      "exit_code": 2
+    },
+    {
+      "id": "R-E03",
+      "desc": "目标低于可接受",
+      "args": ["--current-monthly", "15000", "--target-monthly", "17000", "--acceptable-monthly", "18000", "--bottom-monthly", "16000"],
+      "exit_code": 2
+    },
+    {
+      "id": "R-E04",
+      "desc": "底线低于当前",
+      "args": ["--current-monthly", "15000", "--target-monthly", "20000", "--acceptable-monthly", "18000", "--bottom-monthly", "14000"],
+      "exit_code": 2
+    },
+    {
+      "id": "R-E05",
+      "desc": "目标月薪超过两位小数",
+      "args": ["--current-monthly", "15000", "--target-monthly", "20000.123", "--acceptable-monthly", "18000", "--bottom-monthly", "16000"],
+      "exit_code": 2
+    },
+    {
+      "id": "R-E06",
+      "desc": "months 超出 1–24",
+      "args": ["--current-monthly", "15000", "--target-monthly", "20000", "--acceptable-monthly", "18000", "--bottom-monthly", "16000", "--months", "25"],
+      "exit_code": 2
+    },
+    {
+      "id": "R-E07",
+      "desc": "缺少必填 --bottom-monthly",
+      "args": ["--current-monthly", "15000", "--target-monthly", "20000", "--acceptable-monthly", "18000"],
+      "exit_code": 2
+    },
+    {
+      "id": "R-E08",
+      "desc": "老板口头上限为 0",
+      "args": ["--current-monthly", "15000", "--target-monthly", "20000", "--acceptable-monthly", "18000", "--bottom-monthly", "16000", "--employer-cap-monthly", "0"],
+      "exit_code": 2
+    }
+  ]
+}

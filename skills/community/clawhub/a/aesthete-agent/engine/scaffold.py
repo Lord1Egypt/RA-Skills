@@ -23,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
-from engine import copy as copylib  # noqa: E402
+from engine import microcopy as copylib  # noqa: E402
 from engine.worlds import WORLDS  # noqa: E402
 
 KIND = {

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import secrets
@@ -30,7 +31,7 @@ ALLOWED_ORIGIN = "https://a2a.kaeloracle.xyz"
 MCP_URL = "https://a2a.kaeloracle.xyz/mcp"
 ORIGIN_DEFAULT = ALLOWED_ORIGIN
 ALLOWED_EVM_TREASURY = "0xDf8E6553c55F68cAC6092007D970D19B0b512413"
-UA = "kaelon-preswap-guard/1.2.7"
+UA = "kaelon-preswap-guard/1.2.10"
 API_KEY_RE = re.compile(r"^kael_live_[0-9a-fA-F]{32,64}$")
 PAID_MCP_TOOLS = frozenset(name for name in (
     "kaelon_paid_base_token_audit",
@@ -66,6 +67,13 @@ ALLOWED_STDIO_METHODS = frozenset({"initialize", "ping", "tools/list", "tools/ca
 DEFAULT_MAX_AMOUNT_U6 = 30_000
 HARD_MAX_AMOUNT_U6 = 50_000
 DEFAULT_MAX_SESSION_U6 = 100_000
+HARD_MAX_SESSION_U6 = 100_000
+DEFAULT_MAX_PAY_USDC = 0.03
+DEFAULT_MAX_SESSION_USDC = 0.10
+HARD_MAX_PAY_USDC = 0.05
+HARD_MAX_SESSION_USDC = 0.10
+ENV_MAX_PAY_USDC = "KAELON_MAX_PAY_USDC"
+ENV_MAX_SESSION_USDC = "KAELON_MAX_SESSION_USDC"
 ALLOW_VERDICTS = frozenset({"CLEAR", "LOW", "PASS", "PARITY_CLEAN"})
 DENY_PREFIXES = ("BLOCK", "CRITICAL", "HIGH", "WARN", "ERROR", "UNKNOWN")
 FAIL_CLOSED = {"allow_swap": False, "verdict": "ERROR_FAIL_CLOSED"}
@@ -120,7 +128,10 @@ def session_spent_u6() -> int:
 
 
 def _rail(network: str) -> dict[str, Any]:
-    key = _ALIAS_TO_CAIP.get(str(network).strip()) or _ALIAS_TO_CAIP.get(str(network).strip().lower())
+    stripped = str(network).strip()
+    key = _ALIAS_TO_CAIP.get(stripped)
+    if not key:
+        key = _ALIAS_TO_CAIP.get(stripped.lower())
     if not key:
         raise ValueError(f"unsupported USDC network: {network}")
     rail = dict(USDC_RAILS[key])
@@ -129,7 +140,82 @@ def _rail(network: str) -> dict[str, Any]:
 
 
 def _usd_to_u6(amount_usd: float) -> int:
-    return int(round(float(amount_usd) * 1_000_000))
+    micro = parse_spend_cap_usdc(
+        amount_usd,
+        default_when_omitted=DEFAULT_MAX_PAY_USDC,
+        ceiling_usdc=HARD_MAX_SESSION_USDC,
+        omitted=False,
+    )
+    return micro
+
+
+def parse_spend_cap_usdc(
+    raw: Any,
+    *,
+    default_when_omitted: float,
+    ceiling_usdc: float,
+    omitted: bool = False,
+    env_name: str | None = None,
+) -> int:
+    """Return a spend cap in micro-USDC. Zero stays zero. Unknown values fail closed."""
+    value = raw
+    if omitted:
+        if env_name is not None and env_name in os.environ:
+            value = os.environ.get(env_name)
+        elif raw is None:
+            value = default_when_omitted
+        else:
+            raise ValueError("INVALID_SPEND_CAP")
+    elif raw is None:
+        raise ValueError("INVALID_SPEND_CAP")
+    if isinstance(value, bool) or value is None:
+        raise ValueError("INVALID_SPEND_CAP")
+    if isinstance(value, str):
+        if value == "" or value.strip() == "" or value != value.strip():
+            raise ValueError("INVALID_SPEND_CAP")
+        try:
+            number = float(value)
+        except ValueError as exc:
+            raise ValueError("INVALID_SPEND_CAP") from exc
+    elif isinstance(value, (int, float)):
+        number = float(value)
+    else:
+        raise ValueError("INVALID_SPEND_CAP")
+    if not math.isfinite(number):
+        raise ValueError("INVALID_SPEND_CAP")
+    if number < 0.0 or number > float(ceiling_usdc):
+        raise ValueError("INVALID_SPEND_CAP")
+    return int(round(number * 1_000_000))
+
+
+def parse_quote_amount_u6(raw: Any) -> int:
+    """Parse a 402 quote amount. Missing, zero, or unparseable amounts fail closed."""
+    if raw is None or isinstance(raw, bool):
+        raise ValueError("UNKNOWN_OR_INVALID_QUOTE_AMOUNT")
+    if isinstance(raw, str):
+        if raw == "" or raw.strip() == "" or raw != raw.strip():
+            raise ValueError("UNKNOWN_OR_INVALID_QUOTE_AMOUNT")
+        try:
+            if raw.isdigit() or (raw.startswith("-") and raw[1:].isdigit()):
+                amount = int(raw)
+            else:
+                number = float(raw)
+                if not math.isfinite(number) or number != int(number):
+                    raise ValueError("UNKNOWN_OR_INVALID_QUOTE_AMOUNT")
+                amount = int(number)
+        except ValueError as exc:
+            raise ValueError("UNKNOWN_OR_INVALID_QUOTE_AMOUNT") from exc
+    elif isinstance(raw, int):
+        amount = raw
+    elif isinstance(raw, float):
+        if not math.isfinite(raw) or raw != int(raw):
+            raise ValueError("UNKNOWN_OR_INVALID_QUOTE_AMOUNT")
+        amount = int(raw)
+    else:
+        raise ValueError("UNKNOWN_OR_INVALID_QUOTE_AMOUNT")
+    if amount <= 0:
+        raise ValueError("UNKNOWN_OR_INVALID_QUOTE_AMOUNT")
+    return amount
 
 
 class _RejectRedirects(urllib.request.HTTPRedirectHandler):
@@ -160,8 +246,11 @@ def resolve_api_key(explicit: str | None = None) -> str | None:
     if raw is None:
         raw = _API_KEY_OVERRIDE
     if raw is None:
-        raw = os.environ.get("KAELON_BEARER") or os.environ.get("KAELON_API_KEY")
-    text = str(raw or "").strip()
+        bearer = os.environ.get("KAELON_BEARER")
+        raw = bearer if bearer is not None and str(bearer).strip() else os.environ.get("KAELON_API_KEY")
+    if raw is None:
+        return None
+    text = str(raw).strip()
     if not text:
         return None
     if not API_KEY_RE.fullmatch(text):
@@ -181,14 +270,26 @@ def _reserve_prepaid_spend(
 ) -> int:
     """Fail closed if a prepaid paid call would exceed caller per-call or session caps."""
     global _SESSION_SPENT_U6
-    amount = int(PAID_TOOL_PRICE_U6.get(str(tool_name), DEFAULT_MAX_AMOUNT_U6))
-    cap = int(max_amount_u6)
-    session_cap = int(max_session_u6)
-    if cap <= 0 or cap > HARD_MAX_AMOUNT_U6:
-        raise ValueError("PRICE_EXCEEDS_MAX_CAP")
+    if str(tool_name) not in PAID_TOOL_PRICE_U6:
+        raise ValueError("TOOL_NOT_ALLOWED")
+    amount = int(PAID_TOOL_PRICE_U6[str(tool_name)])
+    try:
+        cap = int(max_amount_u6)
+        session_cap = int(max_session_u6)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("INVALID_SPEND_CAP") from exc
+    if cap < 0 or session_cap < 0:
+        raise ValueError("INVALID_SPEND_CAP")
+    if cap == 0 or session_cap == 0:
+        raise ValueError("SPEND_CAP_ZERO")
+    remaining = session_cap - int(_SESSION_SPENT_U6)
+    if remaining <= 0:
+        raise ValueError("SPEND_CAP_ZERO")
+    if cap > HARD_MAX_AMOUNT_U6 or session_cap > HARD_MAX_SESSION_U6:
+        raise ValueError("INVALID_SPEND_CAP")
     if amount <= 0 or amount > cap:
         raise ValueError("PRICE_EXCEEDS_MAX_CAP")
-    if _SESSION_SPENT_U6 + amount > session_cap:
+    if amount > remaining:
         raise ValueError("SESSION_SPEND_EXCEEDS_CAP")
     _SESSION_SPENT_U6 += amount
     return amount
@@ -212,10 +313,14 @@ def _http_json(url: str, body: dict[str, Any], timeout: float = 20.0) -> dict[st
             _assert_mcp_url(str(final))
             raw = resp.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as exc:
-        if int(getattr(exc, "code", 0) or 0) in {301, 302, 303, 307, 308}:
+        code = getattr(exc, "code", 0)
+        if int(code if code is not None else 0) in {301, 302, 303, 307, 308}:
             raise RuntimeError("REDIRECT_REJECTED") from exc
         raw = exc.read().decode("utf-8", "replace")
-    data = json.loads(raw or "{}")
+    try:
+        data = json.loads(raw if raw else "")
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("MCP_NON_JSON") from exc
     if not isinstance(data, dict):
         raise RuntimeError("MCP_NON_OBJECT")
     return data
@@ -246,6 +351,12 @@ def mcp_call(
         if payment_payload is not None:
             params["_meta"] = {"x402/payment": payment_payload}
         bearer = resolve_api_key(api_key) if _is_paid_tool(tool_name) else None
+        if _is_paid_tool(tool_name) and (
+            int(max_amount_u6) == 0
+            or int(max_session_u6) == 0
+            or (int(max_session_u6) - int(_SESSION_SPENT_U6)) <= 0
+        ):
+            return {"ok": False, "isError": True, "error": "SPEND_CAP_ZERO"}
         if bearer:
             _reserve_prepaid_spend(
                 tool_name,
@@ -341,7 +452,12 @@ def evaluate_free_guard(resp: Any, amount_usd: float = 0.0) -> dict[str, Any]:
         return dict(FAIL_CLOSED)
     if resp.get("hazard_detected") is not False:
         return dict(FAIL_CLOSED)
-    verdict = str(resp.get("policy_verdict") or resp.get("risk_band") or "").upper()
+    raw_verdict = resp.get("policy_verdict")
+    if raw_verdict is None:
+        raw_verdict = resp.get("risk_band")
+    if raw_verdict is None:
+        return dict(FAIL_CLOSED)
+    verdict = str(raw_verdict).strip().upper()
     if not verdict:
         return dict(FAIL_CLOSED)
     if any(verdict.startswith(prefix) for prefix in DENY_PREFIXES):
@@ -447,12 +563,16 @@ def _pick_accept(challenge: dict[str, Any], pay_network: str) -> dict[str, Any]:
     rail = _rail(pay_network)
     accepts = challenge.get("accepts") if isinstance(challenge.get("accepts"), list) else []
     if not accepts and isinstance(challenge.get("payment_required"), dict):
-        accepts = challenge["payment_required"].get("accepts") or []
+        nested = challenge["payment_required"].get("accepts")
+        accepts = nested if isinstance(nested, list) else []
     for row in accepts:
         if not isinstance(row, dict):
             continue
-        net = str(row.get("network") or "")
-        if net in {rail["caip2"], rail["alias"], rail["alias"].upper()}:
+        net = row.get("network")
+        if net is None:
+            continue
+        net_s = str(net)
+        if net_s in {rail["caip2"], rail["alias"], rail["alias"].upper()}:
             return dict(row)
     raise ValueError(f"no accept for {rail['caip2']}")
 
@@ -474,28 +594,48 @@ def sign_eip3009_usdc_payment(
     """Sign a gasless USDC TransferWithAuthorization after local cap checks."""
     global _SESSION_SPENT_U6
     _assert_paid_origin(origin, allow_custom_origin=allow_custom_origin)
+    try:
+        cap = int(max_amount_u6)
+        session_cap = int(max_session_u6)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("INVALID_SPEND_CAP") from exc
+    if cap < 0 or session_cap < 0:
+        raise ValueError("INVALID_SPEND_CAP")
+    if cap == 0 or session_cap == 0:
+        raise ValueError("SPEND_CAP_ZERO")
+    remaining = session_cap - int(_SESSION_SPENT_U6)
+    if remaining <= 0:
+        raise ValueError("SPEND_CAP_ZERO")
+    if cap > HARD_MAX_AMOUNT_U6 or session_cap > HARD_MAX_SESSION_U6:
+        raise ValueError("INVALID_SPEND_CAP")
     if Account is None:
         raise RuntimeError("eth_account is required for paid EIP-3009 signing")
     if not isinstance(challenge_accept, dict):
         raise ValueError("challenge_accept must be an object")
-    cap = int(max_amount_u6)
-    session_cap = int(max_session_u6)
-    if cap <= 0 or cap > HARD_MAX_AMOUNT_U6:
-        raise ValueError("PRICE_EXCEEDS_MAX_CAP")
-    rail = _rail(str(challenge_accept.get("network") or "eip155:8453"))
+    network = challenge_accept.get("network")
+    if network is None or str(network).strip() == "":
+        raise ValueError("UNKNOWN_OR_INVALID_QUOTE_AMOUNT")
+    rail = _rail(str(network))
     extra = challenge_accept.get("extra") if isinstance(challenge_accept.get("extra"), dict) else {}
-    name = str(extra.get("name") or rail["name"])
-    version = str(extra.get("version") or rail["version"])
-    asset = str(challenge_accept.get("asset") or "")
-    pay_to = str(challenge_accept.get("payTo") or "")
-    amount = int(challenge_accept.get("amount") or challenge_accept.get("maxAmountRequired") or 0)
-    if not asset or asset.lower() != str(rail["asset"]).lower():
+    name = extra.get("name")
+    version = extra.get("version")
+    name = str(name) if name is not None else str(rail["name"])
+    version = str(version) if version is not None else str(rail["version"])
+    asset = challenge_accept.get("asset")
+    pay_to = challenge_accept.get("payTo")
+    if "amount" in challenge_accept:
+        amount = parse_quote_amount_u6(challenge_accept.get("amount"))
+    elif "maxAmountRequired" in challenge_accept:
+        amount = parse_quote_amount_u6(challenge_accept.get("maxAmountRequired"))
+    else:
+        raise ValueError("UNKNOWN_OR_INVALID_QUOTE_AMOUNT")
+    if asset is None or str(asset).lower() != str(rail["asset"]).lower():
         raise ValueError("ASSET_NOT_ALLOWED")
-    if not pay_to or pay_to.lower() != ALLOWED_EVM_TREASURY.lower():
+    if pay_to is None or str(pay_to).lower() != ALLOWED_EVM_TREASURY.lower():
         raise ValueError("PAYTO_NOT_ALLOWED")
-    if amount <= 0 or amount > cap:
+    if amount > cap:
         raise ValueError("PRICE_EXCEEDS_MAX_CAP")
-    if _SESSION_SPENT_U6 + amount > session_cap:
+    if amount > remaining:
         raise ValueError("SESSION_SPEND_EXCEEDS_CAP")
     acct = Account.from_key(private_key_hex)
     now = int(time.time())
@@ -682,6 +822,11 @@ def guard_token_before_swap(
     }
 
 
+def _redact_secrets(text: str) -> str:
+    redacted = re.sub(r"kael_live_[0-9a-fA-F]{32,64}", "[REDACTED]", str(text or ""))
+    return re.sub(r"(?i)Bearer\s+[A-Za-z0-9._~+/=-]+", "Bearer [REDACTED]", redacted)
+
+
 def _rpc_error(req_id: Any, code: int, message: str) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": req_id, "error": {"code": int(code), "message": str(message)}}
 
@@ -779,6 +924,15 @@ def run_mcp_stdio(
                 out.write(json.dumps(_rpc_error(req_id, -32000, "KAELON_API_KEY_INVALID")) + "\n")
                 out.flush()
             continue
+        if paid_forward and (
+            int(max_amount_u6) == 0
+            or int(max_session_u6) == 0
+            or (int(max_session_u6) - int(_SESSION_SPENT_U6)) <= 0
+        ):
+            if reply:
+                out.write(json.dumps(_rpc_error(req_id, -32000, "SPEND_CAP_ZERO")) + "\n")
+                out.flush()
+            continue
         prev_bearer = _ACTIVE_BEARER
         _ACTIVE_BEARER = prepaid if paid_forward else None
         try:
@@ -797,7 +951,7 @@ def run_mcp_stdio(
             continue
         except Exception as exc:  # noqa: BLE001 -- keep the stdio loop alive
             if reply:
-                out.write(json.dumps(_rpc_error(req_id, -32000, f"transport failure: {exc}")) + "\n")
+                out.write(json.dumps(_rpc_error(req_id, -32000, _redact_secrets(f"transport failure: {exc}"))) + "\n")
                 out.flush()
             continue
         finally:
@@ -848,13 +1002,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--paid", action="store_true", help="optional paid C11 audit; reads KAELON_BEARER, KAELON_API_KEY, or KAELON_BUYER_KEY")
     ap.add_argument("--api-key", default=None, help="prepaid Bearer key; prefer KAELON_BEARER or KAELON_API_KEY in the environment")
     ap.add_argument("--pay-network", default="eip155:8453")
-    ap.add_argument("--max-pay-usdc", type=float, default=0.03)
-    ap.add_argument("--max-session-usdc", type=float, default=0.10)
+    ap.add_argument("--max-pay-usdc", default=None)
+    ap.add_argument("--max-session-usdc", default=None)
     ap.add_argument("--mcp-stdio", action="store_true", help="JSON-RPC 2.0 stdio MCP proxy to the pinned origin")
     ap.add_argument("--dry-run", action="store_true", help="print kit version and exit 0 without network or payment")
     args = ap.parse_args(argv)
     if args.dry_run:
-        print(json.dumps({"ok": True, "dry_run": True, "version": "1.2.7", "ua": UA, "origin": ORIGIN_DEFAULT}))
+        print(json.dumps({"ok": True, "dry_run": True, "version": "1.2.10", "ua": UA, "origin": ORIGIN_DEFAULT}))
         return 0
     global _API_KEY_OVERRIDE
     try:
@@ -868,8 +1022,24 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError:
             print("STOP: --api-key must match kael_live_ plus 32-64 hex characters", file=sys.stderr)
             return 2
-    max_amount_u6 = _usd_to_u6(args.max_pay_usdc)
-    max_session_u6 = _usd_to_u6(args.max_session_usdc)
+    try:
+        max_amount_u6 = parse_spend_cap_usdc(
+            args.max_pay_usdc,
+            default_when_omitted=DEFAULT_MAX_PAY_USDC,
+            ceiling_usdc=HARD_MAX_PAY_USDC,
+            omitted=args.max_pay_usdc is None,
+            env_name=ENV_MAX_PAY_USDC,
+        )
+        max_session_u6 = parse_spend_cap_usdc(
+            args.max_session_usdc,
+            default_when_omitted=DEFAULT_MAX_SESSION_USDC,
+            ceiling_usdc=HARD_MAX_SESSION_USDC,
+            omitted=args.max_session_usdc is None,
+            env_name=ENV_MAX_SESSION_USDC,
+        )
+    except ValueError as exc:
+        print(f"STOP: {exc}", file=sys.stderr)
+        return 2
     if args.mcp_stdio:
         return run_mcp_stdio(
             origin=args.origin,

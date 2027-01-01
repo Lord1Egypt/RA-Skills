@@ -11,7 +11,7 @@ ROOT = os.path.join(HERE, "..")
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-from engine import cli, copy, render, scaffold, wow  # noqa: E402
+from engine import cli, microcopy, render, scaffold, wow  # noqa: E402
 from engine.worlds import WORLDS  # noqa: E402
 
 BRIEF = os.path.join(ROOT, "engine", "examples", "brief-full.json")
@@ -40,12 +40,12 @@ class TestScaffold(unittest.TestCase):
             scaffold.scaffold(self.brief, "nope")
 
     def test_copy_rules(self):
-        self.assertTrue(copy.audit_copy(["lorem ipsum"]))
-        self.assertTrue(copy.audit_copy(["提交"]))
-        self.assertTrue(copy.audit_copy(["Oops, something went wrong"]))
-        self.assertEqual(copy.audit_copy(["预约夜展", "填完即收到确认。"]), [])
-        self.assertEqual(copy.suggest_cta({"goal": "夜场展览"}), "预约看展")
-        self.assertEqual(copy.suggest_cta({"goal": "x", "cta": "立刻预约"}), "立刻预约")
+        self.assertTrue(microcopy.audit_copy(["lorem ipsum"]))
+        self.assertTrue(microcopy.audit_copy(["提交"]))
+        self.assertTrue(microcopy.audit_copy(["Oops, something went wrong"]))
+        self.assertEqual(microcopy.audit_copy(["预约夜展", "填完即收到确认。"]), [])
+        self.assertEqual(microcopy.suggest_cta({"goal": "夜场展览"}), "预约看展")
+        self.assertEqual(microcopy.suggest_cta({"goal": "x", "cta": "立刻预约"}), "立刻预约")
 
     def test_minimal_brief_type_worlds(self):
         brief = {"goal": "做一个产品页", "content": ["产品", "规格"], "tone": ["直接"]}

@@ -4,7 +4,7 @@
   "name": "活动 / 会议",
   "status": "built",
   "source": "docs/demo/w-event.html",
-  "sha256": "b293c9c854e2b09aeab622d911c3963196f4c323219ea5280725d180834bc514",
+  "sha256": "1da51f7c65a8ea19430b851fceab039e0853f28ce9eaa71637fde3945974a83e",
   "palette": {
     "bg": "#12151C",
     "ink": "#ECE7DC",
@@ -73,7 +73,7 @@
         "kind": "section"
       }
     ],
-    "chars": 841,
+    "chars": 1676,
     "figures": 3,
     "tables": 1,
     "images": 4,

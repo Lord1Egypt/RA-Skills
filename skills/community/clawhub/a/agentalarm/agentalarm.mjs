@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // AgentAlarm for AI agents: pair this computer with the iPhone app, then ring encrypted alarms through the relay.
 //   agentalarm pair <CODE> [--name "My gateway"] [--relay URL]
-//   agentalarm ring "<alarm text>" [--id ID]
+//   agentalarm ring "<alarm text>" [--level alarm|notification|silent] [--id ID]
 //   agentalarm status
 //   agentalarm unpair
 // Config: ~/.config/agentalarm/config.json (mode 600; NanoClaw: /workspace/agent/.agentalarm), or $AGENTALARM_CONFIG. Node stdlib only.
@@ -21,7 +21,7 @@ const DEFAULT_RELAY = process.env.AGENTALARM_RELAY ?? 'https://api.agentalarm.ap
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { name: { type: 'string' }, relay: { type: 'string' }, id: { type: 'string' } },
+  options: { name: { type: 'string' }, relay: { type: 'string' }, id: { type: 'string' }, level: { type: 'string', default: 'alarm' } },
 });
 const [command, ...rest] = positionals;
 
@@ -81,13 +81,16 @@ switch (command) {
     break;
   }
   case 'ring': {
-    const text = rest.join(' ').trim() || die('usage: agentalarm ring "<alarm text>"');
+    const text = rest.join(' ').trim() || die('usage: agentalarm ring "<alarm text>" [--level alarm|notification|silent]');
     if (text.length > 500) die('alarm text is limited to 500 characters');
+    const level = values.level;
+    if (!['alarm', 'notification', 'silent'].includes(level)) die('--level must be alarm, notification or silent');
     const c = load();
     const id = values.id ?? randomUUID();
-    const box = seal(c.devicePublicKey, { t: text, at: new Date().toISOString() });
+    // The level travels inside the ciphertext. iPhones on 1.0 ignore it and ring every message as an alarm.
+    const box = seal(c.devicePublicKey, { t: text, at: new Date().toISOString(), ...(level !== 'alarm' && { l: level }) });
     await call(c.relay, 'POST', '/v1/alarms', { auth: c.sendToken, body: { id, ...box } });
-    console.log(`alarm sent: ${text}`);
+    console.log(`${level} sent: ${text}`);
     break;
   }
   case 'status': {

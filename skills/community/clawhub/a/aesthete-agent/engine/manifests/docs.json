@@ -4,7 +4,7 @@
   "name": "文档 / 知识库",
   "status": "built",
   "source": "docs/demo/w-docs.html",
-  "sha256": "74beaf6b05df2502561fb2992d50910e900686393797cf5a546874df279a44fb",
+  "sha256": "50fe4858d13ddba205e07f4e37b2f074a431d25af84e2faa7269eeae028c7b83",
   "palette": {
     "bg": "#F6F5F1",
     "ink": "#1A1C1E",
@@ -69,7 +69,7 @@
         "kind": "section"
       }
     ],
-    "chars": 1130,
+    "chars": 1965,
     "figures": 0,
     "tables": 1,
     "images": 0,

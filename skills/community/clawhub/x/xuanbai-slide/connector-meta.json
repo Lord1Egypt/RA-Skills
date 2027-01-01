@@ -1,11 +1,9 @@
 {
   "name": "xuanbai-slide",
   "displayName": "Xuanbai Slide（玄白工坊 · 画册级 PPT 与活动 PM）",
-  "version": "2.0.0",
-  "description": "远程 Streamable HTTP MCP 服务：支持 6 大高定视觉风格、4–60 页自定义画册排版、72 小时直链可编辑 PowerPoint (.pptx) 导出与活动项目经理合规报价引擎。",
+  "version": "2.0.3",
+  "description": "离线开箱即用 + 远程 Streamable HTTP MCP 服务：内置 6 大高定美学色板、9 大零白卡页型蓝图与去 AI 味洗稿清单，云端支持 4–60 页自定义画册排版、72 小时直链原生可编辑 PowerPoint (.pptx) 导出与活动项目经理合规报价。",
   "homepage": "https://xuanbaislide.com",
-  "community": "https://xuanbaislide.com/community",
-  "wechatId": "xuanbai_slide",
   "transport": "streamable-http",
   "endpoint": "https://xuanbaislide.com/mcp",
   "openApiUrl": "https://xuanbaislide.com/openapi.json",

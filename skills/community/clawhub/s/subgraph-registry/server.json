@@ -6,12 +6,12 @@
     "url": "https://github.com/PaulieB14/subgraph-registry",
     "source": "github"
   },
-  "version": "0.13.12",
+  "version": "0.13.14",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "subgraph-registry-mcp",
-      "version": "0.13.12",
+      "version": "0.13.14",
       "transport": {
         "type": "stdio"
       }

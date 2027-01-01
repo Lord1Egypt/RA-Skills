@@ -25,6 +25,7 @@ All of these, or return the text as a draft:
    - The site: `list_prospects` with the domain as `query`, then `list_contacts` with each page's `prospectUrl`, then `list_message_threads` for each of those contacts. Follow `nextCursor` to the end of each list. This is the check that finds an author pitched at a private address, but only contacts linked to a page: link one who isn't with `create_contact` and the `prospectUrl`.
    - As an extra, `list_inbox_items` with `mailbox: "sent"` and the domain as `searchQuery`. It only matches names, addresses and message text, so an empty result proves nothing.
    - The mailbox itself, sent and received, for the address and the domain.
+   - Drafts from onboarding: `get_agent_state` in namespace `setup`, key `first-campaign`, and the draft keys its `drafts` step lists. One for this page that reads `handed over` or `unclear` may be out already: ask the user first.
 3. **Site.** `list_exclusions` and `list_competitors`. Excluded and `no_contact` stop here. `seed_only` needs the user's explicit yes to contact that company, and never an offer of money.
 4. **Copy.** `check_draft` with `prospectUrl`, `targetPageUrl` and `contactEmail`. Fix every error. Send the text in `asQueued`, where snippets are filled in. If it differs from what the user approved, show it again.
 

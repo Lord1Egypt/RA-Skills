@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "generator": "scripts/sync-skill-runtime.mjs",
+  "generatorSha256": "bfeac0fba13baf1899cbaf84b6117a7bee4ccf562b4937e53f04a7beebea31fc",
+  "sourceDigest": "4c9b6d452074c40a60ac380cfaaf25fd907a235d6d6a9868a43bc73b64bd4365",
+  "sources": [
+    {
+      "source": "third-party/fflate/LICENSE",
+      "target": "scripts/third-party/fflate/LICENSE",
+      "sha256": "0a1df3a083d0c010560aa342e87959c8c1070e6fd54545741f083f22d0c8b551",
+      "bytes": 1069
+    },
+    {
+      "source": "third-party/fflate/index.mjs",
+      "target": "scripts/third-party/fflate/index.mjs",
+      "sha256": "bbf9aea1da4313c2cdba6d808881f180adb8a9e41b9e21c03572496275106ff5",
+      "bytes": 96369
+    },
+    {
+      "source": "third-party/fflate/package.json",
+      "target": "scripts/third-party/fflate/package.json",
+      "sha256": "512eb32d7a0202bac60524c93d04bf4fc898fc3f60c63e8e42d7c86b1a016b01",
+      "bytes": 104
+    },
+    {
+      "source": "third-party/xmldom/LICENSE",
+      "target": "scripts/third-party/xmldom/LICENSE",
+      "sha256": "4da724fc305d81606b245b324d4d2586916b9d248b23d82183df753ace0fdf71",
+      "bytes": 1298
+    },
+    {
+      "source": "third-party/xmldom/lib/conventions.js",
+      "target": "scripts/third-party/xmldom/lib/conventions.js",
+      "sha256": "da57fbe2b07f5a4aaee9217b49778936c11a1108da1761b2f24f356a900ff124",
+      "bytes": 13399
+    },
+    {
+      "source": "third-party/xmldom/lib/dom-parser.js",
+      "target": "scripts/third-party/xmldom/lib/dom-parser.js",
+      "sha256": "4188e24b953e2c70b66150306c66547495ad968d040e31dd65f22a7b3485da28",
+      "bytes": 20276
+    },
+    {
+      "source": "third-party/xmldom/lib/dom.js",
+      "target": "scripts/third-party/xmldom/lib/dom.js",
+      "sha256": "bea9ba89adfec227e9e572ee934a48223a170c5cf96b7087d7e3d3023ac47be3",
+      "bytes": 133234
+    },
+    {
+      "source": "third-party/xmldom/lib/entities.js",
+      "target": "scripts/third-party/xmldom/lib/entities.js",
+      "sha256": "ef333b680379392e8ee120e1cc77e0a8ff99a135e3b365b048f69c0df5f571f9",
+      "bytes": 44533
+    },
+    {
+      "source": "third-party/xmldom/lib/errors.js",
+      "target": "scripts/third-party/xmldom/lib/errors.js",
+      "sha256": "3e97f9c4f0a189346e2621b29c7c5a3899cd7375d1d15cbfbddd044fb781cb9f",
+      "bytes": 6817
+    },
+    {
+      "source": "third-party/xmldom/lib/grammar.js",
+      "target": "scripts/third-party/xmldom/lib/grammar.js",
+      "sha256": "144f27b46adfb4a139adeb7483820def568b3940a6893194c03f5a71a94babc0",
+      "bytes": 23776
+    },
+    {
+      "source": "third-party/xmldom/lib/index.js",
+      "target": "scripts/third-party/xmldom/lib/index.js",
+      "sha256": "418c42598a45290498f4350b6b6f531ceeb25e8d4d9a107db2448a1c0b5b784e",
+      "bytes": 1595
+    },
+    {
+      "source": "third-party/xmldom/lib/sax.js",
+      "target": "scripts/third-party/xmldom/lib/sax.js",
+      "sha256": "324e8a0c7b475c645efcd1736b634733e133150849bff741fa0e2215e7017d02",
+      "bytes": 32465
+    },
+    {
+      "source": "third-party/xmldom/package.json",
+      "target": "scripts/third-party/xmldom/package.json",
+      "sha256": "74a2834a0be1f042429c2921ecdec71ce62fd898d15535f8bfe70817f2fdef70",
+      "bytes": 115
+    },
+    {
+      "source": "vendor-preflight/LICENSE",
+      "target": "scripts/vendor-preflight/LICENSE",
+      "sha256": "cb38edbc334351d1432cbd6c49ec8e08cd615f7649e071f3481597e0dfcb5de2",
+      "bytes": 1072
+    },
+    {
+      "source": "vendor-preflight/bin/vendor-preflight.mjs",
+      "target": "scripts/vendor-preflight/bin/vendor-preflight.mjs",
+      "sha256": "4f18b47352233cc0abfec85d28adc0f961b45e8939b593af381a434ca58c83f5",
+      "bytes": 9944
+    },
+    {
+      "source": "vendor-preflight/src/checker.mjs",
+      "target": "scripts/vendor-preflight/src/checker.mjs",
+      "sha256": "852801fe6a0d91769aea12800a7299965f858bb2c7663fffc88e542c6b76f6a1",
+      "bytes": 34618
+    },
+    {
+      "source": "vendor-preflight/src/local-files.mjs",
+      "target": "scripts/vendor-preflight/src/local-files.mjs",
+      "sha256": "7e014b4828a5fb17f1ddea59c58506508a52cf0ad4f2021bbafdf0ef0d6d2093",
+      "bytes": 4505
+    },
+    {
+      "source": "vendor-preflight/src/msa.mjs",
+      "target": "scripts/vendor-preflight/src/msa.mjs",
+      "sha256": "90c99a3d05eddc05c1c5bc62c056692da3f76f80c18c5b944e6995f72c339caf",
+      "bytes": 8986
+    },
+    {
+      "source": "vendor-preflight/src/xml-reader.mjs",
+      "target": "scripts/vendor-preflight/src/xml-reader.mjs",
+      "sha256": "3c4cbd5c6eb5acb7dcffeba6407ea48ed614d939b2588d56f86d0072bc6dd5fc",
+      "bytes": 4192
+    }
+  ],
+  "generated": [
+    {
+      "path": "scripts/LICENSE",
+      "sha256": "cb38edbc334351d1432cbd6c49ec8e08cd615f7649e071f3481597e0dfcb5de2",
+      "bytes": 1072
+    },
+    {
+      "path": "scripts/vendor-preflight.mjs",
+      "sha256": "ae3cc260a9fadda0ec38422bd0a875fe48572fa7d36f9172445970d0bf896a40",
+      "bytes": 1435
+    },
+    {
+      "path": "scripts/THIRD-PARTY-NOTICES.md",
+      "sha256": "9aedaf4c98ae25fca046da5fb6d6862c8c5bc676ebb16ead667d4bf8125e1f43",
+      "bytes": 496
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "fflate",
+      "version": "0.8.4",
+      "license": "MIT",
+      "licensePath": "scripts/third-party/fflate/LICENSE"
+    },
+    {
+      "name": "@xmldom/xmldom",
+      "version": "0.9.12",
+      "license": "MIT",
+      "licensePath": "scripts/third-party/xmldom/LICENSE"
+    }
+  ],
+  "instructionLicense": "MIT-0 for SKILL.md only",
+  "runtimeLicense": "MIT; retain the copied dependency licenses",
+  "publicationStatus": "Local artifact only; no platform acceptance or release implied"
+}

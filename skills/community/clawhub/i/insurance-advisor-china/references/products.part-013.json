@@ -3,96 +3,9 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 13,
   "count": 16,
-  "product_count": 64
+  "product_count": 66
  },
  "products": [
-  {
-   "name": "国寿康宁终身重大疾病保险（惠享版）",
-   "company": "中国人寿保险",
-   "type": "重疾险",
-   "subtype": "终身重疾单次赔付",
-   "delisting_time": "仍在售",
-   "key_benefits": [
-    {
-     "__openclaw_product_text_chunks_v1__": [
-      "从1996年中国人寿推出整个行业首款重疾险——“重大疾病终身保险（96版）”到2018年康宁",
-      "终身（至尊版）产品的隆重上市"
-     ]
-    },
-    "二十多年来康宁系列产品畅销不衰",
-    "持续引领着行业健康险的发展。",
-    "时间在变",
-    "爱心不变。从最初的承保10种重大疾病到现在的80种重大疾病加30种特定疾病",
-    "康宁系列产品伴随客户一起成长",
-    "累计实现总保费超过2000亿元",
-    {
-     "__openclaw_product_text_chunks_v1__": [
-      "承保客户超过4000万人。一份份凝聚着中国人寿无限爱与责任的康宁保单为千家万户送去了",
-      "健康保障"
-     ]
-    },
-    "在客户心目中树立起中国人寿的卓越品牌。",
-    "为满足客户日益多元化的保障需求",
-    "进一步提升和完善康宁系列产品老客户的健康保障",
-    "中国人寿面向全国特别推出“康宁1+1”保障升级活动。2018年5月1日-10月31日",
-    "只要您家中有中国人寿“康宁”系列12款产品的老保单",
-    "且生（复）效时间在1年以上",
-    "即可通过国寿e店按照老保单保额乘以指定倍数后的加总值投保国寿康宁嘉保疾病保险",
-    "在老保单疾病保障范围基础上实现新增40种重大疾病保障",
-    "扩充和升级原有的保障病种",
-    "拥有更全面的健康保障。 [...] 饮水思源",
-    "不忘初心。中国人寿将继续秉承“把爱心送给每一个人”的发展初心",
-    "借助“康宁1+1”保障升级活动",
-    "为更多的客户提供健康保障",
-    "为构建健康中国贡献力量。",
-    "订阅号",
-    "服务号"
-   ],
-   "premium_per_10k": 290,
-   "coverage_period": "终身",
-   "waiting_period": "180天",
-   "notes": "中国人寿经典重疾险系列，性价比高的惠享版本",
-   "id": "ext-国寿康宁终身重大疾病-中国人寿",
-   "is_active": false,
-   "payment_term": "20年",
-   "payment_choices": [
-    "趸交",
-    "3年",
-    "5年",
-    "10年",
-    "15年",
-    "20年"
-   ],
-   "highlights": "保障120种重疾+60种轻症，含身故责任，大公司中国人寿品牌服务有保障",
-   "min_coverage": null,
-   "max_coverage": null,
-   "coverage_period_duration_value": null,
-   "coverage_period_duration_unit": "lifetime",
-   "coverage_period_is_lifetime": true,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售",
-   "coverage_amount": {
-    "__openclaw_product_text_chunks_v1__": [
-     "“生死契阔，与子成说”。从1996年第一份康宁保险的呵护开始，国寿经典的“康宁”系列",
-     "产品二十年来守护客户初心不变，在经受住市场考验的同时，得到了广大客户的一致认可与",
-     "好评。\n\n2018年，国寿康宁终身（至尊版）隆重上市，为客户带来了更为全面的保障。康宁终",
-     "身（至尊版）产品有三大亮点，一是承保病种丰富，包括80种重大疾病和30种特定疾病；二",
-     "是引入重大疾病分组多次保障，更加贴近客户的需求；三是特定疾病保障升级，累计可达到",
-     "三次赔付。 [...] 为守护客户健康，缓解“看病难”、“挂号难”等重疾就医问题，提升客",
-     "户服务体验，中国人寿面向全国特别推出“康宁守护 至尊服务”客户回馈活动。只要您在20",
-     "18年12月31日前投保国寿康宁终身重大疾病保险（至尊版）且达到规定保额，当客户罹患条款",
-     "中规定的疾病时，即可享受配套健康保障服务。具体内容为：保额达到20万元（含）-30万元",
-     "的客户，可获得3年内不限次的电话医生咨询、以及3年内指定医院不指定专家的门诊预约、",
-     "住院协调及手术协调服务各一次；保额在30万元（含）以上的客户，可获得3年内不限次的电",
-     "话医生咨询、3年内指定医院且指定专家的门诊预约、住院协调及手术协调各一次，并提供",
-     "肿瘤心理干预及海外知名专家的远程二次诊疗服务，海外远程二次诊疗5年内不同疾病可使",
-     "用一次，肿瘤心理干预3年内可使用十次。\n\n一纸合同，贴心相伴、终身守护。中国人寿将肩",
-     "负起“呵护人生”“造福人民”的责任和使命，借助“康宁守护 至尊服务”活动，为更多",
-     "的客户提供健康保障，让更多客户享受中国人寿带来的优质服务，为构建健康中国贡献力量",
-     "。\n\n订阅号\n\n服务号"
-    ]
-   }
-  },
   {
    "name": "国寿康宁重大疾病保险（庆典版）",
    "company": "中国人寿保险",
@@ -1078,7 +991,7 @@
   },
   {
    "name": "泰康健康相伴2024豁免保费疾病保险",
-   "company": "泰康人寿保险",
+   "company": "泰康健康",
    "type": "重疾险",
    "subtype": "重疾豁免保费",
    "delisting_time": "仍在售",
@@ -2408,7 +2321,7 @@
   {
    "id": "ext-众安-尊享e生2025",
    "name": "尊享e生2025版医疗保险",
-   "company": "众安财险",
+   "company": "平安健康保险",
    "type": "医疗险",
    "subtype": "百万医疗",
    "delisting_time": "仍在售",
@@ -3506,6 +3419,110 @@
     "20年"
    ],
    "highlights": "保障120种重疾+60种轻症，含身故责任，大公司同方全球人寿品牌服务有保障",
+   "min_coverage": null,
+   "max_coverage": null,
+   "coverage_period_duration_value": null,
+   "coverage_period_duration_unit": "lifetime",
+   "coverage_period_is_lifetime": true,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "在售老品"
+  },
+  {
+   "id": "ext-TFQG-KJYS",
+   "name": "同方全球「康健一生」终身重大疾病保险",
+   "company": "同方全球人寿",
+   "type": "重疾险",
+   "subtype": "终身重疾",
+   "delisting_time": "仍在售",
+   "key_benefits": [
+    "50种重疾+10种轻症",
+    "高性价比全面保障"
+   ],
+   "premium_per_10k": 290,
+   "coverage_period": "终身",
+   "waiting_period": "90天",
+   "notes": "同方全球经典重疾险产品，高性价比",
+   "is_active": true,
+   "payment_term": "20年",
+   "payment_choices": [
+    "趸交",
+    "3年",
+    "5年",
+    "10年",
+    "15年",
+    "20年"
+   ],
+   "highlights": "保障120种重疾+60种轻症，含身故责任，大公司同方全球人寿品牌服务有保障",
+   "min_coverage": null,
+   "max_coverage": null,
+   "coverage_period_duration_value": null,
+   "coverage_period_duration_unit": "lifetime",
+   "coverage_period_is_lifetime": true,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "在售老品"
+  },
+  {
+   "id": "ext-CSRS-CSFZ",
+   "name": "长生长生福至尊重大疾病保险",
+   "company": "长生人寿",
+   "type": "重疾险",
+   "subtype": "终身重疾",
+   "delisting_time": "仍在售",
+   "key_benefits": [
+    "轻症疾病保险金",
+    "中症疾病保险金",
+    "重大疾病保险金",
+    "恶性肿瘤后续医疗保障"
+   ],
+   "premium_per_10k": 290,
+   "coverage_period": "终身",
+   "waiting_period": "90天",
+   "notes": "含恶性肿瘤后续医疗，覆盖轻中重症",
+   "is_active": true,
+   "payment_term": "20年",
+   "payment_choices": [
+    "趸交",
+    "3年",
+    "5年",
+    "10年",
+    "15年",
+    "20年"
+   ],
+   "highlights": "保障120种重疾+60种轻症，含身故责任，大公司长生人寿品牌服务有保障",
+   "min_coverage": null,
+   "max_coverage": null,
+   "coverage_period_duration_value": null,
+   "coverage_period_duration_unit": "lifetime",
+   "coverage_period_is_lifetime": true,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "在售老品"
+  },
+  {
+   "id": "ext-CSRS-YSJK",
+   "name": "长生优诺健康重疾险",
+   "company": "长生人寿",
+   "type": "重疾险",
+   "subtype": "终身重疾",
+   "delisting_time": "仍在售",
+   "key_benefits": [
+    "可选第二次重疾保险金",
+    "同种/不同种重疾再赔"
+   ],
+   "premium_per_10k": 290,
+   "coverage_period": "终身",
+   "waiting_period": "90天",
+   "notes": "可选第二次重疾保障，覆盖同种不同种重疾",
+   "is_active": true,
+   "payment_term": "20年",
+   "payment_choices": [
+    "趸交",
+    "3年",
+    "5年",
+    "10年",
+    "15年",
+    "20年"
+   ],
+   "highlights": "保障120种重疾+60种轻症，含身故责任，大公司长生人寿品牌服务有保障",
    "min_coverage": null,
    "max_coverage": null,
    "coverage_period_duration_value": null,

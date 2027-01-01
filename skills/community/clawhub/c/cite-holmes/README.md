@@ -237,6 +237,8 @@ or gate your CI on it (`--strict`).
 
 ## What's new
 
+**v10.7.0** — LaTeX citation audit (F117): `--check-tex main.tex` cross-checks \cite*/\bibitem/\.bib keys → missing/uncited/duplicates → `_TEX.md` + JSON; advisory, never edits project files.
+
 **v10.6.0** — bibliography risk profile (F116): `--bibliography-audit` scores each reference anonymously offline (0-100, high/medium/low + risk flags) → `.BIB_AUDIT.md` + `bibliography_audit` JSON; advisory only.
 
 **v10.5.0** — machine-readable capability manifest (F115): `--describe` JSON / `--describe-md` markdown, derived live from the CLI parser; `--out` writes atomically and never overwrites inputs.

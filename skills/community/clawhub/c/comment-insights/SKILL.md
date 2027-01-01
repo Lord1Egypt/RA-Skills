@@ -32,7 +32,7 @@ curl -sG https://api.socialscraper.ai/v1/comments -H "Authorization: Bearer $SOC
 1. Choose the posts. A link was given: that one. A product or a subject was given: search first (`/v1/search`, `kind=posts`, 3 to 12 credits) and take the few with the most comments that are truly about it. Reviews and comparisons tell more than the maker's own posts.
 2. Read `total=100` comments of each, `sort=top`. It is paid by the page: 2 to 6 credits on most networks, 10 on LinkedIn; 100 YouTube comments are about 10 credits. `max_credits` caps it. More only when the question needs it: page on with `cursor`.
 3. `meta.missing` may say the order is not the one asked: Instagram, for one, gives the newest, not the top. Say so.
-4. A comment with many replies is a discussion: read it with `parent=<comment id>`.
+4. A comment with many replies is a discussion: read it with `parent=<comment id>`, or send `with_answers=true` to have the answers to every comment in the same call; each page of them is paid as a page of comments.
 
 ## Making sense of them
 

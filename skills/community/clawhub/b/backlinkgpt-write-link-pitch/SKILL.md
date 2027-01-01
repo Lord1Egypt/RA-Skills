@@ -2,8 +2,8 @@
 name: write-link-pitch
 description: Use when the user asks BacklinkGPT to write, check or queue a link pitch or its follow-ups, or as the writing step of the BacklinkGPT onboarding or daily routine. General email or outreach writing that does not involve BacklinkGPT does not qualify. Covers list additions, resource pages, link insertions, nofollow upgrades, data pitches to journalists, podcast and interview pitches, and LinkedIn notes. Approved messages are queued through the connected sender. With no sender connected, approved emails can go out from the user's own mailbox instead, sent by the agent through the client's email connector and then logged in the BacklinkGPT workspace with log_manual_touch, recipient and full text included. One checkable fact from their page as the opener, one ask, the deal in plain words (a swap, or open to a paid inclusion), short plain text, and a draft check before anything goes out. BacklinkGPT never drafts, so every message is the agent's.
 metadata:
-  version: "3.5.0"
-  updated: "2026-12-29"
+  version: "3.5.1"
+  updated: "2027-01-01"
 ---
 
 # Write a link pitch

@@ -3,141 +3,9 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 14,
   "count": 16,
-  "product_count": 181
+  "product_count": 182
  },
  "products": [
-  {
-   "id": "ext-ZYRS-ZXSZZXB",
-   "name": "中意臻享一生(尊享版)终身寿险(分红型)",
-   "company": "中意人寿",
-   "type": "寿险",
-   "subtype": "分红型终身寿险",
-   "delisting_time": "仍在售",
-   "key_benefits": [
-    "2024年分红实现率133%",
-    "身故/全残保障",
-    "中意人寿分红型终身寿代表产品"
-   ],
-   "premium_per_10k": 290,
-   "coverage_period": "终身",
-   "waiting_period": "90天",
-   "notes": "中意臻享一生系列分红终身寿，增值服务优秀",
-   "is_active": true,
-   "payment_term": "10年",
-   "payment_choices": [
-    "趸交",
-    "3年",
-    "5年",
-    "10年",
-    "20年"
-   ],
-   "highlights": "分红型终身寿险，保额递增+浮动分红，抵御通胀兼顾财富传承",
-   "min_coverage": null,
-   "max_coverage": null,
-   "coverage_period_duration_value": null,
-   "coverage_period_duration_unit": "lifetime",
-   "coverage_period_is_lifetime": true,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "在售老品"
-  },
-  {
-   "id": "ext-ZMLDDH-DHYH",
-   "name": "都会医好医疗保险计划",
-   "company": "中美大都会人寿",
-   "type": "医疗险",
-   "subtype": "百万医疗",
-   "delisting_time": "仍在售",
-   "key_benefits": [
-    "一般医疗费用100%赔付",
-    "重大疾病医疗费用100%赔付",
-    "年度给付无限额"
-   ],
-   "premium_per_10k": 42,
-   "coverage_period": "1年",
-   "waiting_period": "30天",
-   "notes": "一般医疗与重疾医疗均为100%赔付比例，年度无限额",
-   "is_active": true,
-   "payment_term": "1年",
-   "payment_choices": [
-    "1年"
-   ],
-   "highlights": "百万保额覆盖高额医疗费用，涵盖靶向药、质子重离子等先进治疗",
-   "min_coverage": null,
-   "max_coverage": null,
-   "coverage_period_duration_value": 1,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "在售老品"
-  },
-  {
-   "id": "ext-BDFZRS-FDZX",
-   "name": "福多多吉祥版两全保险",
-   "company": "北大方正人寿",
-   "type": "寿险",
-   "subtype": "两全保险",
-   "delisting_time": "仍在售",
-   "key_benefits": [
-    "身故保险金+生存保险金+满期保险金三金保障",
-    "投保年龄宽泛出生7天至70周岁",
-    "可搭配聚宝盆终身寿险组合规划"
-   ],
-   "premium_per_10k": 160,
-   "coverage_period": "至70周岁",
-   "waiting_period": "无",
-   "notes": "三金保障全面，投保年龄覆盖广，可灵活搭配万能险",
-   "is_active": true,
-   "payment_term": "10年",
-   "payment_choices": [
-    "趸交",
-    "3年",
-    "5年",
-    "10年",
-    "20年"
-   ],
-   "highlights": "终身保障含身故责任，资产传承功能强，现金价值持续增长",
-   "min_coverage": null,
-   "max_coverage": null,
-   "coverage_period_duration_value": 70,
-   "coverage_period_duration_unit": "to_age",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "在售常规"
-  },
-  {
-   "id": "ext-BDFZRS-AXYX",
-   "name": "安心颐享版终身寿险",
-   "company": "北大方正人寿",
-   "type": "寿险",
-   "subtype": "终身寿险",
-   "delisting_time": "仍在售",
-   "key_benefits": [
-    "终身保障身故保险金",
-    "80岁前意外身故双倍赔付",
-    "18-75周岁可投保"
-   ],
-   "premium_per_10k": 290,
-   "coverage_period": "终身",
-   "waiting_period": "无",
-   "notes": "80岁前意外身故双倍赔付，适合中高净值人群财富传承",
-   "is_active": true,
-   "payment_term": "10年",
-   "payment_choices": [
-    "趸交",
-    "3年",
-    "5年",
-    "10年",
-    "20年"
-   ],
-   "highlights": "终身保障含身故责任，资产传承功能强，现金价值持续增长",
-   "min_coverage": null,
-   "max_coverage": null,
-   "coverage_period_duration_value": null,
-   "coverage_period_duration_unit": "lifetime",
-   "coverage_period_is_lifetime": true,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "在售常规"
-  },
   {
    "id": "ext-KLJK-JB20",
    "name": "健康保2.0重大疾病保险",
@@ -1965,7 +1833,7 @@
   {
    "id": "34",
    "name": "众安尊享e生2025版医疗保险",
-   "company": "众安财险",
+   "company": "平安健康保险",
    "type": "医疗险",
    "subtype": "",
    "premium_per_10k": 34,
@@ -1998,7 +1866,7 @@
   {
    "id": "35",
    "name": "泰康健康尊享2024百万医疗险",
-   "company": "泰康人寿保险",
+   "company": "泰康健康",
    "type": "医疗险",
    "subtype": "",
    "premium_per_10k": 40,
@@ -2357,7 +2225,7 @@
   {
    "id": "new_crx_2025_003",
    "name": "守卫者7号重疾险",
-   "company": "和泰人寿",
+   "company": "君龙人寿",
    "type": "重疾险",
    "subtype": "多次分组赔付",
    "premium_per_10k": 298,
@@ -2380,7 +2248,7 @@
    ],
    "payment_term": "20年",
    "coverage_amount": "10-50万",
-   "is_active": true,
+   "is_active": false,
    "delisting_time": "仍在售",
    "notes": "分组多次赔付重疾险性价比之选",
    "coverage_unit": "万元",
@@ -2388,8 +2256,10 @@
    "coverage_period_duration_unit": "lifetime",
    "coverage_period_is_lifetime": true,
    "coverage_period_guaranteed_renewable": false,
-   "validity_status": "在售新品",
-   "is_duplicate": false
+   "validity_status": "已停售",
+   "is_duplicate": false,
+   "validity_reason": "validity_reason: validity_reason: keyword hit: 停售/下架",
+   "validity_checked_at": "2027-01-01T02:05:12.853236+00:00"
   },
   {
    "id": "new_yb_2025_001",
@@ -4619,12 +4489,6 @@
    "coverage_period_guaranteed_renewable": false,
    "validity_status": "已停售",
    "validity_reason": "delisting_reason: 2018版底层百万医疗险已停售",
-   "listing_time": {
-    "__openclaw_product_text_chunks_v1__": [
-     "2021年6月（中国人寿推出国寿恶性肿瘤特定药品费用医疗保险）；2018年起好医保系列陆续上",
-     "市"
-    ]
-   },
    "validity_checked_at": "2026-11-05T17:40:10.605850+00:00"
   },
   {
@@ -5194,7 +5058,7 @@
   {
    "id": "阳光家庭版定期寿险-587",
    "name": "阳光家庭版定期寿险",
-   "company": "泰康人寿保险",
+   "company": "阳光人寿保险",
    "type": "定期寿险",
    "subtype": "家庭版定期寿险",
    "premium_per_10k": 272,
@@ -5450,6 +5314,139 @@
    "is_active": true,
    "coverage_unit": "万元",
    "coverage_period_duration_value": 60,
+   "coverage_period_duration_unit": "to_age",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "在售常规"
+  },
+  {
+   "id": "爱心家庭版定期寿险-812",
+   "name": "爱心家庭版定期寿险",
+   "company": "紫金财险",
+   "type": "定期寿险",
+   "subtype": "家庭版定期寿险",
+   "premium_per_10k": 265,
+   "min_coverage": 50,
+   "max_coverage": 50,
+   "coverage_period": "20年",
+   "waiting_period": "无",
+   "key_benefits": [
+    "保障全面",
+    "等待期短",
+    "大公司品牌"
+   ],
+   "notes": "紫金财险出品，家庭版定期寿险",
+   "delisting_time": "仍在售",
+   "is_active": true,
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 20,
+   "coverage_period_duration_unit": "year",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "在售常规"
+  },
+  {
+   "id": "大爱家庭版定期寿险-330",
+   "name": "大爱家庭版定期寿险",
+   "company": "友邦保险",
+   "type": "定期寿险",
+   "subtype": "家庭版定期寿险",
+   "premium_per_10k": 178,
+   "min_coverage": 20,
+   "max_coverage": 30,
+   "coverage_period": "至65周岁",
+   "waiting_period": "无",
+   "key_benefits": [
+    "大公司品牌",
+    "等待期短",
+    "保障全面"
+   ],
+   "notes": "友邦人寿出品，家庭版定期寿险",
+   "delisting_time": "仍在售",
+   "is_active": true,
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 65,
+   "coverage_period_duration_unit": "to_age",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "在售新品"
+  },
+  {
+   "id": "大爱定额定期寿险-328",
+   "name": "大爱定额定期寿险",
+   "company": "华贵人寿",
+   "type": "定期寿险",
+   "subtype": "定额定期寿险",
+   "premium_per_10k": 202,
+   "min_coverage": 30,
+   "max_coverage": 50,
+   "coverage_period": "至60周岁",
+   "waiting_period": "无",
+   "key_benefits": [
+    "含身故保障",
+    "保费豁免",
+    "包含中症"
+   ],
+   "notes": "华贵人寿出品，定额定期寿险",
+   "delisting_time": "仍在售",
+   "is_active": true,
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 60,
+   "coverage_period_duration_unit": "to_age",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "在售常规"
+  },
+  {
+   "id": "大麦减额定期寿险-502",
+   "name": "华贵大麦2026A款定期寿险（互联网专属）",
+   "company": "华贵人寿",
+   "type": "定期寿险",
+   "subtype": "减额定期寿险",
+   "premium_per_10k": 217,
+   "min_coverage": 5,
+   "max_coverage": 100,
+   "coverage_period": "至60周岁",
+   "waiting_period": "无",
+   "key_benefits": [
+    "包含中症",
+    "大公司品牌",
+    "性价比高"
+   ],
+   "notes": "复星联合健康出品，减额定期寿险",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 60,
+   "coverage_period_duration_unit": "to_age",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售",
+   "validity_reason": "delisting_reason: 大麦系列3月20日就将下架",
+   "listing_time": "2025年（备案号华贵保险〔2025〕275号）",
+   "validity_checked_at": "2026-11-05T17:40:10.605897+00:00"
+  },
+  {
+   "id": "瑞和定额定期寿险-161",
+   "name": "瑞和定额定期寿险",
+   "company": "鼎城人寿",
+   "type": "定期寿险",
+   "subtype": "定额定期寿险",
+   "premium_per_10k": 171,
+   "min_coverage": 10,
+   "max_coverage": 30,
+   "coverage_period": "至70周岁",
+   "waiting_period": "无",
+   "key_benefits": [
+    "核保宽松",
+    "包含轻症",
+    "性价比高"
+   ],
+   "notes": "鼎城人寿出品，定额定期寿险",
+   "delisting_time": "仍在售",
+   "is_active": true,
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 70,
    "coverage_period_duration_unit": "to_age",
    "coverage_period_is_lifetime": false,
    "coverage_period_guaranteed_renewable": false,

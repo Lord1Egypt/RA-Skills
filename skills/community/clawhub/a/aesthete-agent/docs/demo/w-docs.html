@@ -152,6 +152,25 @@ label input,label select{display:block;width:100%;min-height:44px;margin-top:6px
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+/* motion tokens (0.77) */
+:root{--dur-fast:180ms;--dur-mid:320ms;--dur-slow:640ms;--ease-out:cubic-bezier(.22,.61,.36,1)}
+[data-reveal]{opacity:1}
+.motion-ready [data-reveal]{opacity:0;transform:translateY(14px);
+  transition:opacity var(--dur-slow) var(--ease-out),transform var(--dur-slow) var(--ease-out)}
+.motion-ready [data-reveal].is-in{opacity:1;transform:none}
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion: no-preference){
+    .rule-grow{transform-origin:left;animation:rule-grow linear both;
+      animation-timeline:view();animation-range:entry 0% cover 30%}
+    @keyframes rule-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  }
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  [data-reveal]{opacity:1!important;transform:none!important}
+}
+
+
 
 .dek{{max-inline-size:40em}}
 pre.code{{margin:14px 0}}
@@ -159,19 +178,45 @@ pre.code{{margin:14px 0}}
 </style></head>
 <body>
 <a class="skip" href="#main">跳到主内容</a>
-<main id="main"><header class="hero noart"><div class="hero-copy"><p class="kicker">Docs / Engine API</p><h1>世界引擎</h1>
-<p class="dek">一个 brief 进来，三张概念卡出去；选定世界后，内容模型交给渲染器。</p><div class="hmeta"></div></div></header><section id="overview"><div class="wrap"><div class="shead"><h2>概览</h2></div><p class="dek">引擎分为 Brief、Concept、Asset、Palette、Type、Layout、Components、Content、Motion、QA、Manifest 十一层。每层只做一件事，失败即停，不产半成品。</p><p class="dek">所有产物都是纯文本：JSON 文档、JSON manifest、HTML。没有数据库，没有服务端，可 diff、可回滚、可离线复算。</p><p class="dek">QA 分四层：L1 渲染不变量、L2 语义 diff、L3 成对竞技场、L4 智能体修复；每层只报事实，裁决留给用户。</p></div></section><section id="api"><div class="wrap"><div class="shead"><h2>接口</h2></div><div class="tbl"><table><thead><tr><th>函数</th><th>输入</th><th>输出</th><th>失败</th></tr></thead><tbody><tr><td class="num" data-label="函数">rank(brief)</td><td data-label="输入">goal/content/tone</td><td data-label="输出">≥3 候选世界</td><td data-label="失败">空 brief 返回默认序</td></tr><tr><td class="num" data-label="函数">cards(brief)</td><td data-label="输入">brief</td><td data-label="输出">概念卡</td><td data-label="失败">未知世界跳过</td></tr><tr><td class="num" data-label="函数">render(doc)</td><td data-label="输入">aesthete.doc/1</td><td data-label="输出">HTML</td><td data-label="失败">schema 错误即抛</td></tr><tr><td class="num" data-label="函数">wow.check(doc)</td><td data-label="输入">内容模型</td><td data-label="输出">四闸结果</td><td data-label="失败">缺主视觉即 FAIL</td></tr></tbody></table></div></div></section><section id="example"><div class="wrap"><div class="shead"><h2>最小示例</h2></div><pre class="code" tabindex="0"><code data-lang="bash">python engine/concept.py --brief brief.json --out concepts.html
+<main id="main"><header class="hero noart" data-reveal><div class="hero-copy"><p class="kicker">Docs / Engine API</p><h1>世界引擎</h1>
+<p class="dek">一个 brief 进来，三张概念卡出去；选定世界后，内容模型交给渲染器。</p><div class="hmeta"></div></div></header><section id="overview" data-reveal><div class="wrap"><div class="shead"><h2>概览</h2></div><p class="dek">引擎分为 Brief、Concept、Asset、Palette、Type、Layout、Components、Content、Motion、QA、Manifest 十一层。每层只做一件事，失败即停，不产半成品。</p><p class="dek">所有产物都是纯文本：JSON 文档、JSON manifest、HTML。没有数据库，没有服务端，可 diff、可回滚、可离线复算。</p><p class="dek">QA 分四层：L1 渲染不变量、L2 语义 diff、L3 成对竞技场、L4 智能体修复；每层只报事实，裁决留给用户。</p></div></section><section id="api" data-reveal><div class="wrap"><div class="shead"><h2>接口</h2></div><div class="tbl"><table><thead><tr><th>函数</th><th>输入</th><th>输出</th><th>失败</th></tr></thead><tbody><tr><td class="num" data-label="函数">rank(brief)</td><td data-label="输入">goal/content/tone</td><td data-label="输出">≥3 候选世界</td><td data-label="失败">空 brief 返回默认序</td></tr><tr><td class="num" data-label="函数">cards(brief)</td><td data-label="输入">brief</td><td data-label="输出">概念卡</td><td data-label="失败">未知世界跳过</td></tr><tr><td class="num" data-label="函数">render(doc)</td><td data-label="输入">aesthete.doc/1</td><td data-label="输出">HTML</td><td data-label="失败">schema 错误即抛</td></tr><tr><td class="num" data-label="函数">wow.check(doc)</td><td data-label="输入">内容模型</td><td data-label="输出">四闸结果</td><td data-label="失败">缺主视觉即 FAIL</td></tr></tbody></table></div></div></section><section id="example" data-reveal><div class="wrap"><div class="shead"><h2>最小示例</h2></div><pre class="code" tabindex="0"><code data-lang="bash">python engine/concept.py --brief brief.json --out concepts.html
 python engine/render.py --doc doc.json --out page.html
 python engine/wow.py doc.json
-python scripts/visual_diff.py base.png current.png</code></pre></div></section><section id="note"><div class="wrap"><div class="shead"><h2>注意</h2></div><div class="callout"><b>先内容，后版式</b><p>不要先选模板再塞字。先写清楚这一页要说什么，再由世界决定怎么说；顺序反过来，页面就会长得一样。</p></div></div></section></main>
+python scripts/visual_diff.py base.png current.png</code></pre></div></section><section id="note" data-reveal><div class="wrap"><div class="shead"><h2>注意</h2></div><div class="callout"><b>先内容，后版式</b><p>不要先选模板再塞字。先写清楚这一页要说什么，再由世界决定怎么说；顺序反过来，页面就会长得一样。</p></div></div></section></main>
 
 <footer class="wrap" style="padding-block:26px;border-top:1px solid var(--line);font:400 12px/1.7 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)">DOCS / 世界引擎 · 2026 · 演示文档</footer>
 <dialog id="lb"><img id="li" alt="" width="1200" height="900"><div class="dcap"><span id="lc"></span><button onclick="document.getElementById('lb').close()">关闭</button></div></dialog>
 <script>
 const lb=document.getElementById('lb'), li=document.getElementById('li'), lc=document.getElementById('lc');
+function openLb(el){
+  if (el.startViewTransition) { el.startViewTransition(function(){ el.showModal(); }); }
+  else { el.showModal(); }
+}
 document.querySelectorAll('[data-img]').forEach(a=>a.addEventListener('click',e=>{
-  e.preventDefault(); li.src=a.dataset.img; li.alt=a.dataset.cap; lc.textContent=a.dataset.cap; lb.showModal();
+  e.preventDefault(); li.src=a.dataset.img; li.alt=a.dataset.cap; lc.textContent=a.dataset.cap; openLb(lb);
 }));
 lb.addEventListener('click',e=>{ if(e.target===lb) lb.close(); });
+
+
+(function(){
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) return;
+  var els = document.querySelectorAll('[data-reveal]');
+  if (!('IntersectionObserver' in window) || !els.length) return;
+  document.documentElement.classList.add('motion-ready');
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){ en.target.classList.add('is-in'); io.unobserve(en.target); }
+    });
+  }, {rootMargin:'0px 0px -8% 0px', threshold:0.08});
+  els.forEach(function(el){ io.observe(el); });
+  function revealInView(){
+    document.querySelectorAll('[data-reveal]:not(.is-in)').forEach(function(el){
+      if (el.getBoundingClientRect().top < innerHeight * 0.95) el.classList.add('is-in');
+    });
+  }
+  revealInView();
+  window.addEventListener('scroll', function(){ requestAnimationFrame(revealInView); }, {passive:true});
+})();
 </script>
 </body></html>

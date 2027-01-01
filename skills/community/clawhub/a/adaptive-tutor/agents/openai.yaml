@@ -1,0 +1,4 @@
+interface:
+  display_name: "Adaptive Tutor"
+  short_description: "Learn any subject through examples, practice and feedback"
+  default_prompt: "Use $adaptive-tutor to teach me a topic I choose with an example and a chance to practice."

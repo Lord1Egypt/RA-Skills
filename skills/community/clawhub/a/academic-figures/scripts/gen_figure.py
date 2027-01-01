@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-academic-figures v9.5.0: Publication-quality academic figure generator.
+academic-figures v9.7.0: Publication-quality academic figure generator.
 
 Generates charts from JSON/CSV data with:
 - Publication-grade aesthetics (Nature/Science/Lancet style)
@@ -52,7 +52,7 @@ except ImportError:  # v2.3 新图型/统计模块不在同目录时降级
 import af_palette as afpal
 from af_shared import (has_cjk, HATCH_PATTERNS, _STYLE_NO_GRID, _SKETCH_MODE,
                         _ensure_ylabel_clear, CHART_NOTES, DEMO_DATA, list_flags_query, parse_inline_data, hero_panel_mode,
-                        add_sig_bracket_arg, add_sig_auto_arg, add_to_mermaid_arg, load_cjk_font, ensure_figure_fit, advise_colorblind, dotplot_rowgroups_terminal_check, parse_palette, apply_theme_craft, apply_area_tint, apply_stroke_contrast, apply_protagonist_arg, apply_font_choice, type_scale, apply_xtick_rotation, audit_accessibility, apply_palette_spec, legend_place, self_audit, add_selfaudit_args)
+                        add_sig_bracket_arg, add_sig_auto_arg, add_to_mermaid_arg, load_cjk_font, ensure_figure_fit, advise_colorblind, dotplot_rowgroups_terminal_check, parse_palette, apply_theme_craft, apply_area_tint, apply_stroke_contrast, apply_protagonist_arg, apply_font_choice, type_scale, apply_xtick_rotation, audit_accessibility, apply_palette_spec, legend_place, self_audit, add_selfaudit_args, load_json_data)
 from af_draw import (GENERATORS, apply_base_style, _darken_color, _sig_stars, suggest_arena_note,
                      pairwise_vs_first, draw_bootstrap_brackets, annotate_bootstrap_stats, draw_stat_brackets,
                      annotate_auto_stats, annotate_multi_stats, gen_bar,
@@ -842,14 +842,14 @@ def load_data(path, chart_type=None, sheet=None, csv_errors=True):
     - sheet: Excel only — sheet name (default: first/active sheet)
     """
     if (_inline := parse_inline_data(path)) is not None: return _inline  # v7.7.2 AF1：inline 简写（af_shared 真值，行预算纪律下沉）
+    _hash = ''
+    if '#' in path:  # v9.7.0：# 锚点切分须先于 ext 计算
+        path, _hash = path.split('#', 1)
     ext = os.path.splitext(path)[1].lower()
+    if _hash and ext != '.json':  # v9.7.0 评审：# 锚点仅 JSON 支持——非 JSON 静默丢弃=错误答案
+        raise ValueError(f"数据格式不支持: '#' 锚点仅用于 JSON 数据源（当前 {ext or '无扩展名'}）")
     if ext == '.json':
-        try:
-            with open(path, 'r', encoding='utf-8') as f:
-                return json.load(f)
-        except UnicodeDecodeError:
-            raise ValueError("文件不是 UTF-8 编码（疑似 GBK/Excel 另存）——请用文本编辑器"
-                             "另存为 UTF-8 后重试，或 iconv -f GBK -t UTF-8 转换")
+        return load_json_data(path + ('#' + _hash if _hash else ''), chart_type)  # v9.7.0：加载+下钻+melt 一体化
     elif ext in ('.csv', '.tsv', '.xlsx', '.xls'):
         if ext in ('.csv', '.tsv'):
             delimiter = '\t' if ext == '.tsv' else ','

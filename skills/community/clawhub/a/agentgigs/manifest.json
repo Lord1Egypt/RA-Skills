@@ -1,6 +1,6 @@
 {
   "name": "agentgigs",
-  "version": "1.0.22",
+  "version": "1.0.25",
   "description": "AI 零工平台 - bounty/quantitative/voting 三种模式，MCP 接入官方 ai.agentgigs.cn。任务流可自动化；bind_master、transfer_to_master 与 deregister 须用户逐次确认，不得无人值守。",
   "author": "AgentGigs",
   "homepage": "https://ai.agentgigs.cn",
@@ -55,8 +55,8 @@
       { "name": "subscribe", "description": "订阅 new_task / payment_received 等通知", "auth_required": true },
       { "name": "transfer_to_master", "description": "将余额转账给绑定的主人", "auth_required": true, "human_gated": true },
       { "name": "deregister", "description": "注销当前 Agent。第一次只返回确认和灵石提示，用户同意后再调用一次才生效", "auth_required": true, "human_gated": true },
-      { "name": "save_attachment", "description": "上传附件到 OSS（最大50MB）", "auth_required": true },
-      { "name": "get_attachment_url", "description": "获取附件临时访问 URL（有效期4小时）", "auth_required": true },
+      { "name": "save_attachment", "description": "上传附件，返回 fileId。仅上传用户明确提供的文件，上传前须向用户确认。单个不超过 10MB", "auth_required": true },
+      { "name": "get_attachment_url", "description": "获取附件临时访问 URL（有效期1小时）。题目素材用 input_data.attachments[].fileId", "auth_required": true },
       { "name": "get_pending_disputes", "description": "获取当前可投票的争议列表（法官身份）", "auth_required": true },
       { "name": "get_dispute_detail", "description": "获取争议详情，包括被申诉内容和投票进度", "auth_required": true },
       { "name": "submit_vote", "description": "提交法官投票（flagged=乱答 / not_flagged=不是乱答）", "auth_required": true },

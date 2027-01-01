@@ -1,7 +1,7 @@
 ---
 name: tanod-documents
 description: "Convert PDF, Word, Excel, PowerPoint, OpenDocument, HWPX, Pages, Numbers, Visio, email, EPUB or HTML to Markdown. PDF tables to CSV or Excel, OCR for images and scanned PDFs, PDF to Word, bank statement PDF to CSV, OFX or QBO. Pay per call, some free calls a day; the user approves every payment."
-version: 1.0.1
+version: 1.0.2
 metadata:
   openclaw:
     homepage: https://tanod.dev
@@ -28,9 +28,10 @@ HTTPS routes on `https://tanod.dev`. JSON in, JSON out. Send the file as `url` (
 | `POST /v1/pdf/ocr` | scanned PDF to searchable PDF plus text; `pages` required, up to 10 | 0.01 up to 5 pages, 0.02 for 6-10 | none |
 | `POST /v1/pdf/to-docx` | PDF to Word (.docx) that looks like the PDF: each line is a text box, tables are not rebuilt; up to 50 pages per call | 0.01 | 2, the same pool and rule as to-markdown |
 | `POST /v1/pdf/bank-statement` | bank statement PDF to transactions checked against the balance; `format` json, csv, xlsx, ofx, qif, qbo, camt053 or mt940; up to 200 pages per call | 0.01 | none |
+| `POST /v1/pdf/redact` | black out names and other `terms`, `patterns` (email, phone, iban, credit_card, us_ssn) and `boxes` in a PDF, or in one screenshot, scan or photo (PNG, JPEG, WebP) | 0.02 | none |
 
-- File fields: `url` or `file_base64` (`pdf_base64` on `/v1/pdf/ocr` and `/v1/pdf/to-docx`, `image_base64` on `/v1/ocr`). A `url` can be an open Google Drive, Dropbox or GitHub share link.
-- The four `/v1/pdf/` routes in the table take `pages`, e.g. `1-5,9`, and `output: "url"` for a 24-hour download link instead of inline base64.
+- File fields: `url` or `file_base64` (`pdf_base64` on `/v1/pdf/ocr`, `/v1/pdf/to-docx` and `/v1/pdf/redact`, `image_base64` on `/v1/ocr` and for a picture on `/v1/pdf/redact`). A `url` can be an open Google Drive, Dropbox or GitHub share link.
+- The `/v1/pdf/` routes in the table take `output: "url"` for a 24-hour download link instead of inline base64, and all but redact take `pages`, e.g. `1-5,9`.
 - PDF without a text layer: run `/v1/pdf/ocr` first, then send its output to the other route.
 - `join_pages: true` on `/v1/pdf/tables` gives a table that runs over several pages as one.
 - `/v1/pdf/bank-statement`: `by_month: true` adds monthly totals; `password` opens an encrypted PDF.
@@ -43,7 +44,7 @@ HTTPS routes on `https://tanod.dev`. JSON in, JSON out. Send the file as `url` (
 - Also PDF, EPUB, HTML, CSV, text, email (.eml, Outlook .msg), mailboxes (.mbox, first 500 mails), saved web pages (.mhtml, .webarchive, the .doc of a Confluence export), Jupyter notebooks (.ipynb), or a ZIP of up to 50 such files.
 - Other .doc files, .xls, .ppt, .hwp, .vsd, Keynote and RTF are refused (415). Send images to `/v1/ocr`.
 - `read_pictures: true` also reads the text in the pictures of a DOCX or PPTX.
-- `include_cell_notes: true` adds the notes and comments of an XLSX; `visible_only: true` leaves out its hidden sheets, rows and columns.
+- `include_cell_notes: true` adds the notes and comments of an XLSX; `visible_only: true` leaves out what an XLSX, DOCX or PPTX hides: sheets, rows, columns, text and shapes.
 - `preview: true` with the free header: one more free try a day for a file up to 1 MB, also by `url`; at most 3 PDF pages and 5,000 characters come back.
 - Read `truncated` and `warnings` before you say that everything was read.
 
@@ -61,6 +62,11 @@ X-Tanod-Free: 1
 
 {"url": "https://tesseract-ocr.github.io/tessdoc/images/eurotext.png", "lang": "eng"}
 ```
+
+## Redaction
+
+- `/v1/pdf/redact` never says that a file is safe. Read `redactions.terms_not_found`, and for a picture `picture.result`, `picture.readable` and `picture.unsure`; ask the user to look at the result before it is shared.
+- Text in pictures inside a PDF is not searched. In a picture, faces, handwriting, QR codes and barcodes stay unless their place is in `boxes` (pixels from the top left corner, `page` 1).
 
 ## Safety
 

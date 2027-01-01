@@ -1,6 +1,6 @@
 # Posts, Channels, Media & Publishing Reference
 
-This guide covers all 14 workspace publishing tools for channels, upload verification and status, posts, drafts, approval pool actions, bulk uploads, and Fansly permission payloads via **MCP Tools** and **HTTP REST API Endpoints**.
+This guide covers all 13 workspace publishing tools for channels, upload verification and status, posts, drafts, approval pool actions, bulk uploads, and inline Fansly rules via **MCP Tools** and **HTTP REST API Endpoints**.
 
 ## Verify publication before sending again
 
@@ -80,7 +80,7 @@ Key platform settings by uppercase platform name inside `base.other` or channel 
 - **MASTODON**: `{ visibility?: "public" | "unlisted" | "private" | "direct", sensitive?, spoilerText?, language? }`
 - **BLUESKY**: `{ langs?: string[], labels?: string[], replySettings?: object[] }`
 - **REDGIFS**: `{ tags: string[] (required), private?, keepAudio? }`
-- **FANSLY**: `{ price?, subscriptionTier?, postToFyp?, postToWalls?, pinToWalls?, expiration?, permissions?, replyPermissions?, pollPermissions?, lockedText? }`
+- **FANSLY**: `{ media?, postToFyp?, postToWalls?, pinToWalls?, expiration?, replyPermissions?, pollPermissions?, lockedText? }`
 - **ONLYFANS**: `{ price?, expiration? }`
 
 ### 6. Updating a Post
@@ -133,11 +133,9 @@ Move a scheduled or approved post back to draft status.
   - `isMultiPost` (boolean, optional, default `false`): Revert entire multi-post group. Keep false for targeted recovery.
   - `expectedRevision` is the latest per-post revision for a single-target change.
 
-### 12. Generating Fansly Permissions Payload
-Generate the Fansly permissions payload for post paywalls, subscription tier gates, follow gates, or tip thresholds.
-- **MCP Tool**: `generate_fansly_permissions` (Scope: `fansly:write`)
-- **REST Endpoint**: `POST /api/v1/fansly/account/permissions`
-- **Body Parameters**: `isFree` (boolean), `price` (number), `requireSubscription` (boolean), `subscriptionTierId` (string), `requireTipped` (boolean), `tipAmount` (number), `requireFollowing` (boolean), `requireFollowedByMe` (boolean), `requireMediaPurchases` (boolean), `mediaPurchasesAmount` (number), `validBefore` (string).
+### 12. Fansly access rules
+
+Set permissions directly on each media bundle or locked text block. Use `[{"price":10,"following":true}]` for both requirements or `[{"price":10},{"subscribed":true}]` for alternate unlock methods. A paid text-only message uses `messageData.fansly.lockedText` with a text and permissions array. Keep protected content out of the visible message. Use replyPermissions and pollPermissions only for eligibility. Never retry a failed rule as free content.
 
 ---
 

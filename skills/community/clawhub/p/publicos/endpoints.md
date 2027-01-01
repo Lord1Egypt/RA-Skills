@@ -19,6 +19,8 @@ curl -s -A 'PublicOS-Agent/1.0' -X POST https://rpc.publicos.dev \
 # {"jsonrpc":"2.0","result":"0x1189","id":1}   (0x1189 = 4489)
 ```
 
+Looking back: contract reads (`eth_call`, balances) answer for about the last 128 blocks, four minutes; older ones return `No state available`. `eth_getLogs` takes at most 10,000 blocks per request, and events go back to the first block.
+
 ## Finding any contract: the ModuleRegistry
 
 Every system contract is found through one registry: **`0xF69a649A5541d2d0108E00f697647fF1dD4Bd4bD`**. Ask it with `getModuleAddress(bytes32)` (selector `0x22dbefbb`), where the argument is `keccak256` of the module's name.

@@ -30,10 +30,13 @@ API = ("http://export.arxiv.org/api/query?search_query={query}"
        "&sortBy=submittedDate&sortOrder=descending&max_results={maxi}&start=0")
 
 
-def fetch(categories, maxi, attempts=3):
+def fetch(categories, maxi, attempts=3, proxy=None):
     """Fetch the listing with polite retries: arXiv rate-limits (HTTP 429)
     and the endpoint is occasionally slow to connect, so transient failures
-    retry with backoff before giving up."""
+    retry with backoff before giving up. If --proxy is given, later attempts
+    route through it — direct and proxied paths fail differently (direct may
+    time out where a proxy rate-limits), so alternating channels finds a
+    working one when either alone is down."""
     q = "+OR+".join("cat:%s" % c for c in categories)
     url = API.format(query=q, maxi=maxi)
     last = None
@@ -44,8 +47,17 @@ def fetch(categories, maxi, attempts=3):
             sys.stderr.write("retry %d/%d after %ds (last error: %s)\n"
                              % (i + 1, attempts, wait, last))
             time.sleep(wait)
+        # attempt 1 honors the environment; later attempts alternate between
+        # direct (no proxy) and the configured proxy, so a channel that is
+        # down (timeout) or throttled (429) is not retried on itself
+        use_proxy = bool(proxy) and i % 2 == 1
+        if use_proxy:
+            ph = urllib.request.ProxyHandler({"http": proxy, "https": proxy})
+            opener = urllib.request.build_opener(ph)
+        else:
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         try:
-            with urllib.request.urlopen(url, timeout=30) as r:
+            with opener.open(url, timeout=30) as r:
                 return r.read().decode("utf-8", "replace")
         except Exception as e:
             last = e
@@ -88,6 +100,10 @@ def main():
                     help="entries to fetch; must cover a full day of "
                          "submissions in the categories (default 200)")
     ap.add_argument("--keywords", default="agent,llm,harness,safety,memory")
+    ap.add_argument("--proxy", default=None,
+                    help="proxy URL for retry attempts; later attempts "
+                         "alternate direct/proxy so a down or throttled "
+                         "channel is not retried on itself")
     ap.add_argument("--keywords-file", default=None,
                     help="file with one keyword group per line (comma groups, "
                          "| synonyms); overrides --keywords and persists a "
@@ -110,7 +126,7 @@ def main():
         groups = [g for g in a.keywords.split(",") if g.strip()]
     excludes = [g for g in a.exclude.split(",") if g.strip()]
 
-    entries = parse(fetch(cats, a.maxi))
+    entries = parse(fetch(cats, a.maxi, proxy=a.proxy))
     seen = load_seen(a.seen)
     fresh, skipped = [], 0
     for aid, date, title, summ in entries:

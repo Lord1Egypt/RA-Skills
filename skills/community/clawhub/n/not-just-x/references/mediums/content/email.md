@@ -1,5 +1,5 @@
 # Email
-Use when: one-off emails to customers, colleagues or readers, replies, and difficult or bad-news emails. For newsletters and articles, use `long-form.md`.
+Use when: one-off emails to customers, colleagues or readers, replies, and difficult or bad-news emails. For recurring newsletters, use `newsletter.md`; for articles, use `long-form.md`.
 
 ## Specific checks
 - The request or the news is in the first sentence. No run-up ("We hope this email finds you well", "Kami senang bisa mengabari Anda").

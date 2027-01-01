@@ -1,0 +1,23 @@
+{
+  "item_count": 2,
+  "items": [
+    {
+      "id": 4108,
+      "variant_id": 4108,
+      "quantity": 1,
+      "properties": {
+        "Engraving": "LYN"
+      },
+      "key": "4108:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "final_price": 2200
+    },
+    {
+      "id": 4108,
+      "variant_id": 4108,
+      "quantity": 1,
+      "properties": {},
+      "key": "4108:dddddddddddddddddddddddddddddddd",
+      "final_price": 2200
+    }
+  ]
+}

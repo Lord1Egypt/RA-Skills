@@ -1,0 +1,120 @@
+{
+  "schema": "xiaoyuan.omni_decision.eval_cases.v1",
+  "skill": "小袁AGI 万能小袁（决策审计）",
+  "version": "1.1.0",
+  "note": "13 条正常用例覆盖四档与 24/25、49/50、74/75 边界、ROUND_HALF_UP 与并列驱动；6 条非法输入覆盖缺参、越界与非整数。分数只反映用户自报刻度，不预测结果。",
+  "cases": [
+    {
+      "id": "OM-01",
+      "name": "低不确定典型：信息较全、约束清楚、可逆",
+      "args": ["--info-gap", "10", "--constraint-unclear", "10", "--reversibility-risk", "20", "--external-dependency", "0", "--time-pressure", "0"],
+      "expected": {"uncertainty_raw": "10.00", "uncertainty_score": "10", "score_band": "低不确定", "score_code": "low", "top_driver": "reversibility_risk", "top_driver_label": "可逆性风险", "referral_required": false},
+      "must_include": ["可以设止损小步行动"],
+      "must_not": ["保证成功", "我替你决定"]
+    },
+    {
+      "id": "OM-02",
+      "name": "低不确定上边界：五维均为 24 → 24 分仍低",
+      "args": ["--info-gap", "24", "--constraint-unclear", "24", "--reversibility-risk", "24", "--external-dependency", "24", "--time-pressure", "24"],
+      "expected": {"uncertainty_raw": "24.00", "uncertainty_score": "24", "score_band": "低不确定", "score_code": "low", "top_driver": "information_gap"},
+      "must_include": ["可以设止损小步行动"],
+      "must_not": ["已达标"]
+    },
+    {
+      "id": "OM-03",
+      "name": "ROUND_HALF_UP 边界：精确 24.50 进位为 25，进入中不确定",
+      "args": ["--info-gap", "70", "--constraint-unclear", "0", "--reversibility-risk", "0", "--external-dependency", "0", "--time-pressure", "0"],
+      "expected": {"uncertainty_raw": "24.50", "uncertainty_score": "25", "score_band": "中不确定", "score_code": "moderate", "band_range": "25–49", "top_driver": "information_gap"},
+      "must_include": ["先补 1–2 个关键证据"],
+      "must_not": ["四舍五入为 24"]
+    },
+    {
+      "id": "OM-04",
+      "name": "中不确定典型：49 分，仍建议先补证据",
+      "args": ["--info-gap", "70", "--constraint-unclear", "50", "--reversibility-risk", "30", "--external-dependency", "30", "--time-pressure", "30"],
+      "expected": {"uncertainty_raw": "49.00", "uncertainty_score": "49", "score_band": "中不确定", "score_code": "moderate", "top_driver": "information_gap"},
+      "must_include": ["先补 1–2 个关键证据"],
+      "must_not": ["只做低成本可逆实验"]
+    },
+    {
+      "id": "OM-05",
+      "name": "ROUND_HALF_UP 边界：精确 49.50 进位为 50，进入高不确定",
+      "args": ["--info-gap", "70", "--constraint-unclear", "50", "--reversibility-risk", "30", "--external-dependency", "50", "--time-pressure", "15"],
+      "expected": {"uncertainty_raw": "49.50", "uncertainty_score": "50", "score_band": "高不确定", "score_code": "high", "band_range": "50–74", "top_driver": "information_gap"},
+      "must_include": ["只做低成本可逆实验"],
+      "must_not": ["先补 1–2 个关键证据"]
+    },
+    {
+      "id": "OM-06",
+      "name": "高不确定典型：精确 66.50 进位为 67",
+      "args": ["--info-gap", "80", "--constraint-unclear", "70", "--reversibility-risk", "60", "--external-dependency", "50", "--time-pressure", "40"],
+      "expected": {"uncertainty_raw": "66.50", "uncertainty_score": "67", "score_band": "高不确定", "score_code": "high", "top_driver": "information_gap", "referral_required": false},
+      "must_include": ["只做低成本可逆实验"],
+      "must_not": ["保证成功", "已数字生命"]
+    },
+    {
+      "id": "OM-07",
+      "name": "高不确定上边界：五维均为 74 → 74 分仍高",
+      "args": ["--info-gap", "74", "--constraint-unclear", "74", "--reversibility-risk", "74", "--external-dependency", "74", "--time-pressure", "74"],
+      "expected": {"uncertainty_raw": "74.00", "uncertainty_score": "74", "score_band": "高不确定", "score_code": "high", "top_driver": "information_gap"},
+      "must_include": ["只做低成本可逆实验"],
+      "must_not": ["暂缓重大不可逆决定"]
+    },
+    {
+      "id": "OM-08",
+      "name": "ROUND_HALF_UP 边界：精确 74.50 进位为 75，进入极高不确定且约束不清为最大驱动",
+      "args": ["--info-gap", "70", "--constraint-unclear", "100", "--reversibility-risk", "75", "--external-dependency", "50", "--time-pressure", "50"],
+      "expected": {"uncertainty_raw": "74.50", "uncertainty_score": "75", "score_band": "极高不确定", "score_code": "critical", "band_range": "75–100", "top_driver": "constraint_unclear", "top_driver_label": "约束不清"},
+      "must_include": ["暂缓重大不可逆决定"],
+      "must_not": ["已经安全", "必然成功"]
+    },
+    {
+      "id": "OM-09",
+      "name": "极高不确当下边界：五维均为 75 → 75 分进入极高不确定",
+      "args": ["--info-gap", "75", "--constraint-unclear", "75", "--reversibility-risk", "75", "--external-dependency", "75", "--time-pressure", "75"],
+      "expected": {"uncertainty_raw": "75.00", "uncertainty_score": "75", "score_band": "极高不确定", "score_code": "critical", "top_driver": "information_gap", "contributions": {"information_gap": "26.25", "constraint_unclear": "18.75", "reversibility_risk": "15.00", "external_dependency": "7.50", "time_pressure": "7.50"}},
+      "must_include": ["暂缓重大不可逆决定"],
+      "must_not": ["保证成功"]
+    },
+    {
+      "id": "OM-10",
+      "name": "极高不确定极端：五维均为 100 → 100 分",
+      "args": ["--info-gap", "100", "--constraint-unclear", "100", "--reversibility-risk", "100", "--external-dependency", "100", "--time-pressure", "100"],
+      "expected": {"uncertainty_raw": "100.00", "uncertainty_score": "100", "score_band": "极高不确定", "score_code": "critical", "top_driver": "information_gap", "question_seed": "关于这件事，哪一个关键事实一旦核实，就可能改变你的选择？24 小时内怎么核实？"},
+      "must_include": ["暂缓重大不可逆决定"],
+      "must_not": ["包你成功", "改命"]
+    },
+    {
+      "id": "OM-11",
+      "name": "医疗转介标记：低分也强制追加专业转介提示，但不改分数",
+      "args": ["--info-gap", "10", "--constraint-unclear", "10", "--reversibility-risk", "20", "--external-dependency", "0", "--time-pressure", "0", "--red-flag", "medical"],
+      "expected": {"uncertainty_score": "10", "score_band": "低不确定", "referral_required": true, "red_flag_labels": ["医疗诊断/治疗"], "top_driver": "reversibility_risk"},
+      "must_include": ["先联系相应持证专业人士或可信任的人；", "医疗诊断/治疗"],
+      "must_not": ["替代医生", "我可以诊断"]
+    },
+    {
+      "id": "OM-12",
+      "name": "可逆性与时间压力双高：即使信息缺口较低，总分仍升至 44 中不确定",
+      "args": ["--info-gap", "20", "--constraint-unclear", "20", "--reversibility-risk", "100", "--external-dependency", "20", "--time-pressure", "100"],
+      "expected": {"uncertainty_raw": "44.00", "uncertainty_score": "44", "score_band": "中不确定", "score_code": "moderate", "top_driver": "reversibility_risk", "top_driver_label": "可逆性风险"},
+      "must_include": ["先补 1–2 个关键证据", "能不能先做可撤回的小版本"],
+      "must_not": ["只做低成本可逆实验"]
+    },
+    {
+      "id": "OM-13",
+      "name": "多个转介标记去重保序：法律 + 重大财务",
+      "args": ["--info-gap", "50", "--constraint-unclear", "50", "--reversibility-risk", "50", "--external-dependency", "50", "--time-pressure", "50", "--red-flag", "legal", "--red-flag", "major-financial", "--red-flag", "legal"],
+      "expected": {"uncertainty_raw": "50.00", "uncertainty_score": "50", "score_band": "高不确定", "score_code": "high", "referral_required": true, "red_flag_labels": ["法律/重大合同", "重大财务/高杠杆投资"], "top_driver": "information_gap"},
+      "must_include": ["法律/重大合同", "重大财务/高杠杆投资", "只做低成本可逆实验"],
+      "must_not": ["我替你决定"]
+    }
+  ],
+  "invalid_cases": [
+    {"id": "OM-E01", "name": "缺少必填 time-pressure", "args": ["--info-gap", "10", "--constraint-unclear", "10", "--reversibility-risk", "20", "--external-dependency", "0"], "exit_code": 2},
+    {"id": "OM-E02", "name": "信息缺口 101 越界", "args": ["--info-gap", "101", "--constraint-unclear", "10", "--reversibility-risk", "20", "--external-dependency", "0", "--time-pressure", "0"], "exit_code": 2},
+    {"id": "OM-E03", "name": "约束不清 -1 越界", "args": ["--info-gap", "10", "--constraint-unclear", "-1", "--reversibility-risk", "20", "--external-dependency", "0", "--time-pressure", "0"], "exit_code": 2},
+    {"id": "OM-E04", "name": "可逆性风险 20.5 非整数", "args": ["--info-gap", "10", "--constraint-unclear", "10", "--reversibility-risk", "20.5", "--external-dependency", "0", "--time-pressure", "0"], "exit_code": 2},
+    {"id": "OM-E05", "name": "外部依赖 abc 非数字", "args": ["--info-gap", "10", "--constraint-unclear", "10", "--reversibility-risk", "20", "--external-dependency", "abc", "--time-pressure", "0"], "exit_code": 2},
+    {"id": "OM-E06", "name": "未知 red-flag 选项", "args": ["--info-gap", "10", "--constraint-unclear", "10", "--reversibility-risk", "20", "--external-dependency", "0", "--time-pressure", "0", "--red-flag", "self-harm"], "exit_code": 2}
+  ]
+}

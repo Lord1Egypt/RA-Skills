@@ -148,6 +148,11 @@ function structure(text, add) {
   for (const p of text.matchAll(/[^\n]+(?:\n(?!\s*\n)[^\n]+)*/g)) { let run = 0; for (const s of p[0].split(/(?<!et al|dkk)(?<=[.!?])\s+(?=\p{Lu})/u)) { run = opens.test(s) ? run + 1 : 0; if (run === 3) { add("check", "synthesis", `three sentences in a row open with an author and a year. Group the sources by what they claim: "${p[0].slice(0, 70)}..."`, p.index); break; } } }
 }
 
+/**
+ * Check a research draft for statistics, percentages, citations and structure problems.
+ * @param {string} source
+ * @returns {{ items: any[], references: any[], dois: string[] }}
+ */
 export function check(source) {
   const text = source.replace(/^\uFEFF/, "").replace(/\r/g, "").replace(/(?<=\p{L})\*{1,2}(?=\s?[(=])|\*{1,2}(?=(?:t|F|r|p|z)\*{1,2})/gu, ""), items = [];
   const add = (level, kind, message, index) => items.push({ level, kind, message, line: index == null ? null : text.slice(0, index).split("\n").length });
@@ -157,6 +162,13 @@ export function check(source) {
 
 // --- opt-in lookup ------------------------------------------------------------------------------------------------------------
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+/**
+ * Look up a DOI against Crossref or DataCite and compare the title, first authors and year with the reference entry.
+ * @param {string} doi
+ * @param {string} [entry]
+ * @param {typeof fetch} [get]
+ * @returns {Promise<Record<string, any>>}
+ */
 export async function lookup(doi, entry = "", get = fetch) {
   const url = encodeURIComponent(doi).replace(/%2F/g, "/"), json = async (u) => { const r = await get(u, { headers: { "user-agent": "not-just-x (reference check)" }, signal: AbortSignal.timeout(15000) }); if (r.status === 429) throw new Error("the service asks to slow down, try again later"); return r.ok ? r.json() : null; };
   const agency = (await json(`https://doi.org/doiRA/${url}`))?.[0]?.RA;

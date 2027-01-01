@@ -46,6 +46,11 @@ function lightPlural(token) {
   if (token.endsWith("s") && !/(?:ss|us|is)$/.test(token)) return token.slice(0, -1);
   return token;
 }
+/**
+ * Split a query into lower-case content tokens, dropping stopwords, task words and light plurals.
+ * @param {string} text
+ * @returns {string[]}
+ */
 export function tokenize(text) {
   const out = [];
   for (const m of String(text ?? "").normalize("NFKC").toLowerCase().matchAll(WORD_RE)) {
@@ -71,8 +76,12 @@ function subMeta(raw, subId) {
   return { title, whenLine };
 }
 
-// Builds the index once per references directory.
 const CACHE = new Map();
+/**
+ * Build the BM25 index once per references directory and cache it for the process.
+ * @param {string} [refsDir]
+ * @returns {Record<string, any>}
+ */
 export function buildIndex(refsDir = DEFAULT_REFS) {
   const dir = resolve(refsDir);
   if (CACHE.has(dir)) return CACHE.get(dir);
@@ -119,8 +128,13 @@ function bm25(queryTokens, docs, avgLen) {
 const CHECK_ONLY = /(?:jangan\s+(?:diubah|diapa|disunting)|tandain\s+aja|check\s+only|only\s+tell\s+me|which\s+bits|bagian\s+mana|is\s+this\s+(?:ai|slop)|kerasa\s+ai|terdeteksi\s+ai)/iu;
 const REGISTER_ONLY = /(?:(?:bikin|buat|make|ubah)\s+(?:ini\s+|it\s+|this\s+)?(?:lebih\s+)?(?:santai|kasual|formal|informal|casual)|(?:ganti|ubah|change)\s+(?:gaya|nada|tone|register))/iu;
 
-// Returns ranked domains and sub-mediums plus reference paths. `needsReview` is true when the query is empty, has no medium cue,
-// or the top two domains are close. The caller (a model or a person) decides; this is never a hard gate.
+/**
+ * Return ranked domains and sub-mediums plus reference paths. `needsReview` is true when the query is empty, has no
+ * medium cue, or the top two domains are close. The caller (a model or a person) decides; this is never a hard gate.
+ * @param {string} text
+ * @param {{ drafts?: string[], refsDir?: string, top?: number }} [options]
+ * @returns {Record<string, any>}
+ */
 export function routeQuery(text, { drafts = [], refsDir = DEFAULT_REFS, top = 3 } = {}) {
   const index = buildIndex(refsDir);
   const queryTokens = tokenize([text, ...drafts].join("\n"));

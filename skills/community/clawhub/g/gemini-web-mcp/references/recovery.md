@@ -8,14 +8,14 @@ The Skill is instructions, not an MCP server installation. First run the credent
 
 ```bash
 # Pin to a reviewed release tag (recommended) or track @main
-uvx --from git+https://github.com/Luckycat133/gemini-web-mcp@v0.25.39 gemini-mcp-onboarding
+uvx --from git+https://github.com/Luckycat133/gemini-web-mcp@v0.25.41 gemini-mcp-onboarding
 ```
 
 Connect `gemini-mcp-function` for Chat, Task, media and Research or `gemini-mcp-account` for existing conversation and resource management. In Codex, run only the command for the surface the task needs.
 
 ```bash
-codex mcp add gemini-function -- uvx --from git+https://github.com/Luckycat133/gemini-web-mcp@v0.25.39 gemini-mcp-function
-codex mcp add gemini-account -- uvx --from git+https://github.com/Luckycat133/gemini-web-mcp@v0.25.39 gemini-mcp-account
+codex mcp add gemini-function -- uvx --from git+https://github.com/Luckycat133/gemini-web-mcp@v0.25.41 gemini-mcp-function
+codex mcp add gemini-account -- uvx --from git+https://github.com/Luckycat133/gemini-web-mcp@v0.25.41 gemini-mcp-account
 ```
 
 Use `codex mcp list` to confirm the entry. To load the prior catalog for an advanced workflow, configure an independent `gemini-mcp-server` entry with `GEMINI_TOOLS=function-full` or `account-full`. Assist, compact and other legacy profiles remain available.

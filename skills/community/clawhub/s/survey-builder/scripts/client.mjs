@@ -23,7 +23,7 @@ export function systemStore(resource, app = "Pine") {
       "Use macOS Keychain or Linux Secret Service on a desktop with a browser.",
     );
   const run = (args, input) =>
-    spawnSync(mac ? "/usr/bin/security" : "secret-tool", args, {
+    spawnSync(mac ? "/usr/bin/security" : "/usr/bin/secret-tool", args, {
       input: input || "",
       encoding: "utf8",
       timeout: 30000,
@@ -92,7 +92,7 @@ export function systemStore(resource, app = "Pine") {
 function browse(url) {
   return new Promise((resolve, reject) => {
     const proc = spawn(
-      process.platform === "darwin" ? "open" : "xdg-open",
+      process.platform === "darwin" ? "/usr/bin/open" : "/usr/bin/xdg-open",
       [url],
       { stdio: "ignore" },
     );
@@ -132,23 +132,61 @@ function callback(issuer, state, app) {
       res.writeHead(400);
       return res.end("Invalid authorization response.");
     }
-    const language=q.get('pine_lang')||req.headers['accept-language']?.split(',')[0]||'en'
-    const copy={
-      en:['Access declined','Authorization received','Request cancelled.','Return to your assistant. You can close this window.'],
-      zh:['已拒绝连接','授权成功','已取消请求。','请返回助手继续操作，可以关闭此窗口。'],
-      es:['Acceso rechazado','Acceso autorizado','Solicitud cancelada.','Vuelve al asistente. Puedes cerrar esta ventana.'],
-      pt:['Acesso negado','Acesso autorizado','Pedido cancelado.','Volte ao assistente. Pode fechar esta janela.'],
-      ja:['許可されませんでした','認証が完了しました','リクエストをキャンセルしました。','この画面を閉じてアシスタントに戻ってください。'],
-      de:['Zugriff abgelehnt','Zugriff gewährt','Anfrage abgebrochen.','Kehre zum Assistenten zurück. Du kannst dieses Fenster schließen.'],
-      fr:['Accès refusé','Accès autorisé','Demande annulée.','Revenez à votre assistant. Vous pouvez fermer cette fenêtre.']
-    }
-    const key=language.split('-')[0].toLowerCase()
-    const lang=Object.hasOwn(copy,key)?key:'en'
-    const labels=copy[lang]
+    const language =
+      q.get("pine_lang") ||
+      req.headers["accept-language"]?.split(",")[0] ||
+      "en";
+    const copy = {
+      en: [
+        "Access declined",
+        "Authorization received",
+        "Request cancelled.",
+        "Return to your assistant. You can close this window.",
+      ],
+      zh: [
+        "已拒绝连接",
+        "授权成功",
+        "已取消请求。",
+        "请返回助手继续操作，可以关闭此窗口。",
+      ],
+      es: [
+        "Acceso rechazado",
+        "Acceso autorizado",
+        "Solicitud cancelada.",
+        "Vuelve al asistente. Puedes cerrar esta ventana.",
+      ],
+      pt: [
+        "Acesso negado",
+        "Acesso autorizado",
+        "Pedido cancelado.",
+        "Volte ao assistente. Pode fechar esta janela.",
+      ],
+      ja: [
+        "許可されませんでした",
+        "認証が完了しました",
+        "リクエストをキャンセルしました。",
+        "この画面を閉じてアシスタントに戻ってください。",
+      ],
+      de: [
+        "Zugriff abgelehnt",
+        "Zugriff gewährt",
+        "Anfrage abgebrochen.",
+        "Kehre zum Assistenten zurück. Du kannst dieses Fenster schließen.",
+      ],
+      fr: [
+        "Accès refusé",
+        "Accès autorisé",
+        "Demande annulée.",
+        "Revenez à votre assistant. Vous pouvez fermer cette fenêtre.",
+      ],
+    };
+    const key = language.split("-")[0].toLowerCase();
+    const lang = Object.hasOwn(copy, key) ? key : "en";
+    const labels = copy[lang];
     const code = q.get("code"),
       denied = q.has("error") || !code;
     res.end(
-      `<!doctype html><html lang="${lang}"><meta name=viewport content="width=device-width"><title>${app}</title><style>body{background:#f4f6fd;color:#192343;font:16px/1.7 system-ui;margin:14vh auto;padding:22px;max-width:440px}main{padding:32px;background:white;border:1px solid #dde2f0;border-radius:18px}b{color:#153cf0}h1{font-size:23px}</style><main><b>${app} · Skill</b><h1>${labels[denied?0:1]}</h1>${labels[denied?2:3]}</main></html>`,
+      `<!doctype html><html lang="${lang}"><meta name=viewport content="width=device-width"><title>${app}</title><style>body{background:#f4f6fd;color:#192343;font:16px/1.7 system-ui;margin:14vh auto;padding:22px;max-width:440px}main{padding:32px;background:white;border:1px solid #dde2f0;border-radius:18px}b{color:#153cf0}h1{font-size:23px}</style><main><b>${app} · Skill</b><h1>${labels[denied ? 0 : 1]}</h1>${labels[denied ? 2 : 3]}</main></html>`,
     );
     if (denied) reject(new UserError("Authorization declined."));
     else accept(code);
@@ -236,7 +274,9 @@ export function createClient({
         resource,
         state,
         scope: requested.join(" "),
-        ...(/^(en|zh|fr|es|ja|de|pt-BR)$/.test(process.env.PINE_UI_LOCALE||"")?{ui_locales:process.env.PINE_UI_LOCALE}:{}),
+        ...(/^(en|zh|fr|es|ja|de|pt-BR)$/.test(process.env.PINE_UI_LOCALE || "")
+          ? { ui_locales: process.env.PINE_UI_LOCALE }
+          : {}),
         ...(added.length ? { pine_added: added.join(" ") } : {}),
         response_type: "code",
         code_challenge: createHash("sha256")
@@ -299,9 +339,15 @@ export function createClient({
     if (!r.ok) fail("服务端撤销未确认，请在已连接的应用中检查。");
   }
   return async function call(action, data = {}, workflow) {
-    if (!/^[a-z_]+$/.test(action)) fail("操作名无效。");
+    if (
+      !["login", "logout", "status", "capabilities"].includes(action) &&
+      !Object.hasOwn(required, action)
+    )
+      fail("操作名无效。");
     if (process.env.PINE_NO_ACCOUNT === "1")
-      fail("Account access disabled by PINE_NO_ACCOUNT. Local validation is available.");
+      fail(
+        "Account access disabled by PINE_NO_ACCOUNT. Local validation is available.",
+      );
     let session = store.read();
     if (action === "logout") {
       if (session) await revoke(session);
@@ -317,8 +363,10 @@ export function createClient({
         : null
       : ((action === "login" ? data.scopes : null) ??
         (action === "login"
-          ? profiles.full || scopes
-          : required[op] || (op==="capabilities" ? required[list] : null) || scopes));
+          ? required[list]
+          : required[op] ||
+            (op === "capabilities" ? required[list] : null) ||
+            scopes));
     if (
       !Array.isArray(requested) ||
       !requested.length ||
@@ -397,22 +445,36 @@ export function createClient({
       if (old) await revoke(old);
     }
     if (op === "capabilities")
-      return { connected: true, actions: access.actions, scope: access.scope };
+      return {
+        connected: true,
+        actions: access.actions.filter((a) => Object.hasOwn(required, a)),
+        scope: access.scope.filter((s) => scopes.includes(s)),
+      };
     if (!access.actions.includes(op))
       fail("Action unavailable. Check product version and permissions.");
     const r = await send(session, op, data);
-    if(r.status===429)fail("Rate limited. Wait before retrying. Check the result before repeating a write.")
-    if(r.status===402){
-      const body=await r.json().catch(()=>({}))
-      fail((body.error||"Account limit reached.")+" Check your plan at "+issuer+(app==="ChatPine"?"/pricing":"/pricing/"))
+    if (r.status === 429)
+      fail(
+        "Rate limited. Wait before retrying. Check the result before repeating a write.",
+      );
+    if (r.status === 402) {
+      fail(
+        "Account limit reached." +
+          " Check your plan at " +
+          issuer +
+          (app === "ChatPine" ? "/pricing" : "/pricing/"),
+      );
     }
     if (r.status === 403)
       fail(
         "Access denied. Check resource ownership, plan and operation restrictions.",
       );
     if (!r.ok) {
-      const out = await r.json().catch(() => ({}));
-      fail(out.error || "Request failed HTTP " + r.status);
+      fail(
+        "Request failed HTTP " +
+          r.status +
+          ". Check the workspace before retrying.",
+      );
     }
     return r.json();
   };

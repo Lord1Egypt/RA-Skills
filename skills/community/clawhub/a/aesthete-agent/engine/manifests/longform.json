@@ -4,7 +4,7 @@
   "name": "长文 / 杂志",
   "status": "built",
   "source": "docs/demo/w-longform.html",
-  "sha256": "b89752a28ae73cc4a3c99468f4263225e0e4fda8209e0e96db8237a0ee3cbdc9",
+  "sha256": "ce2d960e4784d2bbe33b1d84164ba5783360606215552c93e08bbbc767272861",
   "palette": {
     "bg": "#F3EFE6",
     "ink": "#1A1816",
@@ -64,7 +64,7 @@
         "kind": "section"
       }
     ],
-    "chars": 911,
+    "chars": 1746,
     "figures": 0,
     "tables": 1,
     "images": 0,

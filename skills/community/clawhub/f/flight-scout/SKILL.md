@@ -22,7 +22,7 @@ Live flight & hidden-city (skiplagging) search skill powered by Flight Scout at 
 
 No API key is required to get started:
 
-- **Keyless MCP trial**: shared-IP daily allowance covers `search`, `calendar`, `explore`, `hidden-city-sync`; `airport-search` is free (0 Flight Units). Cached hits cost 0 units.
+- **Keyless MCP trial**: shared-IP daily allowance covers `search`, `calendar`, `explore`, `hidden-city-sync`; `airport-search` is free (0 Flight Units). Cached hits cost 0 units. Anonymous `hidden-city-sync` defaults to and caps `max_destinations` at 5 candidate cities; a free API key unlocks up to 10 (`Plus 15`, `Pro 20`).
 - **Optional free API key** (100 Flight Units/month, 1-click Google sign-in at https://www.flightscout.fly/register) unlocks the REST API, higher quota, `usage`, async `hidden-city-job-create` / `job-status`, and MCP `X-API-Key` / `Authorization: Bearer` usage.
 
 `scripts/call_api.py` and `scripts/mcp_call.py` automatically load `.env` from the skill root directory (explicit shell environment variables take precedence):
@@ -78,7 +78,7 @@ python3 {baseDir}/scripts/mcp_call.py explore_destinations '{"origin":"JFK","dat
 - Flexible-date lowest fares: `calendar` (`--window-days 1-90`, `--market`, `--currency`) ↔ MCP `search_fare_calendar`
 - Destination inspiration ("anywhere" / cheapest destinations): `explore` (`--focus-city`, `--theme NATURAL_SCENERY|ARCHITECTURE_HUMANITIES|SIGHTSEEING_ROUTE|SANDY_BEACH|LIFE_LEISURE`, `--scope all|intl|domestic`, `--max-price`, `--limit 1-100`, `--currency`) ↔ MCP `explore_destinations`
 - Hidden-city fares:
-  - Immediate response: `hidden-city-sync` (uses `--carry-on-only` by default; pass `--checked-bag` if the user insists on checking bags so the 0-unit safety check fires instead of recommending an invalid ticket; `--max-layover-minutes` filters pre-exit layovers only; `--max-destinations`, `--min-savings`, `--limit`) ↔ MCP `search_hidden_city_flights`
+  - Immediate response: `hidden-city-sync` (uses `--carry-on-only` by default; pass `--checked-bag` if the user insists on checking bags so the 0-unit safety check fires instead of recommending an invalid ticket; `--max-layover-minutes` filters pre-exit layovers only; `--max-destinations` (anonymous MCP trial defaults to/caps at 5, free API key unlocks up to 10; Plus 15, Pro 20), `--min-savings`, `--limit`) ↔ MCP `search_hidden_city_flights`
   - Deep async scan (requires real API key): `hidden-city-job-create` + `job-status --job-id <id>`
 - Quota & billing cycle (requires real API key): `usage --period all|day|month`
 - Lowercase origin/destination/focus_city/currency/market codes are normalized to uppercase automatically.

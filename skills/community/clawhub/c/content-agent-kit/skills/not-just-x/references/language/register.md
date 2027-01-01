@@ -112,3 +112,5 @@ karena renovasi" becomes "Toko tutup dulu, lagi renovasi." It needs no greeting,
 > Just moved apartments for the third time this year. Packing tape and I are on a first-name basis now. Label your boxes.
 
 The joke stays, because it is about this move. In both, the register did not change.
+
+With Node, `node scripts/register.mjs draft.md edited.md` compares an English or Indonesian draft with its edit and flags dropped casual terms, added officialese, pronoun shifts and collapsed line or paragraph breaks (`--json`, `--fail`). It reports patterns, not a verdict: keep a change when the writer asked for a higher register, and read other languages by eye.

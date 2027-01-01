@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 330" width="1200" height="330" role="img" aria-labelledby="title desc">
+  <title id="title">Adaptive Tutor</title>
+  <desc id="desc">An open book with a sprouting branch, a planet in orbit and a pencil.</desc>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#bdd7c2" stroke-width="1.5"/>
+    </pattern>
+    <path id="star" d="M0-16Q1-1 14 0Q1 1 0 16Q-1 1-14 0Q-1-1 0-16"/>
+  </defs>
+  <rect width="1200" height="330" rx="22" fill="#f4f7ed"/>
+  <path d="M580 330Q716 55 1015 0H1178Q1200 0 1200 22V308Q1200 330 1178 330Z" fill="url(#grid)"/>
+  <g fill="#123f37">
+    <path d="M70 233Q228 219 385 225L382 254Q205 245 67 260Z" fill="#ffd477"/>
+    <text x="62" y="138" textLength="460" lengthAdjust="spacingAndGlyphs" font-family="Georgia, 'Times New Roman', serif" font-size="105" letter-spacing="-5">Adaptive</text>
+    <text x="60" y="243" textLength="300" lengthAdjust="spacingAndGlyphs" font-family="Georgia, 'Times New Roman', serif" font-size="105" letter-spacing="-5">Tutor</text>
+    <use href="#star" transform="translate(552 79) scale(1.35)" fill="#458763"/>
+    <use href="#star" transform="translate(583 109) scale(.68)" fill="#458763"/>
+  </g>
+  <g stroke="#123f37" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <ellipse cx="917" cy="281" rx="209" ry="16" fill="#c3dfbd" stroke="none"/>
+    <circle cx="906" cy="157" r="129" fill="#dceecb" stroke="none"/>
+    <!-- A ringed planet -->
+    <g transform="translate(828 95) rotate(-22)">
+      <circle r="46" fill="#ffd477"/>
+      <path d="M-43-15Q-73-13-73 0C-73 25 73 25 73 0Q73-13 43-15" fill="none"/>
+      <path d="M-22-22Q-12-32 3-33" stroke="#fff9da" stroke-width="7" fill="none"/>
+    </g>
+    <!-- Pencil -->
+    <g transform="translate(998 208) rotate(34)">
+      <path d="M-14 0V-174Q-14-183-4-183H4Q14-183 14-174V0L0 34Z" fill="#ff977c"/>
+      <path d="M-14-151H14V0L0 34L-14 0Z" fill="#ffca57"/>
+      <path d="M0-141V-8" fill="none" stroke-width="3"/>
+      <path d="M-14-150V-162H14V-150Z" fill="white"/>
+      <path d="M-14 0L0-6L14 0L0 34Z" fill="#fff5cf"/>
+      <path d="M-5 23H5L0 34Z" fill="#123f37"/>
+    </g>
+    <!-- Leaves -->
+    <path d="M921 221Q921 134 968 72" fill="none"/>
+    <path d="M940 128Q922 50 1007 41Q1007 111 940 128Z" fill="#9bd06c"/>
+    <path d="M925 166Q922 111 877 119Q877 163 925 166Z" fill="#47966a"/>
+    <path d="M924 177Q955 129 996 151Q968 196 924 177Z" fill="#9bd06c"/>
+    <path d="M934 142L976 77M923 178L966 163" fill="none" stroke-width="3"/>
+    <!-- Binding and pages -->
+    <path d="M710 207L908 229L1108 207L1080 279Q972 259 929 286H892Q840 260 739 279Z" fill="#38835d"/>
+    <path d="M725 199Q842 173 910 231Q988 177 1094 199L1071 264Q968 243 910 279Q848 243 748 264Z" fill="#ffefd0"/>
+    <path d="M744 172Q835 153 910 218Q984 153 1077 172L1058 247Q968 227 910 279Q850 227 762 247Z" fill="#fffef6"/>
+    <path d="M910 218V277" fill="none"/>
+    <path d="M779 195Q835 187 878 218M784 215Q824 210 851 224M1045 195Q990 187 945 218M1040 215Q1011 210 981 222" fill="none" stroke="#91ad9d" stroke-width="3"/>
+    <path d="M812 242L830 245L825 294L816 284L805 289Z" fill="#ff977c" stroke-width="3"/>
+  </g>
+  <g fill="#123f37">
+    <use href="#star" transform="translate(705 134) scale(1.5)"/>
+    <use href="#star" transform="translate(1132 148)"/>
+    <use href="#star" transform="translate(901 47) scale(.7)"/>
+    <circle cx="736" cy="70" r="5"/>
+    <circle cx="1110" cy="189" r="4"/>
+  </g>
+</svg>

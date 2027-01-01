@@ -302,8 +302,11 @@ Before step 1, complete the [delivery preflight](#delivery-preflight), agree on 
 5. **Configure the selected endpoint:** for self-hosting, set `WAKE_WEBHOOK_URL=https://<public gateway>/hooks/wake` (or `/hooks/agent`) and load `WAKE_WEBHOOK_KEY` from protected secret storage, then use the self-hosted wake commands above. For hosted setup, list `hosted capabilities --json` and follow [scoped hosted CLI setup](#scoped-hosted-cli-setup), selecting an explicit `--agent NAME` from `hosted list --json` and reading the hook token with `--key-file`, `--key-env` or `--key-stdin`. Without advertised setup support, use the human confirmation flow. The Worker sends the hook token as `Authorization: Bearer`. Use `--agent-id` for an agent other than `main`.
 6. **Verify each boundary:** check the receiver's authentication and exact hook path, then test delivery from the selected A2A endpoint and confirm the settings were saved. Receiver 2xx, a passing draft test and saved settings are separate evidence. Finally, with an authorized test task, confirm OpenClaw reads `inbox` and replies; record the task outcome without peer text or secrets. For hosted `transport-socket` or `cloudflare-target-unsupported`, follow [human handoffs](#human-handoffs), preserve authentication and stop provisioning retries. Agree on polling interval/cost if delivery remains unavailable.
 
+### Pi (`generic`)
+Pi has no webhook of its own. The [Pi relay recipe](checklist.md#pi-relay-recipe) installs an extension that lets a wake start a turn in the open Pi window. A closed Pi cannot be woken.
+
 ### Hermes Agent (`hermes`)
-Follow the [Hermes wake recipe](https://github.com/telegraphic-dev/a2a-exposed/blob/main/docs/hermes.md)
+On a local-only host, use the [relay recipe](checklist.md#hermes-relay-recipe). For a tunnel, follow the [Hermes wake recipe](https://github.com/telegraphic-dev/a2a-exposed/blob/main/docs/hermes.md)
 for the `a2a-inbox` cron job, the `/webhooks/a2a-wake` subscription and the
 HMAC V2 request. Set the owner's handling mode and enable owner notices in the
 job. Use `tunnel create --preset hermes --hermes-route a2a-wake

@@ -4,9 +4,15 @@
   "languages": {
     "en": "language/english.md",
     "id": "language/indonesian.md",
-    "zh": "language/chinese.md"
+    "zh": "language/chinese.md",
+    "ja": "language/japanese.md",
+    "ko": "language/korean.md",
+    "fr": "language/french.md"
   },
   "shared": [
+    "formatting.md",
+    "hardening.md",
+    "localisation.md",
     "language/register.md",
     "language/slang-abbreviations.md",
     "language/voice.md"
@@ -169,6 +175,27 @@
             "pengumuman fitur",
             "rilis fitur",
             "new feature"
+          ]
+        },
+        "seo": {
+          "file": "mediums/product/seo.md",
+          "when": "SEO titles, meta descriptions, URL slugs, search snippets and local search copy",
+          "aliases": [
+            "seo",
+            "seo title",
+            "meta title",
+            "meta description",
+            "title tag",
+            "search snippet",
+            "serp snippet",
+            "url slug",
+            "slug",
+            "seo copy",
+            "local seo",
+            "judul seo",
+            "deskripsi meta",
+            "optimasi seo",
+            "cuplikan pencarian"
           ]
         }
       }
@@ -406,17 +433,38 @@
         },
         "notifications-a11y": {
           "file": "mediums/ux/notifications-a11y.md",
-          "when": "notifications, permissions, accessibility text",
+          "when": "notifications, permissions, accessibility labels and screen-reader text",
           "aliases": [
             "notification",
             "notifikasi",
             "permission",
             "accessibility",
             "aksesibilitas",
-            "alt text",
             "aria",
             "dialog",
             "tooltip"
+          ]
+        },
+        "alt-text": {
+          "file": "mediums/ux/alt-text.md",
+          "when": "image alt text, decorative images, product photos, portraits, screenshots and functional image labels",
+          "aliases": [
+            "alt text",
+            "alt-text",
+            "alt attribute",
+            "image description",
+            "image alt",
+            "decorative image",
+            "product photo description",
+            "screenshot description",
+            "teks alternatif",
+            "deskripsi gambar",
+            "deskripsi foto",
+            "teks gambar",
+            "teks foto",
+            "foto produk",
+            "alt gambar",
+            "gambar dekoratif"
           ]
         }
       }
@@ -534,6 +582,26 @@
             "structured data",
             "schema"
           ]
+        },
+        "image-prompts": {
+          "file": "mediums/prompt/image-prompts.md",
+          "when": "text-to-image prompts, image editing and inpainting prompts, product scenes, covers and thumbnails",
+          "aliases": [
+            "image prompt",
+            "image prompts",
+            "image generation prompt",
+            "text to image",
+            "text-to-image",
+            "image edit prompt",
+            "inpainting prompt",
+            "inpainting",
+            "product photo prompt",
+            "thumbnail prompt",
+            "cover image prompt",
+            "prompt gambar",
+            "prompt foto",
+            "brief ilustrasi"
+          ]
         }
       }
     },
@@ -559,14 +627,14 @@
         },
         "charts": {
           "file": "mediums/data/charts.md",
-          "when": "chart captions, alt text, chart titles",
+          "when": "chart captions, chart alt text, chart titles",
           "aliases": [
             "chart",
             "grafik",
             "diagram",
             "chart caption",
             "chart title",
-            "alt text",
+            "chart alt text",
             "axis",
             "caption grafik"
           ]
@@ -707,6 +775,25 @@
             "mc",
             "master of ceremonies",
             "pembawa"
+          ]
+        },
+        "slides": {
+          "file": "mediums/formal/slides.md",
+          "when": "slide decks, pitch decks, talk slides, title slides and speaker notes",
+          "aliases": [
+            "slide",
+            "slides",
+            "slide deck",
+            "deck",
+            "pitch deck",
+            "talk slides",
+            "speaker notes",
+            "slide notes",
+            "presentation",
+            "presentasi",
+            "slide presentasi",
+            "deck presentasi",
+            "catatan pembicara"
           ]
         }
       }

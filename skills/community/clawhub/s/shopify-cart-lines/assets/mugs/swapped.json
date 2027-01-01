@@ -1,0 +1,37 @@
+{
+  "currency": "GBP",
+  "item_count": 3,
+  "total_price": 3600,
+  "items": [
+    {
+      "variant_id": 7103,
+      "quantity": 1,
+      "properties": {
+        "Name": "SAM",
+        "Typeface": "Sans"
+      },
+      "final_price": 1200,
+      "final_line_price": 1200
+    },
+    {
+      "variant_id": 7103,
+      "quantity": 1,
+      "properties": {
+        "Name": "MIA",
+        "Typeface": "Serif"
+      },
+      "final_price": 1200,
+      "final_line_price": 1200
+    },
+    {
+      "variant_id": 7103,
+      "quantity": 1,
+      "properties": {
+        "Name": "YU",
+        "Typeface": "Script"
+      },
+      "final_price": 1200,
+      "final_line_price": 1200
+    }
+  ]
+}

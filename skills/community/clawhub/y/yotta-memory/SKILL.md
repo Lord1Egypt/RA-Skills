@@ -1,7 +1,7 @@
 ---
 name: yotta-memory
 slug: yotta-memory
-version: 1.0.7
+version: 1.0.8
 displayName: 元忆 yotta-memory
 summary: The next-generation memory engine whose data never leaves your machine. File-based memory for AI agents: recall context at the start of work, remember important facts as you go, archive at wrap-up. Public FACT is shared; PREF / BOUND / COMMIT stay privately isolated and encrypted. Zero dependencies, plain Markdown you can read, diff and roll back.
 description: 'Yuanyi (yotta-memory) is the next-generation memory engine whose data never leaves your machine: no cloud, no account, no telemetry. It gives an AI agent memory that outlives a single conversation. File-based and zero-dependency: start work with `recall` to restore context, `remember` important facts as you go, and archive at wrap-up. Memories are Markdown files in your own directory - readable, editable, auditable and rollback-able. FACT is shared while PREF / BOUND / COMMIT are privately isolated per agent and AES-256-GCM encrypted, so who may read what is decided by mechanism rather than self-discipline. One memory store can be shared across agents, travels with the disk, and can be shared over LAN. 中文：元忆 / 智能体记忆库 / AI记忆系统 / 记忆引擎 / 长期记忆 / 永久记忆 / 跨会话上下文管理 / 语义检索 / 权限边界。'
@@ -132,6 +132,12 @@ homepage: https://github.com/YottaMeta/yotta-memory
 - **禁止用 shell 直接读写记忆库文件**（`Get-Content` / `cat` / `ls` / `vim` 等）：会绕过 owner 隔离，可能读到别的智能体私密内容。一切读写走 CLI / MCP。
 - `identity remove <id>` 只能由用户本人执行（加密库要主口令或恢复钥匙）；公共 FACT 保留，其它 owner 零影响。
 
+### 主口令与恢复钥匙（用户主权红线）
+
+- **AI 不得代设主口令**：加密库的 `init`（新建加密库）、`migrate`、`reset-password` 的主口令只能由用户本人在交互终端设置（或由用户自己提供环境变量）；AI 不得自选、生成、代填主口令，不得把主口令写进命令行参数、环境变量、对话或记忆。
+- **恢复钥匙必须交到用户手里**：生成后用 `--recovery-key-out <用户指定文件>` 写到用户本人指定的位置（或由用户自己抄录）；AI 只告知文件路径与「离线保存、不要和记忆库或备份放在一起」，不得读取、复制、留存或转述钥匙内容。
+- AI 可以做的是：讲解步骤、准备不含口令的命令、检查 `doctor`、在用户完成初始化 / 迁移后执行 `key claim`、`reindex`、`recall` 验证。
+
 ### 明文库转加密（第一次最短路径）
 
 > 迁移前先完整备份；顺序固定为 迁移 → 授权 → 领取 key → `reindex`。口令与迁移由用户本人执行。
@@ -163,7 +169,7 @@ homepage: https://github.com/YottaMeta/yotta-memory
 
 - 不是知识库：跨项目可复用的方法 / 教程进元习（yotta-learn）；元忆只记「谁、什么关系、什么偏好、什么边界、什么承诺」。
 - 不是密钥库：密钥 / 凭据交给元钥或系统凭据管理器，不要写进记忆。
-- 不替用户做决定：`consolidate --apply`、`--purge`、`identity remove`、`migrate`、`key bind` 必须用户确认或由用户本人执行。
+- 不替用户做决定：`consolidate --apply`、`--purge`、`identity remove`、`init`（加密库）、`migrate`、`reset-password`、`key bind` 必须用户确认或由用户本人执行；主口令与恢复钥匙由用户本人掌握（见「主口令与恢复钥匙（用户主权红线）」）。
 - 不承诺语义保真：摘要与蒸馏只给实测指标（压缩比 / 条目覆盖 / 溯源覆盖），不承诺「无损压缩」。
 
 ## 参考

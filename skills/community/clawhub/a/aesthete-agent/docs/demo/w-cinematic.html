@@ -152,6 +152,25 @@ label input,label select{display:block;width:100%;min-height:44px;margin-top:6px
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+/* motion tokens (0.77) */
+:root{--dur-fast:180ms;--dur-mid:320ms;--dur-slow:640ms;--ease-out:cubic-bezier(.22,.61,.36,1)}
+[data-reveal]{opacity:1}
+.motion-ready [data-reveal]{opacity:0;transform:translateY(14px);
+  transition:opacity var(--dur-slow) var(--ease-out),transform var(--dur-slow) var(--ease-out)}
+.motion-ready [data-reveal].is-in{opacity:1;transform:none}
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion: no-preference){
+    .rule-grow{transform-origin:left;animation:rule-grow linear both;
+      animation-timeline:view();animation-range:entry 0% cover 30%}
+    @keyframes rule-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  }
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  [data-reveal]{opacity:1!important;transform:none!important}
+}
+
+
 
 .hero{{grid-template-columns:1.7fr .9fr}}
 .hero-art img{{min-height:86svh}}
@@ -162,8 +181,8 @@ label input,label select{display:block;width:100%;min-height:44px;margin-top:6px
 </style></head>
 <body>
 <a class="skip" href="#main">跳到主内容</a>
-<main id="main"><header class="hero"><div class="hero-art"><img src="assets/hokusai/bird.jpg" alt="迦陵频伽 — 葛饰北斋" width="1400" height="1050"></div><div class="hero-copy"><p class="kicker">Cinema / Three Nights</p><h1>夜之三部曲</h1>
-<p class="dek">三部短片，三种夜：鸟的动势、花的秩序、海的静默。</p><div class="hmeta"><span><b>片长</b>18′</span><span><b>场次</b>3</span><span><b>声音</b>现场</span><span><b>年份</b>2026</span></div></div></header><section id="scenes"><div class="wrap"><div class="shead"><h2>三幕</h2><p class="dek">点开看原画；短片以原作为分镜。</p></div><div class="plates"><figure class="plate p1"><a href="#" data-img="assets/hokusai/bird.jpg" data-cap="鸟的动势 · 1820–33">
+<main id="main"><header class="hero" data-reveal><div class="hero-art"><img src="assets/hokusai/bird.jpg" alt="迦陵频伽 — 葛饰北斋" width="1400" height="1050"></div><div class="hero-copy"><p class="kicker">Cinema / Three Nights</p><h1>夜之三部曲</h1>
+<p class="dek">三部短片，三种夜：鸟的动势、花的秩序、海的静默。</p><div class="hmeta"><span><b>片长</b>18′</span><span><b>场次</b>3</span><span><b>声音</b>现场</span><span><b>年份</b>2026</span></div></div></header><section id="scenes" data-reveal><div class="wrap"><div class="shead"><h2>三幕</h2><p class="dek">点开看原画；短片以原作为分镜。</p></div><div class="plates"><figure class="plate p1"><a href="#" data-img="assets/hokusai/bird.jpg" data-cap="鸟的动势 · 1820–33">
 <img src="assets/hokusai/bird.jpg" alt="迦陵频伽" loading="lazy" width="1000" height="1000">
 <span class="no">01</span></a>
 <figcaption><b>鸟的动势</b>1820–33 · 绢本设色</figcaption></figure>
@@ -174,16 +193,42 @@ label input,label select{display:block;width:100%;min-height:44px;margin-top:6px
 <figure class="plate p3"><a href="#" data-img="assets/hokusai/seaside.jpg" data-cap="海的静默 · 1814">
 <img src="assets/hokusai/seaside.jpg" alt="冬之海滨村" loading="lazy" width="1000" height="1000">
 <span class="no">03</span></a>
-<figcaption><b>海的静默</b>1814 · 纸本墨绘</figcaption></figure></div></div></section><section id="credits"><div class="wrap"><div class="shead"><h2>场次</h2><p class="dek">三个夜晚，三块银幕。</p></div><div class="tbl"><table><thead><tr><th>场次</th><th>作品</th><th>年代</th><th>时长</th></tr></thead><tbody><tr><td class="num" data-label="场次">01</td><td data-label="作品">鸟的动势</td><td data-label="年代">1820–33</td><td data-label="时长">6′</td></tr><tr><td class="num" data-label="场次">02</td><td data-label="作品">花的秩序</td><td data-label="年代">ca. 1799–1810</td><td data-label="时长">6′</td></tr><tr><td class="num" data-label="场次">03</td><td data-label="作品">海的静默</td><td data-label="年代">1814</td><td data-label="时长">6′</td></tr></tbody></table></div></div></section><section id="note"><div class="wrap"><div class="shead"><h2>导演手记</h2></div><div class="essay"><div class="body"><p>北斋的夜不是黑的。他把最亮的东西放在最暗的底上，然后让中间的空自己发光。</p><p>短片不做解说，只让镜头停在线的转折处：鸟的尾羽、花篮的竹帘、村屋的雪线。</p><p>十八分钟，三次熄灯。</p><blockquote class="pull">「夜不是背景，是留白。」</blockquote></div><aside class="side">导演 / 2026
+<figcaption><b>海的静默</b>1814 · 纸本墨绘</figcaption></figure></div></div></section><section id="credits" data-reveal><div class="wrap"><div class="shead"><h2>场次</h2><p class="dek">三个夜晚，三块银幕。</p></div><div class="tbl"><table><thead><tr><th>场次</th><th>作品</th><th>年代</th><th>时长</th></tr></thead><tbody><tr><td class="num" data-label="场次">01</td><td data-label="作品">鸟的动势</td><td data-label="年代">1820–33</td><td data-label="时长">6′</td></tr><tr><td class="num" data-label="场次">02</td><td data-label="作品">花的秩序</td><td data-label="年代">ca. 1799–1810</td><td data-label="时长">6′</td></tr><tr><td class="num" data-label="场次">03</td><td data-label="作品">海的静默</td><td data-label="年代">1814</td><td data-label="时长">6′</td></tr></tbody></table></div></div></section><section id="note" data-reveal><div class="wrap"><div class="shead"><h2>导演手记</h2></div><div class="essay"><div class="body"><p>北斋的夜不是黑的。他把最亮的东西放在最暗的底上，然后让中间的空自己发光。</p><p>短片不做解说，只让镜头停在线的转折处：鸟的尾羽、花篮的竹帘、村屋的雪线。</p><p>十八分钟，三次熄灯。</p><blockquote class="pull">「夜不是背景，是留白。」</blockquote></div><aside class="side">导演 / 2026
 现场声音：风、纸、木。</aside></div></div></section></main>
 
 <footer class="wrap" style="padding-block:26px;border-top:1px solid var(--line);font:400 12px/1.7 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)">CINEMA / 夜之三部曲 · 2026 · 图像：The Metropolitan Museum of Art, Open Access（公有领域）</footer>
 <dialog id="lb"><img id="li" alt="" width="1200" height="900"><div class="dcap"><span id="lc"></span><button onclick="document.getElementById('lb').close()">关闭</button></div></dialog>
 <script>
 const lb=document.getElementById('lb'), li=document.getElementById('li'), lc=document.getElementById('lc');
+function openLb(el){
+  if (el.startViewTransition) { el.startViewTransition(function(){ el.showModal(); }); }
+  else { el.showModal(); }
+}
 document.querySelectorAll('[data-img]').forEach(a=>a.addEventListener('click',e=>{
-  e.preventDefault(); li.src=a.dataset.img; li.alt=a.dataset.cap; lc.textContent=a.dataset.cap; lb.showModal();
+  e.preventDefault(); li.src=a.dataset.img; li.alt=a.dataset.cap; lc.textContent=a.dataset.cap; openLb(lb);
 }));
 lb.addEventListener('click',e=>{ if(e.target===lb) lb.close(); });
+
+
+(function(){
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) return;
+  var els = document.querySelectorAll('[data-reveal]');
+  if (!('IntersectionObserver' in window) || !els.length) return;
+  document.documentElement.classList.add('motion-ready');
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){ en.target.classList.add('is-in'); io.unobserve(en.target); }
+    });
+  }, {rootMargin:'0px 0px -8% 0px', threshold:0.08});
+  els.forEach(function(el){ io.observe(el); });
+  function revealInView(){
+    document.querySelectorAll('[data-reveal]:not(.is-in)').forEach(function(el){
+      if (el.getBoundingClientRect().top < innerHeight * 0.95) el.classList.add('is-in');
+    });
+  }
+  revealInView();
+  window.addEventListener('scroll', function(){ requestAnimationFrame(revealInView); }, {passive:true});
+})();
 </script>
 </body></html>

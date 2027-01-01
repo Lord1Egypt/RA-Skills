@@ -3,217 +3,9 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 12,
   "count": 16,
-  "product_count": 176
+  "product_count": 171
  },
  "products": [
-  {
-   "id": "NEW_1516",
-   "name": "平安健康健康保PRO终身多次赔付",
-   "company": "平安健康保险",
-   "type": "重疾险",
-   "subtype": "终身重疾多次赔付",
-   "premium_per_10k": 287,
-   "min_coverage": 5,
-   "max_coverage": 100,
-   "coverage_period": "终身",
-   "waiting_period": "90天",
-   "key_benefits": [
-    "120种重疾",
-    "60种轻症",
-    "被保险人轻症豁免"
-   ],
-   "notes": "含轻症保障，适合家庭经济支柱",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "20年",
-   "payment_choices": [
-    "趸交",
-    "3年",
-    "5年",
-    "10年",
-    "15年",
-    "20年"
-   ],
-   "highlights": "120种重疾、60种轻症、被保险人轻症豁免",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": null,
-   "coverage_period_duration_unit": "lifetime",
-   "coverage_period_is_lifetime": true,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "NEW_1517",
-   "name": "平安健康福祥护理保险",
-   "company": "平安健康保险",
-   "type": "护理险",
-   "subtype": "长期护理",
-   "premium_per_10k": 140,
-   "min_coverage": 5,
-   "max_coverage": 50,
-   "coverage_period": "至80周岁",
-   "waiting_period": "90天",
-   "key_benefits": [
-    "护理状态保障",
-    "护理费用报销"
-   ],
-   "notes": "长期护理保障，失能护理",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "10年",
-   "payment_choices": [
-    "趸交",
-    "5年",
-    "10年",
-    "20年"
-   ],
-   "highlights": "护理状态保障、护理费用报销",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 80,
-   "coverage_period_duration_unit": "to_age",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "NEW_1518",
-   "name": "平安健康安心保终身重疾险",
-   "company": "平安健康保险",
-   "type": "重疾险",
-   "subtype": "终身重疾",
-   "premium_per_10k": 248,
-   "min_coverage": 5,
-   "max_coverage": 100,
-   "coverage_period": "30年",
-   "waiting_period": "90天",
-   "key_benefits": [
-    "120种重疾分6组",
-    "轻症多次赔付"
-   ],
-   "notes": "重疾保障全面，大公司品牌",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "20年",
-   "payment_choices": [
-    "趸交",
-    "3年",
-    "5年",
-    "10年",
-    "15年",
-    "20年"
-   ],
-   "highlights": "120种重疾分6组、轻症多次赔付",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 30,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "NEW_1519",
-   "name": "平安健康安享定期重大疾病保险",
-   "company": "平安健康保险",
-   "type": "重疾险",
-   "subtype": "定期重疾",
-   "premium_per_10k": 197,
-   "min_coverage": 5,
-   "max_coverage": 100,
-   "coverage_period": "30年",
-   "waiting_period": "180天",
-   "key_benefits": [
-    "120种重疾分6组",
-    "轻症多次赔付"
-   ],
-   "notes": "多次赔付重疾险，保障更充分",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "20年",
-   "payment_choices": [
-    "趸交",
-    "3年",
-    "5年",
-    "10年",
-    "15年",
-    "20年"
-   ],
-   "highlights": "120种重疾分6组、轻症多次赔付",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 30,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "NEW_1520",
-   "name": "人保健康少儿康宁保终身重疾险",
-   "company": "中国人民健康保险",
-   "type": "重疾险",
-   "subtype": "少儿重疾",
-   "premium_per_10k": 245,
-   "min_coverage": 5,
-   "max_coverage": 100,
-   "coverage_period": "30年",
-   "waiting_period": "90天",
-   "key_benefits": [
-    "120种重疾",
-    "60种轻症",
-    "被保险人轻症豁免"
-   ],
-   "notes": "返还型重疾，满期返还保费",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "20年",
-   "payment_choices": [
-    "趸交",
-    "3年",
-    "5年",
-    "10年",
-    "15年",
-    "20年"
-   ],
-   "highlights": "120种重疾、60种轻症、被保险人轻症豁免",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 30,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "NEW_1521",
-   "name": "人保健康祥宁长期护理保险",
-   "company": "中国人民健康保险",
-   "type": "护理险",
-   "subtype": "长期护理",
-   "premium_per_10k": 52,
-   "min_coverage": 5,
-   "max_coverage": 50,
-   "coverage_period": "至70周岁",
-   "waiting_period": "180天",
-   "key_benefits": [
-    "护理状态保障",
-    "护理费用报销"
-   ],
-   "notes": "长期护理保障，失能护理",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "10年",
-   "payment_choices": [
-    "趸交",
-    "5年",
-    "10年",
-    "20年"
-   ],
-   "highlights": "护理状态保障、护理费用报销",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 70,
-   "coverage_period_duration_unit": "to_age",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
   {
    "id": "NEW_1522",
    "name": "人保健康康宁保两全保险附加重疾",
@@ -5962,6 +5754,93 @@
      "）效时间在1年以上，即可通过国寿e店按照老保单保额乘以指定倍数后的加总值投保国寿康",
      "宁嘉保疾病保险，在老保单疾病保障范围基础上实现新增40种重大疾病保障，扩充和升级原",
      "有的保障病种，拥有更全面的健康保障。"
+    ]
+   }
+  },
+  {
+   "name": "国寿康宁终身重大疾病保险（惠享版）",
+   "company": "中国人寿保险",
+   "type": "重疾险",
+   "subtype": "终身重疾单次赔付",
+   "delisting_time": "仍在售",
+   "key_benefits": [
+    {
+     "__openclaw_product_text_chunks_v1__": [
+      "从1996年中国人寿推出整个行业首款重疾险——“重大疾病终身保险（96版）”到2018年康宁",
+      "终身（至尊版）产品的隆重上市"
+     ]
+    },
+    "二十多年来康宁系列产品畅销不衰",
+    "持续引领着行业健康险的发展。",
+    "时间在变",
+    "爱心不变。从最初的承保10种重大疾病到现在的80种重大疾病加30种特定疾病",
+    "康宁系列产品伴随客户一起成长",
+    "累计实现总保费超过2000亿元",
+    {
+     "__openclaw_product_text_chunks_v1__": [
+      "承保客户超过4000万人。一份份凝聚着中国人寿无限爱与责任的康宁保单为千家万户送去了",
+      "健康保障"
+     ]
+    },
+    "在客户心目中树立起中国人寿的卓越品牌。",
+    "为满足客户日益多元化的保障需求",
+    "进一步提升和完善康宁系列产品老客户的健康保障",
+    "中国人寿面向全国特别推出“康宁1+1”保障升级活动。2018年5月1日-10月31日",
+    "只要您家中有中国人寿“康宁”系列12款产品的老保单",
+    "且生（复）效时间在1年以上",
+    "即可通过国寿e店按照老保单保额乘以指定倍数后的加总值投保国寿康宁嘉保疾病保险",
+    "在老保单疾病保障范围基础上实现新增40种重大疾病保障",
+    "扩充和升级原有的保障病种",
+    "拥有更全面的健康保障。 [...] 饮水思源",
+    "不忘初心。中国人寿将继续秉承“把爱心送给每一个人”的发展初心",
+    "借助“康宁1+1”保障升级活动",
+    "为更多的客户提供健康保障",
+    "为构建健康中国贡献力量。",
+    "订阅号",
+    "服务号"
+   ],
+   "premium_per_10k": 290,
+   "coverage_period": "终身",
+   "waiting_period": "180天",
+   "notes": "中国人寿经典重疾险系列，性价比高的惠享版本",
+   "id": "ext-国寿康宁终身重大疾病-中国人寿",
+   "is_active": false,
+   "payment_term": "20年",
+   "payment_choices": [
+    "趸交",
+    "3年",
+    "5年",
+    "10年",
+    "15年",
+    "20年"
+   ],
+   "highlights": "保障120种重疾+60种轻症，含身故责任，大公司中国人寿品牌服务有保障",
+   "min_coverage": null,
+   "max_coverage": null,
+   "coverage_period_duration_value": null,
+   "coverage_period_duration_unit": "lifetime",
+   "coverage_period_is_lifetime": true,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售",
+   "coverage_amount": {
+    "__openclaw_product_text_chunks_v1__": [
+     "“生死契阔，与子成说”。从1996年第一份康宁保险的呵护开始，国寿经典的“康宁”系列",
+     "产品二十年来守护客户初心不变，在经受住市场考验的同时，得到了广大客户的一致认可与",
+     "好评。\n\n2018年，国寿康宁终身（至尊版）隆重上市，为客户带来了更为全面的保障。康宁终",
+     "身（至尊版）产品有三大亮点，一是承保病种丰富，包括80种重大疾病和30种特定疾病；二",
+     "是引入重大疾病分组多次保障，更加贴近客户的需求；三是特定疾病保障升级，累计可达到",
+     "三次赔付。 [...] 为守护客户健康，缓解“看病难”、“挂号难”等重疾就医问题，提升客",
+     "户服务体验，中国人寿面向全国特别推出“康宁守护 至尊服务”客户回馈活动。只要您在20",
+     "18年12月31日前投保国寿康宁终身重大疾病保险（至尊版）且达到规定保额，当客户罹患条款",
+     "中规定的疾病时，即可享受配套健康保障服务。具体内容为：保额达到20万元（含）-30万元",
+     "的客户，可获得3年内不限次的电话医生咨询、以及3年内指定医院不指定专家的门诊预约、",
+     "住院协调及手术协调服务各一次；保额在30万元（含）以上的客户，可获得3年内不限次的电",
+     "话医生咨询、3年内指定医院且指定专家的门诊预约、住院协调及手术协调各一次，并提供",
+     "肿瘤心理干预及海外知名专家的远程二次诊疗服务，海外远程二次诊疗5年内不同疾病可使",
+     "用一次，肿瘤心理干预3年内可使用十次。\n\n一纸合同，贴心相伴、终身守护。中国人寿将肩",
+     "负起“呵护人生”“造福人民”的责任和使命，借助“康宁守护 至尊服务”活动，为更多",
+     "的客户提供健康保障，让更多客户享受中国人寿带来的优质服务，为构建健康中国贡献力量",
+     "。\n\n订阅号\n\n服务号"
     ]
    }
   }

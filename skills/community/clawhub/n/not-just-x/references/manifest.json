@@ -4,10 +4,17 @@
   "languages": {
     "en": "language/english.md",
     "id": "language/indonesian.md",
-    "zh": "language/chinese.md"
+    "zh": "language/chinese.md",
+    "ja": "language/japanese.md",
+    "ko": "language/korean.md",
+    "fr": "language/french.md"
   },
   "shared": [
+    "cli.md",
+    "formatting.md",
     "hardening.md",
+    "localisation.md",
+    "revision.md",
     "language/register.md",
     "language/slang-abbreviations.md",
     "language/voice.md"
@@ -32,9 +39,6 @@
             "postingan linkedin",
             "postingan instagram",
             "unggahan",
-            "thread",
-            "utas",
-            "post",
             "caption tiktok",
             "tiktok caption",
             "caption youtube",
@@ -48,30 +52,39 @@
             "email",
             "emails",
             "surel",
-            "reply",
-            "balasan",
             "email ke klien",
             "client email",
             "supplier email",
             "email updates"
           ]
         },
+        "newsletter": {
+          "file": "mediums/content/newsletter.md",
+          "when": "recurring newsletter issues, subject lines and reader updates",
+          "aliases": [
+            "newsletter",
+            "newsletters",
+            "buletin",
+            "newsletter warga",
+            "email newsletter",
+            "newsletter email",
+            "mailing list",
+            "substack"
+          ]
+        },
         "long-form": {
           "file": "mediums/content/long-form.md",
-          "when": "articles, newsletters, essays",
+          "when": "articles, essays and press releases",
           "aliases": [
             "article",
             "artikel",
-            "newsletter",
-            "buletin",
             "blog",
             "essay",
             "esai",
             "press release",
             "rilis pers",
             "siaran pers",
-            "long form",
-            "newsletter warga"
+            "long form"
           ]
         },
         "ads": {
@@ -120,16 +133,17 @@
       "subs": {
         "landing": {
           "file": "mediums/product/landing.md",
-          "when": "landing pages, sales pages, hero and CTA copy",
+          "when": "landing pages, sales pages, hero section and CTA copy",
           "aliases": [
             "landing page",
+            "halaman landing",
             "halaman depan",
             "halaman utama",
             "halaman awal",
             "sales page",
-            "hero",
-            "cta",
-            "landing"
+            "hero section",
+            "hero copy",
+            "cta"
           ]
         },
         "listing": {
@@ -151,18 +165,19 @@
         },
         "pricing-support": {
           "file": "mediums/product/pricing-support.md",
-          "when": "pricing, FAQ, support replies, user-facing release notes",
+          "when": "pricing pages, FAQ, customer reply drafts, user-facing release notes",
           "aliases": [
             "pricing",
-            "price",
+            "pricing page",
+            "pricing table",
+            "subscription tiers",
             "harga",
             "paket harga",
             "harga paket",
-            "plan",
             "faq",
-            "support",
-            "balasan support",
-            "refund",
+            "customer reply",
+            "balasan pelanggan",
+            "return policy",
             "pengembalian dana",
             "kebijakan pengembalian",
             "release notes",
@@ -170,6 +185,27 @@
             "pengumuman fitur",
             "rilis fitur",
             "new feature"
+          ]
+        },
+        "seo": {
+          "file": "mediums/product/seo.md",
+          "when": "SEO titles, meta descriptions, URL slugs, search snippets and local search copy",
+          "aliases": [
+            "seo",
+            "seo title",
+            "meta title",
+            "meta description",
+            "title tag",
+            "search snippet",
+            "serp snippet",
+            "url slug",
+            "slug",
+            "seo copy",
+            "local seo",
+            "judul seo",
+            "deskripsi meta",
+            "optimasi seo",
+            "cuplikan pencarian"
           ]
         }
       }
@@ -184,11 +220,8 @@
           "when": "CVs, resumes, ATS bullets",
           "aliases": [
             "cv",
-            "resume",
             "riwayat hidup",
-            "riwayat",
             "ats",
-            "bullets",
             "cv bullets"
           ]
         },
@@ -225,7 +258,6 @@
           "when": "performance reviews, recommendation letters, interview prep",
           "aliases": [
             "performance review",
-            "review",
             "rekomendasi",
             "recommendation",
             "interview",
@@ -247,8 +279,10 @@
           "aliases": [
             "abstract",
             "abstrak",
-            "title",
-            "judul",
+            "academic title",
+            "paper title",
+            "judul skripsi",
+            "judul makalah",
             "keywords",
             "kata kunci",
             "lay summary",
@@ -270,16 +304,17 @@
             "pendahuluan",
             "kesimpulan",
             "bab kesimpulan",
-            "diskusi",
-            "discussion",
+            "discussion section",
+            "bagian diskusi",
             "literature review",
-            "metode",
+            "research method",
+            "metode penelitian",
             "bab 4"
           ]
         },
         "citations-stats": {
           "file": "mediums/academic/citations-stats.md",
-          "when": "citations, p-values, numbers, AI-use disclosure",
+          "when": "citations, p-values, statistical reporting, AI-use or funding disclosure",
           "aliases": [
             "citation",
             "citations",
@@ -288,12 +323,17 @@
             "kutipan",
             "p-value",
             "p value",
-            "statistics",
-            "statistik",
-            "disclosure",
-            "ai disclosure",
             "daftar pustaka",
-            "statistical reporting"
+            "statistical reporting",
+            "statistics section",
+            "research statistics",
+            "statistik penelitian",
+            "analisis statistik",
+            "pelaporan statistik",
+            "ai disclosure",
+            "ai-use disclosure",
+            "funding disclosure",
+            "disclosure statement"
           ]
         }
       }
@@ -326,23 +366,57 @@
             "pesan commit",
             "pull request",
             "pr",
-            "review",
-            "issue",
             "changelog commit"
+          ]
+        },
+        "api-reference": {
+          "file": "mediums/code/api-reference.md",
+          "when": "API reference pages, endpoint docs, SDK docs, CLI help and config reference",
+          "aliases": [
+            "api reference",
+            "api docs",
+            "api documentation",
+            "referensi api",
+            "dokumentasi api",
+            "cli help",
+            "cli reference",
+            "command reference",
+            "config reference",
+            "referensi konfigurasi",
+            "sdk docs",
+            "endpoint docs"
           ]
         },
         "readme-docs": {
           "file": "mediums/code/readme-docs.md",
-          "when": "repo READMEs, CLI help and changelogs inside a codebase (not product docs or developer release notes)",
+          "when": "repo READMEs and changelogs inside a codebase (not API references or product docs)",
           "aliases": [
             "readme",
-            "cli help",
-            "api reference",
             "changelog",
-            "kode",
             "codebase readme",
             "repo readme",
             "repo Readme"
+          ]
+        },
+        "quality": {
+          "file": "mediums/code/quality.md",
+          "when": "code quality reports, review checklists, static analysis summaries, technical debt and standards guidance",
+          "aliases": [
+            "code quality",
+            "code quality report",
+            "quality review",
+            "code audit",
+            "kualitas kode",
+            "audit kode",
+            "laporan kualitas kode",
+            "technical debt",
+            "utang teknis",
+            "standar kode",
+            "coding standards",
+            "secure coding",
+            "static analysis report",
+            "code review checklist",
+            "checklist review kode"
           ]
         },
         "errors-logs": {
@@ -352,17 +426,8 @@
             "error message",
             "pesan error",
             "pesan kesalahan",
-            "error",
-            "galat",
-            "log",
-            "logs",
             "exception",
             "validation error",
-            "di kode",
-            "dalam kode",
-            "kode ini",
-            "in the code",
-            "this code",
             "test names"
           ]
         }
@@ -381,43 +446,59 @@
             "error message",
             "pesan error",
             "form error",
-            "validation",
             "upload error",
-            "destructive",
-            "confirm",
             "error 413",
-            "microcopy error"
+            "microcopy error",
+            "validation error",
+            "destructive confirmation"
           ]
         },
         "microcopy": {
           "file": "mediums/ux/microcopy.md",
           "when": "buttons, labels, empty/loading states, onboarding",
           "aliases": [
-            "button",
-            "tombol",
-            "label",
             "empty state",
-            "loading",
             "onboarding",
             "microcopy",
             "ui copy",
             "success state",
-            "interface"
+            "loading state"
           ]
         },
         "notifications-a11y": {
           "file": "mediums/ux/notifications-a11y.md",
-          "when": "notifications, permissions, accessibility text",
+          "when": "notifications, permissions, accessibility labels and screen-reader text",
           "aliases": [
             "notification",
             "notifikasi",
             "permission",
             "accessibility",
             "aksesibilitas",
-            "alt text",
             "aria",
             "dialog",
             "tooltip"
+          ]
+        },
+        "alt-text": {
+          "file": "mediums/ux/alt-text.md",
+          "when": "image alt text, decorative images, product photos, portraits, screenshots and functional image labels",
+          "aliases": [
+            "alt text",
+            "alt-text",
+            "alt attribute",
+            "image description",
+            "image alt",
+            "decorative image",
+            "product photo description",
+            "screenshot description",
+            "teks alternatif",
+            "deskripsi gambar",
+            "deskripsi foto",
+            "teks gambar",
+            "teks foto",
+            "foto produk",
+            "alt gambar",
+            "gambar dekoratif"
           ]
         }
       }
@@ -436,9 +517,7 @@
             "quickstart",
             "cli docs",
             "technical docs",
-            "dokumentasi",
             "docs teknis",
-            "documentation",
             "product docs"
           ]
         },
@@ -512,13 +591,11 @@
           "file": "mediums/prompt/tools.md",
           "when": "tool and function descriptions, parameters, error cases",
           "aliases": [
-            "tool",
-            "alat",
             "function description",
             "tool description",
             "deskripsi tool",
-            "parameter",
-            "tool schema"
+            "tool schema",
+            "tool parameter"
           ]
         },
         "rag-structured": {
@@ -528,12 +605,29 @@
             "rag",
             "citations",
             "structured output",
-            "json",
-            "rubric",
-            "judge",
             "kontrak output",
             "structured data",
-            "schema"
+            "answer schema"
+          ]
+        },
+        "image-prompts": {
+          "file": "mediums/prompt/image-prompts.md",
+          "when": "text-to-image prompts, image editing and inpainting prompts, product scenes, covers and thumbnails",
+          "aliases": [
+            "image prompt",
+            "image prompts",
+            "image generation prompt",
+            "text to image",
+            "text-to-image",
+            "image edit prompt",
+            "inpainting prompt",
+            "inpainting",
+            "product photo prompt",
+            "thumbnail prompt",
+            "cover image prompt",
+            "prompt gambar",
+            "prompt foto",
+            "brief ilustrasi"
           ]
         }
       }
@@ -553,21 +647,19 @@
             "laporan manajemen",
             "ringkasan eksekutif",
             "sales report",
-            "sales summary",
-            "summary",
-            "analytics"
+            "executive dashboard"
           ]
         },
         "charts": {
           "file": "mediums/data/charts.md",
-          "when": "chart captions, alt text, chart titles",
+          "when": "chart captions, chart alt text, chart titles",
           "aliases": [
             "chart",
             "grafik",
             "diagram",
             "chart caption",
             "chart title",
-            "alt text",
+            "chart alt text",
             "axis",
             "caption grafik"
           ]
@@ -598,15 +690,9 @@
           "file": "mediums/education/feedback.md",
           "when": "feedback on student work, messages to students or parents",
           "aliases": [
-            "feedback",
             "umpan balik",
             "student feedback",
-            "nilai",
-            "siswa",
-            "murid",
-            "guru",
             "draft siswa",
-            "esai",
             "umpan balik siswa",
             "feedback siswa"
           ]
@@ -619,8 +705,9 @@
             "rubrik",
             "lesson plan",
             "rencana pelajaran",
-            "explanation",
-            "penjelasan",
+            "lesson guide",
+            "teaching guide",
+            "panduan mengajar",
             "pengajaran",
             "teaching"
           ]
@@ -701,13 +788,30 @@
             "pidato perpisahan",
             "sambutan perpisahan",
             "formal remarks",
-            "remarks",
-            "toast",
-            "toasts",
             "wedding toast",
-            "mc",
+            "wedding speech",
+            "mc script",
             "master of ceremonies",
-            "pembawa"
+            "pembawa acara"
+          ]
+        },
+        "slides": {
+          "file": "mediums/formal/slides.md",
+          "when": "slide decks, pitch decks, talk slides, title slides and speaker notes",
+          "aliases": [
+            "slide",
+            "slides",
+            "slide deck",
+            "deck",
+            "pitch deck",
+            "talk slides",
+            "speaker notes",
+            "slide notes",
+            "presentation",
+            "presentasi",
+            "slide presentasi",
+            "deck presentasi",
+            "catatan pembicara"
           ]
         }
       }

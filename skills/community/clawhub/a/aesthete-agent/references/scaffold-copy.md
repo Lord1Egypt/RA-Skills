@@ -26,7 +26,7 @@
 
 同一 brief + 同一世界 → 字节级同一输出。
 
-## 微文案四条(engine/copy.py)
+## 微文案四条(engine/microcopy.py)
 
 1. **placeholder**:lorem / ipsum / TBD / TODO / 占位 / 待定 / 示例文本 一律 P1 不合格;
 2. **generic-cta**:Submit / OK / 提交 / 确定 / 点击这里 / Learn more 等无对象按钮一律 P1;

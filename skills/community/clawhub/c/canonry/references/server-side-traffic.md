@@ -33,10 +33,21 @@ Legitimate peaks can qualify and small automated bursts can escape the rule.
 `--burst-threshold` changes the default 100-hit review trigger; the default has
 not been calibrated against live traffic distributions.
 
-Server counts use short actor windows within ingestion batches, so they are
-not GA sessions or verified people. Normalized paths can combine pages;
-multiple sources can overlap. No Property, Target or market attribution is
-available. These limits apply equally to Simple and Advanced portfolios.
+Server counts are arrivals, not GA sessions or verified people. A request
+whose referer is outside the site (the AI engine's page, or none) is an
+arrival; requests from one visitor (IP and user agent) to the same landing
+page within a minute count once. A later page, asset or API call whose same-site
+referer still carries the engine's utm belongs to that visitor's arrival from
+the same engine for 30 days, in any sync or push, even one that reaches
+Canonry before the landing does. It counts as the arrival only when the
+visitor had none from that engine in those 30 days: a site whose pages a cache
+serves before the logs see them shows nothing else, so a second click from
+the same engine within 30 days is not counted there. Hours stored before Canonry 7.87.2
+counted every later minute of a visit as another arrival and read high;
+hourly rows keep no visitor, so they cannot be corrected. Normalized paths
+can combine pages; multiple sources can overlap. No Property, Target or
+market attribution is available. These limits apply equally to Simple and
+Advanced portfolios.
 
 The observed server/GA quotient, rounded to 2 decimals, uses
 dimension-deduplicated GA sessions, but complete matching coverage and the GA
@@ -52,15 +63,19 @@ replace GA or change the raw traffic totals.
 
 ## Architecture
 
-Four tables store the shared output from every adapter:
+Canonry stores the shared traffic evidence in these tables.
 
 | Table | What's in it |
 |---|---|
 | `crawler_events_hourly` | One row per `(project, source, hour, bot, verification, path, status)` — bot crawls rolled up by hour |
 | `ai_user_fetch_events_hourly` | One row per `(project, source, hour, bot, verification, path, status)` — user-initiated AI fetches rolled up by hour, excluding likely fake requests |
 | `ai_user_fetch_likely_fake_hourly` | One row per `(project, source, hour, bot, first trust reason)` — requests that claimed a user-triggered agent but were judged likely fake |
-| `ai_referral_events_hourly` | One row per `(project, source, hour, product, source_domain, evidence_type, landing_path, status)` — click-through arrivals rolled up by hour |
+| `agent_scanner_clients` | One row per `(project, source, client)` — the latest run of scanner probes from one IP (stored as a keyed hash), kept two days so a burst split across batches is still recognized |
+| `journey_visitor_aliases` | One row per `(project, alias key)` — a visitor key found to be another visitor seen from a new IP (same AI-tagged page, same browser, within 5 seconds); requests under the alias key are kept under that visitor. Both are keyed hashes, never an IP |
+| `ai_referral_events_hourly` | One row per `(project, source, hour, product, source_domain, evidence_type, landing_path, status)` — click-through arrivals rolled up by hour; a visitor's later same-site requests are not arrivals |
+| `ai_referral_visitors` | Recent AI arrivals by project, source, and visitor key. The key hashes the IP address, user agent, and engine to group follow-up requests across batches. |
 | `raw_event_samples` | Bounded forensic samples for spot checks. Source writes plus a startup/daily global sweep enforce 30-day retention; Cloudflare also uses a per-source, per-hour cap |
+| `traffic_log_import_hours` | One row per `(project, UTC hour)` an import read — fingerprints of the access-log lines already imported, so a line imported again is never counted twice, and the span of the hour the log covered, which a pulled source leaves to the log |
 
 Each `traffic_sources` row is one server-log integration for a project.
 Adapters today:
@@ -71,13 +86,27 @@ Adapters today:
 | [`wordpress`](#connecting-a-wordpress-source) | Pull | Canonry Traffic Logger REST endpoint | WordPress sites where you control wp-admin |
 | [`vercel`](#connecting-a-vercel-source) | Pull | Vercel project logs via the Vercel API | Sites deployed on Vercel |
 | [`cloudflare`](#connecting-a-cloudflare-source) | Direct push or Queue pull | A zone Worker selects edge events; Canonry either receives them directly or pulls them from Cloudflare Queues | Sites whose public traffic passes through Cloudflare |
+| [`generic-log`](#importing-an-access-log) | Import | nginx or Apache access-log files sent with `traffic import` | Sites on any other host, or log history from before a source was connected |
 
 Future adapters slot in by implementing the same contract.
 Cloud Run, WordPress, Vercel, and Cloudflare Queue sources pull during
 `traffic sync`. Cloudflare direct push sends selected events from its Worker
-and does not use `traffic sync`.
+and does not use `traffic sync`. A `generic-log` source receives only what
+`traffic import` sends.
 
 ## Connecting a Cloud Run source
+
+For an approved MCP connection, call `canonry_traffic_connect_cloud_run`
+with the Canonry project and `request.gcpProjectId`. Include the approved
+`serviceName` and `location`. The server can use a service account saved
+for that exact target. If it returns `cloud-run-credential-required`,
+give the operator the returned `dashboardUrl`. It opens the requested target
+for private key upload. On older instances, open the returned `dashboardPath`
+at the Canonry dashboard address. Keep the key out of chat.
+New keyless MCP connections start collecting at connection time. Set
+`request.startFromNow` to false only for an approved historical import.
+The CLI option `--start-from-now` starts a new source at connection time.
+Read `canonry_traffic_sources_list` to verify the source.
 
 ```bash
 # 1. Create a service account in the Cloud project that hosts the Cloud Run
@@ -96,6 +125,7 @@ cnry traffic connect cloud-run <project> \
   --location us-east1
 ```
 
+Omit `--service-account-key` to use the saved key for the same target.
 Credentials are stored in `~/.canonry/config.yaml` (not the DB). The
 canonical key lives only on the host that runs `cnry serve`. The
 sync flow does NOT echo the private key back in any response.
@@ -115,12 +145,10 @@ Application Password. It has no browser-side capture path.
 > AI-agent traffic, bypass **every** cache layer for the selected AI user
 > agents, or capture from access/edge logs instead.
 
-**Which user-agents to exclude from the cache** (one per line in
-LiteSpeed's "Do Not Cache User Agents", WP Rocket's
-`rocket_cache_reject_ua`, or W3TC / WP Super Cache "Rejected User
-Agents"):
+**Which user-agents to exclude from the cache** (enter them as described in
+"Entering the list" below):
 
-```
+```text
 GPTBot
 OAI-SearchBot
 OAI-AdsBot
@@ -164,11 +192,85 @@ Amzn-User
 This list mirrors Canonry's current classifier: answer-engine user-fetch,
 crawl, search, and training agents for which WordPress has no cache-independent
 measurement surface. `ClaudeBot` covers Anthropic's unhyphenated core crawler;
-`Claude-` is a separate family rule so newly named `Claude-*Bot` variants
-inherit the bypass. Do NOT add traditional search agents
+`Claude-` covers its hyphenated agents (Claude-SearchBot, Claude-User,
+Claude-Agent) and any it names later. Do NOT add traditional search agents
 `Googlebot`, `bingbot`, `DuckDuckBot`, `YandexBot`, or `Baiduspider`: caching
 helps them crawl efficiently, and the important Google/Bing crawl evidence is
 available through their webmaster tools.
+
+**Entering the list.** Each cache plugin matches entries differently. A wrong
+format fails silently: the agent keeps receiving cached pages and the plugin
+never sees it.
+
+- **LiteSpeed Cache** (Cache → Excludes → "Do Not Cache User Agents") and
+  **W3 Total Cache** (Performance → Page Cache → Advanced → "Rejected user
+  agents"): paste the list as-is, one per line. Both match case-insensitively
+  anywhere in the user agent.
+- **WP Rocket** ("Never Cache User Agent(s)"): paste the WP Rocket list
+  below. WP Rocket's `.htaccess` rule only matches user agents that *start*
+  with an entry, and most AI agents' user agents start with `Mozilla/5.0`, so
+  plain entries keep receiving cached pages on Apache and LiteSpeed servers.
+  The `(.*)` prefix matches anywhere in the user agent. Keep the casing shown,
+  because WP Rocket's PHP check is case-sensitive. Use this form only in WP
+  Rocket: the other plugins read `(.*)` as literal text.
+- **WP Super Cache**: its "Rejected User Agents" setting only stops these
+  agents from creating cache files; it still serves them existing cached
+  pages. In **Simple** delivery mode, add the WP Super Cache snippet below to
+  `wp-config.php`, above the `/* That's all, stop editing! */` line. **Expert**
+  delivery mode serves cached files from `.htaccess` before PHP runs and has
+  no user-agent bypass: switch to Simple, or capture from access/edge logs.
+
+**WP Rocket list:**
+
+```text
+(.*)GPTBot
+(.*)OAI-SearchBot
+(.*)OAI-AdsBot
+(.*)ChatGPT-User
+(.*)openai-mcp
+(.*)ClaudeBot
+(.*)Claude-
+(.*)anthropic-ai
+(.*)PerplexityBot
+(.*)Perplexity-User
+(.*)ShapBot
+(.*)Shap-User
+(.*)Google-Agent
+(.*)Google-GeminiNotebook
+(.*)Google-NotebookLM
+(.*)Google-CloudVertexBot
+(.*)Bytespider
+(.*)Applebot
+(.*)meta-externalagent
+(.*)meta-webindexer
+(.*)meta-externalfetcher
+(.*)CCBot
+(.*)cohere-ai
+(.*)Diffbot
+(.*)MistralAI-User
+(.*)MistralAI-Index
+(.*)MistralAI-Training
+(.*)MistralBot
+(.*)DeepSeekBot
+(.*)xAI-Bot
+(.*)Grok-Bot
+(.*)GrokBot
+(.*)YouBot
+(.*)ExaSearchBot
+(.*)DuckAssistBot
+(.*)Amazonbot
+(.*)Amzn-SearchBot
+(.*)Amzn-User
+```
+
+**WP Super Cache snippet** (`wp-config.php`):
+
+```php
+// Canonry Traffic Logger: don't serve cached pages to AI agents, so the plugin records their visits.
+if ( isset( $_SERVER['HTTP_USER_AGENT'] ) && preg_match( '/GPTBot|OAI-SearchBot|OAI-AdsBot|ChatGPT-User|openai-mcp|ClaudeBot|Claude-|anthropic-ai|PerplexityBot|Perplexity-User|ShapBot|Shap-User|Google-Agent|Google-GeminiNotebook|Google-NotebookLM|Google-CloudVertexBot|Bytespider|Applebot|meta-externalagent|meta-webindexer|meta-externalfetcher|CCBot|cohere-ai|Diffbot|MistralAI-User|MistralAI-Index|MistralAI-Training|MistralBot|DeepSeekBot|xAI-Bot|Grok-Bot|GrokBot|YouBot|ExaSearchBot|DuckAssistBot|Amazonbot|Amzn-SearchBot|Amzn-User/i', $_SERVER['HTTP_USER_AGENT'] ) ) {
+	define( 'WPSC_SERVE_DISABLED', true );
+}
+```
 
 > **1.1.0 -> 1.1.1 measurement boundary.** Plugin 1.1.0 briefly added a
 > JavaScript beacon to recover browser/referral page views served from cache.
@@ -181,10 +283,9 @@ available through their webmaster tools.
 > `204` for scripts stranded in old cached HTML, but never records an event.
 
 ```bash
-# 1. Install the plugin. Download the latest release zip from the
-#    canonry-traffic-logger plugin's GitHub release (the repo CI workflow
-#    publishes a zip on every plugin-file change), then in wp-admin:
-#    Plugins → Add New → Upload Plugin → upload + activate.
+# 1. Download the latest Canonry Traffic Logger release zip from GitHub.
+#    GitHub publishes a zip for each new plugin version.
+#    In wp-admin, upload and activate it under Plugins → Add New → Upload Plugin.
 
 # 2. In wp-admin, create an Application Password for the operator user:
 #    Users → Profile → Application Passwords. Copy the generated password.
@@ -285,6 +386,41 @@ crawls + AI-referral arrivals into the same `crawler_events_hourly` /
 `ai_referral_events_hourly` tables — downstream commands
 (`cnry traffic events / sources / status`) are source-agnostic.
 
+### Private pages
+
+A booking reference or account id in a page address (`/checkout/QX7RT2`) can
+be too short for the automatic masking of tokens and emails. Before you connect
+a site with a checkout, booking or account area, name its path prefixes:
+
+```bash
+cnry traffic connect vercel <project> \
+  --project-id prj_xxx --team-id team_xxx --token-file <path> \
+  --private-path /checkout --private-path /account \
+  --private-path /api --private-path /api/checkout/finalize
+```
+
+- A request below a prefix is stored as `<prefix>/*`, in counts, samples and
+  journeys alike. The visit still shows that checkout was reached. Of the query,
+  only `utm_*` is stored. Ad and social click ids are read to tell where the
+  visit came from. The same detail is taken out of a referer.
+- A prefix covers whole names: `/checkout` covers `/checkout/QX7RT2` and
+  `/checkout.json`, not `/checkout-tips`. Name each language's copy too
+  (`/es/checkout`). Write names unescaped (`/café`, not `/caf%C3%A9`).
+- The longest prefix wins. Above, the call that completes a booking stays its
+  own step and every other `/api` call is `/api/*`.
+- A scanner's request below a prefix is stored as `<prefix>/*/.probe`, so it
+  still counts as likely fake. A page's own background call can appear as
+  `<prefix>/*/cdn-cgi`.
+- Vercel's logs have no IP address, so two AI arrivals close together on the
+  same browser version count once when they land below the same prefix.
+- A reconnect without the option keeps the list. A new list replaces it, and
+  `--clear-private-paths` removes it.
+- **Set the list before the first sync.** It applies to requests pulled from
+  then on. A `traffic backfill` replaces the hourly counts and samples it can
+  still read from Vercel's logs. It does not clean AI visitor journeys, which
+  stay until their retention ends, or hourly counts older than Vercel's logs.
+- Vercel itself keeps the full addresses in its own logs.
+
 ### Vercel first-sync window (gotcha)
 
 A new Vercel source captures **only going-forward traffic** by default.
@@ -349,9 +485,9 @@ flowchart LR
 7. Attach the printed route in Cloudflare and set it to **Fail open** — it
    defaults to OFF.
 8. Attach the asset-exclusion route if step 5 called for one.
-9. Activate the source and set a `traffic-sync` schedule. Connect syncs once
-   and does not schedule; use `*/15 * * * *`, not daily, so a failed sync can
-   still recover inside the queue's retention window.
+9. For Queue pull, activate the source if it was staged. Check the project's
+   `traffic-sync` schedule. Shorten the interval if a backlog builds.
+   Direct push needs no schedule.
 10. Send the smoke requests and run the Canonry doctor.
 
 A full operator walkthrough with copy-paste commands lives in
@@ -468,39 +604,44 @@ same-origin assets, or the account is on Workers Paid.
 
 ### Excluding static assets from the route
 
-A route with NO script disables Workers on that path, and Cloudflare applies
-the most specific match. This removes the bundle without losing any crawler
-evidence, because crawlers request pages, not JS chunks.
+A route with no Worker assigned bypasses Workers on that path. Cloudflare's
+most-specific-match rule lets an asset route override the broader Canonry
+route. This reduces invocations while retaining page traffic; requests to the
+excluded asset paths are intentionally absent from Canonry's evidence.
 
-```bash
-# assets -> no worker. Omitting "script" is what disables it.
-curl -s -X POST -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" \
-  --data '{"pattern":"<host>/_nuxt/*"}' \
-  "https://api.cloudflare.com/client/v4/zones/$ZONE/workers/routes"
+Use the zone's route management or the [Workers Routes API](https://developers.cloudflare.com/api/resources/workers/subresources/routes/methods/create/)
+to create the exclusion. For a Nuxt site, the route creation payload is:
+
+```json
+{"pattern":"<host>/_nuxt/*"}
 ```
 
-Prefixes by framework: `/_nuxt/*` Nuxt, `/_next/*` Next.js, plus `/assets/*`,
-`/static/*`, `/build/*`.
+Replace `<host>` with the canonical hostname and omit `script` so no Worker is
+assigned. Verify the saved route has the intended pattern and no Worker. Keep
+the broader `<host>/*` route assigned to the Canonry Worker. Other asset
+prefixes include `/_next/*` for Next.js, `/assets/*`, `/static/*`, and `/build/*`.
+See [Cloudflare's route matching rules](https://developers.cloudflare.com/workers/configuration/routing/routes/#matching-behavior).
 
 **The Worker's own "Domains and Routes" tab cannot do this.** That screen only
 attaches routes TO that Worker, so adding the asset path there routes assets
-INTO the Worker and doubles the load. Asset exclusion is zone-level: the zone's
-Workers Routes page, or the API above.
+INTO the Worker. Asset exclusion must leave the Worker unassigned, using zone
+route management or the API above.
 
-### Fail open defaults to OFF
+### Verify the route's fail mode
 
-`request_limit_fail_open` is per route and defaults to `false`. Left off, a
-Worker error or an exhausted request allowance returns 5xx for every request on
-that route, which on a catch-all is the whole site. Setting it is not optional
-and it is not the default, so verify rather than assume:
+For a Worker used only to collect traffic, configure the route to **fail open**.
+Cloudflare then bypasses the Worker if the Free account exhausts its daily
+request allowance; fail closed returns a Cloudflare `1027` error page. This
+keeps the origin available while traffic collection is interrupted. A Worker
+that also enforces security needs its own fail-mode decision.
 
-```bash
-curl -s -H "Authorization: Bearer $CF_TOKEN" \
-  "https://api.cloudflare.com/client/v4/zones/$ZONE/workers/routes" \
-  | jq '.result[] | {pattern, script, request_limit_fail_open}'
-```
+In the Cloudflare dashboard, inspect the corresponding route and set its fail
+mode to open, then reopen it to confirm the saved setting. The API's
+`request_limit_fail_open` field represents this route setting; verify it is
+`true` when inspecting route state. Do not infer the setting from a successful
+deployment. See [Cloudflare's daily request limits and route fail modes](https://developers.cloudflare.com/workers/platform/limits/#daily-requests).
 
-Both route operations need `Zone | Workers Routes | Edit` on the token.
+API route changes require `Zone | Workers Routes | Edit` permission.
 
 ```bash
 npm install -g wrangler@latest
@@ -717,11 +858,41 @@ path as an AI referral. The status output shows `queueBacklogCount` and
 `queueBacklogObservedAt`. The doctor must not report a credential failure. If
 the path is absent, wait two seconds and repeat the sync up to ten times.
 
+### Web Bot Auth
+
+The Worker checks signed requests in both delivery modes, even when the
+user agent looks like Chrome. For an existing source, regenerate and redeploy
+the Worker with the same delivery options. Earlier logs lack signature evidence.
+
+| Signed agent | Signing origin | Where to look |
+|---|---|---|
+| [Grok Bot](https://grok.com/bot-shopping-partner) | `https://cursorusercontent.com` | `cnry traffic agent-journeys <project> --agent xai-grok-browser --trust verified` |
+| [YouBot](https://you.com/docs/youbot) | `https://you.com` | `cnry traffic events <project> --kind crawler --agent you-youbot` |
+| [ExaSearchBot](https://crawler.exa.ai/) | `https://crawler.exa.ai` | `cnry traffic events <project> --kind crawler --agent exa-searchbot` |
+
+The signature must cover the destination and the registered origin, either
+as a quoted `Signature-Agent` or as a signed dictionary member. The Worker
+allows ten seconds of clock lead and rejects expired requests or requests
+older than five minutes at arrival. It rechecks cached public directories
+on use. New keys can take up to 60 seconds to appear.
+
+The Worker sends the signing origin and key ID to Canonry
+without forwarding signature headers as traffic data. In `traffic events`
+JSON, signed hits carry a `verificationManifests[].manifest` with the origin
+in `source` and the key ID in `version`. Grok Bot requests appear separately
+from `xai-grok-bot` crawler claims.
+
+Missing, expired or invalid signatures leave the usual user-agent and IP
+checks in place. Keep existing bot protection enabled. A signature identifies
+the signer and grants no access. Requests blocked before reaching the Worker
+are outside its coverage.
+
 ### Direct-push behavior and smoke test
 
 The Worker forwards a request candidate when at least one condition is true:
 
 - Its user-agent matches a known AI crawler or user-fetch agent.
+- It carries a valid Web Bot Auth signature from a supported agent.
 - Its user-agent contains the broad `bot`, `crawler`, or `spider` keyword.
 - Its referer or `utm_source` matches a known AI product.
 - Bot Management marks it as verified or gives it a score below 30.
@@ -945,10 +1116,13 @@ usable value, receipts keep Cloudflare's 14-day maximum plus the margin.
 Each Queue sync drains in batches of up to 100 messages for as long as
 Cloudflare reports a backlog, up to a 4-minute time limit per sync
 (`CANONRY_CLOUDFLARE_QUEUE_SYNC_DEADLINE_MS`, 30 seconds to 15 minutes) and a
-300-pull safety cap. Cloudflare can return a partial or briefly empty batch
-while a backlog waits, so a sync stops only when Cloudflare reports no backlog,
-two pulls in a row come back empty, or the limit is reached. If a pull fails
-after earlier batches were saved, the run ends `partial` and keeps them.
+300-pull safety cap. Cloudflare can return a partial or empty batch while a
+backlog waits (on a busy Queue, about 3 pulls in 10 come back empty). While 100
+or more messages wait, the sync waits after each empty pull, 0.5, 1, 2, 4 and
+then 8 seconds, and pulls again. It stops when Cloudflare reports no backlog,
+when every wait came back empty, when fewer than 100 messages wait and two
+pulls in a row came back empty, or at the limit. If a pull fails after earlier
+batches were saved, the run ends `partial` and keeps them.
 
 Each sync run records what it did and why it stopped in `syncSummary`: pulls,
 empty pulls, messages pulled and acknowledged, redelivered (duplicate) events,
@@ -962,8 +1136,166 @@ the drain) and warns above that, with the cause taken from the last stop
 reason. After `deadline` or `batch-cap` the drain hit its limit: shorten the
 `traffic-sync` interval or raise the time limit, or messages will pass the
 Queue's retention and be dropped. After `empty-pulls` or `unleased-only`
-Cloudflare still counted messages it would not return (leased or not yet
-visible); later syncs pull them, and raising the time limit does not help.
+Cloudflare still counted messages it would not return, even after the waits
+(leased or not yet visible); later syncs pull them, and raising the time limit
+does not help.
+
+## Importing an access log
+
+For a site whose traffic reaches none of the sources above (a VPS, a container
+host, or a CDN that gives you log files), import the web server's access log.
+The first import that reads a line creates the project's `generic-log` source.
+
+In the dashboard, open **Traffic → Connect a source → Access-log files**.
+Select multiple plain or gzip files and choose **Import files**. Files run in
+selection order; select older rotated files first. An existing log source also
+has an **Import logs** button. The queue lasts until the window closes; saved
+traffic remains. Failed or stopped files can be retried, and the counts shown
+belong to the current attempt. Switching from a recording source requires a
+separate confirmation that pauses it and removes its sync schedule. Save any
+custom cadence before switching. Reactivating a pull source creates the
+default schedule if none exists. Retry the failed file after switching.
+
+```bash
+# nginx `combined` (the default log format) or Apache Combined Log Format.
+# Plain or gzip.
+cnry traffic import <project> --file /var/log/nginx/access.log
+cnry traffic import <project> --file /var/log/nginx/access.log.2.gz --format json
+
+# Rotated files, oldest first. Stop at a file that fails, so a newer file is
+# not imported before an older one.
+for file in /var/log/nginx/access.log.2.gz /var/log/nginx/access.log.1 /var/log/nginx/access.log; do
+  cnry traffic import my-site --file "$file" || break
+done
+```
+
+Files can be imported in any order without counting a request twice. Import
+rotated files oldest first anyway. The CLI can send a scanner's probe and the
+agent requests that follow it in different parts. Between parts, `canonry
+serve` keeps the client's latest probes under its install secret
+(`journeys.visitorKeySecret`). If a newer file was imported first, those agent
+requests in the older file count as AI user fetches, not as likely fake
+scanner requests. The Cloud Run `apps/api` service has no install secret and
+judges each part alone, so there a scanner's agent requests in a later part
+than its probe count as AI user fetches in any order.
+
+The line layout is `host ident user [time] "request" status bytes "referer"
+"user-agent"`. Fields after the user agent are ignored, so nginx's common
+`main` format (with `"$http_x_forwarded_for"` at the end) also reads.
+`canonry_traffic_import` (MCP) accepts up to 5,000 lines and 1,048,576 UTF-16
+code units of log text per call (1 MiB for ASCII). The CLI and dashboard stream
+whole files and send them in parts.
+
+What an import does:
+
+- Every line uses the shared classifier and IP checks. Combined logs lack the
+  signature evidence the Cloudflare Worker uses for Web Bot Auth.
+- Lines with AI evidence (crawlers, AI user fetches, AI referrals and
+  unrecognized agents) go into the same hourly rollups and samples. Canonry's
+  own traffic is counted (`selfTrafficExcluded`) and not stored. Other lines
+  are counted (`linesWithoutAiEvidence`) and not stored as hits, but the pages
+  a visitor goes on to see after arriving from an AI engine join their AI
+  visitor journey, as with a live source.
+- Canonry keeps a fingerprint of each imported line for its project and UTC
+  hour. A line already imported, from the same file or from an overlapping
+  rotated file, is counted in `linesDuplicate` and not added again. To finish
+  an import a failed request stopped, run the same command again. A file that
+  stops reading partway (a gzip cut short) has the lines it gave imported, then
+  fails with `TRAFFIC_IMPORT_FILE_UNREADABLE`: replace it with a complete copy
+  first, since a rerun stops at the same place.
+- A request another of the project's sources (not a log import) already
+  counted stays that source's: a log line in an hour that source stored
+  traffic for, at or before its last sync, is counted in
+  `linesCoveredByOtherSource` and not stored. The rest of the hour is the
+  log's, so an hour where the other source stopped partway is split there. A
+  line in an hour's first second is also checked against the hour before,
+  since the request it records can have started then. A WordPress sync that
+  stopped at its page cap has stored pages past its last sync, so the import
+  leaves it every hour it stored traffic for, up to the end of its window. In
+  the hour of its last page, the requests after that page are counted when
+  WordPress is activated again and finishes the window.
+- It works the other way too. Canonry keeps the span of each hour a log
+  covered. Any other source that later delivers requests in that span leaves
+  them to the log: a sync resuming after it failed, a new source's first sync
+  (which reads back up to 30 days on Cloud Run), a backfill, or a Cloudflare
+  Queue drain or Worker push. Times are compared to the second, from the second
+  before the span starts, because nginx logs a request when it ends. `cnry
+  traffic sync` reports these requests as `logImportCoveredEvents`, and a push
+  counts them in `droppedEvents`. Within the limits below, moving between log
+  imports and another source counts each request once.
+- A line that cannot be read is counted by reason in `issueCounts`
+  (`format-mismatch`, `client-address-not-first`, `invalid-timestamp`,
+  `future-timestamp`, `invalid-request-line`, `invalid-status`,
+  `line-too-long`), and `issues` gives the first line numbers. A bad line
+  never stops the import. A request timed more than a day after the import
+  (`future-timestamp`) comes from a wrong server clock and is not stored.
+- The source's `lastSyncedAt` is the newest request time any import read, and
+  never later than the import. An older file does not move it back, even while
+  another import runs. The source has nothing to sync, backfill or
+  reset.
+
+The first field must be the visitor's IP address. Behind a load balancer or
+CDN, log the forwarded address (nginx `set_real_ip_from` with
+`real_ip_header`, or Apache `mod_remoteip`). If you do not, every request
+comes from the proxy, and no crawler can be verified. A hostname in that field
+(Apache `HostnameLookups On`) also leaves crawlers unverified. A line with
+another field before the client address is skipped as
+`client-address-not-first`: Apache's `vhost_combined` (`%v:%p %h …`, used for
+`other_vhosts_access.log`), nginx `$host $remote_addr …`, or a forwarded-for
+list logged first. Such a line has a value in the ident field and two in the
+user field (`- -`), or a comma in the first field. lighttpd's default
+(`%h %V %u`, the Host header where ident belongs) is read. To import a skipped
+site, log it in `combined` (`CustomLog … combined`).
+
+Only one source records a project's traffic. If another source records it
+(connected, or in error after a failed sync), the first import creates the log
+source as staged and is refused with reason `traffic-log-source-staged`, and
+`details.recordingSourceId` names that source. To change to log imports, run
+`cnry traffic activate <project> --source <id>`, which pauses the other source,
+and then import again.
+
+Limits:
+
+- `cnry traffic samples` shows only the imported AI requests. The browser
+  requests around them join AI visitor journeys but are not sampled.
+- Canonry splits an hour between a log and another source at that source's
+  last sync, not request by request. A log line in an hour the other source
+  stored traffic for, at or before its last sync, is that source's even when it
+  never saw that request (a CDN that saw only some of the origin's requests),
+  or has not delivered it yet (the backlog of a paused Cloudflare Queue
+  source): that request is counted only when the source is activated again and
+  delivers it.
+  Lines left to another source are not read for visits or scanner bursts
+  either: an AI visitor who arrived before the split and browsed on after it
+  counts as an arrival in both, and a scanner's probe before the split does not
+  mark its agent requests after it.
+- A log that holds only part of a site's traffic still covers the whole span
+  of each hour it read, so another source leaves every request in those spans
+  to the log, including ones the log does not have. That happens with one
+  server's log of several, a log filtered to AI agents (`grep GPTBot`), or a
+  rotated file left out between two imported files in the same hour. Import
+  every server's whole log, with every rotated file, or none.
+- A source that skipped part of an hour it stored traffic for keeps that
+  whole hour, up to its last sync: after a `traffic reset` to now, or where a
+  first sync's look-back starts. An import does not recover the requests it
+  skipped. A request still in progress at another source's last sync can be
+  counted by both.
+- In an hour another source counted, a visitor's later pages join their AI
+  visitor journey only if that source stored them. A Cloudflare Worker that
+  forwards only AI and bot requests, or WordPress behind a page cache, does
+  not.
+- Missing log hours can yield zero counts even when traffic occurred.
+  With only a log source recording, the event series marks empty buckets
+  after the last imported request as unmeasured. Buckets with stored hits
+  at or beyond that cutoff remain visible as partial and stay out of trends.
+- Identical lines (same second, client, request, status, size, referrer and
+  user agent) count as separate requests only when they reach Canonry in the
+  same request. The CLI keeps a second's lines together, so within one file
+  they count separately. In two separate imports they count once: the copy
+  imported second is read as already imported. That happens when two servers'
+  logs of the same site are imported separately, or when log rotation splits
+  one second across two files. A second whose lines fill more than a quarter of
+  a request (1,250 lines or 256 KiB) can also be split within one file.
 
 ## Syncing data
 
@@ -1008,7 +1340,9 @@ instead of combining it with an old cursor. The primary use case is the
 retention-trap recovery above; clearing `lastError` for a transient WordPress
 failure also works. Reset deliberately abandons any ambiguous pending history;
 it is not a historical repair. Archived sources are rejected — re-connect them
-with `cnry traffic connect ...` instead.
+with `cnry traffic connect ...` instead. Imported access logs and a Cloudflare
+Worker that pushes are rejected too: nothing pulls them, so there is no cursor
+to move.
 
 Time-window and cursor adapters use the `last_event_ids` overlap ring. Queue
 pull uses durable event receipts sized to Queue retention. Both paths make a
@@ -1026,6 +1360,14 @@ cnry traffic sources <project> --format json
 # Windowed events (defaults to last 24h):
 cnry traffic events <project> --kind crawler --limit 200 --format json
 cnry traffic events <project> --kind ai-referral --since 2026-04-01 --until 2026-04-30
+# Several kinds at once (rows, totals and series cover only those kinds):
+cnry traffic events <project> --kind ai-user-fetch,ai-referral --format json
+# Which bots read one page, totaled over the window (no row cap to page through):
+cnry traffic events <project> --path /faq --group-by agent --since 2026-10-26 --format json
+# Every row: follow eventRows.nextCursor until it is null (repeat the same filters):
+cnry traffic events <project> --kind crawler --since 2026-10-26 --limit 5000 --cursor <next-cursor> --format json
+# Per page, beside the answers that cite it (default window: the last 30 days):
+cnry traffic pages <project> --since 2026-10-01 --format json
 ```
 
 The `traffic status` composite returns the same per-source detail
@@ -1046,8 +1388,10 @@ therefore return, alongside the unchanged `crawlerHits` total:
   breakdown; the five buckets sum to `crawlerHits`, and
   `content + infra + other == crawlerHits`. `other` captures non-page downloads
   and feeds (PDF, CSV, RSS) plus WordPress polling endpoints that are not page
-  reads (`/feed`, `/<path>/feed`, `/wp-json/...`, `xmlrpc.php`, `wp-cron.php`), so
-  they stay out of `crawlerContentHits`.
+  reads (`/feed`, `/<path>/feed`, `/wp-json/...`, `xmlrpc.php`, `wp-cron.php`)
+  and API calls under a root `/api/` folder, so they stay out of
+  `crawlerContentHits`. Pages about an API still count as content: `/api`
+  itself, `/docs/api/...` and `/api/<page>.html`.
 
 Each crawler row from `traffic events` also carries a `pathClass`
 (`content | sitemap | robots | asset | other`). The dashboard leads with the
@@ -1060,11 +1404,22 @@ schema change, the stored rollups are untouched.
 | Surface | What's rendered |
 |---|---|
 | Project dashboard `/projects/:name/activity` | Live source table + 24h totals + GA4 referrals (combined view) |
-| Top-level `/traffic` route | Cross-project source admin (connect, sync, archive) |
-| `cnry traffic analytics <project> --period 30 --format json` | Complete stored 7/14/30/90-day totals, prior-window changes, operator/path/product breakdowns, and daily history |
+| Top-level `/traffic` route | Connect sources, inspect sync status and import multiple plain or gzip access logs |
+| `cnry traffic pages <project> --engine chatgpt` | Compare ChatGPT citations, crawler hits, assistant fetches and referral arrivals by path. Omit `--engine` to include all engines. |
+| `cnry traffic analytics <project> --period 30 --format json` | Complete stored 7/14/30/90/180-day totals, prior-window changes, operator/path/product breakdowns, and daily history |
 | `cnry journeys summary <project>` | AI visitors, how many came back and through which entry, from every traffic source |
 | `cnry doctor --project <name>` | Source health checks, including last-observed Worker drift for direct and Queue sources plus Queue local credential/sync state |
-| MCP toolkit `traffic` | Read/status tools plus pull-source setup/sync tools. Cloudflare connect is local-CLI-only so Worker secrets cannot enter an MCP transcript. |
+| MCP toolkit `traffic` | Read per-page evidence with `canonry_traffic_pages`, import log text with `canonry_traffic_import`, or set up and sync pull sources. Connect Cloudflare through the local CLI to keep Worker secrets out of MCP transcripts. |
+
+For `traffic pages --engine grok`, a dash (`null` in JSON) means unmeasured.
+Signature coverage starts when Canonry first accepts an event from Worker
+1.2.0 or later on that source. `traffic.webBotAuthCoverage` is `full` only
+when a connected, capable source spans all requested hours. Today's hours
+(UTC) may still be open. Queue pulls allow
+for backlog and 30 minutes of lag. A reset cannot extend coverage. Pauses,
+Queue replacements and older Worker events end the current period.
+With `partial` or `unmeasured` coverage, empty fetch and redirect counts stay
+null. Recorded hits still count. Unsigned Grok browser visits may be missing.
 
 Traffic analytics aggregates every matching stored row before limiting ranked
 paths. A zero count means no matching events were stored for that metric and
@@ -1084,14 +1439,35 @@ The doctor checks are adapter-agnostic. When they fail or warn:
 |---|---|---|
 | `traffic.source.connected` | `traffic.source.none` | No source — `cnry traffic connect cloud-run …` |
 | `traffic.source.connected` | `traffic.source.all-errored` | Re-connect the source. The check's `details.lastError` shows the underlying reason. |
-| `traffic.source.recent-data` | `traffic.recent-data.stale` | For pull sources, run `cnry traffic sync …`. For Cloudflare direct push, inspect the route and receiver. |
+| `traffic.source.recent-data` | `traffic.recent-data.stale` | For pull sources, run `cnry traffic sync …`. For a log source, import a newer log with `cnry traffic import …`. For Cloudflare direct push, inspect the route and receiver. |
 | `traffic.source.recent-data` | `traffic.recent-data.empty` | Inspect source configuration. For Cloudflare direct push, send the UTM smoke request and inspect Worker logs. |
 | `traffic.source.queue-backlog` | `traffic.queue-backlog.within-drain-budget` | 1–1,000 Queue messages remain. If no new messages arrive, the next scheduled sync can drain them. Run a manual sync to accelerate. |
 | `traffic.source.queue-backlog` | `traffic.queue-backlog.remaining` | More than 1,000 Queue messages remain. Run a manual sync. If the backlog persists, shorten the traffic-sync schedule. |
+| `traffic.source.sync-schedule` | `traffic.sync-schedule.missing` | Nothing syncs the source after its first sync: the Cloud Run and WordPress connects create no schedule. Add one with `cnry schedule set <project> --kind traffic-sync --source <id> --cron "*/30 * * * *"`. |
+| `traffic.source.sync-schedule` | `traffic.sync-schedule.disabled` | The source's schedule is turned off. Only a person turns one off, so this is `skipped` and never alerts; it names the command that turns it back on. When it says the schedule was turned off before it moved to this source, a connect moved it here still off: the data checks keep reporting. Turn it on, or run `cnry schedule disable <project> --kind traffic-sync` to keep it off for this source too. |
+| `traffic.source.sync-schedule` | `traffic.sync-schedule.other-source` | The project's one traffic-sync schedule is set to another source. Run the `cnry schedule set` command the check names; it keeps the schedule's timing when the schedule route accepts it, and otherwise offers every 30 minutes. |
+| `traffic.source.sync-schedule` | `traffic.sync-schedule.invalid` | The schedule is on, but the scheduler will not run its timing: a cron node-cron refuses (such as `*/3O * * * *`, `5/15 * * * *` or February 31), or a corrupt calendar recurrence. Run the `cnry schedule set` command the check names. |
 | `traffic.source.credentials` | `traffic.credentials.resolve-failed` | Reconnect from the host that owns the source credentials. Queue pull requires a non-empty Account Queues Edit token paired by source ID. |
 | `traffic.source.cache-blindspot` | `traffic.cache-blindspot.wordpress-plugin` | Cache-served requests never execute PHP and produce no event, so a source can look active while real page views go uncounted. Exclude selected AI user agents from every page-cache and CDN layer, or switch to a log/edge source. Warns only, not a failure. |
 | `traffic.source.worker-version` | `traffic.worker-version.waiting-for-first-event` | Send a smoke-test request through the Worker. For Queue delivery, run a sync to ingest it. Then run the doctor again. |
 | `traffic.source.worker-version` | `traffic.worker-version.stale` | Regenerate and redeploy the Worker from the credential-owning host with the source's existing delivery mode, then verify the route or Queue binding. |
+
+While `traffic.source.sync-schedule` fails, `traffic.source.sync-lag`,
+`traffic.source.recent-data` and `traffic.source.queue-backlog` report
+`skipped` with codes ending in `.superseded`; `details.supersededCode` keeps
+the code each would have reported. Fix the schedule first: once one syncs the
+source, each reports its own findings again. A recorded gap
+(`traffic.sync-lag.unrecovered-skip`) is never set aside, because only a
+backfill or `cnry traffic declare-gap` clears it.
+
+While the source's schedule is turned off (`traffic.sync-schedule.disabled`),
+the same three checks report `skipped` with codes ending in `.schedule-off`,
+so data you stopped on purpose never alerts.
+`details.scheduleOff.finding` keeps the status and code each would have
+reported. Turn the schedule back on and each reports again, so a problem that
+is still there alerts. A recorded gap is reported either way. When a connect
+moved the schedule here while it was off, it was turned off for the source
+before, so these checks keep reporting until you choose for this one.
 
 Cloudflare doctor behavior is capability-driven: only
 `deliveryMode=direct-push` (and legacy Cloudflare rows with no mode) skips
@@ -1104,8 +1480,8 @@ or queued message runs that version. Queue pull also keeps its pull-lag checks.
 ## Scheduling
 
 `cnry schedule` supports `--kind traffic-sync` for pull sources. Activation of
-Queue, Cloud Run, WordPress, or Vercel creates or repoints this schedule at a
-30-minute cadence.
+Queue, Cloud Run, WordPress, or Vercel repoints an existing schedule without
+changing its cadence, or creates a 30-minute schedule if none exists.
 Cloudflare direct push is event-driven and must not receive a traffic-sync
 schedule. Recurring syncs are safe because of the adapter's overlap ring or
 durable Queue receipts.
@@ -1126,7 +1502,7 @@ Use these cadences only for Cloud Run, WordPress, and Vercel:
 |---|---|
 | `0 */6 * * *` (every 6h) | Production agencies tracking active client sites |
 | `0 0 * * *` (daily) | Lower-traffic sites or local dev |
-| Manual only | First few weeks while validating data |
+| Manual only | First few weeks while validating data. Set a schedule, then turn it off with `cnry schedule disable <project> --kind traffic-sync`: with none, `traffic.source.sync-schedule` fails. While it is off the lag, recent-data and backlog checks stay quiet, so look at the data yourself |
 
 ## Telemetry
 
@@ -1166,23 +1542,18 @@ domains, or PII are surfaced.
   records the `cache` HIT/MISS label), and `cloud-run` logs every request that
   reaches the service, missing only what a CDN ahead of Cloud Run serves at its
   own edge.
-- **Path-level citation cross-reference is not implemented yet.** The
-  citation store is domain-grain (`query_snapshots.cited_domains`). A
-  future iteration that lands URL-grain citation evidence will extend
-  the `topCrawledPaths` entry with a `citationState` flag. Until then,
-  treat traffic analytics' crawled-paths table as "engine attention" — the
-  signal is the bot fetched it, not whether it was cited.
-- **Verified vs unverified.** Verified crawler counts include only
-  published-IP-range-verified hits. Unverified crawler counts remain separate:
-  those bots claim a known UA but
-  do not match the operator's published IP ranges. The bot can be real or an
+- **Crawled paths.** Compare bot requests with cited answers in `cnry traffic pages <project>`. Inspect an individual answer and its sources with `cnry run show <run-id> --format json`.
+- **Verified vs unverified.** Verified crawler hits match a published IP range
+  or pass [Web Bot Auth](#web-bot-auth). Unverified crawler hits rely on a
+  known user-agent name alone. The bot can be real or an
   imitator. Do not promote unverified counts in client-facing copy.
   **Vercel sources are a special case:** the Vercel pull API returns
   no client IP, so every Vercel crawler hit is unverified by
   construction (UA-only). A Vercel source reading 100% unverified is
   expected, not a misconfiguration.
-- **Four adapters ship: Cloud Run, WordPress, Vercel, and Cloudflare with
-  direct-push and queue-pull delivery. More adapters are planned.** The doctor checks and traffic analytics are
+- **Five adapters ship: Cloud Run, WordPress, Vercel, Cloudflare with
+  direct-push and queue-pull delivery, and access-log import
+  (`generic-log`). More adapters are planned.** The doctor checks and traffic analytics are
   adapter-agnostic — adding a new adapter is just a new entry in
   `traffic_sources.source_type` and a `TrafficSourceValidator`
   registration.
@@ -1224,25 +1595,45 @@ equivalents are `canonry_traffic_agent_journeys` and
 Each timeline preserves time, hostname, masked path, method, status, available
 latency, operator verification, trust level with reasons, and current-plan
 Property attribution. IP/UA grouping is inferred and can combine different tasks
-on shared infrastructure; without an IP the requests stay unlinked. Neither
-grouping nor trust identifies a person or establishes their task.
+on shared infrastructure. Requests missing an IP or user agent stay unlinked. Neither
+grouping nor trust identifies a person or establishes their task. Grok Bot,
+Claude-Agent and Google-Agent journeys keep page loads, actions such as form
+posts and failed requests. See `coverage.limitations` for exclusions.
 
-Every user-triggered agent request gets a trust level when it is classified,
-judged on that request alone. `verified` means the source IP is in the
-operator's published list. Otherwise: `likely_fake` when the path asks for
-credential, version-control or admin files, when an operator that publishes a
-full user-agent string (OpenAI, Mistral) sees a different one; an IP missing
-from the published list alone leaves a request `unknown`, because lists lag
-real addresses and some rotate; `likely_real`
-when nothing could be checked (no IP, or no published list) but the user agent
-matches the published string; `unknown` for the rest. `trustReasons` lists the
-evidence. Likely fake requests are never added to AI user fetch hits or stored
+Every user-triggered agent request gets a trust level when it is classified.
+`verified` means the source IP is in the operator's published list or the
+Worker verified a signature (`web-bot-auth` in `trustReasons`). For other requests,
+Canonry uses these levels in order.
+
+- `likely_fake` applies to requests for credential, config, version-control
+  or admin files, requests from the same IP within 10 minutes of such a probe
+  (`scanner-burst`), or a mismatch with an operator's published full user agent
+  (OpenAI, Mistral). Browser agents can load app settings and Azure or Netlify
+  sign-in endpoints without triggering this rule. Key and credential files
+  inside those endpoints still count as probes.
+- `likely_real` requires a match with a published full user agent when there
+  was no IP or published list to check.
+- `unknown` covers the rest. A missing IP match alone leaves trust unknown
+  because lists can lag or rotate.
+
+`trustReasons` lists the evidence. Likely fake requests are never added to AI user fetch hits or stored
 as journey events: hourly totals count them (`totals24h.aiUserFetchLikelyFakeHits`,
 `aiUserFetchLikelyFakeHits` on sync results, `coverage.likelyFakeRequests`),
 and raw samples keep their classification for review. With a Property filter,
-`coverage.likelyFakeRequests` is null: hourly totals carry no page path. Trust
-applies to traffic recorded from the release that added it, and to any window
-a backfill rewrites; other older rollups are unchanged.
+`coverage.likelyFakeRequests` is null: hourly totals carry no page path. When
+the trust rules change, a server checks stored traffic again once after
+startup (`cnry backfill traffic-classification` runs the same pass on demand):
+hourly agent rows for a scanner path move to the likely fake counts, and stored
+agent requests from a probing client (same IP and user agent) are removed when
+the probe itself was stored. Each other removed request that was counted moves
+one hit to the likely fake counts; a browser agent's request was counted only
+if it was a page load, or came before its source's older count ended. Earlier
+rules already flagged some probes and never stored them, so their clients'
+other stored requests stay. Hourly rows keep no IP, so older hours get the
+burst rule only through stored agent requests. The same pass removes the stored
+requests a browser agent's pages made by themselves, unless they failed, since
+capture now leaves them out; stored requests keep no query, so a `?_rsc=`
+prefetch stays until retention drops it.
 
 Preserve the
 response's retention, daily-cap and source limitations; missing requests do
@@ -1271,19 +1662,35 @@ every source and needs no site snippet or goal setup. Read it with
 `cnry journeys summary|list|show` or the `canonry_journeys_summary`,
 `canonry_journeys_list` and `canonry_journey_get` MCP tools.
 
+- A background call (an API or JSON request) never starts a visit or counts as
+  arriving from an AI engine. It carries its page's referer and utm tags, so the
+  page that made it is the arrival. Calls seen without their page are not a
+  visitor or an arrival: the page was logged under another key, or not logged
+  at all (served from a cache the logs never see). Journeys stored under the
+  earlier rule are corrected once after startup, or with
+  `cnry backfill traffic-classification`.
 - A visitor key is an HMAC of IP and user agent under the install secret
   `journeys.visitorKeySecret` (generated on first `serve` and saved in
   config.yaml, or `CANONRY_JOURNEY_KEY_SECRET`). No IP is stored. Changing the
   secret starts new keys.
+- A phone can change IP between requests (iCloud Private Relay, mobile
+  networks). A new key whose first request loads the same AI-tagged page as
+  another key, with the same browser, within 5 seconds is that visitor on a new
+  IP: it joins that visitor, and later requests from the new IP follow
+  (`journey_visitor_aliases`). A person who changes IP without reloading a
+  tagged page still counts as a new key, so IP-keyed sources can still
+  overcount people slightly. The once-after-startup correction joins stored
+  visitors the same way.
 - Vercel logs carry no IP, so those visitors are keyed by user agent only.
-  Chrome reports the same user agent for every Mac on one version, so a key can
-  merge people: such visitors undercount people and can overstate return rates.
-  Read `keyBasis` before quoting a return rate. A key stores at most 300
+  Chrome reports the same user agent for every Mac on one version, so one key
+  can be many people. Visitor and return figures leave such keys out; with
+  only those, `aiVisitors` and the return figures are null (not measurable)
+  while `aiVisits` still counts. `cnry journeys list --key-basis ua` lists them
+  as browser groups. A key stores at most 300
   requests per UTC day besides AI touches; `cappedDays` counts the days it hit
   that cap.
-- By default the Cloudflare Worker forwards only AI-referred and bot requests,
-  so journeys from a Cloudflare source record AI landings but not later visits.
-  Reconnect with `--forward-page-views` and redeploy to forward page views too
+- By default the Cloudflare Worker filters traffic for AI, bot, and unrecognized agent signals.
+  Reconnect with `--forward-page-views` and redeploy to forward ordinary browser page views
   (one Queue message or push per page view; see the Cloudflare setup guide for
   volume and Queue drain limits). Reads list a source in `partialSources` until
   its deployed Worker reports the `+page-views` version.
@@ -1318,6 +1725,8 @@ days. People's browsers, generic HTTP tools (curl, python-requests and the
 like), static files and writes are left out, so the list is agents rather than
 scripts. Every source records them; the Cloudflare Worker forwards them from
 version 1.1.0. A name that keeps showing up is a candidate for a classifier rule.
+A Claude bot Anthropic adds later is listed here too until a rule names it,
+rather than counted as ClaudeBot.
 Agents that drive a normal browser (their user agent is plain Chrome) look like
 people and never appear here.
 
@@ -1327,6 +1736,29 @@ rules. Those hits stay claimed, because stored traffic keeps no IP to verify,
 and their path reads `(path not recorded)`, because each hour kept one count
 per name rather than per page. The same pass relabels unknown samples, renames
 rows the naming now reads differently (Apple's link previews become
-`imessage-link-preview`), and deletes Canonry's own monitoring requests.
-`cnry backfill traffic-classification [--project <name>] [--dry-run]` runs it
-on demand. An IP-list refresh does not re-verify stored hits.
+`imessage-link-preview`), and deletes Canonry's own monitoring requests. It
+also files crawler hours whose sampled user agent today's rules file elsewhere
+(such as hours an older version wrote after a rollback) where ingest would:
+under the crawler rule that names it, in the AI user-fetch counts (likely fakes
+in theirs), back in this list, or nowhere for Canonry's own tools. An hour
+moves whole, by its one sampled user agent. Hours with no sampled user agent,
+static-file hours of an agent no rule names, and hours under a bot the running
+version has no rule for stay. Moved hours stay verified only when both rules
+check the same published IP list, and the automatic pass never makes a change
+that would leave verified hits claimed: it logs
+`traffic-reclassify.verified-moves-held` instead. When it moves Claude-Agent's
+older hours into the AI user-fetch counts, or the rules for counting browser
+agents' requests changed, it marks the source's older count
+(`aiUserFetchCountingChangedAt`). `cnry backfill traffic-classification
+[--project <name>] [--dry-run]` runs the pass on demand and also makes the
+changes that leave verified hits claimed; `--dry-run` shows them as
+`crawlers.unverifiedHits`. An IP-list refresh does not re-verify stored hits.
+
+Only `canonry serve` runs the pass, never a Cloud Run deployment of the API.
+After a rollback, run the backfill yourself when the older version predates the
+pass (before 7.84.0) or ran too briefly for its own pass to finish (it starts
+30 s after startup): the newer version then finds its own rules already
+recorded and skips the pass. Traffic the newer version ingested in its first
+30 s can also replace a misfiled hour's sampled user agent, which hides that
+hour from every pass; only `cnry traffic backfill` (Cloud Run and Vercel)
+recounts it from the logs.

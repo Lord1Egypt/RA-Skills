@@ -1,6 +1,6 @@
 ---
 name: siftreach
-version: 1.0.1
+version: 1.0.3
 license: MIT-0
 description: >-
   Cold email, B2B lead generation, and anti-spam sales outreach with SiftReach.
@@ -47,10 +47,10 @@ For headless or REST-only environments without OAuth, authenticate with a scoped
 
 1. **Load context first:** Call `list_projects` if the project is not named, then always call `get_project_context` before researching prospects, staging drafts, or editing workspace settings.
 2. **Obey Notebook rules strictly:** Follow every active rule in `notebook.draftingGuidancePrompt` and `notebook.researchGuidancePrompt`. Active Notebook rules override template wording, offers, openers, and CTAs.
-3. **Follow priority order:**
-   - **Waiting Replies (`list_mail_threads` with `waitingOnly: true`):** Inspect full thread history via `get_lead_details`, then stage a concise reply via `stage_lead_draft` (`kind: "thread"`).
-   - **7d+ Same-Thread Nudges (`list_outreach_queue` with `mode: "nudge"`):** Surface due nudges ahead of fresh cold outreach.
-   - **Fresh & Direct Outreach (`list_outreach_queue` with `mode: "fresh"` or `"direct"`):** Import researched prospects via `upsert_leads` or stage initial drafts via `stage_lead_draft` (`kind: "initial"`), assigning the closest active `segmentId` and `templateId` and fixing any failing quality benchmark checks or `setupReminders`.
+3. **Follow priority order and batch writes into 1 call:**
+   - **Waiting Replies (`list_mail_threads` with `waitingOnly: true`):** Inspect full thread history via `get_lead_details`, then stage concise replies in one batched `stage_lead_draft` call (`drafts: [...]`, `kind: "thread"`).
+   - **7d+ Same-Thread Nudges (`list_outreach_queue` with `mode: "nudge"`):** Surface due nudges ahead of fresh cold outreach and batch follow-ups in one `stage_lead_draft` call.
+   - **Fresh & Direct Outreach (`list_outreach_queue` with `mode: "fresh"` or `"direct"`):** Import researched or trigger-signal prospects **with inline drafts in one `upsert_leads` call** (1-50 leads, attaching `whyNowSignal` + `whyNowSourceUrl` whenever a fresh timing trigger is found), or batch existing-lead drafts via `stage_lead_draft` (`drafts: [...]`) and bulk edits/archives via `update_or_archive_lead` (`updates: [...]`). Always assign the closest active `segmentId` and `templateId` and pre-check quality rules (word count, short lowercase/sentence-case subject, no appended footer/opt-out) before calling to avoid repeat confirmation prompts.
    - **45d+ New Angles (`list_outreach_queue` with `mode: "new_angle"`):** Offer as a selective secondary play for high-fit (8+) nudged leads after reading prior threads so copy never repeats an earlier subject or pitch.
 
 ## Safety & Stage-Only Guarantees

@@ -7,7 +7,7 @@ Flight Scout exposes two transports:
 
 ## Keyless MCP trial vs API key
 
-- Keyless MCP trial works immediately without an API key. It supports `search_flights`, `search_fare_calendar`, `explore_destinations`, `search_hidden_city_flights` (shared-IP daily allowance; cached hits cost 0 units), and `search_airports` (always free, 0 units).
+- Keyless MCP trial works immediately without an API key. It supports `search_flights`, `search_fare_calendar`, `explore_destinations`, `search_hidden_city_flights` (shared-IP daily allowance; cached hits cost 0 units), and `search_airports` (always free, 0 units). Anonymous `search_hidden_city_flights` defaults to and caps `max_destinations` at 5 candidate cities; a free API key unlocks up to 10 (`Plus 15`, `Pro 20`).
 - When `FLIGHT_SCOUT_API_KEY` is empty or a placeholder, `scripts/call_api.py` automatically routes `search`, `calendar`, `explore`, `airport-search`, and `hidden-city-sync` to the keyless MCP trial and returns `meta.transport = "mcp_keyless_trial"` with `meta.tool`.
 - REST-only commands (`hidden-city-job-create`, `job-status`, `usage`) require a real API key; without one they return structured error `api_key_required` pointing to `https://www.flightscout.fly/register`.
 - When a real `FLIGHT_SCOUT_API_KEY` is configured, `scripts/call_api.py` uses the REST API (`X-API-Key` header), and `scripts/mcp_call.py` sends the same key as `X-API-Key` to `/mcp`.
@@ -125,7 +125,7 @@ The MCP helper supports gzip responses, JSON or SSE (`data:` lines) responses, a
 轻量同步查询。该端点会使用平台默认策略，并会强制限制：
 
 - 服务端会返回当前扫描范围内的全部候选，不接受 `max_candidates`
-- `max_destinations` 控制同步扫描要探索的延伸目的地数量，最大 `10`
+- `max_destinations` 控制同步扫描要探索的延伸目的地数量：匿名 MCP 试用默认且最多 `5` 个候选目的地；免费 API Key 解锁最多 `10` 个（Plus 15、Pro 20）
 - 支持 `with_booking_summary`（默认 `false`）与 `booking_summary_limit`（默认 `0`）
 
 常见判断方式：

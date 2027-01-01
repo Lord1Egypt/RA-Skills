@@ -251,6 +251,40 @@ def _ensure_ylabel_clear(ax, fig=None, max_pad=24.0):
 _INLINE_DATA_RE = re.compile(r"^\s*[^=,]+=[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?(\s*,\s*[^=,]+=[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)*\s*$")
 
 
+def load_json_data(path, chart_type=None):
+    """v9.7.0 数据源扩展：JSON 加载+子树下钻+宽表 melt 一体化（自 gen_figure.load_data
+    行预算纪律下沉）。path 支持 file.json#api.v1.results 点路径下钻（数组用序号）；
+    chart_type 在 grouped_bar/line/bar/stacked_bar 时宽表自动 melt（values:{列:数组}→series）。"""
+    _hash = ''
+    if '#' in path:
+        path, _hash = path.split('#', 1)
+    try:
+        with open(path, 'r', encoding='utf-8') as f:
+            d = json.load(f)
+    except UnicodeDecodeError:
+        raise ValueError("文件不是 UTF-8 编码（疑似 GBK/Excel 另存）——请用文本编辑器"
+                         "另存为 UTF-8 后重试，或 iconv -f GBK -t UTF-8 转换")
+    if _hash:  # v9.7.0：点路径下钻（数组用序号）
+        for _k in _hash.split('.'):
+            d = d[int(_k)] if isinstance(d, list) else d[_k]
+    if chart_type in ("grouped_bar", "line", "bar", "stacked_bar"):
+        d = _wide_melt(d)
+    return d
+
+
+def _wide_melt(data):
+    """v9.7.0 数据源扩展：宽表自动 melt——'values' 为 {列名: 数组} 时自动转 series
+    （grouped_bar/line/bar/stacked_bar 直吃宽表，无需手工重排）；labels 缺省补序号。"""
+    vals = data.get("values")
+    if isinstance(vals, dict) and vals and all(isinstance(v, list) for v in vals.values()):
+        data.setdefault("series", {k: v for k, v in vals.items()})
+        if not data.get("labels") and not data.get("x"):
+            n = max((len(v) for v in vals.values()), default=0)
+            data.setdefault("labels", [f"R{i + 1}" for i in range(n)])
+        data.pop("values", None)
+    return data
+
+
 def parse_inline_data(path):
     """v7.7.2 AF1：--data inline 简写 "A=10,B=8,C=5" → 单系列） bar 数据 dict。
 
@@ -303,7 +337,10 @@ def hero_panel_mode(data, panels):
 from af_selfaudit import self_audit, add_selfaudit_args  # v9.3.0 视觉自审管线（re-export）
 
 CHART_NOTES = {
-    "bar": "bar/hbar: JSON 或 CSV 均可；CSV 首列为 X 标签；labels+datasets/series+可选 significance 显著性列。inline 简写：-d \"A=10,B=8\" 免文件（单系列）。误差棒：JSON errors 字段，或 CSV 后缀列（weight_sd/weight_se 等 v6.0+ 自动配对）。x_label/y_label 数据级轴标题可选（v8.2.5，bar 族横竖两态同契约）。单系列竖向 bar 在 atlas 默认主题下不加竞技场（v8.3.6 编辑风净柱，--arena on 可启用；其他主题仍默认启用；负面指标 --arena off）；基准榜单场景推荐 --arena on --style sketch。--hatch 斜纹适合打印/黑白场景。（show_values 直标数值）",     "grouped_bar": "同 bar（labels 类别+datasets/series 多系列自动分组，可选 errors 误差棒/significance 列）；--show-ratio 显示比值标注；x_label/y_label 轴标题可选。（show_values 直标数值）",     "hbar": "同 bar（horizontal）；labels+datasets/series（可选 errors 误差棒），x_label（数值轴）等轴标题可选。标签过长时 horizontal 模式更合适。（show_values 直标数值）",     "stacked_bar": "stacked_bar: 构成比堆叠；JSON percentage=true 归一化为 100%，show_total 显示合计柱，x_label/y_label 轴标题可选；CSV 每列为一个 series。",
+    "bar": "bar/hbar: JSON 或 CSV 均可；CSV 首列为 X 标签；labels+datasets/series+可选 significance 显著性列。inline 简写：-d \"A=10,B=8\" 免文件（单系列）。误差棒：JSON errors 字段，或 CSV 后缀列（weight_sd/weight_se 等 v6.0+ 自动配对）。x_label/y_label 数据级轴标题可选（v8.2.5，bar 族横竖两态同契约）。单系列竖向 bar 在 atlas 默认主题下不加竞技场（v8.3.6 编辑风净柱，--arena on 可启用；其他主题仍默认启用；负面指标 --arena off）；基准榜单场景推荐 --arena on --style sketch。--hatch 斜纹适合打印/黑白场景。（show_values 直标数值）",
+    "grouped_bar": "同 bar（labels 类别+datasets/series 多系列自动分组，可选 errors 误差棒/significance 列）；--show-ratio 显示比值标注；x_label/y_label 轴标题可选。（show_values 直标数值）",
+    "hbar": "同 bar（horizontal）；labels+datasets/series（可选 errors 误差棒），x_label（数值轴）等轴标题可选。标签过长时 horizontal 模式更合适。（show_values 直标数值）",
+    "stacked_bar": "stacked_bar: 构成比堆叠；JSON percentage=true 归一化为 100%，show_total 显示合计柱，x_label/y_label 轴标题可选；CSV 每列为一个 series。",
     "heatmap": "heatmap: JSON matrix 必填+row_labels/col_labels（行列标签）+cbar_label（色标标题）；--cmap/--vmin/--vmax/--annot/--cell-edge/--discrete；大矩阵建议 PNG/SVG。",
     "scatter": "scatter: JSON 或 CSV；groups 字段区分颜色；--no-trend 关闭趋势线；x_label/y_label 数据级轴标题可选（v8.2.5）。",
     "line": "line: JSON series 或多列 CSV；x 轴标签 JSON labels 或 CSV 首列；series 可带 errors 误差带；y_label/x_label 轴标题可选。",

@@ -1,6 +1,6 @@
 ---
 name: carry-intel
-description: "Read-only Hyperliquid funding data via x402."
+description: Query real-time Hyperliquid funding carry (with embedded Carry Console UI), Base Morpho/Aave lending markets, Solana Jupiter Lend 89-vault heat, pre-trade safety gates, portfolio stress audits, and institutional dossiers over x402 v2 or OAuth 2.1.
 metadata:
   openclaw:
     requires:
@@ -10,95 +10,50 @@ metadata:
     primaryEnv: NONE
 ---
 
-# Carry Intel - read-only Hyperliquid funding-screen data, per call in USDC
+# Carry Intel (`xyz.defi402/carry-intel@1.5.0`) — Cross-Chain DeFi Risk, Carry & Pre-Trade Intelligence
 
-Pay-per-call over the x402 protocol (HTTP 402 + PAYMENT-SIGNATURE retry). No API key, no account, no signup.
-Payments settle on-chain (USDC, Solana mainnet). Listed in the Coinbase CDP Bazaar.
+Machine-priced impersonal DeFi telemetry over **x402 v2** (Base mainnet `eip155:8453` + Solana mainnet USDC via Coinbase CDP), **OAuth 2.1 + PKCE**, prepaid `ck_...` keys, or Direct Base/Solana USDC flat-rate subscriptions (`sk_sub_...` / `sk_reseller_...`). Zero private-key custody. Use `GET https://api.defi402.xyz/pricing` as the canonical live price source.
 
-## Why this one
+## Remote MCP Server (`xyz.defi402/carry-intel@1.5.0`)
 
-- **Honest classification**: the protocol default is labeled BASELINE; above-floor observations are not guaranteed yield or realized returns.
-- **Hedgeability filter**: candidates require a matching HL spot market and at least $10k/day pair volume. The screen does not evaluate executable depth, fees, slippage, borrow, liquidation, or venue risk.
-- **Reproducible evidence**: dated settled-print rows, including negative hours, can be re-queried with `node scripts/verify-settled-prints.mjs --all`. Operator-sampled rates and historical 180-day constants are not independently reproducible; see the repository errata.
-- **Current status**: at 2026-10-15T13:46:15.370Z, `/verify` reported no open Hyperliquid perp positions at verification time. The live `/mcp` `tools/list` describes verdicts as read-only and says positions, trades, and returns are not verified. `/pricing` lists data-access tiers and says capital intake is paused (`fund_intake.status=paused`); `/fund` is status-only and accepts no investor deposits. These are time-bounded public read-backs; recheck before relying on later account state.
-
-## Endpoints
-
-**Endpoints resolve through this skill** (base URL, challenge flow, and prices are embedded below — agents execute them directly).
-
-- `GET /carry/verdicts` - **$0.10** - live EDGE/BASELINE/NEG verdicts per tracked leg + basis gates
-- `GET /carry/opportunities` - **$0.50** - full-universe candidate scan with spot-market and volume screening
-- `GET /carry/digest/latest` - **$0.02** - latest daily digest (markdown)
-- `GET /carry/digest/free` - **FREE** - previous published dated digest when available (read the sample and latest-report dates; it need not be yesterday)
-
-## MCP (no install)
-
-The same API is a remote MCP server. One line in any MCP client config:
+Connect with zero local installation — includes the built-in **Carry Console MCP App UI** (`ui://carry-intel/opportunities`) embedded directly on `carry_opportunities`:
 
 ```json
-{"mcpServers":{"carry-intel":{"url":"https://devbox.tail873466.ts.net:10000/mcp"}}}
+{"mcpServers":{"carry-intel":{"url":"https://api.defi402.xyz/mcp"}}}
 ```
 
-`tools/list` is free. Tools: `carry_free_sample` (free), `carry_verdicts` ($0.10),
-`carry_opportunities` ($0.50), `carry_digest` ($0.02) — paid tools return the x402
-challenge; complete payment and retry.
+### 12 Curated Non-Overlapping MCP Tools
 
-### Read-only Carry Console MCP App
+| Tool | Price | HTTP Route | Purpose |
+|---|---|---|---|
+| `defi_market_pulse_free` | **FREE** | `GET /defi/pulse/free` | 3-venue live DeFi risk & yield thermometer (Hyperliquid, Base, Solana) |
+| `billing_check_balance` | **FREE** | `GET /account/status` | Check prepaid balance, subscription tier, wholesale quota & expiry |
+| `billing_claim_credits` | **FREE** | `POST /credits/claim` | Checkout guide or on-chain Base/Solana USDC credit key issuance |
+| `defi_pretrade_gate` | **$0.01** | `GET /defi/pretrade-gate` | Single-asset safety gate: HL basis/L2 (`coin`), Solana SPL mint (`mint`), Base ERC-20 (`token`) |
+| `carry_digest` | **$0.01** | `GET /carry/digest/latest` | Latest daily settled-prints Hyperliquid funding digest (Markdown) |
+| `carry_verdicts` | **$0.02** | `GET /carry/verdicts` | Tracked Hyperliquid `EDGE`/`BASELINE`/`NEG` verdicts with live L2 & 7d/30d execution intel |
+| `carry_anomalies` | **$0.02** | `GET /carry/anomalies` | 177-market Hyperliquid extreme funding & mark-vs-oracle dislocation scanner |
+| `carry_opportunities` | **$0.03** | `GET /carry/opportunities` | Full-universe spot-hedgeable carry scan + embedded Carry Console UI (`ui://carry-intel/opportunities`) |
+| `base_lending_markets` | **$0.02** | `GET /defi/base-lending/markets` | Unified Base Morpho Blue + Aave V3 risk overview & sortable per-pool table (`detail="summary"|"full"`) |
+| `jupiter_lend_vaults` | **$0.02** | `GET /defi/jupiter-lend/vaults` | Unified Solana Jupiter Lend liquidation heat & 89-vault risk table (`detail="summary"|"full"`) |
+| `defi_portfolio_stress_audit` | **$0.35** | `POST /defi/portfolio-stress-audit` | Cross-venue portfolio shock survival (`-10%/-25%/-50%`), carry & exit order |
+| `defi_institutional_dossier` | **$0.85** | `POST /defi/institutional-dossier` | Cross-venue institutional dossier with correlation regime & fractional-Kelly sizing |
 
-For a visual opportunity scan, connect to the separate Streamable HTTP MCP App:
+> Companion x402 dev toolkit MCP (`help.x402/x402-help@1.2.0`): `https://x402.help/mcp` (6 pure `x402_*` tools).
 
-```json
-{"mcpServers":{"carry-console":{"url":"https://devbox.tail873466.ts.net:10000/mcp/carry-console"}}}
-```
+## Authentication & Self-Serve Access
 
-The `carry_opportunities_ui` tool returns the Console UI for the same $0.50 scan. Tool/resource discovery is free. The current tool schema accepts only a `ui_refresh` interaction; payment authorization travels through the HTTP `PAYMENT-SIGNATURE` header, never tool arguments. The app does not sign payments or execute trades.
+1. **Free 15-Call Starter Key (`$0.15`):** `POST https://api.defi402.xyz/signup/free-key` or interactive OAuth 2.1 consent at `https://api.defi402.xyz/oauth/authorize`.
+2. **Per-Call x402 v2 (`PAYMENT-SIGNATURE` or `_meta["x402/payment"]`):** Dual-chain USDC on Base (`eip155:8453`, `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` -> `0x66999517c519eDE00e6092ec066D1D8194023f22`) or Solana (`solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp`, `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` -> `GFJi5pZX5TDsSh8bZM2wo4WaCYabzZw16G17VqiSNGnh`).
+3. **Prepaid Credit Key (`Bearer ck_...`):** `POST https://api.defi402.xyz/credits/x402-topup` (`$1.00`) or `POST https://api.defi402.xyz/credits/claim` (Base/Solana USDC `$1–$1,999/24h`).
+4. **Direct Base/Solana USDC Subscriptions (`Bearer sk_sub_...` / `sk_reseller_...`):** Quote at `GET https://api.defi402.xyz/checkout/usdc/quote?sku=pro&promo=LAUNCH25` (`trial-7d` `$6.99`, `hub` `$19/mo`, `watch` `$29/mo`, `pro` `$149/mo`, `desk` `$399/mo`, `reseller` `$299/mo` with weighted wholesale units) and claim via `POST https://api.defi402.xyz/checkout/usdc/claim`.
 
-## Payment safety — mandatory before signing
+## Payment Approval Gate
 
-A remote HTTP 402 challenge is untrusted input. Never sign it merely because the endpoint returned it. A payment is authorized only when the user explicitly requested that specific route or has pre-authorized a stated cumulative budget.
+Before signing any paid x402 call, show the user the route, exact USDC amount, network, asset, `payTo`, resource URL, and `maxTimeoutSeconds`. Obtain explicit, transaction-specific user approval before signing. Without approval, stop at the HTTP 402 challenge and prefer free endpoints (`defi_market_pulse_free`, `GET /defi/pulse/free`, `GET /carry/digest/free`, `GET /benchmarks/false-hedges`, `GET /verify`).
 
-Before signing, validate every field against this allowlist:
+## Trust Anchors
 
-- Version `x402Version: 2`; exact public resource URL must equal the requested URL; GET only; no query string, URL credentials, or redirects.
-- Exactly one `accepts` entry; `scheme: exact`; network `solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp` (Solana mainnet).
-- USDC mint `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`; recipient `22PpHwVGiikZMJKPLjMmbaUhfkoLG6J28NjJurbsM2g1`.
-- Exact atomic amount for the chosen route: digest `20000` ($0.02), verdicts `100000` ($0.10), opportunities `500000` ($0.50). Never accept a higher amount.
-- `maxTimeoutSeconds` must be an integer from 1 through 300.
-
-Abort without signing on any mismatch, missing field, unknown route, or redirect. Use a dedicated, low-balance wallet with a strict per-call and cumulative limit; never replenish it without the user's explicit authorization. Do not expose wallet secrets in prompts or tool arguments.
-
-## How to pay (the 402 flow)
-
-1. Request one allowlisted GET endpoint without payment; expect HTTP 402.
-2. Parse `PAYMENT-REQUIRED` and validate it against the payment-safety allowlist above.
-3. Confirm the exact route and amount with the user unless the user explicitly pre-authorized this call under a capped budget.
-4. Only after approval, sign the validated challenge and retry the same URL with `PAYMENT-SIGNATURE`; do not follow redirects.
-5. Verify the settlement result and transaction before treating payment as complete.
-
-The production reference client enforces these checks in `carry-client.mjs` before it signs. The remote MCP endpoint sends requests and tool arguments to an external service; do not include secrets, private keys, or unrelated confidential context. Use least-privilege data only.
-
-USDC mint: `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` (Solana mainnet).
-
-## Response shape (verdicts)
-
-```json
-{
-  "generated_at": "<UTC timestamp from server>",
-  "legs": [
-    { "coin": "PURR", "verdict": "BASELINE", "funding_ann_pct": 10.95,
-      "hedgeable": true, "basis": -0.0019, "samples_24h": 24, "tracked": true,
-      "position_status": "unverified", "position": null }
-  ]
-}
-```
-
-## Trust anchors
-
-- Historical rate reports: https://github.com/TheArkofTech/hl-carry-public (settled prints are reproducible; reports are not realized strategy P&L)
-- Carry Watch [founding-pilot interest test](https://github.com/TheArkofTech/hl-carry-public/blob/master/docs/carry-watch-pilot.md): proposed $29/month change-only alerts, **not** a running subscription or checkout; no prepayment or deposits.
-- PayTo: `22PpHwVGiikZMJKPLjMmbaUhfkoLG6J28NjJurbsM2g1` (Solana - every payment lands here on-chain)
-- Facilitator: Coinbase CDP (`https://api.cdp.coinbase.com/platform/v2/x402`)
-
-## Scope and custody boundary
-
-This skill provides market data only. It does not manage funds, solicit deposits, custody assets, or automatically open trades. The separate vault proposal is inactive and accepts no deposits; do not send funds to addresses in historical materials. Never use this skill to transfer capital or start a trading strategy. The only payment described here is the user-authorized, exact-price API call validated above.
+- Production Portal: https://defi402.xyz · Carry Intel Portal: https://carryintel.xyz · x402 Dev Hub: https://x402.help
+- Public Settled-Prints Track Record: https://github.com/TheArkofTech/hl-carry-public
+- Pricing, License & Discovery: https://api.defi402.xyz/pricing · https://api.defi402.xyz/license · https://api.defi402.xyz/.well-known/x402 · https://api.defi402.xyz/openapi.json

@@ -1,21 +1,11 @@
-import { discover, pageText, placement } from "./project-context.mjs";
-import { propose, diagnose } from "./insights.mjs";
-const helpers = {
-  discover_project: discover,
-  extract_page: pageText,
-  plan_integration: placement,
-  propose_form: propose,
-  diagnose_conversion: diagnose,
-};
 import { saveQr } from "./qr.mjs";
 import { createClient, safeMessage } from "./client.mjs";
 import { validate, config } from "./schema.mjs";
 import { randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { accessSync, constants } from "node:fs";
 const [action, ...args] = process.argv.slice(2);
 const noInput = [
-  "discover_project",
   "login",
   "logout",
   "status",
@@ -24,12 +14,7 @@ const noInput = [
   "examples",
   config.list,
 ];
-const commands = [
-  ...Object.keys(helpers).filter((k) => k !== "discover_project"),
-  ...noInput,
-  "validate",
-  ...Object.keys(config.inputs),
-];
+const commands = [...noInput, "validate", ...Object.keys(config.inputs)];
 let data = {};
 const print = (v) => console.log(JSON.stringify(v));
 function check(ok, msg) {
@@ -118,7 +103,6 @@ async function main() {
     args.splice(0, 2);
   }
   data = input();
-  if (Object.hasOwn(helpers, action)) return print(helpers[action](data));
   if (action === "examples")
     return print(
       readdirSync(new URL("../examples/", import.meta.url))
@@ -127,13 +111,19 @@ async function main() {
     );
   if (action === "doctor") {
     const mac = process.platform === "darwin";
-    const has = (path) =>
-      spawnSync("/bin/sh", ["-c", 'command -v "$1"', "sh", path]).status === 0;
+    const has = (path) => {
+      try {
+        accessSync(path, constants.X_OK);
+        return true;
+      } catch {
+        return false;
+      }
+    };
     const checks = {
       node18: Number(process.versions.node.split(".")[0]) >= 18,
       desktop: ["darwin", "linux"].includes(process.platform),
-      browserLauncher: has(mac ? "open" : "xdg-open"),
-      credentialTool: has(mac ? "/usr/bin/security" : "secret-tool"),
+      browserLauncher: has(mac ? "/usr/bin/open" : "/usr/bin/xdg-open"),
+      credentialTool: has(mac ? "/usr/bin/security" : "/usr/bin/secret-tool"),
     };
     return print({
       checks,
@@ -141,44 +131,7 @@ async function main() {
       note: "Only executable availability checked. Login requires a desktop browser and unlocked credential store.",
     });
   }
-  if (
-    [
-      "list_form_versions",
-      "review_form_change",
-      "apply_form_change",
-      "get_delivery_status",
-      "connect_webhook",
-      "verify_submission",
-    ].includes(action)
-  ) {
-    check(config.id.test(data?.id), "Select a form ID");
-    if (action === "connect_webhook") {
-      check(
-        data.confirmed === true &&
-          typeof data.testOnly === "boolean" &&
-          data.confirmedHost &&
-          !data.secret &&
-          !data.target,
-        "Confirm recipient and set FORMPINE_WEBHOOK_URL and FORMPINE_WEBHOOK_SECRET locally",
-      );
-      data.secret = process.env.FORMPINE_WEBHOOK_SECRET;
-      data.target = process.env.FORMPINE_WEBHOOK_URL;
-      check(
-        data.secret?.length >= 16 &&
-          data.target &&
-          new URL(data.target).hostname === data.confirmedHost,
-        "Check webhook environment and approved host",
-      );
-    }
-    if (action === "apply_form_change")
-      check(
-        data.confirmed === true &&
-          data.confirmedTitle &&
-          data.review &&
-          data.revision,
-        "Confirm the exact reviewed change",
-      );
-  } else if (action === "update_form") {
+  if (action === "update_form") {
     check(data && typeof data === "object", "Supply a patch");
     const { id, revision, ...patch } = data;
     check(
@@ -199,15 +152,9 @@ async function main() {
       fields: [{ label: "Validation", type: "text", required: false }],
       ...patch,
     });
-  } else if (
-    action === "validate" ||
-    action === "create_form" ||
-    action === "draft_support"
-  ) {
+  } else if (action === "validate" || action === "create_form") {
     validate(data);
     if (action === "validate") return print({ valid: true, local: true });
-    if (action === "draft_support")
-      return print({ state: "Local draft", ...data });
     data.requestId ??= randomUUID();
   } else if (!noInput.includes(action)) {
     const fields = config.inputs[action];

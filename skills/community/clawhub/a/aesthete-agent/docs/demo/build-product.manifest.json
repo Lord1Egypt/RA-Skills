@@ -1,0 +1,36 @@
+{
+  "schema": "aesthete.build/1",
+  "world": "product",
+  "world_why": [
+    "显式指定"
+  ],
+  "brief_sha": "2adfc6d377ef20a803a4e5f6d9e5cac3c4d56b3b83ea55e5bec1ce56a953ea30",
+  "doc": {
+    "path": "build-product.doc.json",
+    "sha256": "6a825df4f462d1457eb646600ba724bec73ec657fb94e6ae3e8ff0dc4d00fec5"
+  },
+  "page": {
+    "path": "build-product.html",
+    "sha256": "54caf21ec8b7eafb997e0a1c0a61e11b037cacfd2bc24d76a3d7580b2b97b1bb",
+    "bytes": 16484
+  },
+  "gates": {
+    "render_validate": true,
+    "wow": {
+      "pass": true,
+      "score": 4,
+      "reasons": []
+    },
+    "copy_p1": [],
+    "l1": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "p1": 0,
+      "p2": 0,
+      "findings": []
+    }
+  },
+  "ok": true
+}

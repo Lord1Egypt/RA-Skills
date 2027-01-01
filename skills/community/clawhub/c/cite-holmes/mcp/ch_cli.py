@@ -488,6 +488,20 @@ def main() -> int:
         "键+不合规/部分合规条目注记——注记级绝不改判定；单批次作用域（--corpus 不转发）",
     )
     ap.add_argument(
+        "--check-tex",
+        default="",
+        help="v10.7.0 F117 LaTeX 项目引用审计：静态离线对账 .tex 的 \\cite* 引用键、"
+        "\\bibitem 定义与 \\bibliography/\\addbibresource 声明的 .bib（可另配 --tex-bib）"
+        "→ 缺失/未引用/重复定义 → --out 报告（默认 <tex stem>_TEX.md）+ 可选 --json-out；"
+        "--strict 有缺失条目/缺 bib/重复键返回 1；输出不得覆盖 tex/显式或声明 bib 且拒绝 -；"
+        "绝不改 tex/bib 文件",
+    )
+    ap.add_argument(
+        "--tex-bib",
+        default="",
+        help="v10.7.0 F117 配 --check-tex：显式补充 .bib 路径（逗号分隔；与 tex 声明合并去重）",
+    )
+    ap.add_argument(
         "--describe",
         action="store_true",
         help="v10.5.0 F115 机器可读能力清单（JSON：schema/version/五态判定/退出码/"
@@ -812,6 +826,7 @@ def main() -> int:
             ("--grill", bool(getattr(args, "grill", ""))),
             ("--next-round", bool(getattr(args, "next_round", ""))),
             ("--doctor", bool(getattr(args, "doctor", False))),
+            ("--check-tex", bool(getattr(args, "check_tex", ""))),
         ) if on]
         if _conf:
             print(f"❌ {_dmode} 与早期模式互斥：{', '.join(_conf)}（请单独运行）",
@@ -822,11 +837,31 @@ def main() -> int:
         if getattr(args, "json_out", ""):
             print(f"[describe] --json-out 已忽略（用 --out 写文件）", file=sys.stderr)
         if getattr(args, "out", None):
-            _dcol = _describe_out_guard(args, args.out)
+            _dcol = _ROOT._describe_out_guard(args, args.out)
             if _dcol:
                 print(f"❌ 输出路径不得覆盖 {_dcol} 路径（--out）", file=sys.stderr)
                 return 2
         return _ROOT._describe_cmd(args, ap)
+    if getattr(args, "tex_bib", "") and not getattr(args, "check_tex", ""):
+        print("[tex] --tex-bib 未配 --check-tex（已忽略）", file=sys.stderr)
+    if getattr(args, "check_tex", ""):
+        _tex_conf = [lbl for lbl, on in (
+            ("--verify-bundle", getattr(args, "verify_bundle", None) is not None),
+            ("--text-triage", getattr(args, "text_triage", None) is not None),
+            ("--stream", bool(getattr(args, "stream", ""))),
+            ("--corpus", bool(getattr(args, "corpus", ""))),
+            ("--plan", bool(getattr(args, "plan", ""))),
+            ("--grill", bool(getattr(args, "grill", ""))),
+            ("--next-round", bool(getattr(args, "next_round", ""))),
+            ("--doctor", bool(getattr(args, "doctor", False))),
+        ) if on]
+        if _tex_conf:
+            print(f"❌ --check-tex 与早期模式互斥：{', '.join(_tex_conf)}（请单独运行）",
+                  file=sys.stderr)
+            return 2
+        _archive_warn_ignored(args, "--check-tex")
+        _ROOT._bundle_warn_ignored(args, "--check-tex")
+        return _ROOT._check_tex_cmd(args)
     if getattr(args, "verify_bundle", None) is not None:
         _archive_warn_ignored(args, "--verify-bundle")
         return _ROOT._verify_bundle_cmd(args)
@@ -936,7 +971,7 @@ def main() -> int:
             and not (args.refs or args.claims or args.discover
                      or args.check_document or args.demo)))
     if not _arc_inactive:
-        _arc_rc = _archive_db_preflight(args)
+        _arc_rc = _ROOT._archive_db_preflight(args)
         if _arc_rc:
             return _arc_rc
     if getattr(args, "plan", ""):  # v5.2.0 F28 计划工件：校验+渲染（可独立子命令式退出）
@@ -1646,7 +1681,7 @@ def main() -> int:
                ("；无身份键跳过 基线 %d/当前 %d" % _sk) if any(_sk) else "")
         )
     if getattr(args, "archive_db", ""):
-        _arc_col = _archive_out_collision(args, args.archive_db)
+        _arc_col = _ROOT._archive_out_collision(args, args.archive_db)
         if _arc_col:
             print(f"❌ 证据库路径不得与 {_arc_col} 输出路径相同（--archive-db）",
                   file=sys.stderr)
@@ -2327,156 +2362,7 @@ def _text_triage_cmd(args) -> int:
 
 # ---------------- v10.5.0 F115 能力清单输出守卫 ----------------
 
-def _describe_out_guard(args, out_raw: str) -> str:
-    """--describe --out 不得覆盖任何输入或归档/日志路径；返回命中 label 或空串。"""
-    out = os.path.expanduser(str(out_raw or "").strip())
-    if not out or out == "-":
-        return ""
-    cands = []
-    for attr in ("refs", "refs_dir"):
-        v = getattr(args, attr, "") or ""
-        for x in str(v).split(","):
-            if x.strip():
-                cands.append((attr.replace("_", "-"), os.path.expanduser(x.strip())))
-    for label, attr in (("document", "check_document"), ("document", "check_paper"),
-                        ("stream", "stream"), ("text-triage", "text_triage"),
-                        ("triage-lexicon", "triage_lexicon"),
-                        ("baseline", "baseline"), ("plan", "plan"),
-                        ("research-profile", "research_profile"),
-                        ("bundle-key", "bundle_key"),
-                        ("verify-bundle", "verify_bundle"),
-                        ("archive-db", "archive_db"),
-                        ("archive-stats", "archive_stats"),
-                        ("audit-log", "audit_log"),
-                        ("audit-log-check", "audit_log_check")):
-        v = getattr(args, attr, "") or ""
-        if v:
-            cands.append((label, os.path.expanduser(str(v).strip())))
-    for label, p in cands:
-        if _f114_same_path(out, p):
-            return label
-    return ""
-
-
 def _archive_warn_ignored(args, mode: str) -> None:
     if getattr(args, "archive_db", "") or getattr(args, "archive_stats", ""):
         print(f"[archive] {mode} 模式不读/不写证据库（--archive-db/--archive-stats 已忽略）",
               file=sys.stderr)
-
-
-def _f114_same_path(a: str, b: str) -> bool:
-    ra, rb = os.path.realpath(a), os.path.realpath(b)
-    if ra == rb:
-        return True
-    try:
-        if os.path.exists(ra) and os.path.exists(rb) and os.path.samefile(ra, rb):
-            return True
-    except OSError:
-        pass
-    return False
-
-
-def _archive_protected_paths(args) -> list:
-    """本次主流程会读取的输入 + 会写入的全部产物路径（含默认 JSON 与各 sidecar/
-    导出/审计包/计划/修复件）。返回 [(label, path)]。"""
-    cands = []
-
-    def add(label, val, split=False):
-        if val is None or val == "" or val is False:
-            return
-        vals = str(val).split(",") if split else [str(val)]
-        for v in vals:
-            v = v.strip()
-            if v:
-                cands.append((label, os.path.expanduser(v)))
-
-    # 输入
-    add("refs", getattr(args, "refs", ""), split=True)
-    add("refs-dir", getattr(args, "refs_dir", ""), split=True)
-    add("document", getattr(args, "check_document", "") or getattr(args, "check_paper", ""))
-    add("stream", getattr(args, "stream", ""))
-    add("text-triage", getattr(args, "text_triage", ""))
-    add("triage-lexicon", getattr(args, "triage_lexicon", ""))
-    add("baseline", getattr(args, "baseline", ""))
-    add("plan", getattr(args, "plan", ""))
-    add("research-profile", getattr(args, "research_profile", ""))
-    add("bundle-key", getattr(args, "bundle_key", ""))
-    add("verify-bundle", getattr(args, "verify_bundle", ""))
-    # 输出：报告 + JSON（含默认 <out stem>.json）
-    out = str(getattr(args, "out", "") or "")
-    add("out", out)
-    base = out.rsplit(".", 1)[0] if out else ""
-    jp = getattr(args, "json_out", "") or (base + ".json" if base else "")
-    add("json-out", jp)
-    if base:
-        if getattr(args, "format_audit", False):
-            add("format-audit", base + ".FORMAT.md")
-        if getattr(args, "dedupe_list", False):
-            add("dedupe-list", base + ".DEDUPE.md")
-        if getattr(args, "bibliography_audit", False):
-            add("bibliography-audit", base + ".BIB_AUDIT.md")
-        if getattr(args, "baseline", ""):
-            add("baseline-report", base + ".BASELINE.md")
-        if getattr(args, "recover", False):
-            add("recover-report", base + ".recover.md")
-        if getattr(args, "compliance", False):
-            add("compliance-report", base + ".COMPLIANCE.md")
-        if getattr(args, "review_kit", False):
-            add("review-kit", base + ".review_kit.md")
-        if getattr(args, "audit_mode", False):
-            add("audit-mode", base + ".audit.md")
-        if getattr(args, "check_paper", ""):
-            add("check-paper-index", base + ".INDEX.md")
-        if getattr(args, "inline_view", False):
-            add("inline-view", base + ".inline.md")
-        if getattr(args, "repair", False):
-            add("repair-md", base + ".repair.md")
-            add("repair-json", base + ".repaired.json")
-            add("repair-bib", base + ".repaired.bib")
-        exp = str(getattr(args, "export", "") or "")
-        if getattr(args, "review_kit", False) and not exp:
-            exp = "gbt7714,bibtex"
-        exp_map = {"bibtex": ".bib", "ris": ".ris", "gbt7714": "_GB-T7714.txt",
-                   "gb": "_GB-T7714.txt", "csv": ".csv",
-                   "auditjson": ".audit.json"}
-        for fmt in [x.strip().lower() for x in exp.split(",") if x.strip()]:
-            sfx = exp_map.get(fmt)
-            if sfx:
-                add("export-" + fmt, base + sfx)
-        if getattr(args, "bundle", False) and not getattr(args, "bundle_out", ""):
-            add("bundle", base + ".bundle.zip")
-    add("graph-out", getattr(args, "graph_out", ""))
-    add("trace", getattr(args, "trace", ""))
-    add("plan-out", getattr(args, "plan_out", ""))
-    if getattr(args, "plan", ""):
-        add("plan-out", getattr(args, "plan_out", "") or "research_plan.md")
-    add("bundle-out", getattr(args, "bundle_out", ""))
-    return cands
-
-
-def _archive_db_preflight(args):
-    """--archive-db 运行前守卫：不得是目录、不得与任何输入/产物路径重合。"""
-    raw = str(getattr(args, "archive_db", "") or "").strip()
-    if not raw:
-        return None
-    dbp = os.path.expanduser(raw)
-    if os.path.isdir(dbp):
-        print(f"❌ 证据库路径是目录：{raw}", file=sys.stderr)
-        return 2
-    for label, p in _archive_protected_paths(args):
-        if _f114_same_path(dbp, p):
-            print(f"❌ 证据库路径不得与 {label} 路径相同（--archive-db）",
-                  file=sys.stderr)
-            return 2
-    return None
-
-
-def _archive_out_collision(args, db_raw: str) -> str:
-    """归档提交前兜底检查（args 默认路径定型后）：返回命中的 label 或空串。"""
-    dbp = os.path.expanduser(str(db_raw or "").strip())
-    if not dbp:
-        return ""
-    for label, p in _archive_protected_paths(args):
-        if _f114_same_path(dbp, p):
-            return label
-    return ""

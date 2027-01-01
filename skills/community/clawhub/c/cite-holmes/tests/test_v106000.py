@@ -312,7 +312,7 @@ class F116_CLI(unittest.TestCase):
             self.assertEqual(a, b, f"{f} 双副本失同步")
 
     def test_version_pin(self):
-        self.assertEqual(vr.VERSION, "10.6.0")
+        self.assertEqual(vr.VERSION, "10.7.0")
 
 
 if __name__ == "__main__":

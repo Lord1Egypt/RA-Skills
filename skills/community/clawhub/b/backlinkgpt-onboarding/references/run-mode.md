@@ -22,7 +22,7 @@ All of these, checked today. If one is missing, stay on drafts only, name the mi
 3. Competitors are classified, and clients and partners excluded.
 4. The user has read and approved at least three first pitches of this site in chat. Their edits are in the voice notes.
 5. A daily limit (recommend 3 to 5 new conversations, never above what the sender may send today: `ramp.currentDailyCap` and `usage` in `list_senders`, which is low while a new inbox warms up) and a research budget per run (0 is fine: the free sources still work).
-6. The scheduler passed the test below. In Hermes with the BacklinkGPT plugin it doesn't count: scheduled runs there can save their claim but not send (`scheduling.md`, Hermes). Stay on drafts only.
+6. The scheduler passed its test (below). In Hermes with the BacklinkGPT plugin it doesn't count: scheduled runs there can save their claim but not send (`scheduling.md`, Hermes). Stay on drafts only.
 7. None of the fallback conditions at the end of this file holds, `mode` and the failure count aside. If a bounce or a complaint still counts, say which one and the day it leaves the 7-day window, instead of switching on and falling back in the next run.
 
 ## Turning it on
@@ -48,11 +48,7 @@ No approval in this mode covers a price, a payment, agreeing a swap or billing d
 
 ## The scheduler test
 
-Some platforms pause a step that changes or sends something until the user taps approve. Find out before relying on it:
-
-1. Create a one-time job a few minutes ahead, in the same scheduler and account as the real one: "Call `set_agent_state` on BacklinkGPT with namespace `routine`, key `scheduler-test`, value the current time. Nothing else."
-2. Afterwards read the key with `get_agent_state`. There with a fresh time: unattended writes work. Missing, or the job waited for a tap: no routine can run unattended here, drafts only included, because every scheduled run first saves its claim. Tell the user, offer another scheduler they already use, or run it by hand in chat.
-3. A platform may still treat sending more strictly than saving. After the first real run compare its report with `get_inbox_counts` and the queue (`list_inbox_items` with `mailbox: "queue"`). Nothing queued although pitches were ready: switch the job to drafts only and say so.
+Run the test in `scheduling.md` in the same scheduler and account as the real jobs, also when it passed for drafts on another day. A platform may still treat sending more strictly than saving. After the first real run compare its report with `get_inbox_counts` and the queue (`list_inbox_items` with `mailbox: "queue"`). Nothing queued although pitches were ready: switch the job to drafts only and say so.
 
 Never ask the user to turn off permission prompts for everything, and never change tool permissions yourself.
 

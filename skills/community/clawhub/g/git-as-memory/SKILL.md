@@ -23,11 +23,11 @@ Prefer `gam` if installed:
 command -v gam
 ```
 
-If missing, install one of (use 0.1.3 or later):
+If missing, install one of. The version is pinned to the release this skill was reviewed against:
 
 ```bash
-npm install -g git-as-memory
-pip install git-as-memory
+npm install -g git-as-memory@0.1.3
+pip install git-as-memory==0.1.3
 ```
 
 This skill writes `gam`. Without a global install, pick one entry point and substitute it for `gam` in every command:
@@ -35,8 +35,8 @@ This skill writes `gam`. Without a global install, pick one entry point and subs
 | Entry point | Requirement | Example |
 | --- | --- | --- |
 | `gam` | either package installed | `gam list --repo .` |
-| `npx git-as-memory` | Node.js with `npx`; nothing installed | `npx git-as-memory list --repo .` |
-| `python -m git_as_memory.cli` | `pip install git-as-memory` in the active Python environment | `python -m git_as_memory.cli list --repo .` |
+| `npx git-as-memory@0.1.3` | Node.js with `npx`; nothing installed | `npx git-as-memory@0.1.3 list --repo .` |
+| `python -m git_as_memory.cli` | `pip install git-as-memory==0.1.3` in the active Python environment | `python -m git_as_memory.cli list --repo .` |
 
 Every example is a single line with no shell-specific syntax, so it runs the same in Bash, zsh, PowerShell, and `cmd.exe`. The only exception is multi-line writes, which have separate macOS/Linux and Windows commands under Write.
 

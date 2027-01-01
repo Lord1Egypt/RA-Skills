@@ -15,7 +15,7 @@ Other tools give your agent taste advice. This one gives it **gates**: nothing s
 [![install](https://img.shields.io/badge/install-npx%20skills%20add%20docsor1212%2Faesthete--agent-blue)](https://github.com/docsor1212/aesthete-agent)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![palette library](https://img.shields.io/badge/palette%20library-119%20curated-orange)](#the-evidence-library)
-[![tests](https://img.shields.io/badge/tests-445%20passing-brightgreen)](tests/)
+[![tests](https://img.shields.io/badge/tests-456%20passing-brightgreen)](tests/)
 
 ## Why
 

@@ -10,16 +10,29 @@ export const toolbox = {
   order: 65,
 };
 export default function register(app) {
-  app.command('convert', input => {
-    const result = input?.format ? convert(input) : analyze(input);
-    if (result.image && typeof result.image === 'object') {
-      const { mime, bytes } = result.image;
-      return { ...result, image: { mime, bytes } };
-    }
-    if (result.kind === 'image') {
-      const { mime, bytes } = result.meta;
-      return { ...result, meta: { mime, bytes } };
-    }
-    return result;
-  }, '自动识别 value 并转换；zone=local/utc。也可显式传 format=timestamp/base64/image/url 和 direction=encode/decode');
+  app.command(
+    'convert',
+    input => {
+      const result = input?.format ? convert(input) : analyze(input);
+      if (result.image && typeof result.image === 'object') {
+        const { mime, bytes } = result.image;
+        return { ...result, image: { mime, bytes } };
+      }
+      if (result.kind === 'image') {
+        const { mime, bytes } = result.meta;
+        return { ...result, meta: { mime, bytes } };
+      }
+      return result;
+    },
+    {
+      description: '自动识别 value 并转换，或显式指定 format 与 direction',
+      args: {
+        value: { type: 'string', description: '待转换内容' },
+        zone: { enum: ['local', 'utc'], description: '时间戳时区' },
+        format: { enum: ['timestamp', 'base64', 'image', 'url'], description: '显式指定格式' },
+        direction: { enum: ['encode', 'decode'], description: '显式指定转换方向' },
+        unit: { enum: ['seconds', 'milliseconds'], description: '时间戳单位' },
+      },
+    },
+  );
 }

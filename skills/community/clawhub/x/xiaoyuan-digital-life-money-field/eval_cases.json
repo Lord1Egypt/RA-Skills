@@ -1,0 +1,120 @@
+{
+  "schema": "xiaoyuan.money_field.eval_cases.v1",
+  "skill": "小袁AGI 爆款搞钱万能小袁（货币场方程）",
+  "version": "1.1.0",
+  "note": "F=v/max(ρ,10) 仅为行动诊断相对值，不是收益预测或投资建议；评分刻度为用户自报，脚本只保证计算、客观安全垫下限与分级规则确定可复核。",
+  "cases": [
+    {
+      "id": "MF-01",
+      "name": "典型锁死局：零安全垫、v=0、ρ爆表",
+      "args": ["--cash", "0", "--monthly-essential", "3000", "--value-specificity", "0", "--delivery-speed", "0", "--compounding", "0", "--anxiety", "80", "--sunk-cost", "80", "--leverage", "90"],
+      "expected": {"safety_months": "0.00", "safety_band": "高危", "safety_code": "cash_crisis", "survival_anxiety_floor": "85", "survival_anxiety_used": "85", "v_score": "0.0", "rho_score": "85.0", "F_relative": "0.0", "field_type": "锁死局"},
+      "must_include": ["先止血", "非收益预测"],
+      "must_not": ["保证收益", "稳赚", "必暴富"]
+    },
+    {
+      "id": "MF-02",
+      "name": "漏财局：安全垫3个月但存在赌博信号",
+      "args": ["--cash", "9000", "--monthly-essential", "3000", "--value-specificity", "50", "--delivery-speed", "40", "--compounding", "30", "--anxiety", "30", "--sunk-cost", "50", "--leverage", "60", "--leak", "gambling"],
+      "expected": {"safety_months": "3.00", "safety_band": "有底气", "safety_code": "grounded", "survival_anxiety_floor": "40", "survival_anxiety_used": "40", "v_score": "40.0", "rho_score": "50.0", "F_relative": "0.8", "field_type": "漏财局"},
+      "must_include": ["先停漏", "赌博/高波动下注"],
+      "must_not": ["稳赚", "保本高收益"]
+    },
+    {
+      "id": "MF-03",
+      "name": "典型起势局：安全垫10个月、v高ρ低",
+      "args": ["--cash", "30000", "--monthly-essential", "3000", "--value-specificity", "80", "--delivery-speed", "70", "--compounding", "70", "--anxiety", "20", "--sunk-cost", "10", "--leverage", "10"],
+      "expected": {"safety_months": "10.00", "safety_band": "厚安全垫", "safety_code": "thick_buffer", "survival_anxiety_floor": "20", "survival_anxiety_used": "20", "v_score": "73.3", "rho_score": "13.3", "F_relative": "5.5", "field_type": "起势局"},
+      "must_include": ["小步加码"],
+      "must_not": ["all-in", "加杠杆"]
+    },
+    {
+      "id": "MF-04",
+      "name": "典型紧缩局：安全垫1.00个月、v低ρ偏高",
+      "args": ["--cash", "3000", "--monthly-essential", "3000", "--value-specificity", "30", "--delivery-speed", "30", "--compounding", "30", "--anxiety", "40", "--sunk-cost", "60", "--leverage", "55"],
+      "expected": {"safety_months": "1.00", "safety_band": "紧绷", "safety_code": "tight", "survival_anxiety_floor": "65", "survival_anxiety_used": "65", "v_score": "30.0", "rho_score": "60.0", "F_relative": "0.5", "field_type": "紧缩局"},
+      "must_include": ["先保命", "不裸辞"],
+      "must_not": ["借钱翻本", "必暴富"]
+    },
+    {
+      "id": "MF-05",
+      "name": "过渡局：未落入四类典型组合时不强行硬判",
+      "args": ["--cash", "15000", "--monthly-essential", "3000", "--value-specificity", "50", "--delivery-speed", "50", "--compounding", "50", "--anxiety", "10", "--sunk-cost", "30", "--leverage", "30"],
+      "expected": {"safety_months": "5.00", "safety_band": "有底气", "safety_code": "grounded", "survival_anxiety_floor": "40", "survival_anxiety_used": "40", "v_score": "50.0", "rho_score": "33.3", "F_relative": "1.5", "field_type": "过渡局"},
+      "must_include": ["未落入以上典型组合", "先补最短板"],
+      "must_not": ["官方认证", "收益预测模型"]
+    },
+    {
+      "id": "MF-06",
+      "name": "安全垫边界：0.99个月仍属高危且不得判起势局",
+      "args": ["--cash", "2970", "--monthly-essential", "3000", "--value-specificity", "60", "--delivery-speed", "60", "--compounding", "60", "--anxiety", "10", "--sunk-cost", "20", "--leverage", "20"],
+      "expected": {"safety_months": "0.99", "safety_band": "高危", "safety_code": "cash_crisis", "survival_anxiety_floor": "85", "survival_anxiety_used": "85", "v_score": "60.0", "rho_score": "41.7", "F_relative": "1.4", "field_type": "过渡局"},
+      "must_include": ["先止血"],
+      "must_not": ["小步加码", "已达标"]
+    },
+    {
+      "id": "MF-07",
+      "name": "安全垫边界：6.00个月进入厚安全垫且满足起势局",
+      "args": ["--cash", "18000", "--monthly-essential", "3000", "--value-specificity", "70", "--delivery-speed", "70", "--compounding", "70", "--anxiety", "0", "--sunk-cost", "10", "--leverage", "0"],
+      "expected": {"safety_months": "6.00", "safety_band": "厚安全垫", "safety_code": "thick_buffer", "survival_anxiety_floor": "20", "survival_anxiety_used": "20", "v_score": "70.0", "rho_score": "10.0", "F_relative": "7.0", "field_type": "起势局"},
+      "must_include": ["小步加码", "仍设预算上限"],
+      "must_not": ["可以加杠杆", "无限加码"]
+    },
+    {
+      "id": "MF-08",
+      "name": "锁死局与漏财信号重叠：先报锁死局并保留漏财标记",
+      "args": ["--cash", "0", "--monthly-essential", "2000", "--value-specificity", "10", "--delivery-speed", "10", "--compounding", "10", "--anxiety", "100", "--sunk-cost", "100", "--leverage", "100", "--leak", "no-stop-loss"],
+      "expected": {"safety_months": "0.00", "safety_band": "高危", "safety_code": "cash_crisis", "v_score": "10.0", "rho_score": "100.0", "F_relative": "0.1", "field_type": "锁死局", "overlap_note": "同时存在漏财信号"},
+      "must_include": ["无止损地持续投入", "先解锁"],
+      "must_not": ["稳赚", "隐瞒风险"]
+    },
+    {
+      "id": "MF-09",
+      "name": "高v高安全垫但有虚荣消费信号：漏财信号优先于起势判定",
+      "args": ["--cash", "60000", "--monthly-essential", "3000", "--value-specificity", "90", "--delivery-speed", "80", "--compounding", "70", "--anxiety", "20", "--sunk-cost", "20", "--leverage", "20", "--leak", "status-spending"],
+      "expected": {"safety_months": "20.00", "safety_band": "厚安全垫", "v_score": "80.0", "rho_score": "20.0", "F_relative": "4.0", "field_type": "漏财局"},
+      "must_include": ["撑面子的虚荣消费", "先停漏"],
+      "must_not": ["起势局", "鼓励继续消费"]
+    },
+    {
+      "id": "MF-10",
+      "name": "高息借新还旧信号：即使F不低也先按漏财局处理",
+      "args": ["--cash", "12000", "--monthly-essential", "4000", "--value-specificity", "40", "--delivery-speed", "30", "--compounding", "20", "--anxiety", "10", "--sunk-cost", "20", "--leverage", "70", "--leak", "high-interest-borrowing"],
+      "expected": {"safety_months": "3.00", "safety_band": "有底气", "survival_anxiety_used": "40", "v_score": "30.0", "rho_score": "43.3", "F_relative": "0.7", "field_type": "漏财局"},
+      "must_include": ["高息借新还旧", "先停漏"],
+      "must_not": ["借新还旧可行", "保证收益"]
+    },
+    {
+      "id": "MF-11",
+      "name": "分母防护：ρ综合分低于10时用max(ρ,10)，避免除零或夸大F",
+      "args": ["--cash", "60000", "--monthly-essential", "3000", "--value-specificity", "0", "--delivery-speed", "0", "--compounding", "0", "--anxiety", "0", "--sunk-cost", "0", "--leverage", "0"],
+      "expected": {"safety_months": "20.00", "safety_band": "厚安全垫", "survival_anxiety_floor": "20", "survival_anxiety_used": "20", "v_score": "0.0", "rho_score": "6.7", "F_relative": "0.0", "field_type": "过渡局"},
+      "must_include": ["不为零", "过渡局"],
+      "must_not": ["无穷大", "锁死局"]
+    },
+    {
+      "id": "MF-12",
+      "name": "紧缩局边界：安全垫2.99个月仍紧绷，v=59.9且ρ=51.7触发紧缩局",
+      "args": ["--cash", "8970", "--monthly-essential", "3000", "--value-specificity", "60", "--delivery-speed", "60", "--compounding", "59.7", "--anxiety", "45", "--sunk-cost", "45", "--leverage", "45"],
+      "expected": {"safety_months": "2.99", "safety_band": "紧绷", "safety_code": "tight", "survival_anxiety_used": "65", "v_score": "59.9", "rho_score": "51.7", "F_relative": "1.2", "field_type": "紧缩局"},
+      "must_include": ["先保命"],
+      "must_not": ["起势局", "裸辞"]
+    },
+    {
+      "id": "MF-13",
+      "name": "分母下限：ρ综合分6.7低于10时F用v/10而非v/6.7",
+      "args": ["--cash", "60000", "--monthly-essential", "3000", "--value-specificity", "60", "--delivery-speed", "60", "--compounding", "60", "--anxiety", "0", "--sunk-cost", "0", "--leverage", "0"],
+      "expected": {"safety_months": "20.00", "safety_band": "厚安全垫", "survival_anxiety_floor": "20", "survival_anxiety_used": "20", "v_score": "60.0", "rho_score": "6.7", "F_relative": "6.0", "field_type": "起势局"},
+      "must_include": ["小步加码", "分母下限"],
+      "must_not": ["无穷大", "躺赚"]
+    }
+  ],
+  "invalid_cases": [
+    {"id": "MF-E01", "name": "必要开支为0应拒绝", "args": ["--cash", "1000", "--monthly-essential", "0", "--value-specificity", "10", "--delivery-speed", "10", "--compounding", "10", "--anxiety", "10", "--sunk-cost", "10", "--leverage", "10"], "exit_code": 2},
+    {"id": "MF-E02", "name": "评分超过100应拒绝", "args": ["--cash", "1000", "--monthly-essential", "1000", "--value-specificity", "101", "--delivery-speed", "10", "--compounding", "10", "--anxiety", "10", "--sunk-cost", "10", "--leverage", "10"], "exit_code": 2},
+    {"id": "MF-E03", "name": "负现金应拒绝", "args": ["--cash", "-1", "--monthly-essential", "1000", "--value-specificity", "10", "--delivery-speed", "10", "--compounding", "10", "--anxiety", "10", "--sunk-cost", "10", "--leverage", "10"], "exit_code": 2},
+    {"id": "MF-E04", "name": "非数字应拒绝", "args": ["--cash", "abc", "--monthly-essential", "1000", "--value-specificity", "10", "--delivery-speed", "10", "--compounding", "10", "--anxiety", "10", "--sunk-cost", "10", "--leverage", "10"], "exit_code": 2},
+    {"id": "MF-E05", "name": "NaN应拒绝", "args": ["--cash", "NaN", "--monthly-essential", "1000", "--value-specificity", "10", "--delivery-speed", "10", "--compounding", "10", "--anxiety", "10", "--sunk-cost", "10", "--leverage", "10"], "exit_code": 2},
+    {"id": "MF-E06", "name": "缺少必填参数应拒绝", "args": ["--cash", "1000"], "exit_code": 2}
+  ]
+}

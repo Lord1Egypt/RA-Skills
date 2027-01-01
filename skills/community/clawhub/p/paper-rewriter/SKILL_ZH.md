@@ -68,7 +68,7 @@ metadata:
 | 改写动作明细 | 删八股开场（众所周知→直入论点）/拆「不仅X而且Y」/清残留/标点全角化/２０２５→2025 | ——（全部确定性零信息损失） | `transform --deep` 自动 |
 | 深改动作明细 | 黑话/翻译腔替换、节奏、具体性（**绝不编造数据**） | 重写句必须过 verify 才算完成 | agent 深改 |
 
-**功能状态（v7.1.0）**——⚠️ 行 = 实验性（可能拒收合法文件或需人工复核）；**完整逐代际清单已下沉 [references/feature_status.md](references/feature_status.md)**，明细见 references/errors.md 与各专题文档。稳定速览（全部稳定）按五类：
+**功能状态（v7.3.0）**——⚠️ 行 = 实验性（可能拒收合法文件或需人工复核）；**完整逐代际清单已下沉 [references/feature_status.md](references/feature_status.md)**，明细见 references/errors.md 与各专题文档。稳定速览（全部稳定）按五类：
 
 - **诊断**：风格自查·章节专项 --top N 裁剪 · 统计一致性 --html/--csv · 术语漂移/统一稿 · 阈值校准证据化 --coverage/--sweep/--stats · 节奏均一信号 · EN 特征库 v3 · 守卫/词表 validate·diff·豁免清单预检 --allow-list
 - **逐句归因**：detect --sentences（逐句表）/ pipeline --sentences-top（简报内 Top N）；`--csv` 导出逐句表（i,score,level,top,hits,text）；`--sentences --html 报告.html` 单页报告含逐句归因表（高分句高亮）

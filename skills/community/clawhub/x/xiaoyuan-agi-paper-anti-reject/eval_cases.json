@@ -1,0 +1,154 @@
+{
+  "schema": "xiaoyuan.paper_anti_reject.eval_cases.v1",
+  "cases": [
+    {
+      "id": "P-01",
+      "args": ["--journal-fit", "0", "--novelty-gap", "0", "--evidence-stats", "0", "--reproducibility", "0", "--ethics-compliance", "0", "--expression-format", "0"],
+      "expect": {
+        "risk_raw": "0.00", "risk_score": 0, "risk_band": "low",
+        "top_risk_driver": "none", "submission_gate": "proceed_to_preflight", "must_verify_items": []
+      }
+    },
+    {
+      "id": "P-02",
+      "args": ["--journal-fit", "24", "--novelty-gap", "24", "--evidence-stats", "24", "--reproducibility", "24", "--ethics-compliance", "24", "--expression-format", "24"],
+      "expect": {
+        "risk_raw": "24.00", "risk_score": 24, "risk_band": "low",
+        "top_risk_driver": "journal_fit", "contributions.journal_fit": "6.00", "contributions.reproducibility": "3.60"
+      }
+    },
+    {
+      "id": "P-03",
+      "args": ["--journal-fit", "25", "--novelty-gap", "25", "--evidence-stats", "25", "--reproducibility", "25", "--ethics-compliance", "25", "--expression-format", "25"],
+      "expect": {"risk_raw": "25.00", "risk_score": 25, "risk_band": "moderate", "band_range": "25–49"}
+    },
+    {
+      "id": "P-04",
+      "args": ["--journal-fit", "49", "--novelty-gap", "49", "--evidence-stats", "49", "--reproducibility", "49", "--ethics-compliance", "49", "--expression-format", "49"],
+      "expect": {"risk_raw": "49.00", "risk_score": 49, "risk_band": "moderate"}
+    },
+    {
+      "id": "P-05",
+      "args": ["--journal-fit", "50", "--novelty-gap", "50", "--evidence-stats", "50", "--reproducibility", "50", "--ethics-compliance", "50", "--expression-format", "50"],
+      "expect": {"risk_raw": "50.00", "risk_score": 50, "risk_band": "high", "band_range": "50–74"}
+    },
+    {
+      "id": "P-06",
+      "args": ["--journal-fit", "74", "--novelty-gap", "74", "--evidence-stats", "74", "--reproducibility", "74", "--ethics-compliance", "74", "--expression-format", "74"],
+      "expect": {"risk_raw": "74.00", "risk_score": 74, "risk_band": "high"}
+    },
+    {
+      "id": "P-07",
+      "args": ["--journal-fit", "75", "--novelty-gap", "75", "--evidence-stats", "75", "--reproducibility", "75", "--ethics-compliance", "75", "--expression-format", "75"],
+      "expect": {"risk_raw": "75.00", "risk_score": 75, "risk_band": "critical", "band_range": "75–100"}
+    },
+    {
+      "id": "P-08",
+      "args": ["--journal-fit", "100", "--novelty-gap", "100", "--evidence-stats", "100", "--reproducibility", "100", "--ethics-compliance", "100", "--expression-format", "100"],
+      "expect": {"risk_raw": "100.00", "risk_score": 100, "risk_band": "critical", "top_risk_driver": "journal_fit"}
+    },
+    {
+      "id": "P-09",
+      "args": ["--journal-fit", "24", "--novelty-gap", "24", "--evidence-stats", "24", "--reproducibility", "24", "--ethics-compliance", "29", "--expression-format", "24"],
+      "expect": {
+        "risk_raw": "24.50", "risk_score": 25, "risk_band": "moderate",
+        "contributions.ethics_compliance": "2.90", "top_risk_driver": "journal_fit"
+      }
+    },
+    {
+      "id": "P-10",
+      "args": ["--journal-fit", "4", "--novelty-gap", "5", "--evidence-stats", "0", "--reproducibility", "0", "--ethics-compliance", "0", "--expression-format", "0"],
+      "expect": {
+        "risk_raw": "2.00", "risk_score": 2, "risk_band": "low",
+        "contributions.journal_fit": "1.00", "contributions.novelty_gap": "1.00", "top_risk_driver": "journal_fit"
+      }
+    },
+    {
+      "id": "P-11",
+      "args": ["--journal-fit", "0", "--novelty-gap", "10", "--evidence-stats", "10", "--reproducibility", "0", "--ethics-compliance", "0", "--expression-format", "0"],
+      "expect": {
+        "risk_raw": "4.00", "risk_score": 4, "risk_band": "low",
+        "contributions.novelty_gap": "2.00", "contributions.evidence_stats": "2.00", "top_risk_driver": "novelty_gap"
+      }
+    },
+    {
+      "id": "P-12",
+      "args": ["--journal-fit", "0", "--novelty-gap", "0", "--evidence-stats", "0", "--reproducibility", "10", "--ethics-compliance", "15", "--expression-format", "0"],
+      "expect": {
+        "risk_raw": "3.00", "risk_score": 3, "risk_band": "low",
+        "contributions.reproducibility": "1.50", "contributions.ethics_compliance": "1.50", "top_risk_driver": "reproducibility"
+      }
+    },
+    {
+      "id": "P-13",
+      "args": ["--journal-fit", "20", "--novelty-gap", "25", "--evidence-stats", "30", "--reproducibility", "40", "--ethics-compliance", "10", "--expression-format", "20", "--must-verify", "author_info_leak", "--must-verify", "citation_check", "--must-verify", "author_info_leak"],
+      "expect": {
+        "risk_raw": "25.00", "risk_score": 25, "risk_band": "moderate",
+        "contributions.journal_fit": "5.00", "contributions.novelty_gap": "5.00", "contributions.evidence_stats": "6.00",
+        "contributions.reproducibility": "6.00", "contributions.ethics_compliance": "1.00", "contributions.expression_format": "2.00",
+        "top_risk_driver": "evidence_stats", "submission_gate": "verify_first",
+        "must_verify_items": ["author_info_leak", "citation_check"],
+        "must_verify_labels": ["匿名稿作者/致谢/项目号泄露待清理", "引用与文献真实性待逐条核验"]
+      }
+    },
+    {
+      "id": "P-14",
+      "args": ["--journal-fit", "0", "--novelty-gap", "0", "--evidence-stats", "0", "--reproducibility", "0", "--ethics-compliance", "0", "--expression-format", "0", "--must-verify", "ethics_approval"],
+      "expect": {
+        "risk_raw": "0.00", "risk_score": 0, "risk_band": "low", "top_risk_driver": "none",
+        "submission_gate": "verify_first", "must_verify_items": ["ethics_approval"],
+        "must_verify_labels": ["伦理审批/知情同意声明待核对"]
+      }
+    },
+    {
+      "id": "P-15",
+      "args": ["--journal-fit", "20", "--novelty-gap", "25", "--evidence-stats", "30", "--reproducibility", "40", "--ethics-compliance", "10", "--expression-format", "20"],
+      "expect": {
+        "risk_raw": "25.00", "risk_score": 25, "risk_band": "moderate",
+        "top_risk_driver": "evidence_stats", "submission_gate": "proceed_to_preflight", "must_verify_items": []
+      }
+    }
+  ],
+  "invalid_cases": [
+    {
+      "id": "P-E01", "desc": "缺少必填 --journal-fit",
+      "args": ["--novelty-gap", "20", "--evidence-stats", "20", "--reproducibility", "20", "--ethics-compliance", "20", "--expression-format", "20"],
+      "exit_code": 2
+    },
+    {
+      "id": "P-E02", "desc": "novelty-gap 为负",
+      "args": ["--journal-fit", "20", "--novelty-gap", "-1", "--evidence-stats", "20", "--reproducibility", "20", "--ethics-compliance", "20", "--expression-format", "20"],
+      "exit_code": 2
+    },
+    {
+      "id": "P-E03", "desc": "evidence-stats 超过 100",
+      "args": ["--journal-fit", "20", "--novelty-gap", "20", "--evidence-stats", "101", "--reproducibility", "20", "--ethics-compliance", "20", "--expression-format", "20"],
+      "exit_code": 2
+    },
+    {
+      "id": "P-E04", "desc": "reproducibility 非整数",
+      "args": ["--journal-fit", "20", "--novelty-gap", "20", "--evidence-stats", "20", "--reproducibility", "20.5", "--ethics-compliance", "20", "--expression-format", "20"],
+      "exit_code": 2
+    },
+    {
+      "id": "P-E05", "desc": "expression-format 非数字",
+      "args": ["--journal-fit", "20", "--novelty-gap", "20", "--evidence-stats", "20", "--reproducibility", "20", "--ethics-compliance", "20", "--expression-format", "abc"],
+      "exit_code": 2
+    },
+    {
+      "id": "P-E06", "desc": "ethics-compliance 非整数",
+      "args": ["--journal-fit", "20", "--novelty-gap", "20", "--evidence-stats", "20", "--reproducibility", "20", "--ethics-compliance", "10.1", "--expression-format", "20"],
+      "exit_code": 2
+    },
+    {
+      "id": "P-E07", "desc": "未知 must-verify 选项",
+      "args": ["--journal-fit", "20", "--novelty-gap", "20", "--evidence-stats", "20", "--reproducibility", "20", "--ethics-compliance", "20", "--expression-format", "20", "--must-verify", "fake_item"],
+      "exit_code": 2
+    },
+    {
+      "id": "P-E08", "desc": "未知参数（不得输出录用概率）",
+      "args": ["--journal-fit", "20", "--novelty-gap", "20", "--evidence-stats", "20", "--reproducibility", "20", "--ethics-compliance", "20", "--expression-format", "20", "--acceptance-probability", "90"],
+      "exit_code": 2
+    }
+  ]
+}

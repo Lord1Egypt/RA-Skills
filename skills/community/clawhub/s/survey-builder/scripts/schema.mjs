@@ -5,8 +5,6 @@ export const config = {
   path: "/api/agent/v1",
   app: "FormPine",
   scopes: [
-    "forms:revise",
-    "forms:integrate",
     "forms:read",
     "forms:create",
     "forms:update",
@@ -29,13 +27,6 @@ export const config = {
     publish: ["forms:read", "forms:publish"],
   },
   required: {
-    list_form_versions: ["forms:read"],
-    review_form_change: ["forms:read"],
-    apply_form_change: ["forms:read", "forms:revise"],
-    get_delivery_status: ["forms:read"],
-    connect_webhook: ["forms:read", "forms:integrate"],
-    verify_submission: ["forms:read", "stats:read"],
-
     list_forms: ["forms:read"],
     get_form: ["forms:read"],
     create_form: ["forms:read", "forms:create", "forms:update"],
@@ -51,13 +42,6 @@ export const config = {
   id: uuid,
   list: "list_forms",
   inputs: {
-    list_form_versions: [],
-    review_form_change: [],
-    apply_form_change: [],
-    get_delivery_status: [],
-    connect_webhook: [],
-    verify_submission: [],
-
     list_page: ["offset"],
     get_embed_code: ["id"],
     get_share_kit: ["id"],

@@ -2,13 +2,15 @@
 name: link-building-report
 description: Prepare a read-only report only for an explicit BacklinkGPT link-building report request or a scheduled BacklinkGPT link-building report. Compare backlinks, outreach, deal costs, search performance and AI visibility. Recommend a source mix without changing workspace state or budgets.
 metadata:
-  version: "3.1.6"
-  updated: "2026-12-21"
+  version: "3.2.0"
+  updated: "2027-01-01"
 ---
 
 # Link-building report
 
 A report answers five questions in this order: what did we win and what did it cost, is the pipeline healthy, did any of it move search, did it move AI answers, and what changes next week. One screen, numbers first, no filler. Every page named in the report carries its full metrics (domain rating, site and page organic traffic, AI citations of that exact URL), or "not measured".
+
+**Nothing there yet.** In a chat, when this workspace has no outreach at all, the honest answer is one line: nothing has been sent yet, so there are no numbers. No outreach means all three: no engagements or attempts in `get_workspace_status`, no thread in `list_message_threads`, and no pitch in the `setup` / `first-campaign` drafts that is `sent`, `handed over` or `unclear`. Emails from the user's own mailbox never count in the first one. If there are any, say so and look for the answer in that mailbox first (`write-link-pitch` → `references/own-mailbox.md`). With no outreach the same message ends with an offer: "Shall I find a site that fits and write the first email now? It's free." On a yes load `backlinkgpt-onboarding`. A scheduled run only reports it.
 
 Default window: the last 7 days against the 7 before. Monthly: the last 28 days against the 28 before (Search Console works best on 28-day windows).
 

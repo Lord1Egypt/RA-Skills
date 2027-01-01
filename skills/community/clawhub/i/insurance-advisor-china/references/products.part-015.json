@@ -3,87 +3,9 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 15,
   "count": 16,
-  "product_count": 211
+  "product_count": 208
  },
  "products": [
-  {
-   "id": "健康源少儿重疾险-100",
-   "name": "健康源少儿重疾险",
-   "company": "中国太平洋财产保险",
-   "type": "重疾险",
-   "subtype": "少儿重疾险",
-   "premium_per_10k": 287,
-   "min_coverage": 5,
-   "max_coverage": 100,
-   "coverage_period": "终身",
-   "waiting_period": "90天",
-   "key_benefits": [
-    "等待期短",
-    "包含中症",
-    "保费豁免"
-   ],
-   "notes": "太平洋保险出品，少儿重疾险",
-   "delisting_time": "2024-05",
-   "is_active": false,
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": null,
-   "coverage_period_duration_unit": "lifetime",
-   "coverage_period_is_lifetime": true,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "康寿终身重疾险-602",
-   "name": "复星联合康乐一生重大疾病保险计划（A款升级款）",
-   "company": "复星联合健康保险",
-   "type": "重疾险",
-   "subtype": "终身重疾险",
-   "premium_per_10k": 306,
-   "min_coverage": 20,
-   "max_coverage": 50,
-   "coverage_period": "终身",
-   "waiting_period": "90天",
-   "key_benefits": [
-    "含全残保障",
-    "等待期短",
-    "包含轻症"
-   ],
-   "notes": "复星联合健康出品，终身重疾险",
-   "delisting_time": "2025-11",
-   "is_active": false,
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": null,
-   "coverage_period_duration_unit": "lifetime",
-   "coverage_period_is_lifetime": true,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "臻守护重疾险-509",
-   "name": "臻守护重疾险",
-   "company": "长江财险",
-   "type": "重疾险",
-   "subtype": "重疾险",
-   "premium_per_10k": 192,
-   "min_coverage": 5,
-   "max_coverage": 30,
-   "coverage_period": "终身",
-   "waiting_period": "180天",
-   "key_benefits": [
-    "包含轻症",
-    "含全残保障",
-    "保障全面"
-   ],
-   "notes": "长江财险出品，重疾险",
-   "delisting_time": "仍在售",
-   "is_active": true,
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": null,
-   "coverage_period_duration_unit": "lifetime",
-   "coverage_period_is_lifetime": true,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "在售常规"
-  },
   {
    "id": "福满终身重疾险-540",
    "name": "福满终身重疾险",
@@ -1231,7 +1153,7 @@
   {
    "id": "阳光家庭版定期寿险-587",
    "name": "阳光家庭版定期寿险",
-   "company": "泰康人寿保险",
+   "company": "阳光人寿保险",
    "type": "定期寿险",
    "subtype": "家庭版定期寿险",
    "premium_per_10k": 272,
@@ -1569,7 +1491,7 @@
   {
    "id": "大麦减额定期寿险-502",
    "name": "华贵大麦2026A款定期寿险（互联网专属）",
-   "company": "复星联合健康保险",
+   "company": "华贵人寿",
    "type": "定期寿险",
    "subtype": "减额定期寿险",
    "premium_per_10k": 217,
@@ -1647,7 +1569,7 @@
   {
    "id": "阳光定额定期寿险-644",
    "name": "阳光定额定期寿险",
-   "company": "华安财险",
+   "company": "阳光人寿保险",
    "type": "定期寿险",
    "subtype": "定额定期寿险",
    "premium_per_10k": 101,
@@ -1725,7 +1647,7 @@
   {
    "id": "大麦定期寿险-957",
    "name": "大麦定期寿险",
-   "company": "工银安盛人寿",
+   "company": "华贵人寿",
    "type": "定期寿险",
    "subtype": "定期寿险",
    "premium_per_10k": 205,

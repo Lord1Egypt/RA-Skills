@@ -2,16 +2,19 @@
 name: carsxe
 description: >
   Access the full suite of CarsXE vehicle data APIs — VIN decoding, license plate lookup,
-  market value, vehicle history, safety recalls (VIN, year/make/model, or batch), lien/theft checks,
+  market value, vehicle history, safety recalls (VIN, year/make/model, batch, or campaign code), lien/theft checks,
+  total cost of ownership, collateral scores for lenders, vehicle dimensions and classification,
   OBD-II diagnostic code decoding, vehicle images, international VIN decoding, Year/Make/Model
   lookups, YMM options, and plate/VIN OCR from images. Use this skill any
   time the user asks about a vehicle by VIN, plate, make/model, or OBD code. Also triggers for:
   "what's this car worth", "check for recalls", "any recalls on a 2023 Toyota Camry", "check recalls
   for this list of VINs", "what Toyota models were sold in 2023",
+  "what does this car cost to own", "score this car as loan collateral", "will this truck fit",
+  "what is recall code 37M2",
   "vehicle history report", "decode this plate", "what does check engine code X mean", or any
   automotive data query. Always use this skill when working with CarsXE APIs — do not guess API
   behavior without it.
-version: 2.0.0
+version: 2.1.0
 homepage: https://api.carsxe.com/docs
 ---
 
@@ -62,9 +65,23 @@ Always append `&source=openclaw` to every request.
 | OBD code diagnosis             | `GET /obdcodesdecoder`                        | GET    | `code`                                                                                                     |
 | VIN OCR from image             | `POST /v1/vinocr`                             | POST   | JSON body: `{"image": "<URL>"}`                                                                            |
 | Plate OCR from image           | `POST /platerecognition`                      | POST   | JSON body: `{"image": "<URL>"}`                                                                            |
+| Recall campaign code           | `GET /v1/recalls-campaigns`                   | GET    | `make`, `code` (5 credits)                                                                                 |
+| Recall campaign codes (bulk)   | `POST /v1/recalls-campaigns/bulk`             | POST   | JSON body: `make`, `codes` (5 credits per matched code)                                                    |
+| Total cost of ownership        | `GET /v1/vehicle/tco`                         | GET    | `vin`, `zip`, `annual_miles`, optional: `years` (25 credits by default)                                    |
+| Collateral score               | `POST /v1/vehicle/collateral-score`           | POST   | JSON body: `vin`, `mileage`, `zip`, optional: `loan_term_months`                                           |
+| Collateral batch (submit)      | `POST /v1/vehicle/collateral-score/batch`     | POST   | JSON body: `vehicles`, optional: `webhook_url`                                                             |
+| Collateral batch (status)      | `GET /v1/vehicle/collateral-score/batch`      | GET    | `batch_id`                                                                                                 |
+| Vehicle dimensions             | `GET /v1/vehicle/dimensions`                  | GET    | `vin` (2 credits), or `plate` + `state` (7 credits), or `year` + `make` + `model` + `trim`                 |
+| Classify vehicle from image    | `POST /v1/vehicle/classify`                   | POST   | JSON body: `{"upload_url": "<URL>"}` (9 credits)                                                           |
 | Validate API key               | `GET /v1/auth/validate`                       | GET    | `key`                                                                                                      |
 
+Credit costs above are the standard defaults. Managed or enterprise pricing can override them, so when you quote a cost, say that the user's plan may differ and point to https://carsxe.com/pricing.
+
 Do **not** call `usPlateDecoder`.
+
+<!-- VIN Watchlist is not on in production yet, so it is off by default and its endpoints are listed only in the reference file. Remove this gate when it is on. -->
+
+VIN Watchlist is off by default. Only if the `CARSXE_ENABLE_WATCHLIST` environment variable is exactly `1`, read `{baseDir}/references/watchlist.md` and follow it. Otherwise do not call or offer it. If the user asks to monitor VINs, say it is not available yet.
 
 ---
 
@@ -79,7 +96,10 @@ Replace `$CARSXE_KEY` with the actual value of the `CARSXE_KEY` environment vari
 - VIN provided → `/specs` first, chain to other endpoints as needed
 - Plate provided → `/v2/platedecoder` to resolve VIN, then chain if needed
 - Make/Model/Year only → `/v1/ymm` for specs, `/v1/ymm-options` for dropdowns / "what years was X sold", `/images` for photos
-- Recalls by VIN → `/v1/recalls`; by year/make/model (no VIN) → `/v1/recalls-ymm`; many VINs / fleet / CSV → `/v1/recalls-batch/*`
+- Recalls by VIN → `/v1/recalls`; by year/make/model (no VIN) → `/v1/recalls-ymm`; many VINs / fleet / CSV → `/v1/recalls-batch/*`; manufacturer campaign code → `/v1/recalls-campaigns` (one) or `/v1/recalls-campaigns/bulk` (several)
+- Cost to own / running costs → `/v1/vehicle/tco`; ask for `zip` and `annual_miles` if missing
+- Loan collateral / LTV / risk tier → `/v1/vehicle/collateral-score`; ask for `mileage` and `zip` if missing; many vehicles → `/v1/vehicle/collateral-score/batch`
+- Size / weight class / parking / towing → `/v1/vehicle/dimensions`; from a photo with a US plate → `POST /v1/vehicle/classify`
 - OBD code (P/C/B/U + digits) → `/obdcodesdecoder`
 - Image URL for VIN → `POST /v1/vinocr` with `{"image": "<URL>"}`
 - Image URL for plate → `POST /platerecognition` with `{"image": "<URL>"}`
@@ -102,10 +122,14 @@ Format output clearly. Highlight important findings (open recalls, theft records
 | HTTP Status         | Meaning                | Action                                                                              |
 | ------------------- | ---------------------- | ----------------------------------------------------------------------------------- |
 | 401 / `invalid key` | Bad or missing API key | Tell user to set key via `openclaw config set skills.entries.carsxe.env.CARSXE_KEY` |
+| 402                 | Not enough credits     | Tell user, do not retry                                                             |
+| 403                 | Not enabled            | Tell user this API is not enabled for their account                                 |
 | 404 / `no results`  | VIN/plate not found    | Inform user, suggest double-checking                                                |
-| 409                 | Batch still processing | Wait and re-check `/v1/recalls-batch/status`                                        |
+| 409 (recalls batch) | Batch still processing | Wait and re-check `/v1/recalls-batch/status`                                        |
+| 409 (dimensions)    | Trim matches several   | Show `trim_options`, let the user pick one, retry with it                           |
+| 409 (collateral)    | Another batch running  | Wait for it to finish before submitting again                                       |
 | 429                 | Rate limit exceeded    | Wait and retry                                                                      |
-| 5xx                 | Server error           | Retry once, then report error                                                       |
+| 5xx                 | Server error           | Retry once, then report error. Collateral score: see `references/collateral-score.md` |
 
 Always check the `error` field in JSON responses — CarsXE sometimes returns HTTP 200 with an error body.
 
@@ -133,6 +157,31 @@ Always check the `error` field in JSON responses — CarsXE sometimes returns HT
 → Status: `GET https://api.carsxe.com/v1/recalls-batch/status?key=$CARSXE_KEY&batchId=brb_mnablbn7_wvbaqv&source=openclaw`
 → Results: `GET https://api.carsxe.com/v1/recalls-batch/results?key=$CARSXE_KEY&batchId=brb_mnablbn7_wvbaqv&source=openclaw`
 → Download CSV: `GET https://api.carsxe.com/v1/recalls-batch/download?key=$CARSXE_KEY&batchId=brb_mnablbn7_wvbaqv&source=openclaw`
+
+**"What is Volkswagen recall code 37M2?"**
+→ `GET https://api.carsxe.com/v1/recalls-campaigns?key=$CARSXE_KEY&make=volkswagen&code=37M2&source=openclaw`
+
+**"Look up Volkswagen recall codes 24TT and 37M2"**
+→ `POST https://api.carsxe.com/v1/recalls-campaigns/bulk?key=$CARSXE_KEY&source=openclaw`
+→ Body: `{"make":"volkswagen","codes":["24TT","37M2"]}`
+
+**"What does VIN WBAFR7C57CC811956 cost to own for 5 years? ZIP 90210, 12k miles a year"**
+→ `GET https://api.carsxe.com/v1/vehicle/tco?key=$CARSXE_KEY&vin=WBAFR7C57CC811956&zip=90210&annual_miles=12000&years=5&source=openclaw`
+
+**"Score 3TMKB5FNXRM012539 as collateral: 42k miles, ZIP 20878, 48-month loan"**
+→ `POST https://api.carsxe.com/v1/vehicle/collateral-score?key=$CARSXE_KEY&source=openclaw`
+→ Body: `{"vin":"3TMKB5FNXRM012539","mileage":42000,"zip":"20878","loan_term_months":48}`
+
+**"Score my loan book"**
+→ Submit: `POST https://api.carsxe.com/v1/vehicle/collateral-score/batch?key=$CARSXE_KEY&source=openclaw` with `Content-Type: application/json` and body `{"vehicles":[{"vin":"3TMKB5FNXRM012539","mileage":42000,"zip":"20878"}]}`
+→ Status and results: `GET https://api.carsxe.com/v1/vehicle/collateral-score/batch?key=$CARSXE_KEY&batch_id=8k2Yw1QeR4tTnVb7XcZa&source=openclaw`
+
+**"How big is this car? WBAFR7C57CC811956"**
+→ `GET https://api.carsxe.com/v1/vehicle/dimensions?key=$CARSXE_KEY&vin=WBAFR7C57CC811956&source=openclaw`
+
+**"What kind of vehicle is in this photo: https://example.com/car.jpg"**
+→ `POST https://api.carsxe.com/v1/vehicle/classify?key=$CARSXE_KEY&source=openclaw`
+→ Body: `{"upload_url": "https://example.com/car.jpg"}`
 
 **"What Toyota models were sold in 2023?"**
 → `GET https://api.carsxe.com/v1/ymm-options?key=$CARSXE_KEY&year=2023&make=Toyota&source=openclaw`

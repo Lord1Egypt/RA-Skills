@@ -12,6 +12,7 @@ Use when: cover letters, surat lamaran, application emails and motivation paragr
 
 ## Avoid
 - "I am writing to express my keen interest", "proven track record of delivering excellence", "I would be a valuable asset to your team", "pribadi pekerja keras yang mampu bekerja di bawah tekanan".
+- Self-description stacks ("detail-oriented, methodical and dependable", "organized, reliable and passionate") and the generic close "my skills and passion could contribute to [Company]'s continued success". Name one fact from the draft and ask for the job instead.
 - Repeating the CV; praising the company; listing unmet requirements inside the letter.
 
 ## Example

@@ -467,7 +467,7 @@ class F114_CLI(unittest.TestCase):
             a = hashlib.sha256(Path(SK, "scripts", f).read_bytes()).hexdigest()
             b = hashlib.sha256(Path(SK, "mcp", f).read_bytes()).hexdigest()
             self.assertEqual(a, b, f"{f} 双副本失同步")
-        self.assertEqual(vr.VERSION, "10.6.0")
+        self.assertEqual(vr.VERSION, "10.7.0")
 
 
 if __name__ == "__main__":

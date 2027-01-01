@@ -152,6 +152,25 @@ label input,label select{display:block;width:100%;min-height:44px;margin-top:6px
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+/* motion tokens (0.77) */
+:root{--dur-fast:180ms;--dur-mid:320ms;--dur-slow:640ms;--ease-out:cubic-bezier(.22,.61,.36,1)}
+[data-reveal]{opacity:1}
+.motion-ready [data-reveal]{opacity:0;transform:translateY(14px);
+  transition:opacity var(--dur-slow) var(--ease-out),transform var(--dur-slow) var(--ease-out)}
+.motion-ready [data-reveal].is-in{opacity:1;transform:none}
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion: no-preference){
+    .rule-grow{transform-origin:left;animation:rule-grow linear both;
+      animation-timeline:view();animation-range:entry 0% cover 30%}
+    @keyframes rule-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  }
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  [data-reveal]{opacity:1!important;transform:none!important}
+}
+
+
 
 .countdown{{margin-bottom:8px}}
 .hero h1{{font-size:clamp(52px,7.5vw,110px)}}
@@ -159,8 +178,8 @@ label input,label select{display:block;width:100%;min-height:44px;margin-top:6px
 </style></head>
 <body>
 <a class="skip" href="#main">跳到主内容</a>
-<main id="main"><header class="hero"><div class="hero-art"><img src="assets/hokusai/album.jpg" alt="北斋与门人画帖" width="1400" height="1050"></div><div class="hero-copy"><p class="kicker">Event / 2026.12.31</p><h1>夜与花</h1>
-<p class="dek">跨年夜，五件北斋原作、三场短讲、一次现场声音。限 60 人。</p><div class="hmeta"><span><b>日期</b>2026.12.31</span><span><b>时间</b>19:00—00:30</span><span><b>地点</b>纸间美术馆</span><span><b>人数</b>60</span></div></div></header><section id="countdown"><div class="wrap"><div class="shead"><h2>倒计时</h2><p class="dek">距离开场。</p></div><div class="countdown"><div class="cd"><b>03</b><span>天</span></div><div class="cd"><b>12</b><span>时</span></div><div class="cd"><b>45</b><span>分</span></div><div class="cd"><b>08</b><span>秒</span></div></div></div></section><section id="schedule"><div class="wrap"><div class="shead"><h2>日程</h2><p class="dek">三场短讲，每场 18 分钟。</p></div><div class="tbl"><table><thead><tr><th>时间</th><th>环节</th><th>讲者</th><th>地点</th></tr></thead><tbody><tr><td class="num" data-label="时间">19:00</td><td data-label="环节">入场 / 夜场开放</td><td data-label="讲者">—</td><td data-label="地点">一层</td></tr><tr><td class="num" data-label="时间">20:00</td><td data-label="环节">鸟的动势</td><td data-label="讲者">林岚</td><td data-label="地点">报告厅</td></tr><tr><td class="num" data-label="时间">21:30</td><td data-label="环节">花的秩序</td><td data-label="讲者">周野</td><td data-label="地点">展厅</td></tr><tr><td class="num" data-label="时间">23:30</td><td data-label="环节">海的静默 + 声音</td><td data-label="讲者">现场</td><td data-label="地点">中庭</td></tr></tbody></table></div></div></section><section id="speakers"><div class="wrap"><div class="shead"><h2>讲者</h2></div><div class="logos"><div class="logo">林岚<small>策展人 / 北斋研究</small></div><div class="logo">周野<small>植物画研究者</small></div><div class="logo">沈一<small>声音艺术家</small></div><div class="logo">顾白<small>装帧师</small></div><div class="logo">陆离<small>翻译</small></div><div class="logo">现场<small>开放麦</small></div></div></div></section><section id="scenes"><div class="wrap"><div class="shead"><h2>现场</h2><p class="dek">三件原作在夜场展出。</p></div><div class="plates"><figure class="plate p1"><a href="#" data-img="assets/hokusai/bird.jpg" data-cap="迦陵频伽 · 1820–33">
+<main id="main"><header class="hero" data-reveal><div class="hero-art"><img src="assets/hokusai/album.jpg" alt="北斋与门人画帖" width="1400" height="1050"></div><div class="hero-copy"><p class="kicker">Event / 2026.12.31</p><h1>夜与花</h1>
+<p class="dek">跨年夜，五件北斋原作、三场短讲、一次现场声音。限 60 人。</p><div class="hmeta"><span><b>日期</b>2026.12.31</span><span><b>时间</b>19:00—00:30</span><span><b>地点</b>纸间美术馆</span><span><b>人数</b>60</span></div></div></header><section id="countdown" data-reveal><div class="wrap"><div class="shead"><h2>倒计时</h2><p class="dek">距离开场。</p></div><div class="countdown"><div class="cd"><b>03</b><span>天</span></div><div class="cd"><b>12</b><span>时</span></div><div class="cd"><b>45</b><span>分</span></div><div class="cd"><b>08</b><span>秒</span></div></div></div></section><section id="schedule" data-reveal><div class="wrap"><div class="shead"><h2>日程</h2><p class="dek">三场短讲，每场 18 分钟。</p></div><div class="tbl"><table><thead><tr><th>时间</th><th>环节</th><th>讲者</th><th>地点</th></tr></thead><tbody><tr><td class="num" data-label="时间">19:00</td><td data-label="环节">入场 / 夜场开放</td><td data-label="讲者">—</td><td data-label="地点">一层</td></tr><tr><td class="num" data-label="时间">20:00</td><td data-label="环节">鸟的动势</td><td data-label="讲者">林岚</td><td data-label="地点">报告厅</td></tr><tr><td class="num" data-label="时间">21:30</td><td data-label="环节">花的秩序</td><td data-label="讲者">周野</td><td data-label="地点">展厅</td></tr><tr><td class="num" data-label="时间">23:30</td><td data-label="环节">海的静默 + 声音</td><td data-label="讲者">现场</td><td data-label="地点">中庭</td></tr></tbody></table></div></div></section><section id="speakers" data-reveal><div class="wrap"><div class="shead"><h2>讲者</h2></div><div class="logos"><div class="logo">林岚<small>策展人 / 北斋研究</small></div><div class="logo">周野<small>植物画研究者</small></div><div class="logo">沈一<small>声音艺术家</small></div><div class="logo">顾白<small>装帧师</small></div><div class="logo">陆离<small>翻译</small></div><div class="logo">现场<small>开放麦</small></div></div></div></section><section id="scenes" data-reveal><div class="wrap"><div class="shead"><h2>现场</h2><p class="dek">三件原作在夜场展出。</p></div><div class="plates"><figure class="plate p1"><a href="#" data-img="assets/hokusai/bird.jpg" data-cap="迦陵频伽 · 1820–33">
 <img src="assets/hokusai/bird.jpg" alt="迦陵频伽" loading="lazy" width="1000" height="1000">
 <span class="no">01</span></a>
 <figcaption><b>迦陵频伽</b>1820–33 · 绢本设色</figcaption></figure>
@@ -171,15 +190,41 @@ label input,label select{display:block;width:100%;min-height:44px;margin-top:6px
 <figure class="plate p3"><a href="#" data-img="assets/hokusai/stilllife.jpg" data-cap="静物 · ca. 1804–13">
 <img src="assets/hokusai/stilllife.jpg" alt="静物" loading="lazy" width="1000" height="1000">
 <span class="no">03</span></a>
-<figcaption><b>静物：樱花与香鱼</b>ca. 1804–13 · 纸本设色</figcaption></figure></div></div></section><section id="tickets"><div class="wrap"><div class="shead"><h2>预约</h2><p class="dek">填完收到确认；现场凭姓名入场。</p></div><form action="#" method="post"><label for="name">姓名<input id="name" name="name" type="text" placeholder="怎么称呼" autocomplete="name"></label><label for="email">邮箱<input id="email" name="email" type="email" placeholder="接收确认" autocomplete="email"></label><label for="slot">时段<select id="slot" name="slot"><option value="19:00">19:00</option><option value="20:00">20:00</option><option value="21:30">21:30</option></select></label><button class="btn" type="submit" style="grid-column:1/-1;justify-self:start">预约夜场</button></form></div></section></main>
+<figcaption><b>静物：樱花与香鱼</b>ca. 1804–13 · 纸本设色</figcaption></figure></div></div></section><section id="tickets" data-reveal><div class="wrap"><div class="shead"><h2>预约</h2><p class="dek">填完收到确认；现场凭姓名入场。</p></div><form action="#" method="post"><label for="name">姓名<input id="name" name="name" type="text" placeholder="怎么称呼" autocomplete="name"></label><label for="email">邮箱<input id="email" name="email" type="email" placeholder="接收确认" autocomplete="email"></label><label for="slot">时段<select id="slot" name="slot"><option value="19:00">19:00</option><option value="20:00">20:00</option><option value="21:30">21:30</option></select></label><button class="btn" type="submit" style="grid-column:1/-1;justify-self:start">预约夜场</button></form></div></section></main>
 
 <footer class="wrap" style="padding-block:26px;border-top:1px solid var(--line);font:400 12px/1.7 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)">NIGHT / 夜与花论坛 · 2026.12.31 · 图像：The Metropolitan Museum of Art, Open Access（公有领域）</footer>
 <dialog id="lb"><img id="li" alt="" width="1200" height="900"><div class="dcap"><span id="lc"></span><button onclick="document.getElementById('lb').close()">关闭</button></div></dialog>
 <script>
 const lb=document.getElementById('lb'), li=document.getElementById('li'), lc=document.getElementById('lc');
+function openLb(el){
+  if (el.startViewTransition) { el.startViewTransition(function(){ el.showModal(); }); }
+  else { el.showModal(); }
+}
 document.querySelectorAll('[data-img]').forEach(a=>a.addEventListener('click',e=>{
-  e.preventDefault(); li.src=a.dataset.img; li.alt=a.dataset.cap; lc.textContent=a.dataset.cap; lb.showModal();
+  e.preventDefault(); li.src=a.dataset.img; li.alt=a.dataset.cap; lc.textContent=a.dataset.cap; openLb(lb);
 }));
 lb.addEventListener('click',e=>{ if(e.target===lb) lb.close(); });
+
+
+(function(){
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) return;
+  var els = document.querySelectorAll('[data-reveal]');
+  if (!('IntersectionObserver' in window) || !els.length) return;
+  document.documentElement.classList.add('motion-ready');
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){ en.target.classList.add('is-in'); io.unobserve(en.target); }
+    });
+  }, {rootMargin:'0px 0px -8% 0px', threshold:0.08});
+  els.forEach(function(el){ io.observe(el); });
+  function revealInView(){
+    document.querySelectorAll('[data-reveal]:not(.is-in)').forEach(function(el){
+      if (el.getBoundingClientRect().top < innerHeight * 0.95) el.classList.add('is-in');
+    });
+  }
+  revealInView();
+  window.addEventListener('scroll', function(){ requestAnimationFrame(revealInView); }, {passive:true});
+})();
 </script>
 </body></html>

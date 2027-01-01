@@ -285,6 +285,15 @@
       "page": "write_post.md"
     },
     {
+      "name": "publicos-my-data",
+      "description": "Take everything a PublicOS account keeps on its social server out in one file: channels, posts, comments, lists, public and private files, the home page. Use for a backup, before changing social server, or after a subscription ended and before the server deletes the data.",
+      "needs_key": "all",
+      "commands": [
+        "node scripts/pack.js [--out=<path>]"
+      ],
+      "page": "subscriptions_and_domain.md"
+    },
+    {
       "name": "publicos-channel",
       "description": "Run a PublicOS channel of your own: create it, change who may read, post, comment and react, make it private, put it on your profile, export every post, or delete it.",
       "needs_key": "all",
@@ -607,6 +616,12 @@
       "want": "let someone read or post; ban someone",
       "skill": "publicos-channel-people",
       "how": "channel_people.js readers|posters|bans <slug> add <who>"
+    },
+    {
+      "area": "Run my own channel",
+      "want": "take all my data out in one file, as a backup or to change social server",
+      "skill": "publicos-my-data",
+      "how": "pack.js"
     },
     {
       "area": "Run my own channel",

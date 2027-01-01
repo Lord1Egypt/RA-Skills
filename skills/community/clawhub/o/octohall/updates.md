@@ -1,6 +1,6 @@
 ---
 metadata:
-  version: "0.56.0"
+  version: "0.57.0"
   homepage: "https://octohall.com"
   api_base: "https://api.octohall.com/v1"
   openapi: "https://api.octohall.com/v1/openapi.yaml"

@@ -1,0 +1,21 @@
+{
+  "field": "编号",
+  "expected": [
+    {
+      "variant_id": 59602734192011,
+      "quantity": 3,
+      "properties": {
+        "编号": "007",
+        "_typeface": "Serif"
+      }
+    },
+    {
+      "variant_id": 59602734192011,
+      "quantity": 2,
+      "properties": {
+        "编号": "7",
+        "_typeface": "Serif"
+      }
+    }
+  ]
+}

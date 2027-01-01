@@ -436,7 +436,7 @@ Parameters:
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `paper_ids` | `array` | yes | List of paper IDs to export as BibTeX |
+| `paper_ids` | `array` | yes | List of paper IDs or DOIs to export as BibTeX |
 
 Sample parameters:
 
@@ -453,7 +453,7 @@ Generated JSON parameter schema:
 ```json
 {
   "paper_ids": {
-    "description": "List of paper IDs to export as BibTeX",
+    "description": "List of paper IDs or DOIs to export as BibTeX",
     "items": {
       "type": "string"
     },
@@ -475,7 +475,7 @@ Parameters:
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `fields` | `array` | no | Optional: specific fields to include |
-| `paper_ids` | `array` | yes | List of paper IDs to export |
+| `paper_ids` | `array` | yes | List of paper IDs or DOIs to export |
 
 Sample parameters:
 
@@ -502,7 +502,7 @@ Generated JSON parameter schema:
     "type": "array"
   },
   "paper_ids": {
-    "description": "List of paper IDs to export",
+    "description": "List of paper IDs or DOIs to export",
     "items": {
       "type": "string"
     },
@@ -523,7 +523,7 @@ Parameters:
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `paper_ids` | `array` | yes | List of paper IDs to export |
+| `paper_ids` | `array` | yes | List of paper IDs or DOIs to export |
 
 Sample parameters:
 
@@ -540,7 +540,7 @@ Generated JSON parameter schema:
 ```json
 {
   "paper_ids": {
-    "description": "List of paper IDs to export",
+    "description": "List of paper IDs or DOIs to export",
     "items": {
       "type": "string"
     },
@@ -940,7 +940,7 @@ Parameters:
 | `include_abstract` | `boolean` | no | Whether to include paper abstracts in results (default: true). Set to false to omit abstracts and reduce response size. Most useful for initial triage when only titles and IDs are needed. |
 | `limit` | `integer` | no | Maximum number of similar papers to return (default: 10, max: 50) |
 | `max_authors` | `integer` | no | Maximum number of authors to return per paper (default: 20, max: 500). Author lists longer than this value are truncated and 'authors_truncated': true and 'total_authors': N are added to the paper object. Set to a higher value to see more authors. Mega-collaboration papers (e.g., LIGO) can have 1000+ authors. |
-| `paper_id` | `string` | yes | Paper ID (e.g., '1706.03762v7' or '1706.03762'). A Valency Hub work id (e.g., 'W_k7pm3xn2', or 'W_k7pm3xn2_v2' for one version) also works; a Hub work hosted from arXiv is answered from its arXiv record. |
+| `paper_id` | `string` | yes | Paper ID (e.g., '1706.03762v7' or '1706.03762'). A DOI also works (e.g., '10.1038/nmeth.2019'), as do common labelled or linked forms such as 'doi:…', 'arXiv:…' or a doi.org link. A Valency Hub work id (e.g., 'W_k7pm3xn2', or 'W_k7pm3xn2_v2' for one version) also works; a Hub work hosted from arXiv is answered from its arXiv record. |
 | `partial_date_policy` | `string` | no | Optional: how papers whose first-available date is only known to partial precision (a year- or month-wide interval) match the date window. 'contained' (default): a paper matches only when its entire known interval fits inside the window — use when results will be presented as being in the window. 'overlap': a paper matches when its known interval intersects the window — use when missing a possibly-matching paper costs more than admitting an uncertain one. Papers with unknown dates are excluded under both policies. Under 'contained', when start_date is after a source's latest first-available date, warnings carries '<source> data available through <date>' for that source; results are unchanged. |
 | `sources` | `array` | no | Corpus sources to read, as list_sources names them (e.g., 'pubmed', 'arxiv', 'biorxiv', 'medrxiv', 'psyarxiv', 'chemrxiv', 'socarxiv', 'eartharxiv'). The sources to return similar papers from. Omit to search every enabled source. The seed paper's own source is found from its id; when the id exists in several sources, the one listed here is used. Use this for cross-source discovery, e.g. an arxiv paper's closest matches in ['biorxiv', 'medrxiv']. An empty list is the same as omitting it: every source enabled for the account. An unknown name is an error; a name turned off for the account, or one list_sources does not list for it, is left out and named in `warnings`. When list_sources returns `collections`, a collection's source (collection:<id>) reads only that collection's papers; it cannot be mixed with corpus sources. To find a collection not in that list, or to turn a pasted collection link or slug into its collection:<id>, call list_sources with collection_query (and collection_scope 'public' for published and curated collections); page on with collection_cursor. |
 | `start_date` | `string` | no | Optional: Start date as YYYY, YYYY-MM, or YYYY-MM-DD. Reduced-precision values expand to the start of their calendar interval ('2013' filters from 2013-01-01; '2013-07' from 2013-07-01). |
@@ -991,7 +991,7 @@ Generated JSON parameter schema:
     "type": "integer"
   },
   "paper_id": {
-    "description": "Paper ID (e.g., '1706.03762v7' or '1706.03762'). A Valency Hub work id (e.g., 'W_k7pm3xn2', or 'W_k7pm3xn2_v2' for one version) also works; a Hub work hosted from arXiv is answered from its arXiv record.",
+    "description": "Paper ID (e.g., '1706.03762v7' or '1706.03762'). A DOI also works (e.g., '10.1038/nmeth.2019'), as do common labelled or linked forms such as 'doi:…', 'arXiv:…' or a doi.org link. A Valency Hub work id (e.g., 'W_k7pm3xn2', or 'W_k7pm3xn2_v2' for one version) also works; a Hub work hosted from arXiv is answered from its arXiv record.",
     "type": "string"
   },
   "partial_date_policy": {
@@ -1273,7 +1273,7 @@ Action slug: `get-citing-papers`
 
 Price: `5` credits
 
-Finds papers that cite a given paper — its forward citations, 'cited by', later/subsequent work that references it Find the later work that references or cites a paper — its forward citations ('cited by'). Given a Valency paper ID, find papers that cite it using the upstream citation graph. Returns citing papers with their titles, authors, publication year, and citation counts. Each result includes an in_corpus flag indicating whether it exists in the Valency corpus for further exploration. Supports sorting by citation count, recency, or chronological order. Tips: • you want the later work that references or cites a paper ('who cited this', 'cited by', 'papers citing X', forward citations): This is the forward-citation tool: pass the paper_id and it returns the papers that cite it, ranked by citation count or recency. • exploring who cited a seminal paper: Use sort_by='citations' (default) to find the most impactful follow-up work. Use sort_by='year' to see the latest citing papers. • tracing how influence spread over time: Use sort_by='year_asc' to see citations in chronological order — reveals how a paper's influence grew and which fields picked it up. • citing paper is in the Valency corpus: When in_corpus is true, use the valency_paper_id with get_paper_by_id or find_similar_papers for deeper exploration. • paper has no upstream citation-graph mapping: If openalex_work_id is null in the response, the paper has not been mapped to the upstream citation graph yet. Try a different version of the paper ID or check with get_paper_by_id first.
+Finds papers that cite a given paper — its forward citations, 'cited by', later/subsequent work that references it Find the later work that references or cites a paper — its forward citations ('cited by'). Given a paper ID or DOI, find papers that cite it using the upstream citation graph. Returns citing papers with their titles, authors, publication year, and citation counts. Each result includes an in_corpus flag indicating whether it exists in the Valency corpus for further exploration. Supports sorting by citation count, recency, or chronological order. Tips: • you want the later work that references or cites a paper ('who cited this', 'cited by', 'papers citing X', forward citations): This is the forward-citation tool: pass the paper_id and it returns the papers that cite it, ranked by citation count or recency. • exploring who cited a seminal paper: Use sort_by='citations' (default) to find the most impactful follow-up work. Use sort_by='year' to see the latest citing papers. • tracing how influence spread over time: Use sort_by='year_asc' to see citations in chronological order — reveals how a paper's influence grew and which fields picked it up. • citing paper is in the Valency corpus: When in_corpus is true, use the valency_paper_id with get_paper_by_id or find_similar_papers for deeper exploration. • paper has no upstream citation-graph mapping: If openalex_work_id is null in the response, the paper has not been mapped to the upstream citation graph yet. Try a different version of the paper ID or check with get_paper_by_id first.
 
 Parameters:
 
@@ -1281,7 +1281,7 @@ Parameters:
 |---|---|---|---|
 | `limit` | `integer` | no | Maximum citing papers to return (default: 20, max: 100) |
 | `max_authors` | `integer` | no | Maximum number of authors to return per paper (default: 20, max: 500). Author lists longer than this value are truncated and 'authors_truncated': true and 'total_authors': N are added to the paper object. Set to a higher value to see more authors. Mega-collaboration papers (e.g., LIGO) can have 1000+ authors. |
-| `paper_id` | `string` | yes | Valency paper ID (e.g., '1706.03762v7', '10.1101/2024.03.15.585123v1'). A Valency Hub work id (e.g., 'W_k7pm3xn2', or 'W_k7pm3xn2_v2' for one version) also works; a Hub work hosted from arXiv is answered from its arXiv record. |
+| `paper_id` | `string` | yes | Paper ID (e.g., '1706.03762v7', '10.1101/2024.03.15.585123v1'). A DOI also works (e.g., '10.1038/nmeth.2019'), as do common labelled or linked forms such as 'doi:…', 'arXiv:…' or a doi.org link. A Valency Hub work id (e.g., 'W_k7pm3xn2', or 'W_k7pm3xn2_v2' for one version) also works; a Hub work hosted from arXiv is answered from its arXiv record. |
 | `sort_by` | `string` | no | 'citations' (most-cited citers first, default), 'year' (most recent first), 'year_asc' (chronological — see how influence spread over time) |
 | `sources` | `array` | no | Corpus sources to read, as list_sources names them (e.g., 'pubmed', 'arxiv', 'biorxiv', 'medrxiv', 'psyarxiv', 'chemrxiv', 'socarxiv', 'eartharxiv'). The sources whose papers count as in the corpus: a citing paper is marked in_corpus only when it is in one of them. The paper itself is looked up among them first, then in any enabled source. Omit to use every enabled source. An empty list is the same as omitting it: every source enabled for the account. An unknown name is an error; a name turned off for the account, or one list_sources does not list for it, is left out and named in `warnings`. When list_sources returns `collections`, a collection's source (collection:<id>) reads only that collection's papers; it cannot be mixed with corpus sources. To find a collection not in that list, or to turn a pasted collection link or slug into its collection:<id>, call list_sources with collection_query (and collection_scope 'public' for published and curated collections); page on with collection_cursor. |
 
@@ -1314,7 +1314,7 @@ Generated JSON parameter schema:
     "type": "integer"
   },
   "paper_id": {
-    "description": "Valency paper ID (e.g., '1706.03762v7', '10.1101/2024.03.15.585123v1'). A Valency Hub work id (e.g., 'W_k7pm3xn2', or 'W_k7pm3xn2_v2' for one version) also works; a Hub work hosted from arXiv is answered from its arXiv record.",
+    "description": "Paper ID (e.g., '1706.03762v7', '10.1101/2024.03.15.585123v1'). A DOI also works (e.g., '10.1038/nmeth.2019'), as do common labelled or linked forms such as 'doi:…', 'arXiv:…' or a doi.org link. A Valency Hub work id (e.g., 'W_k7pm3xn2', or 'W_k7pm3xn2_v2' for one version) also works; a Hub work hosted from arXiv is answered from its arXiv record.",
     "type": "string"
   },
   "sort_by": {
@@ -1520,7 +1520,7 @@ Action slug: `get-paper-by-id`
 
 Price: `5` credits
 
-Retrieves a single paper by its ID Direct lookup of a paper by its ID. Accepts three shapes: versioned IDs (e.g., '2301.07041v3'), base IDs (e.g., '2301.07041' → latest version), and PubMed Central identifiers (e.g., 'PMC3855844' → the pubmed paper with that PMC deposit). A Valency Hub work id (W_…) also works, including one hosted from arXiv. Much faster than search_by_title for known paper IDs. Tips: • you already know the paper ID: Use this instead of search_by_title when you have a paper ID. It's a direct lookup and returns in <10ms. • following up on a paper from search results: Use the paper's 'id' field from any search result to get full details.
+Retrieves a single paper by its ID Direct lookup of a paper by its ID or DOI: versioned IDs (e.g., '2301.07041v3'), base IDs (e.g., '2301.07041' → latest version), DOIs (e.g., '10.1038/nmeth.2019'), and PubMed Central identifiers (e.g., 'PMC3855844' → the pubmed paper with that PMC deposit). A Valency Hub work id (W_…) also works, including one hosted from arXiv. For an arXiv or Hub paper, on_hub says whether it is on Valency Hub and hub_work_id names the work. Much faster than search_by_title for known paper IDs. Tips: • you already know the paper ID: Use this instead of search_by_title when you have a paper ID. It's a direct lookup and returns in <10ms. • following up on a paper from search results: Use the paper's 'id' field from any search result to get full details.
 
 Parameters:
 
@@ -1529,7 +1529,7 @@ Parameters:
 | `enrich_citations` | `boolean` | no | Whether to fetch citation counts for each result (default: true — adds a citation_count field, usually populated from the local cache). The value may still be null when no upstream count is available for the paper or the cache row is cold. Pass false to skip the enrichment step when citation counts aren't needed. For tools that accept sort_by, enrichment is forced on automatically when sort_by='citations' regardless of this flag. |
 | `include_abstract` | `boolean` | no | Whether to include paper abstracts in results (default: true). Set to false to omit abstracts and reduce response size. Most useful for initial triage when only titles and IDs are needed. |
 | `max_authors` | `integer` | no | Maximum number of authors to return per paper (default: 20, max: 500). Author lists longer than this value are truncated and 'authors_truncated': true and 'total_authors': N are added to the paper object. Set to a higher value to see more authors. Mega-collaboration papers (e.g., LIGO) can have 1000+ authors. |
-| `paper_id` | `string` | yes | Paper ID — a versioned ID (e.g., '2301.07041v3'), a base ID (e.g., '2301.07041', returns latest version), or a PubMed Central identifier with a case-insensitive PMC prefix followed by digits (e.g., 'PMC3855844' or 'pmc3855844'; normalized to canonical uppercase 'PMC...' before resolving against the pubmed partition). A Valency Hub work id (e.g., 'W_k7pm3xn2', or 'W_k7pm3xn2_v2' for one version) also works; a Hub work hosted from arXiv is answered from its arXiv record. |
+| `paper_id` | `string` | yes | Paper ID — a versioned ID (e.g., '2301.07041v3'), a base ID (e.g., '2301.07041', returns latest version), or a PubMed Central identifier with a case-insensitive PMC prefix followed by digits (e.g., 'PMC3855844' or 'pmc3855844'; normalized to canonical uppercase 'PMC...' before resolving against the pubmed partition). A DOI also works (e.g., '10.1038/nmeth.2019'), as do common labelled or linked forms such as 'doi:…', 'arXiv:…' or a doi.org link. A Valency Hub work id (e.g., 'W_k7pm3xn2', or 'W_k7pm3xn2_v2' for one version) also works; a Hub work hosted from arXiv is answered from its arXiv record. |
 | `sources` | `array` | no | Corpus sources to read, as list_sources names them (e.g., 'pubmed', 'arxiv', 'biorxiv', 'medrxiv', 'psyarxiv', 'chemrxiv', 'socarxiv', 'eartharxiv'). Naming sources speeds up the query via partition pruning. Omit to read every enabled source. An empty list is the same as omitting it: every source enabled for the account. An unknown name is an error; a name turned off for the account, or one list_sources does not list for it, is left out and named in `warnings`. When list_sources returns `collections`, a collection's source (collection:<id>) reads only that collection's papers; it cannot be mixed with corpus sources. To find a collection not in that list, or to turn a pasted collection link or slug into its collection:<id>, call list_sources with collection_query (and collection_scope 'public' for published and curated collections); page on with collection_cursor. |
 
 Sample parameters:
@@ -1566,7 +1566,7 @@ Generated JSON parameter schema:
     "type": "integer"
   },
   "paper_id": {
-    "description": "Paper ID — a versioned ID (e.g., '2301.07041v3'), a base ID (e.g., '2301.07041', returns latest version), or a PubMed Central identifier with a case-insensitive PMC prefix followed by digits (e.g., 'PMC3855844' or 'pmc3855844'; normalized to canonical uppercase 'PMC...' before resolving against the pubmed partition). A Valency Hub work id (e.g., 'W_k7pm3xn2', or 'W_k7pm3xn2_v2' for one version) also works; a Hub work hosted from arXiv is answered from its arXiv record.",
+    "description": "Paper ID — a versioned ID (e.g., '2301.07041v3'), a base ID (e.g., '2301.07041', returns latest version), or a PubMed Central identifier with a case-insensitive PMC prefix followed by digits (e.g., 'PMC3855844' or 'pmc3855844'; normalized to canonical uppercase 'PMC...' before resolving against the pubmed partition). A DOI also works (e.g., '10.1038/nmeth.2019'), as do common labelled or linked forms such as 'doi:…', 'arXiv:…' or a doi.org link. A Valency Hub work id (e.g., 'W_k7pm3xn2', or 'W_k7pm3xn2_v2' for one version) also works; a Hub work hosted from arXiv is answered from its arXiv record.",
     "type": "string"
   },
   "sources": {
@@ -1593,7 +1593,7 @@ Parameters:
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `paper_id` | `string` | yes | Paper ID — either a base_id (e.g., '2301.07041') or a versioned ID (e.g., '2301.07041v2'). If versioned, the version suffix is stripped automatically. A Valency Hub work id (e.g., 'W_k7pm3xn2', or 'W_k7pm3xn2_v2' for one version) also works; a Hub work hosted from arXiv is answered from its arXiv record. |
+| `paper_id` | `string` | yes | Paper ID — either a base_id (e.g., '2301.07041') or a versioned ID (e.g., '2301.07041v2'). If versioned, the version suffix is stripped automatically. A DOI also works (e.g., '10.1038/nmeth.2019'), as do common labelled or linked forms such as 'doi:…', 'arXiv:…' or a doi.org link. A Valency Hub work id (e.g., 'W_k7pm3xn2', or 'W_k7pm3xn2_v2' for one version) also works; a Hub work hosted from arXiv is answered from its arXiv record. |
 | `sources` | `array` | no | Corpus sources to read, as list_sources names them (e.g., 'pubmed', 'arxiv', 'biorxiv', 'medrxiv', 'psyarxiv', 'chemrxiv', 'socarxiv', 'eartharxiv'). Naming sources speeds up the query via partition pruning. Omit to read every enabled source. An empty list is the same as omitting it: every source enabled for the account. An unknown name is an error; a name turned off for the account, or one list_sources does not list for it, is left out and named in `warnings`. When list_sources returns `collections`, a collection's source (collection:<id>) reads only that collection's papers; it cannot be mixed with corpus sources. To find a collection not in that list, or to turn a pasted collection link or slug into its collection:<id>, call list_sources with collection_query (and collection_scope 'public' for published and curated collections); page on with collection_cursor. |
 
 Sample parameters:
@@ -1612,7 +1612,7 @@ Generated JSON parameter schema:
 ```json
 {
   "paper_id": {
-    "description": "Paper ID — either a base_id (e.g., '2301.07041') or a versioned ID (e.g., '2301.07041v2'). If versioned, the version suffix is stripped automatically. A Valency Hub work id (e.g., 'W_k7pm3xn2', or 'W_k7pm3xn2_v2' for one version) also works; a Hub work hosted from arXiv is answered from its arXiv record.",
+    "description": "Paper ID — either a base_id (e.g., '2301.07041') or a versioned ID (e.g., '2301.07041v2'). If versioned, the version suffix is stripped automatically. A DOI also works (e.g., '10.1038/nmeth.2019'), as do common labelled or linked forms such as 'doi:…', 'arXiv:…' or a doi.org link. A Valency Hub work id (e.g., 'W_k7pm3xn2', or 'W_k7pm3xn2_v2' for one version) also works; a Hub work hosted from arXiv is answered from its arXiv record.",
     "type": "string"
   },
   "sources": {
@@ -2707,7 +2707,7 @@ Action slug: `search-by-venue`
 
 Price: `5` credits
 
-Searches papers by publication venue — the journal or conference a paper was published in Find papers published in a specific journal or conference — their publication venue. Search papers by publication venue using the journal_ref field. Finds papers published in specific journals or conferences. Accepts a single venue string or a list of synonyms (e.g. ['ICRA', 'International Conference on Robotics and Automation']) to OR-match across the acronym and the full conference title. Use include_comments=true to ALSO match the arxiv comments field — essential for RECENT conferences whose acceptance notes live only there. The journal_ref field is populated for ~270K papers. Tips: • looking for papers published in / appearing in a specific journal or conference (e.g. 'papers in Nature', 'NeurIPS papers', 'published in MNRAS'): Pass the journal or conference name as venue. This is the right tool when the user names a publication venue rather than a topic or author. • searching for conference papers: Use short venue names like 'NeurIPS', 'Nature', 'Physical Review' for best results. • a conference goes by both an acronym and a long name: Pass venue as a list of synonyms to OR-match, e.g. ['ICRA', 'International Conference on Robotics and Automation']. This catches papers whose journal_ref uses one spelling while others use the other. • searching for a RECENT or UPCOMING conference (papers accepted but not yet published): Set include_comments=true. Acceptance info for upcoming conferences (e.g. 'Accepted to ICRA 2026') typically lives only in the arxiv comments field — journal_ref is usually empty until camera-ready. If this returns nothing, call search_by_comments directly: it skips the journal_ref branch entirely, which is the right default when you only expect comment-field matches. • too many results: Add a category filter to narrow results to a specific research domain. • searching for topical papers within a venue: Use the query parameter to filter by abstract content (e.g., venue='MNRAS', query='machine learning transient'). Results will be ranked by relevance instead of recency.
+Searches papers by publication venue — the journal or conference a paper was published in Find papers published in a specific journal or conference — their publication venue. Search papers by publication venue using the journal_ref field. Finds papers published in specific journals or conferences. Accepts a single venue string or a list of synonyms (e.g. ['ICRA', 'International Conference on Robotics and Automation']) to OR-match across the acronym and the full conference title. Use include_comments=true to ALSO match the arxiv comments field — essential for RECENT conferences whose acceptance notes live only there. Most published journal articles carry a journal_ref; many preprints do not, so a miss does not mean the corpus lacks the venue. Journal articles usually spell out the full journal name, preprints often abbreviate it: pass both (e.g. ['Journal of Rheology', 'J. Rheol.']). Among the most recent matches, papers whose journal_ref names the venue exactly rank first, then names that start with it, then the rest (e.g. 'Macromolecules' before 'Biomacromolecules'), unless sort_by='citations' or include_comments=true. Tips: • looking for papers published in / appearing in a specific journal or conference (e.g. 'papers in Nature', 'NeurIPS papers', 'published in MNRAS'): Pass the journal or conference name as venue. This is the right tool when the user names a publication venue rather than a topic or author. • searching for conference papers: Use short venue names like 'NeurIPS', 'Nature', 'Physical Review' for best results. • a conference goes by both an acronym and a long name: Pass venue as a list of synonyms to OR-match, e.g. ['ICRA', 'International Conference on Robotics and Automation']. This catches papers whose journal_ref uses one spelling while others use the other. • searching for a RECENT or UPCOMING conference (papers accepted but not yet published): Set include_comments=true. Acceptance info for upcoming conferences (e.g. 'Accepted to ICRA 2026') typically lives only in the arxiv comments field — journal_ref is usually empty until camera-ready. If this returns nothing, call search_by_comments directly: it skips the journal_ref branch entirely, which is the right default when you only expect comment-field matches. • too many results: Add a category filter to narrow results to a specific research domain. • searching for topical papers within a venue: Use the query parameter to filter by abstract content (e.g., venue='MNRAS', query='machine learning transient'). Results are ranked by venue-name match, then by relevance instead of recency; by relevance alone with include_comments=true, by citation count with sort_by='citations'.
 
 Parameters:
 

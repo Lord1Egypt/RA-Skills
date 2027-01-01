@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""生成 Windows 双击启动脚本（GBK + CRLF，符合项目 bat 规范）。
+"""生成 Windows 双击启动脚本（UTF-8 + CRLF，符合项目 bat 规范）。
 
 技能市场不接受 .bat 扩展名随包分发，所以启动脚本改为本地生成：
 
@@ -14,7 +14,7 @@ import sys
 
 BAT = """@echo off
 rem 由 make_launcher.py 生成，可随时重新生成；请勿手工编辑
-chcp 936 >nul 2>nul
+chcp 65001 >nul 2>nul
 title 微信文档管理器
 color 0A
 echo ====================================
@@ -74,10 +74,10 @@ def target_dir():
 def main():
     out_dir = target_dir()
     out = os.path.join(out_dir, NAME)
-    data = BAT.replace("\r\n", "\n").replace("\n", "\r\n").encode("gbk")
+    data = BAT.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8")
     with open(out, "wb") as f:
         f.write(data)
-    print("已生成：%s（%d 字节，GBK/CRLF）" % (out, len(data)))
+    print("已生成：%s（%d 字节，UTF-8/CRLF）" % (out, len(data)))
     print("双击该文件即可启动；同目录下需有 wechat_manager.py。")
     return 0
 

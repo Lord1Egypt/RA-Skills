@@ -17,16 +17,46 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import NamedTuple
 
-DEFAULT_API = os.environ.get("WISH_API", "https://wishwish.ru")
+DEFAULT_API = "https://wishwish.ru"
 SCOPES = ["wishlist:read", "wishlist:write", "friends:read", "friends:write"]
 SANTA_SCOPES = ["santa:read", "santa:write", "santa:mine"]
 CONFIG_DIR = Path(os.environ.get("WISH_CONFIG_DIR", Path.home() / ".config" / "wish"))
 PROFILE = os.environ.get("WISH_PROFILE", "default")
 
 
+def api_origin(value: str) -> str:
+    from urllib.parse import urlsplit
+
+    error = "Проверьте WISH_API. Нужен адрес HTTPS без пути и учётных данных."
+    if not isinstance(value, str) or any(c.isspace() or c == "\\" for c in value):
+        raise CliError(error)
+    try:
+        parsed = urlsplit(value)
+        port = parsed.port
+    except ValueError as exc:
+        raise CliError(error) from exc
+    local = parsed.hostname in ("localhost", "127.0.0.1", "::1")
+    if (
+        not parsed.hostname or parsed.username is not None or port == 0
+        or parsed.path not in ("", "/") or parsed.query or parsed.fragment
+        or (parsed.scheme != "https" and not (local and parsed.scheme == "http"))
+    ):
+        raise CliError(error)
+    return f"{parsed.scheme}://{parsed.netloc}"
+
+
 def api_base() -> str:
-    """Env wins, then the API saved at login, then the built-in default."""
-    return os.environ.get("WISH_API") or (load_creds() or {}).get("api") or DEFAULT_API
+    """Public lookups can target a different server without sending credentials."""
+    return api_origin(os.environ.get("WISH_API") or (load_creds() or {}).get("api", DEFAULT_API))
+
+
+def profile_api(creds: dict) -> str:
+    """Only send credentials to the server used at login."""
+    saved = api_origin(creds.get("api", DEFAULT_API))
+    override = os.environ.get("WISH_API")
+    if override and api_origin(override) != saved:
+        raise CliError("WISH_API не совпадает с адресом профиля. Выберите другой WISH_PROFILE.")
+    return saved
 
 
 def creds_path() -> Path:
@@ -237,7 +267,7 @@ def request_with_refresh(
     creds = load_creds()
     if creds is None:
         raise CliError("Не подключено. Запустите python3 wish.py login.")
-    base = api_base()
+    base = profile_api(creds)
     url = f"{base}{path}"
     can_retry = method == "GET" or bool((headers or {}).get("Idempotency-Key"))
     can_refresh = True
@@ -268,11 +298,12 @@ def request_with_refresh(
 
 
 def cmd_login(args: argparse.Namespace) -> int:
+    base = api_origin(os.environ.get("WISH_API") or DEFAULT_API)
     label = args.label or "Wishwish CLI"
     scopes = SCOPES + SANTA_SCOPES if args.santa else SCOPES
     started = _request(
         "POST",
-        f"{DEFAULT_API}/cli/device",
+        f"{base}/cli/device",
         json_body={"client_label": label, "scopes": scopes},
         timeout=20,
     )
@@ -306,7 +337,7 @@ def cmd_login(args: argparse.Namespace) -> int:
         try:
             polled = _request(
                 "POST",
-                f"{DEFAULT_API}/cli/device/token",
+                f"{base}/cli/device/token",
                 json_body={"device_code": data["device_code"]},
                 timeout=20,
             )
@@ -340,7 +371,7 @@ def cmd_login(args: argparse.Namespace) -> int:
                 raise CliError("В ответе сервера нет токенов.", polled.status_code)
             save_creds(
                 {
-                    "api": DEFAULT_API,
+                    "api": base,
                     "access_token": body["access_token"],
                     "refresh_token": body["refresh_token"],
                     "expires_in": body.get("expires_in"),
@@ -352,7 +383,7 @@ def cmd_login(args: argparse.Namespace) -> int:
                 me = response_data(
                     _request(
                         "GET",
-                        f"{DEFAULT_API}/api/v1/me",
+                        f"{base}/api/v1/me",
                         headers={"Authorization": f"Bearer {body['access_token']}"},
                         timeout=20,
                     )
@@ -657,8 +688,13 @@ def cmd_edit(args: argparse.Namespace) -> int:
 
 
 def cmd_rm(args: argparse.Namespace) -> int:
-    if not args.wishlist.strip():
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", args.wishlist):
         raise CliError("Нужен id вишлиста", code=2)
+    if not sys.stdin.isatty():
+        raise CliError("Подтвердите удаление в личном терминале или на сайте.", code=2)
+    print(f"Для удаления вишлиста введите его id {args.wishlist}", file=sys.stderr, flush=True)
+    if sys.stdin.readline().strip() != args.wishlist:
+        raise CliError("Удаление отменено.", code=2)
     response = request_with_refresh("DELETE", f"/api/v1/wishlists/{args.wishlist}")
     check_status(response, 204)
     if args.json:
@@ -712,7 +748,7 @@ def _santa_code(value: str, base: str) -> str:
 def cmd_open(args: argparse.Namespace) -> int:
     """Resolve an original shared link, never follow arbitrary URLs or accept an invite."""
     link = _private_input("Ссылка Wishwish: ", 2048)
-    base = api_base().rstrip("/")
+    base = api_base()
     if len(link) > 2048 or not (link == base or link.startswith(base + "/")):
         raise CliError("Передайте ссылку этого сервиса через stdin.", code=2)
     path = link[len(base) :]
@@ -797,7 +833,7 @@ def cmd_friends(args: argparse.Namespace) -> int:
         data = _send_invite(args, path + "/invites", None, 201)
         result = {key: data[key] for key in ("link", "expires_at") if key in data}
     elif args.action == "accept":
-        prefix = api_base().rstrip("/") + "/f/"
+        prefix = api_base() + "/f/"
         link = _private_input("Ссылка-приглашение: ", len(prefix) + 128)
         match = re.fullmatch(re.escape(prefix) + r"([A-Za-z0-9_-]{10,128})", link)
         if not match:
@@ -929,7 +965,7 @@ def cmd_santa(args: argparse.Namespace) -> int:
             payload["excluded_pairs"] = [[str(a), str(b)] for a, b in args.exclude]
     if action in ("inspect", "join"):
         raw = _private_input("Код или ссылка приглашения: ", 2048)
-        payload["code"] = _santa_code(raw, api_base().rstrip("/"))
+        payload["code"] = _santa_code(raw, api_base())
     url = "/api/v1/santa" + path.format(**vars(args))
     if action in ("create", "invite"):
         result = _send_invite(args, url, payload or None, 201 if action == "create" else 200)
@@ -959,7 +995,7 @@ def main(argv: list[str] | None = None) -> int:
         epilog='Пример: python3 wish.py new "Подарки" --items items.json --json',
     )
     parser.set_defaults(json=False)
-    parser.add_argument("--version", action="version", version="wish 0.6.0")
+    parser.add_argument("--version", action="version", version="wish 0.7.0")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     login = sub.add_parser("login", interactive=True, help="подключить устройство по коду")
@@ -1072,7 +1108,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     imp.set_defaults(func=cmd_import)
 
-    rm = sub.add_parser("rm", help="удалить вишлист")
+    rm = sub.add_parser("rm", help="удалить вишлист после подтверждения в терминале")
     rm.add_argument("wishlist")
     rm.set_defaults(func=cmd_rm)
 

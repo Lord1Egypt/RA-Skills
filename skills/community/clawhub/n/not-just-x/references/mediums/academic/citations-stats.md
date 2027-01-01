@@ -17,5 +17,8 @@ Use when: reference lists, in-text citations, p-values, percentages, tables, and
 - A disclosure without the tool, version, dates, purpose and sections; or deleting an AI-use note.
 
 ## Example
-Before: "Sleep loss is common among students and weakens recall (Lee, 2019; Sari, 2021; Okafor, 2022)."
-After: "Sleep loss is common among students (Lee, 2019) and linked to weaker recall (Sari, 2021), although one study found no link (Okafor, 2022)."
+Before: "Sleep loss is common among students and weakens recall (Lee, 2019; Sari, 2021; Okafor, 2022). Lee studied 88 students. Sari tested recall after restricted sleep. Okafor found no link."
+
+After: "Lee (2019) found sleep loss common among 88 students, and Sari (2021) linked restricted sleep to weaker recall. Okafor (2022) found no link."
+
+The edit keeps each citation on the claim the draft gave it. If the draft only put all three citations after one combined sentence, keep that placement and ask the author which source supports which part; do not assign findings to sources to make the sentence look precise.

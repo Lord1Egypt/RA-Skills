@@ -17,23 +17,21 @@ Use when: inline comments, docstrings, TODO notes and comments inside a diff.
 - Rewriting test-matched log or error strings.
 
 ## Example
+Documentation example only; the skill never executes this snippet.
 Before:
 ```python
-# This function handles sending rows to the warehouse API
-def send(rows):
-    # Loop through the rows in batches of 25
-    for i in range(0, len(rows), 25):
-        # The API rejects more than 25 rows per call
-        post(rows[i:i + 25])
-        time.sleep(2)
+# This function formats a price for the receipt
+def format_price(cents):
+    # Divide by 100 to get the currency units
+    total = f"{cents // 100}.{cents % 100:02d}"
+    # Return the result
+    return total
 ```
 After:
 ```python
-def send(rows):
-    for i in range(0, len(rows), 25):
-        # The API rejects more than 25 rows per call
-        post(rows[i:i + 25])
-        time.sleep(2)
+def format_price(cents):
+    # Cents stay integers so the printed amount never drifts from the stored price
+    return f"{cents // 100}.{cents % 100:02d}"
 ```
 
 The only comment left gives a reason; why it sleeps is still a question for the user.

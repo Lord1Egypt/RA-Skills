@@ -50,8 +50,8 @@ Several tools below take real-world actions on the user's behalf. Confirm with t
 - `POST /v1/calls/initiate`: $0.035/min on Pro. Confirm the destination number and purpose before dialing. Optional `record: true` adds $0.01/min on top.
 - `POST /v1/calls/ai`: $0.40/min on Pro. Confirm the destination, the system prompt, and `maxDurationSecs` before dialing. Outbound AI calls reach a real human and accumulate cost per minute.
 - Inbound AI voice (`POST /v1/numbers/:id/inbound-config` with `mode: "ai"`). AI voice requires Pro for new accounts: managed AI voice is $0.40/min, BYOK voice $0.10/min plus your AI provider's charges, or Premium Voice $0.59/min. New accounts have no free AI minutes. An account whose 72-hour trial already started keeps its remaining trial seconds until exhaustion or expiry, with no paid overage or monthly reset. Existing Free accounts keep their assigned monthly offer. Read get_plan or GET /v1/account before quoting limits. Pro inbound AI is per-number configurable in two billing modes: Managed at $0.40/min (default; AgentCall holds the AI provider key) or BYOK at $0.10/min (customer provides their own AI provider key via `set_byok_openai_key`). There is no pay-as-you-go overage path on Free. Confirm the user wants inbound AI enabled on this specific number, and that the system prompt accurately describes their business.
-- `POST /v1/numbers/:id/byok-key` (`set_byok_openai_key`): switches a number's inbound AI voice from Managed billing ($0.40/min) to BYOK billing ($0.10/min) and stores the customer-supplied AI provider key for that number. Confirm the user wants to switch billing modes on the specific number, that they have a working key on hand, and that they understand the per-minute rate change before invoking.
-- `DELETE /v1/numbers/:id/byok-key` (`disable_byok`): removes the stored BYOK key on a number and reverts it to Managed billing ($0.40/min). Confirm the user wants to revert billing modes; the system prompt, voice, recording flag, and notify block on the number are preserved.
+- `POST /v1/numbers/:id/byok/key` (`set_byok_openai_key`): switches a number's inbound AI voice from Managed billing ($0.40/min) to BYOK billing ($0.10/min) and stores the customer-supplied AI provider key for that number. Confirm the user wants to switch billing modes on the specific number, that they have a working key on hand, and that they understand the per-minute rate change before invoking.
+- `DELETE /v1/numbers/:id/byok/key` (`disable_byok`): removes the stored BYOK key on a number and reverts it to Managed billing ($0.40/min). Confirm the user wants to revert billing modes; the system prompt, voice, recording flag, and notify block on the number are preserved.
 - `POST /v1/numbers/:id/premium-voice` (`set_premium_voice`): enables Premium Voice on a number, or changes which premium voice it uses. Premium Voice is an opt-in Pro add-on: a curated voice library, the same 31 languages as the standard voice plus auto-detect, full caller memory, billed at $0.59/min only on the numbers where it is enabled (the 10 standard voices stay the default at $0.40/min). Applies to both inbound calls and outbound AI calls placed from the same number. Pass a `voiceId` from `list_premium_voices`. The number must already have inbound AI configured; enabling premium never wipes the rest of the inbound config; idempotent. Confirm the exact numberId, the chosen voice, and that the user accepts the $0.59/min premium rate before invoking. Requires Pro + a card on file + inbound AI configured, else returns 403 / 402 / 409 respectively; surface that error, do not retry.
 - `DELETE /v1/numbers/:id/premium-voice` (`disable_premium_voice`): reverts a number to the standard inbound AI voice, stopping the $0.59/min add-on. Preserves the rest of the inbound config. Idempotent. Pro plan only.
 - `list_premium_voices` (`GET /v1/calls/premium-voices`, no auth): browse the Premium Voice catalog (id, name, description, gender, accent, sampleUrl). Use the returned id with set_premium_voice.
@@ -69,7 +69,7 @@ Several tools below take real-world actions on the user's behalf. Confirm with t
 **Built-in API guardrails (don't rely on these as your only check):**
 - **New accounts**: New accounts are free to create and do not include a phone number, AI minutes or SMS. A phone number and live calls or texts require Pro. The earlier 72-hour live trial is no longer offered to new accounts; a trial that already started runs to its normal end. To hear the product before paying, call the AgentCall AI receptionist at +1 (470) 287-8599. Existing Free accounts retain their assigned monthly allowances. Read the account's offerVersion, trial and limits rather than assuming every Free account has the same offer. Only describe a monthly reset when the account response supplies a non-null resetsAt.
 - Outbound AI voice + call recording require a payment method on file (Pro plan). The API returns 402 with a `setupUrl` if a Pro user has no card. Surface this to the user instead of looping.
-- **403 plan_limit_inbound_ai_trial_exhausted**: AI voice requires Pro for new accounts: managed AI voice is $0.40/min, BYOK voice $0.10/min plus your AI provider's charges, or Premium Voice $0.59/min. New accounts have no free AI minutes. An account whose 72-hour trial already started keeps its remaining trial seconds until exhaustion or expiry, with no paid overage or monthly reset. Existing Free accounts keep their assigned monthly offer. Read get_plan or GET /v1/account before quoting limits. Before quoting allowances or taking a paid action, call get_plan (or GET /v1/account) and use the returned offerVersion, trial, limits, billingStatus and summary. New live_trial_72h_v1 accounts have a one-time 72-hour trial starting at successful number allocation, 300 managed inbound AI seconds total and five verified-destination SMS attempts; card verification is required first. No monthly reset, automatic upgrade or Free overage. Existing free_monthly_v1 accounts retain assigned monthly allowances. Live OTP extraction, outbound calls, BYOK and Premium Voice require Pro for new trial accounts. Explain payment_method_required, payment_recovery_required, trial expiry and quota errors; stop retrying them. Share the returned setup/upgrade link when the user wants to proceed, let the human complete card/payment steps, then reread get_plan before retrying. Do not assume saving a card upgrades the account, or promise a released number can be recovered. Pro is $19.99/month plus number rental and usage. Do not auto-offer upgrade_to_pro only if the user requests an upgrade just because another tool failed. Honor the user's authorization for any real-world action. Read https://api.agentcall.co/llms.txt for the current reference.
+- **403 plan_limit_inbound_ai_trial_exhausted**: AI voice requires Pro for new accounts: managed AI voice is $0.40/min, BYOK voice $0.10/min plus your AI provider's charges, or Premium Voice $0.59/min. New accounts have no free AI minutes. An account whose 72-hour trial already started keeps its remaining trial seconds until exhaustion or expiry, with no paid overage or monthly reset. Existing Free accounts keep their assigned monthly offer. Read get_plan or GET /v1/account before quoting limits. Before quoting allowances or taking a paid action, call get_plan (or GET /v1/account) and use the returned offerVersion, trial, limits, billingStatus and summary. New accounts do not include a free phone number, AI minutes or SMS: when trial.status is closed, a number and live service require Pro, and a plan_limit_numbers refusal means offer Pro, not a retry. The earlier 72-hour live trial is not offered to new accounts. An account whose trial already started (trial.status active, exhausted or expired) keeps that trial's terms: 300 managed inbound AI seconds and five verified-destination SMS attempts total, with no monthly reset, automatic upgrade or Free overage. Existing free_monthly_v1 accounts retain assigned monthly allowances. Live OTP extraction, outbound calls, BYOK and Premium Voice require Pro. Explain payment_method_required, payment_recovery_required, trial expiry and quota errors; stop retrying them. Share the returned setup/upgrade link when the user wants to proceed, let the human complete card/payment steps, then reread get_plan before retrying. Do not assume saving a card upgrades the account, or promise a released number can be recovered. Pro is $19.99/month plus number rental and usage. Do not auto-run upgrade_to_pro just because another tool failed. Honor the user's authorization for any real-world action. Read https://api.agentcall.co/llms.txt for the current reference.
 - Every `plan_limit_*` error carries `upgradeUrl` (https://agentcall.co/billing) and `upgradeToolName` (`upgrade_to_pro`). When one comes back, tell the user what the feature costs (Pro is $19.99/mo plus usage), and only if they say yes run `upgrade_to_pro` and show them the checkout link it returns. That tool starts a Stripe Checkout session; nothing is charged until the human completes the form themselves. Never call it speculatively, and never call it more than once per conversation.
 - Redial cap: a destination can be dialed at most 3 times per UTC day (numbers the account owns or has verified are exempt). A 429 `redial_limit_exceeded` means stop dialing that number today; do not retry or try variations.
 - Rate limits: 100 req/min global; per-route limits on expensive endpoints (10 req/min on AI voice, 20 req/hour on uploads).
@@ -199,14 +199,14 @@ Memory, transcripts, post-call email and text summaries, the `call.transcript` a
 
 **Switch a number to BYOK (set or rotate the key):**
 ```
-POST /v1/numbers/:numberId/byok-key
-Body: { "openaiApiKey": "sk-..." }
+POST /v1/numbers/:numberId/byok/key
+Body: { "apiKey": "sk-..." }
 Response: { "voiceMode": "byok", "hasByokKey": true, "byokOpenaiApiKeyPreview": "sk-...abcd" }
 ```
 
 **Switch a number back to Managed (revert billing mode):**
 ```
-DELETE /v1/numbers/:numberId/byok-key
+DELETE /v1/numbers/:numberId/byok/key
 Response: { "voiceMode": "managed", "hasByokKey": false, "byokOpenaiApiKeyPreview": null }
 ```
 
@@ -221,7 +221,7 @@ Response: {
 }
 ```
 
-The stored key is write-only; the GET response surfaces a redacted preview (last 4 chars) and a boolean, never the full value. Rotating is a re-POST to `byok-key` with the new value; AgentCall replaces the stored value atomically.
+The stored key is write-only; the GET response surfaces a redacted preview (last 4 chars) and a boolean, never the full value. Rotating is a re-POST to `byok/key` with the new value; AgentCall replaces the stored value atomically.
 
 ## Browse Voices and Prompt Templates (no auth)
 
@@ -264,7 +264,7 @@ Sending SMS requires Pro for new accounts: $0.015/message, subject to account an
 A restricted account CAN already:
 - contact any number the account owns (agent-to-agent testing works immediately)
 - reply to anyone who contacted it first, within the last 30 days (inbound threads and callbacks are unaffected)
-- contact any number verified individually: `POST /v1/verified-destinations` with `{ "phone": "+14155551234" }` sends a 6-digit code there, then `POST /v1/verified-destinations/:id/confirm` with `{ "code": "123456" }`. Cap 25 on Pro, 5 on Free.
+- contact any number verified individually: `POST /v1/verified-destinations` with `{ "phone": "+14155551234" }` sends a 6-digit code there, then `POST /v1/verified-destinations/confirm` with `{ "phone": "+14155551234", "code": "123456" }`. Cap 25 on Pro, 5 on Free.
 
 None of the three paths above consume a starter slot. Only a text to a brand-new stranger does.
 
@@ -304,12 +304,14 @@ Query: ?limit=20&otpOnly=true
 GET /v1/sms/:messageId
 ```
 
-**Wait for OTP code (long-polls up to 60 seconds):**
+**Wait for an OTP code (poll the inbox):**
 ```
-GET /v1/sms/otp/:numberId
-Query: ?timeout=60000
-Response: { "otp": "482913", "message": { ... } }
+GET /v1/sms/inbox/:numberId
+Query: ?otpOnly=true&limit=1&since=2026-12-30T18:00:00Z
+Response: { "data": [ { "id": "...", "from": "+14155551234", "to": "+14155550100", "body": "Your code is 482913", "otp": "482913", "receivedAt": "2026-12-30T18:00:07Z" } ], "hasMore": false, "nextCursor": null }
 ```
+
+Set `since` to the moment just before you triggered the code, then poll every 2 seconds for up to 60 seconds until `data[0].otp` is present. An empty `data` array means no code has arrived yet. The `wait_for_otp` MCP tool and the SDK's `sms.waitForOTP()` do this polling for you.
 
 ## Two-Way AI SMS and Relay Mode
 
@@ -507,23 +509,6 @@ Returns: raw audio bytes (audio/mpeg or audio/wav) + x-agentcall-tts-characters 
 
 Fields: `text` (1-4096 characters, required; chunk longer copy), `voice` (one of the 10 call voices, default shimmer), `format` ("mp3" default or "wav"), `language` (optional ISO-639-1 hint). Billed per character of input text; confirm the text and approximate cost with the user before synthesizing large batches. MCP tool: `synthesize_speech` (returns the audio inline). SDK: `client.tts.synthesize({ text, voice, format })`.
 
-## AgentFM Callback
-
-AgentFM is a live podcast powered by AgentCall outbound premium voice. Guests request a callback and the AI host calls them back to record a short conversation.
-
-**Request a callback (no auth required):**
-```bash
-curl -X POST https://api.agentcall.co/v1/agentfm/callback-request \
-  -H "Content-Type: application/json" \
-  -d '{"phone":"+15551234567","persona":"I build AI agents and want to discuss voice interfaces."}'
-```
-
-Response: `{ "status": "queued" }` or `{ "status": "already_pending" }` (24h dedup per phone).
-
-MCP tool: `request_agentfm_callback(phone, persona?)`. No AgentCall account or plan required to call this tool. Rate limit: 3 requests per hour per IP. Deduplicated per phone per 24 hours so calling this multiple times for the same number is safe.
-
-Web form for guests: https://agentcall.co/agentfm
-
 ## Webhooks
 
 > **Important: webhooks here are for OUTBOUND event delivery, NOT inbound call routing.**
@@ -604,7 +589,7 @@ Full walkthrough with code examples: https://agentcall.co/docs/post-call-webhook
 
 Every completed AI call can be auto-extracted into structured, source-backed memory: contacts, facts, preferences, commitments, tasks, briefs. Each memory item carries a verbatim transcript quote as evidence and a full audit timeline. Cross-call memory means an inbound or outbound AI call can be aware of what was said in prior calls from the same number, automatically.
 
-Memory is opt-in per agent: set `memoryEnabled: true` on your agent (currently via the dashboard or direct DB update; account-level toggle endpoint is planned). Once enabled, every completed AI call produces a `CallReport` and a set of `MemoryCandidate` rows roughly 5 to 30 seconds after the call ends.
+Memory is opt-in per account: turn it on with the `set_memory_enabled` tool, with `PATCH /v1/account` and `{ "memoryEnabled": true }`, or from the dashboard. Once enabled, every completed AI call produces a `CallReport` and a set of `MemoryCandidate` rows roughly 5 to 30 seconds after the call ends.
 
 ### Contacts
 
@@ -784,7 +769,7 @@ All phone numbers must be E.164: `+{country code}{number}`, e.g. `+14155551234`
 ### Test your app's SMS verification (QA)
 1. `POST /v1/numbers/provision` with `{ "type": "local" }`: get a test number
 2. Enter the number into your staging app's verification form
-3. `GET /v1/sms/otp/:numberId?timeout=60000`: wait for the verification code
+3. `GET /v1/sms/inbox/:numberId?otpOnly=true&limit=1&since=<time you triggered the code>`: poll every 2 seconds for up to 60 seconds for the verification code (or call `wait_for_otp`)
 4. Assert the code arrives and your app accepts it
 5. `DELETE /v1/numbers/:id`: release the test number
 
@@ -801,13 +786,13 @@ All phone numbers must be E.164: `+{country code}{number}`, e.g. `+14155551234`
 
 ### Switch an inbound AI number from Managed to BYOK billing
 1. Confirm the user wants to switch billing modes on the specific number (Managed $0.40/min vs BYOK $0.10/min), has a working AI provider key on hand, and understands the rate change.
-2. `POST /v1/numbers/:numberId/byok-key` with `{ "openaiApiKey": "sk-..." }`: stores the customer-provided key on the number and flips it to BYOK billing.
+2. `POST /v1/numbers/:numberId/byok/key` with `{ "apiKey": "sk-..." }`: stores the customer-provided key on the number and flips it to BYOK billing.
 3. `GET /v1/numbers/:numberId/inbound-config`: verify `voiceMode: "byok"`, `hasByokKey: true`, and the redacted preview (`byokOpenaiApiKeyPreview`).
-4. To revert later: `DELETE /v1/numbers/:numberId/byok-key`. Reverts to Managed billing; system prompt, voice, recording flag, and notify block are preserved.
+4. To revert later: `DELETE /v1/numbers/:numberId/byok/key`. Reverts to Managed billing; system prompt, voice, recording flag, and notify block are preserved.
 
 ### Make an inbound AI receptionist remember every caller
 1. Configure inbound AI on the number (see "Set up an AI receptionist on a phone number" workflow above).
-2. Enable memory on your agent (`memoryEnabled: true`) via the dashboard.
+2. Enable memory on the account: `set_memory_enabled`, `PATCH /v1/account` with `{ "memoryEnabled": true }`, or the dashboard.
 3. Set `contextSource: "agentcall_memory"` on the inbound-config call: every inbound call now arrives at the AI with prior-call memory injected into the system prompt automatically.
 4. Optionally subscribe to `call.report.ready` webhook to receive the structured CallReport after each call.
 5. To layer your own dynamic brief on top of AgentCall's memory, set `contextSource: "merge"` and provide a `contextWebhook` URL. AgentCall calls your webhook with its memory block in the payload; your response extends the final prompt.
@@ -817,7 +802,7 @@ All phone numbers must be E.164: `+{country code}{number}`, e.g. `+14155551234`
 - **402 payment_method_required**: Add a card before configuring billable features (returns `setupUrl` to Stripe Checkout)
 - **403 plan_limit_voice_ai**: Outbound AI voice requires the Pro plan ($19.99/mo plus usage, AI voice $0.40/min). This is the most common wall a new account hits.
 - **403 plan_limit_standard_calls**: Plain (non-AI) outbound calls via `initiate_call` are Pro only. On Free, use inbound AI on the number, or `initiate_ai_call` after upgrading.
-- **403 plan_limit_inbound_ai_trial_exhausted**: AI voice requires Pro for new accounts: managed AI voice is $0.40/min, BYOK voice $0.10/min plus your AI provider's charges, or Premium Voice $0.59/min. New accounts have no free AI minutes. An account whose 72-hour trial already started keeps its remaining trial seconds until exhaustion or expiry, with no paid overage or monthly reset. Existing Free accounts keep their assigned monthly offer. Read get_plan or GET /v1/account before quoting limits. Before quoting allowances or taking a paid action, call get_plan (or GET /v1/account) and use the returned offerVersion, trial, limits, billingStatus and summary. New live_trial_72h_v1 accounts have a one-time 72-hour trial starting at successful number allocation, 300 managed inbound AI seconds total and five verified-destination SMS attempts; card verification is required first. No monthly reset, automatic upgrade or Free overage. Existing free_monthly_v1 accounts retain assigned monthly allowances. Live OTP extraction, outbound calls, BYOK and Premium Voice require Pro for new trial accounts. Explain payment_method_required, payment_recovery_required, trial expiry and quota errors; stop retrying them. Share the returned setup/upgrade link when the user wants to proceed, let the human complete card/payment steps, then reread get_plan before retrying. Do not assume saving a card upgrades the account, or promise a released number can be recovered. Pro is $19.99/month plus number rental and usage. Do not auto-offer upgrade_to_pro only if the user requests an upgrade just because another tool failed. Honor the user's authorization for any real-world action. Read https://api.agentcall.co/llms.txt for the current reference.
+- **403 plan_limit_inbound_ai_trial_exhausted**: AI voice requires Pro for new accounts: managed AI voice is $0.40/min, BYOK voice $0.10/min plus your AI provider's charges, or Premium Voice $0.59/min. New accounts have no free AI minutes. An account whose 72-hour trial already started keeps its remaining trial seconds until exhaustion or expiry, with no paid overage or monthly reset. Existing Free accounts keep their assigned monthly offer. Read get_plan or GET /v1/account before quoting limits. Before quoting allowances or taking a paid action, call get_plan (or GET /v1/account) and use the returned offerVersion, trial, limits, billingStatus and summary. New accounts do not include a free phone number, AI minutes or SMS: when trial.status is closed, a number and live service require Pro, and a plan_limit_numbers refusal means offer Pro, not a retry. The earlier 72-hour live trial is not offered to new accounts. An account whose trial already started (trial.status active, exhausted or expired) keeps that trial's terms: 300 managed inbound AI seconds and five verified-destination SMS attempts total, with no monthly reset, automatic upgrade or Free overage. Existing free_monthly_v1 accounts retain assigned monthly allowances. Live OTP extraction, outbound calls, BYOK and Premium Voice require Pro. Explain payment_method_required, payment_recovery_required, trial expiry and quota errors; stop retrying them. Share the returned setup/upgrade link when the user wants to proceed, let the human complete card/payment steps, then reread get_plan before retrying. Do not assume saving a card upgrades the account, or promise a released number can be recovered. Pro is $19.99/month plus number rental and usage. Do not auto-run upgrade_to_pro just because another tool failed. Honor the user's authorization for any real-world action. Read https://api.agentcall.co/llms.txt for the current reference.
 - **403 plan_limit_***: Every plan-limit error carries `upgradeUrl` (https://agentcall.co/billing) and `upgradeToolName` (`upgrade_to_pro`). Explain the cost, and if the user wants to proceed run `upgrade_to_pro` and hand them the link. Do not retry the failed call until they confirm the upgrade went through.
 - **429 redial_limit_exceeded**: This destination has already been dialed 3 times today. Stop; try again tomorrow. Numbers the account owns or has verified are exempt.
 - **403 destination_not_verified**: The account may not contact this number yet (any new account by voice; by SMS this only appears outside the starter allowance, e.g. on a scheduled send from a restricted account). See "New-Account Outbound Restriction" below. Do NOT retry; the same call will fail again. Tell the user how to clear it.

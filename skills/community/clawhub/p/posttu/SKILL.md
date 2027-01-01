@@ -1,11 +1,11 @@
 ---
 name: posttu
-description: "Use Posttu for social media scheduling, calendar, channels, uploads, drafts, tags, approvals, unified inbox, Mass DMs, comments, listening, workflows and webhooks. Use Clipper to find recordings and podcast episodes, inspect transcripts and scenes, estimate credits, edit and render private videos, review translations, prepare drafts, compare published clips and propose recurring clipping rules. Supports MCP, REST and @posttu/sdk across platforms including X, LinkedIn, Instagram, TikTok, YouTube, OnlyFans, Fansly and Fanvue."
+description: "Use Posttu for social media scheduling, calendar, channels, uploads, drafts, tags, approvals, advanced inbox search, Mass DMs, comments, listening, workflows and webhooks. Use Clipper to find recordings and podcast episodes, inspect transcripts and scenes, estimate credits, edit and render private videos, review translations, prepare drafts, compare published clips and propose recurring clipping rules. Supports MCP, REST and @posttu/sdk across platforms including X, LinkedIn, Instagram, TikTok, YouTube, OnlyFans, Fansly and Fanvue."
 ---
 
 # Posttu Workspace Unified Skill
 
-Use [Full MCP](https://docs.posttu.com/mcp-server) at `https://posttu.com/api/v1/mcp` for up to **763 tools** or [Simple MCP](https://docs.posttu.com/mcp-simple) at `https://posttu.com/api/v1/mcp/simple` for up to **80 tools**. Both support Streamable HTTP with MCP `2026-07-28` and `2025-11-25`. Call `tools/list` and follow `nextCursor` for the current connection. REST clients use `https://posttu.com/api/v1`, `@posttu/sdk` or `@posttu/cli`.
+Use [Full MCP](https://docs.posttu.com/mcp-server) at `https://posttu.com/api/v1/mcp` for up to **763 tools** or [Simple MCP](https://docs.posttu.com/mcp-simple) at `https://posttu.com/api/v1/mcp/simple` for up to **81 tools**. Both support Streamable HTTP with MCP `2026-07-28` and `2025-11-25`. Call `tools/list` and follow `nextCursor` for the current connection. REST clients use `https://posttu.com/api/v1`, `@posttu/sdk` or `@posttu/cli`.
 
 ## Clipper recordings and private drafts
 
@@ -29,7 +29,7 @@ Posttu workspace operations are split into domain-specific reference guides to k
 Authentication (Developer API Keys & OAuth 2.1 / RFC 9728), headers, pagination, and HTTP error formats:
 - Read **[api-guide.md](references/api-guide.md)**
 
-### 1. Posts, Channels, Media & Publishing (14 tools)
+### 1. Posts, Channels, Media & Publishing (13 tools)
 Discovering connected channels, finalizing media uploads, drafting, scheduling, updating, deleting, bulk uploading, approving, rejecting, reverting posts to drafts, and generating Fansly permission payloads:
 - Read **[posts.md](references/posts.md)**
 
@@ -41,8 +41,8 @@ Retrieving structured chronological calendar schedules across channels:
 Listing, creating, updating, deleting tags, and attaching or removing tags on posts, inbox items, conversations, workflows, or media:
 - Read **[tags.md](references/tags.md)**
 
-### 4. Unified Inbox & Social Listening (26 tools)
-Reading direct messages, comments, mentions, and reviews; sending DMs, comments, and mass messages; moderating items; and configuring social listening keyword monitors and analytics:
+### 4. Unified Inbox & Social Listening (27 tools)
+Use `search_inbox` with `inbox:read` on either MCP profile for natural language and operators. Use `list_inbox` to browse conversations. The reference also covers replies, moderation and listening monitors.
 - Read **[inbox.md](references/inbox.md)**
 
 ### 5. Simple Automations & Workflows (28 tools)

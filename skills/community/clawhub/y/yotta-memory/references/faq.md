@@ -10,8 +10,12 @@
 
 **明文库第一次转加密**：交互执行 `yotta-memory migrate --recovery-key-out "$env:USERPROFILE\yotta-memory-recovery.key"`；非 ASCII 口令用交互输入或 `YOTTA_MEMORY_PASS`，不要用 `echo 中文 | ...`。完整步骤见 `references/cli-reference.md` 的「明文库转加密（第一次最短路径）」：`migrate` → 用户授权（`view` 或 `key bind`）→ AI `key claim` → `reindex` → `recall` 验证；迁移与口令由用户本人执行，AI 只讲解。
 
+**主口令与恢复钥匙的红线**：主口令只能由用户本人设置，**AI 不得代设**（不得自选、生成、代填，也不得写进命令行参数、对话或记忆）；恢复钥匙生成后由**用户本人接管**（`--recovery-key-out <用户指定文件>`），AI 只告知路径，不读取、不复制、不留存、不转述。AI 只负责讲解步骤、准备不含口令的命令与事后验证。
+
 ## 2.1 非 TTY / GUI 宿主怎么初始化？
 不要依赖交互提示。用 `--password-stdin` 从管道读主口令（不进 argv），或用 `YOTTA_MEMORY_PASS`；恢复钥匙用 `--recovery-key-out <文件>` 写文件，避免 GUI 宿主吞掉 stdout。非 TTY 且未提供口令时会明确提示改用哪种方式，不会静默「已取消」。
+
+非 TTY 初始化 / 迁移同样由**用户本人**执行：口令由用户自己提供，AI 不得代设主口令；恢复钥匙写出的文件路径由用户指定，AI 只告知路径。
 
 ## 2.2 空加密库 `view` 打不开？
 空加密库（没有 owner key）可用恢复钥匙校验主口令进入 `view`。如果页面显示「无 owner」，先在终端执行 `yotta-memory iam <id>` 登记身份，再回页面授权；也可以由用户在终端执行 `yotta-memory key bind <id>`。

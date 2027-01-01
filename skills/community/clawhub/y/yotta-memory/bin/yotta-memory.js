@@ -26,7 +26,8 @@ const zlib = require('zlib');
 const child_process = require('child_process');
 const { AsyncLocalStorage } = require('async_hooks');
 
-const VERSION = '1.0.7';
+const VERSION = '1.0.8';
+const PASSWORD_SOVEREIGNTY_NOTE = '提示：主口令须由用户本人设置，AI 不得代设；恢复钥匙生成后由用户本人接管（AI 只告知路径，不读取、不复制、不留存）。';
 const CLI_VALUE_OPTS = new Set(['--type', '--limit', '--days', '--out', '--owner', '--agent', '--agent-id', '--agent-key', '--agent-key-file', '--plugin-data', '--threshold', '--scope', '--host', '--port', '--dir', '--name', '--user', '--relationship', '--source', '--weight', '--budget', '--password', '--new-password', '--recovery-key', '--recovery-key-out', '--reason', '--merge', '--model', '--subject', '--embedding', '--focus', '--embedding-timeout', '--min-age', '--min-idle', '--max-utility', '--min-group', '--period', '--to', '--id', '--time', '--tools', '--mcp-config', '--skill-dir', '--year', '--evalset', '--k', '--seed', '--bootstrap', '--gate', '--against', '--template', '--path', '--from', '--from-plan', '--batch', '--profile']);
 const CLI_FLAG_OPTS = new Set(['--project', '--all', '--unsafe', '--no-auth', '--stdio', '--onstart', '--from-current', '--restart', '--force', '--attach', '--allow-same-volume', '--verify', '--no-hint', '--encrypt', '--no-encrypt', '--password-stdin', '--json', '--manual', '--skip-schedule', '--useful', '--useless', '--undo', '--dry-run', '--apply', '--purge', '--dedup', '--batches', '--propose', '--audit', '--capacity', '--rules', '--explain', '--semantic', '--runtime', '--ablate', '--timing', '--baseline', '--probe', '--quarantine', '--restore', '--no-usage', '--yes', '--keep-memories', '--keep-identity', '--stats', '--include-flat', '--no-policy', '--policy-candidates']);
 
@@ -46,8 +47,8 @@ const HELP_MODEL = [
       helpOption('--attach', '', '接入已有记忆库', '目录里已经有一份库，不要重新初始化时', ''),
       helpOption('--encrypt', '', '新建加密记忆库', '想显式要求加密时', ''),
       helpOption('--no-encrypt', '', '新建明文记忆库', '只做临时实验、明确接受明文风险时', '私密记忆会以明文落盘；正式使用不要加这个选项'),
-      helpOption('--password-stdin', '', '从标准输入读取主口令', '脚本或非交互环境设置口令时', '只适合纯 ASCII 口令；中文口令请交互输入'),
-      helpOption('--recovery-key-out', '<文件>', '把恢复钥匙写到文件', '新建或迁移后需要立刻保存恢复钥匙时', '恢复钥匙能重置主口令，必须单独妥善保管'),
+      helpOption('--password-stdin', '', '从标准输入读取主口令', '脚本或非交互环境设置口令时', '只适合纯 ASCII 口令；中文口令请交互输入；主口令须由用户本人设置，AI 不得代设'),
+      helpOption('--recovery-key-out', '<文件>', '把恢复钥匙写到文件', '新建或迁移后需要立刻保存恢复钥匙时', '恢复钥匙能重置主口令，必须单独妥善保管；生成后由用户本人接管，AI 不得读取 / 复制 / 留存'),
       helpOption('--force', '', '允许覆盖已存在的运行文件', '确认要替换旧运行文件时', '可能覆盖现有内容；先确认目标路径和备份'),
     ] },
     { name: 'remember', usage: 'remember <type> <subject> <statement> [选项]', what: '写入一条记忆', when: '出现事实、偏好、边界或承诺，需要跨会话保留时', options: [
@@ -270,20 +271,20 @@ const HELP_MODEL = [
   ] },
   { group: '加密与安全', commands: [
     { name: 'migrate', usage: 'migrate [--password-stdin] [--recovery-key-out <文件>]', what: '把明文记忆库迁移成加密记忆库；迁移后授权二选一：推荐 yotta-memory view，等价 CLI 为 yotta-memory key bind <id>', when: '旧库还是明文，确认要启用私密区加密时', options: [
-      helpOption('--password', '<口令>', '直接提供主口令', '自动化环境无法交互输入时', '命令行会留下痕迹；优先交互输入'),
-      helpOption('--password-stdin', '', '从标准输入读取主口令', '脚本迁移时', '只适合纯 ASCII 口令；中文口令请交互输入'),
+      helpOption('--password', '<口令>', '直接提供主口令', '自动化环境无法交互输入时', '命令行会留下痕迹；优先交互输入；主口令须由用户本人设置，AI 不得代设'),
+      helpOption('--password-stdin', '', '从标准输入读取主口令', '脚本迁移时', '只适合纯 ASCII 口令；中文口令请交互输入；主口令须由用户本人设置，AI 不得代设'),
       helpOption('--agent', '<id>', '声明迁移使用的身份', '迁移时需要指定 owner 时', ''),
       helpOption('--recovery-key', '<钥匙>', '用恢复钥匙参与迁移', '已有恢复钥匙、需要恢复访问时', '恢复钥匙能重置主口令，注意不要泄漏'),
-      helpOption('--recovery-key-out', '<文件>', '把恢复钥匙写到文件', '迁移后要立刻保存恢复钥匙时', '恢复钥匙必须单独妥善保管'),
+      helpOption('--recovery-key-out', '<文件>', '把恢复钥匙写到文件', '迁移后要立刻保存恢复钥匙时', '恢复钥匙必须单独妥善保管；生成后由用户本人接管，AI 不得读取 / 复制 / 留存'),
     ] },
     { name: 'view', usage: 'view [--port <端口>] [--host <地址>]', what: '启动用户查看平台', when: '用户本人要浏览、授权或导出记忆时', options: [
       helpOption('--port', '<端口>', '设置查看平台端口', '默认端口被占用时', ''),
       helpOption('--host', '<地址>', '设置监听地址', '需要只在指定网卡上开放时', '监听公网地址前先确认访问控制和防火墙'),
     ] },
     { name: 'reset-password', usage: 'reset-password [--password <旧口令>] [--new-password <新口令>] [--recovery-key <钥匙>]', what: '重设主口令', when: '知道旧口令想更换，或用恢复钥匙救回访问时', options: [
-      helpOption('--password', '<口令>', '提供当前主口令', '正常更换口令时', '命令行会留下痕迹；优先交互输入'),
-      helpOption('--new-password', '<口令>', '设置新主口令', '更换口令时', '新口令只保存在本地密钥材料中'),
-      helpOption('--password-stdin', '', '从标准输入读取口令', '脚本重设口令时', '只适合纯 ASCII 口令'),
+      helpOption('--password', '<口令>', '提供当前主口令', '正常更换口令时', '命令行会留下痕迹；优先交互输入；主口令须由用户本人设置，AI 不得代设'),
+      helpOption('--new-password', '<口令>', '设置新主口令', '更换口令时', '新口令只保存在本地密钥材料中；须由用户本人设置，AI 不得代设'),
+      helpOption('--password-stdin', '', '从标准输入读取口令', '脚本重设口令时', '只适合纯 ASCII 口令；主口令须由用户本人设置，AI 不得代设'),
       helpOption('--recovery-key', '<钥匙>', '用恢复钥匙重设口令', '忘记主口令时', '恢复钥匙只显示一次；泄漏等于可重置口令'),
     ] },
     { name: 'key', usage: 'key <子命令> [选项]', what: '管理 agent_key 授权绑定', when: '用户授权智能体读取自己的私密记忆、轮换或吊销 key 时', subcommands: [
@@ -7130,7 +7131,7 @@ async function resolvePasswordInput(opts, promptText, options) {
   const envPass = String(process.env.YOTTA_MEMORY_PASS || '');
   if (envPass) return { password: envPass, source: 'env', error: '' };
   if (!process.stdin.isTTY) {
-    return { password: '', source: 'non-tty', error: '当前为非交互环境，无法读取主口令。请使用 --password-stdin（推荐，管道传入）或设置 YOTTA_MEMORY_PASS；不要把口令直接写在命令行参数里。' };
+    return { password: '', source: 'non-tty', error: '当前为非交互环境，无法读取主口令。请使用 --password-stdin（推荐，管道传入）或设置 YOTTA_MEMORY_PASS；不要把口令直接写在命令行参数里。主口令须由用户本人设置，AI 不得代设。' };
   }
   const password = await promptPassword(promptText);
   if (!password) return { password: '', source: 'prompt', error: '已取消。' };
@@ -7207,14 +7208,17 @@ function migrateCore(root, password, recoveryKeyIn) {
 async function cmdMigrate(opts) {
   const root = userRoot();
   if (isEncrypted(root)) { console.error('记忆库已启用加密，无需迁移。'); process.exit(2); }
+  let pwSource = opts.password ? 'option' : (process.env.YOTTA_MEMORY_PASS ? 'env' : '');
   let password = opts.password || process.env.YOTTA_MEMORY_PASS || '';
   if (!password) {
     const got = await resolvePasswordInput(opts, '主口令（迁移后私密区加密，勿忘；忘口令可用恢复钥匙重设）: ');
     if (got.error) { console.error(got.error); process.exit(2); }
     password = got.password;
+    pwSource = got.source;
   }
   const r = migrateCore(root, password, { agent: opts.agent, recoveryKey: null, recoveryKeyOut: opts.recoveryKeyOut });
   console.log(r.text);
+  if (!r.error && pwSource && pwSource !== 'prompt') console.error(PASSWORD_SOVEREIGNTY_NOTE);
   if (r.error) process.exit(2);
 }
 
@@ -7264,15 +7268,18 @@ async function cmdResetPassword(opts) {
   let cur = opts.password || '';
   let rk = opts.recoveryKey || '';
   let np = opts.newPassword || process.env.YOTTA_MEMORY_PASS || '';
+  let nonInteractive = !!(opts.password || opts.newPassword || process.env.YOTTA_MEMORY_PASS);
   if (!rk && !cur) {
     const got = await resolvePasswordInput(opts, '当前口令（或 --recovery-key 用恢复钥匙）: ');
     if (got.error) { console.error(got.error); process.exit(2); }
     cur = got.password;
+    if (got.source !== 'prompt') nonInteractive = true;
   }
   if (!np) {
     const got = await resolvePasswordInput(opts, '新口令: ', { field: 'new' });
     if (got.error) { console.error(got.error); process.exit(2); }
     np = got.password;
+    if (got.source !== 'prompt') nonInteractive = true;
     if (got.source === 'prompt') {
       const np2 = await promptPassword('再次输入确认: ') || '';
       if (np2 !== np) { console.error('两次输入不一致。'); process.exit(2); }
@@ -7280,6 +7287,7 @@ async function cmdResetPassword(opts) {
   }
   const r = resetPasswordCore(root, { password: cur, recoveryKey: rk, newPassword: np });
   console.log(r.text);
+  if (!r.error && nonInteractive) console.error(PASSWORD_SOVEREIGNTY_NOTE);
   if (r.error) process.exit(2);
 }
 
@@ -8445,9 +8453,11 @@ async function cmdInit(opts) {
   const fresh = !isExistingStore(root);
   const wantEncrypt = opts.encrypt || (!opts.noEncrypt && fresh);
   let o = Object.assign({}, opts);
+  let pwSource = o.password ? 'option' : '';
   if (wantEncrypt && !o.password) {
     const got = await resolvePasswordInput(o, '主口令（启用加密，勿忘；忘口令可用恢复钥匙重设）: ');
     if (got.error) { console.error(got.error); process.exit(2); }
+    pwSource = got.source;
     if (got.source === 'prompt') {
       const pw2 = await promptPassword('再次输入确认: ');
       if (pw2 !== got.password) { console.error('两次输入不一致。'); process.exit(2); }
@@ -8456,6 +8466,7 @@ async function cmdInit(opts) {
   }
   const r = initCore(o);
   console.log(r.text);
+  if (!r.error && wantEncrypt && pwSource && pwSource !== 'prompt') console.error(PASSWORD_SOVEREIGNTY_NOTE);
   if (r.error) process.exit(2);
 }
 function cmdRemember(type, subject, statement, opts) {
@@ -14119,6 +14130,7 @@ async function main() {
 if (require.main === module) { main().catch(function (e) { console.error('错误: ' + (e && e.message ? e.message : String(e))); console.error('修复建议: 若与记忆库/密钥/权限有关，请检查 memory_home 路径、主口令与恢复钥匙，或运行 yotta-memory config get 确认位置；仍无法解决请把上面的错误信息反馈给开发者。'); process.exit(2); }); }
 module.exports = {
   VERSION: VERSION,
+  PASSWORD_SOVEREIGNTY_NOTE: PASSWORD_SOVEREIGNTY_NOTE,
   HELP_MODEL: HELP_MODEL,
   CONFIG_VALUE_KEYS: CONFIG_VALUE_KEYS,
   CONFIG_KEY_HELP: CONFIG_KEY_HELP,

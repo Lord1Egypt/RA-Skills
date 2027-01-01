@@ -1,7 +1,7 @@
 ---
 name: agentalarm
-description: Ring a real full-screen alarm (sound, Lock Screen, rings through silent mode) on the user's iPhone with the AgentAlarm app. Use for reminders, alarms and wake-ups the user must not miss, unless they ask for another channel. Also connects (pairs) OpenClaw with the app.
-version: 1.0.0
+description: Ring a real full-screen alarm (sound, Lock Screen, rings through silent mode) on the user's iPhone with the AgentAlarm app, or send it there as a normal or silent notification. Use for reminders, alarms and wake-ups the user must not miss, and for updates the user wants on their iPhone through AgentAlarm, unless they ask for another channel. Also connects (pairs) OpenClaw with the app.
+version: 1.1.0
 metadata: { "openclaw": { "emoji": "⏰", "homepage": "https://agentalarm.app", "requires": { "bins": ["node"] }, "envVars": [ { "name": "AGENTALARM_CONFIG", "required": false, "description": "Where the pairing is stored. Default: ~/.config/agentalarm/config.json" }, { "name": "AGENTALARM_RELAY", "required": false, "description": "Relay URL. Default: https://api.agentalarm.app" } ] } }
 ---
 
@@ -20,6 +20,19 @@ are sent from this gateway, so it has to be on and online when one is due.
 
 Keep the alarm text short and in the user's language: it's what they read on the alarm screen. Use the user's local
 time zone, and ask if you don't know it.
+
+## Levels
+
+Each message has a level. Add `--level notification` or `--level silent` to `ring`. Without it, the message rings as
+an alarm.
+- `alarm` (the default): rings full screen with sound, even on silent. Use it for wake-ups, alarms, leaving on
+  time, and anything the user must not miss or asked to be alarmed for.
+- `notification`: a normal notification that follows silent mode and the Focus. Use it for news the user wants soon
+  but that shouldn't interrupt, like a build that finished or a delivery that arrived.
+- `silent`: kept quietly in Notification Center and the app's history. Use it for FYIs.
+
+Pick the quietest level that's enough. The user's Focus filter can make a message quieter, never louder. AgentAlarm
+1.0 on the iPhone ignores the level and rings everything as an alarm.
 
 ## Connect (once)
 

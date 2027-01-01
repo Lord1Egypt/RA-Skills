@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isMain } from "./cli.mjs";
+import { assertFlags } from "./config.mjs";
 
 const SKILL_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const DEFAULT_REFS = join(SKILL_ROOT, "references");
@@ -46,6 +47,11 @@ function lightPlural(token) {
   if (token.endsWith("s") && !/(?:ss|us|is)$/.test(token)) return token.slice(0, -1);
   return token;
 }
+/**
+ * Split a query into lower-case content tokens, dropping stopwords, task words and light plurals.
+ * @param {string} text
+ * @returns {string[]}
+ */
 export function tokenize(text) {
   const out = [];
   for (const m of String(text ?? "").normalize("NFKC").toLowerCase().matchAll(WORD_RE)) {
@@ -71,8 +77,12 @@ function subMeta(raw, subId) {
   return { title, whenLine };
 }
 
-// Builds the index once per references directory.
 const CACHE = new Map();
+/**
+ * Build the BM25 index once per references directory and cache it for the process.
+ * @param {string} [refsDir]
+ * @returns {Record<string, any>}
+ */
 export function buildIndex(refsDir = DEFAULT_REFS) {
   const dir = resolve(refsDir);
   if (CACHE.has(dir)) return CACHE.get(dir);
@@ -118,12 +128,26 @@ function bm25(queryTokens, docs, avgLen) {
 
 const CHECK_ONLY = /(?:jangan\s+(?:diubah|diapa|disunting)|tandain\s+aja|check\s+only|only\s+tell\s+me|which\s+bits|bagian\s+mana|is\s+this\s+(?:ai|slop)|kerasa\s+ai|terdeteksi\s+ai)/iu;
 const REGISTER_ONLY = /(?:(?:bikin|buat|make|ubah)\s+(?:ini\s+|it\s+|this\s+)?(?:lebih\s+)?(?:santai|kasual|formal|informal|casual)|(?:ganti|ubah|change)\s+(?:gaya|nada|tone|register))/iu;
+// Everyday words that only cue product landing copy when the request carries a page/copy phrase.
+const CONTEXT_TERMS = {
+  hero: ["hero section", "hero copy", "landing page", "halaman landing", "sales page"],
+  landing: ["landing page", "halaman landing", "landing page copy", "sales page"],
+  statistic: ["statistical reporting", "statistics section", "research statistics", "statistical analysis", "academic statistics", "statistik penelitian", "analisis statistik", "pelaporan statistik", "p-value", "p value"],
+  statistik: ["statistical reporting", "statistics section", "research statistics", "statistical analysis", "academic statistics", "statistik penelitian", "analisis statistik", "pelaporan statistik", "p-value", "p value"],
+  disclosure: ["ai disclosure", "ai-use disclosure", "ai use disclosure", "funding disclosure", "financial disclosure", "conflict of interest disclosure", "disclosure statement", "disclosure of ai", "pengungkapan ai"],
+};
 
-// Returns ranked domains and sub-mediums plus reference paths. `needsReview` is true when the query is empty, has no medium cue,
-// or the top two domains are close. The caller (a model or a person) decides; this is never a hard gate.
+/**
+ * Return ranked domains and sub-mediums plus reference paths. `needsReview` is true when the query is empty, has no
+ * medium cue, or the top two domains are close. The caller (a model or a person) decides; this is never a hard gate.
+ * @param {string} text
+ * @param {{ drafts?: string[], refsDir?: string, top?: number }} [options]
+ * @returns {Record<string, any>}
+ */
 export function routeQuery(text, { drafts = [], refsDir = DEFAULT_REFS, top = 3 } = {}) {
   const index = buildIndex(refsDir);
-  const queryTokens = tokenize([text, ...drafts].join("\n"));
+  const joined = [text, ...drafts].join("\n"), lower = joined.normalize("NFKC").toLowerCase().replace(/\s+/g, " ");
+  const queryTokens = tokenize(joined).filter((t) => !CONTEXT_TERMS[t] || CONTEXT_TERMS[t].some((phrase) => lower.includes(phrase)));
   const domains = bm25(queryTokens, index.domainDocs, index.avgDomain).filter((x) => x.score > 0);
   const subs = bm25(queryTokens, index.subDocs, index.avgSub).filter((x) => x.score > 0);
   const topDomain = domains[0], secondDomain = domains[1];
@@ -150,12 +174,13 @@ export function routeQuery(text, { drafts = [], refsDir = DEFAULT_REFS, top = 3 
 
 function main() {
   const argv = process.argv.slice(2); let top = 3, refsDir = DEFAULT_REFS, json = false; const drafts = [], words = [];
+  try { assertFlags(argv, { value: ["--top", "--refs", "--draft"], flags: ["--json"] }); } catch (e) { console.error(`not-just-x: ${e.message}`); process.exit(1); }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--json") json = true;
-    else if (a === "--top") top = Math.max(1, Number(argv[++i]) || 3);
+    else if (a === "--top") { const n = Number(argv[++i]); if (!Number.isFinite(n) || n < 1) { console.error("not-just-x: --top must be a positive number"); process.exit(1); } top = Math.floor(n); }
     else if (a === "--refs") refsDir = argv[++i];
-    else if (a === "--draft") drafts.push(readFileSync(argv[++i], "utf8"));
+    else if (a === "--draft") { const f = argv[++i]; try { drafts.push(readFileSync(f, "utf8")); } catch (e) { console.error(`not-just-x: cannot read ${f}: ${e.code ?? e.message}`); process.exit(1); } }
     else words.push(a);
   }
   const query = words.join(" ").trim();

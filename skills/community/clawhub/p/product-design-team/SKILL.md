@@ -2,7 +2,7 @@
 
 Turns a product brief into interface designs and a built, reviewed front end.
 
-Version 1.0.0 · 4 roles · fingerprint `d7da1f015cfa74d3`
+Version 1.0.0 · 4 roles · fingerprint `fe67103cf0013d9e`
 
 ## Roles
 

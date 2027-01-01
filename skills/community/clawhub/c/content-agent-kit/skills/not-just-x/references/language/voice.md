@@ -37,6 +37,7 @@ compares your draft with it. Follow the large differences. Small ones are chance
   "anjir servernya modar" either.
 - **Keep their mistakes out** of texts that others will judge, such as an application, and leave spoken spellings in casual ones.
 - **Borrow no facts.** The boss who called at 7 stays in the sample.
+- **Keep the sample's temperature.** If the samples are dry, blunt and short ("Bus was late again. Fine."), cut apology formulas and officialese instead of replacing them with another formal line: "We sincerely apologise for any inconvenience and appreciate your patience" becomes "The lift is out Thursday, 9 to noon. Sorry for the hassle", not "Scheduled maintenance, all residents take note". Match the sample's bluntness, not just its sentence length.
 - **Another person's voice** is fine for a ghostwriter with that person's consent. Do not write as a real person to make others believe they said it.
 
 ## 4. Show the match

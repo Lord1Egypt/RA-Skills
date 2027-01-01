@@ -106,10 +106,10 @@ const rules = [
   },
   {
     id: "zh-ai-disclaimer", strength: 2,
-    why: "A generic disclaimer or capability denial belongs to a chatbot, not the text.", fix: "Delete it, or give the one limit or next step a reader can use.",
-    find: /以上(?:内容|建议|回答|信息)仅供参考|不构成(?:任何)?(?:专业|投资|医疗|法律|税务)建议|请(?:务必)?(?:咨询|结合)(?:专业|当地|相关)(?:人士|机构|部门|规定)|我无法(?:访问|浏览|获取|核实)[^。\n]{0,20}|本回答(?:仅|只)代表[^。\n]{0,20}/gu,
-    examples: [["以上内容仅供参考，不构成投资建议，请咨询专业人士。", "买之前先看费率表，去年这款产品年化是 2.1%。"], ["我无法获取您的实时库存，请以门店为准。", "门店库存每小时更新一次，去之前打 021-555-0134 问一声。"]],
-    fine: ["这份合同需要法务确认。"],
+    why: "A generic chatbot sign-off adds no information; substantive limits and warnings are not boilerplate.", fix: "Delete the empty sign-off, or keep the specific limit, warning or next step.",
+    find: /以上(?:内容|建议|回答|信息)仅供参考|本回答(?:仅|只)代表[^。\n]{0,20}|好的[，,]以下是[^。\n]{0,30}|希望(?:以上|这些)(?:内容|信息)?(?:能)?对(?:你|您)(?:有所|有)?帮助/gu,
+    examples: [["以上内容仅供参考，不构成投资建议，请咨询专业人士。", "买之前先看费率表，去年这款产品年化是 2.1%。"], ["希望以上内容对您有帮助，欢迎随时提问。", "门店库存每天 9 点更新，去之前打 021-555-0134 问一声。"]],
+    fine: ["这份合同需要法务确认。", "以上数据截至 2025 年 12 月，样本只覆盖三个城市，不能代表全国。", "如有胸痛、呼吸困难等症状，请立即拨打急救电话。"],
   },
   {
     id: "zh-hedge-stack", strength: 2,
@@ -236,6 +236,48 @@ const rules = [
     find: /揭开[^。！？\n]{0,15}的?面纱|探索[^。！？\n]{0,12}的奥秘|打开[^。！？\n]{0,12}(?:世界|未来|新)的?大门|注入(?:新|强劲|源源不断的?)?(?:活力|动力|动能)|插上(?:腾飞的)?翅膀|按下(?:加速|快进)键|跑出(?:加速度|新速度)|(?:实现|取得|迎来|带来)?质的飞跃/gu,
     examples: [["这本书将带你揭开人工智能的神秘面纱，打开未来世界的大门。", "这本书用 9 个案例讲推荐系统，每章附一份可运行的代码。"], ["新方案按下加速键，为团队注入强劲动力。", "新方案把审批从 4 步减到 2 步，平均少等一天。"], ["这次改版让产品体验实现了质的飞跃。", "这次改版把结账步骤从 5 步减到 3 步。"]],
     fine: ["门卫打开了仓库的大门。"],
+  },
+  {
+    id: "zh-dash-pile", strength: 2,
+    why: "Two or more dramatic em dashes turn a paragraph into a stage whisper.", fix: "Use full stops and commas; keep one dash only if a real interruption needs it.",
+    measure: (doc) => { const hits = at(doc, /——/gu); return hits.length >= 2 ? hits : []; },
+    examples: [["这不是一次普通的更新——它改变了流程——也改变了团队的分工——更改变了客户的等待时间。", "这次更新把审批从四步减到两步，平均等待从两天降到半天。"], ["价格便宜——功能齐全——服务到位——这就是我们的优势。", "月费 29 元，支持批量导出，工作时间有中文客服。"]],
+    fine: ["他的原话是：“先别急——我们周五再看。”"],
+  },
+  {
+    id: "zh-long-attributive", strength: 2,
+    why: "A long stack of 的 modifiers before the noun buries what the sentence is about.", fix: "Split the modifiers into short clauses and name the actor and the action.",
+    find: /(?:[^。！？，\n]{1,24}的){3}/gu,
+    examples: [["这是一个面向中小企业的、覆盖采购与报销流程的、可以按需配置的云端财务管理系统。", "这是面向中小企业的云端财务系统，支持采购和报销，也能按需配置。"], ["这份由多个部门共同起草的、经过三轮讨论修改的、面向全体员工的报销流程说明已经发布。", "这份报销流程说明由多个部门起草，经过三轮讨论，面向全体员工发布。"]],
+    fine: ["这是面向中小企业的云端财务系统，支持采购和报销。", "他昨天买的红色苹果放在桌上。"],
+  },
+  {
+    id: "zh-bei-stack", strength: 2,
+    why: "Two or more 被 constructions in one sentence make the text read like a translated or officialese passive chain.", fix: "Use active subjects and verbs: say who does what.",
+    find: /被[^。！？\n]{1,35}被/gu,
+    examples: [["这项流程被认为过于复杂，而被要求在下周前重新提交。", "团队认为流程太复杂，要求下周前重新提交。"], ["申请材料被退回后，又被要求补充两份证明。", "审核人员退回申请，并要求补两份证明。"]],
+    fine: ["杯子被打破了。", "报告已经提交给主管。"],
+  },
+  {
+    id: "zh-four-char-pile", strength: 2, onlyIn: ["general", "content", "product"],
+    why: "Three or more four-character slogans in a row turn a concrete plan into a rhythm pattern.", fix: "Name one action, the owner and the date; keep one phrase only if it carries a real target.",
+    measure: (doc) => at(doc, /[\u4e00-\u9fff]{4}[、，,][\u4e00-\u9fff]{4}[、，,][\u4e00-\u9fff]{4}/gu),
+    examples: [["公司将以创新为驱动，实现降本增效、提质扩容、稳步增长。", "公司今年把差旅审批从5步减到2步，预计每月省下40小时。"], ["下一步要精准施策、稳步推进、全面覆盖。", "下一步先在三个仓库试点，4月底前完成盘点。"],],
+    fine: ["会议讨论了预算、人员和时间安排。", "我们要把申请时间从3天缩短到1天。"],
+  },
+  {
+    id: "zh-hype-hook", strength: 2, onlyIn: ["general", "content", "product"],
+    why: "A hype hook promises a complete guide or a shortcut before saying what the text covers.", fix: "Say what the reader gets, with the steps, numbers or limits.",
+    find: /保姆级(?:教程|攻略|指南)?|全网最全|全网首发|干货满满|建议(?:先)?收藏|一文看懂|一分钟(?:带你)?(?:看懂|了解|读完)|看完这篇就够了|手把手教你|零基础也能学会/gu,
+    examples: [["保姆级教程！一文看懂全网最全的报销流程，干货满满，建议收藏。", "报销分三步：贴票、主管签字、财务周二统一打款。"], ["手把手教你零基础也能学会做表格，看完这篇就够了。", "做表格先写三列：日期、项目、金额。"],],
+    fine: ["这份报销说明只有一页，写了三步。"],
+  },
+  {
+    id: "zh-pseudo-insight", strength: 2,
+    why: "It promises a hidden logic or deeper truth instead of naming the cause.", fix: "Say what actually happened and who did it.",
+    find: /背后(?:的)?(?:逻辑|本质|真相)(?:其实)?(?:是|就是|在于)?|本质上(?:是|就是)|真正的(?:核心|关键|问题)在于|归根结底(?:是|就是)/gu,
+    examples: [["这件事背后的本质，其实是组织认知的升级。", "审批卡了四天，因为财务只在周二审核。"], ["真正的核心在于执行，归根结底就是团队愿不愿意改变。", "上周有 4 张单子卡在主管签字，后来改成当天批完。"]],
+    fine: ["仓库背后有一扇小门。"],
   },
 ];
 export default rules.map((r) => ({ lang: "zh", ...r }));

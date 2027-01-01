@@ -1,14 +1,3 @@
----
-name: postflow-ai
-description: "Manage multi-platform AI-generated content with creation, SEO scoring, adaptation, scheduling, and publishing notifications in one streamlined system."
-source: ClawHub
-version: 1.3.0
-tags: [ai, content, demo, docker, nextjs, seo]
-compatible: [claude-code, openai-agents, hermes-agent, any-llm]
----
-
-# PostFlow AI
-
 # PostFlow AI - AI 内容中台
 
 多平台 AI 内容管理系统：生成 → 评分 → 适配 → 排期 → 发布通知 完整闭环。

@@ -1,3 +1,14 @@
+---
+name: syri-analysis
+description: "执行基因组间 SYRI 共线性分析，包含染色体处理、minimap2 比对、结构变异检测及 plotsr 可视化流程。"
+source: ClawHub
+version: 1.0.0
+tags: []
+compatible: [claude-code, openai-agents, hermes-agent, any-llm]
+---
+
+# SYRI 共线性分析
+
 # SYRI 共线性分析技能
 
 用于执行基因组间的 SYRI 共线性和结构变异分析。

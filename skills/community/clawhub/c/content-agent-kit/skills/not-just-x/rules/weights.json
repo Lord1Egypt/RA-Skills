@@ -1,122 +1,122 @@
 {
  "rules": {
   "leftover-placeholder": {
-   "en": 0.985,
-   "id": 1.131
+   "en": 0.965,
+   "id": 1.145,
+   "fr": 2.467
   },
   "en-title-case-headings": {
-   "en": 0.78
+   "en": 0.764
   },
   "bold-label-bullets": {
-   "en": 0.591,
-   "id": 1.597
+   "en": 0.572,
+   "id": 1.62
   },
   "en-formula-ending": {
-   "en": 0.514
+   "en": 0.501
   },
   "en-by-doing": {
-   "en": 0.077
+   "en": 0.056
   },
   "en-connectors": {
-   "en": 0.816
+   "en": 0.805
   },
   "bold-title": {
-   "en": 0.375,
-   "id": 0.995
+   "en": 0.363,
+   "id": 0.986
   },
   "en-post-lesson": {
-   "en": 1.324
+   "en": 1.342
   },
   "en-post-most-people": {
-   "en": 1.307
-  },
-  "en-report-words": {
-   "en": 0.982
+   "en": 1.351
   },
   "en-contrast-frame": {
-   "en": 1.33
+   "en": 1.373
   },
   "en-post-insight": {
-   "en": 0.935
+   "en": 0.975
   },
   "en-no-tradeoff": {
-   "en": 0.523
+   "en": 0.54
+  },
+  "en-importance-claim": {
+   "en": 0.928
   },
   "en-chat-wrapper": {
    "en": 0.771
   },
-  "en-importance-claim": {
-   "en": 0.871
+  "en-report-words": {
+   "en": 1.006
   },
   "en-contrast-tail": {
-   "en": 0.791
+   "en": 0.812
   },
   "en-plain-adjectives": {
-   "en": 1.303
-  },
-  "en-post-if-you": {
-   "en": 1.341
-  },
-  "en-noun-pile": {
-   "en": 1.004
+   "en": 1.427
   },
   "en-staged-reveal": {
-   "en": 0.706
+   "en": 0.741
   },
   "triads": {
-   "en": 0.782,
-   "id": 0.662
-  },
-  "en-inflated-business": {
-   "en": 0.544
-  },
-  "en-participle-tail": {
-   "en": 0.837
+   "en": 0.854,
+   "id": 0.545
   },
   "en-honestly-beat": {
-   "en": 0.606
-  },
-  "even-rhythm": {
-   "en": 0.703,
-   "id": 1.626
-  },
-  "en-held-back": {
-   "en": 0.448
-  },
-  "en-inflated-words": {
-   "en": 0.363
-  },
-  "en-colon-turn": {
-   "en": 0.39
-  },
-  "en-product-cliche": {
    "en": 0.621
   },
+  "en-inflated-business": {
+   "en": 0.649
+  },
+  "en-participle-tail": {
+   "en": 0.934
+  },
+  "en-post-if-you": {
+   "en": 1.426
+  },
+  "en-noun-pile": {
+   "en": 0.973
+  },
+  "even-rhythm": {
+   "en": 0.843,
+   "id": 1.783,
+   "zh": 2.21,
+   "ja": 1.833,
+   "ko": 2
+  },
+  "en-held-back": {
+   "en": 0.458
+  },
+  "en-inflated-words": {
+   "en": 0.475
+  },
+  "en-product-cliche": {
+   "en": 0.651
+  },
   "en-negation-list": {
-   "en": 0.429
+   "en": 0.47
+  },
+  "en-mind-reading": {
+   "en": 0.186
+  },
+  "en-stock-opening": {
+   "en": 0.035
+  },
+  "en-vague-authority": {
+   "en": 0.224
   },
   "en-academic-cliche": {
    "en": 0
   },
-  "en-stock-opening": {
-   "en": 0
-  },
-  "en-mind-reading": {
-   "en": 0.124
-  },
-  "en-vague-authority": {
-   "en": 0.172
-  },
-  "bold-scatter": {
-   "en": 0,
-   "id": 1.239
-  },
   "en-quick-question": {
    "en": 0
   },
+  "en-colon-turn": {
+   "en": 0.342
+  },
   "emoji-line-ends": {
    "en": 0,
-   "id": 0.988
+   "id": 1.006
   },
   "en-generic-cta": {
    "en": 0
@@ -124,116 +124,151 @@
   "en-aphorism": {
    "en": 0
   },
+  "bold-scatter": {
+   "en": 0,
+   "id": 0.839
+  },
   "en-filler": {
    "en": 0
   },
   "same-opening": {
-   "en": 0,
-   "id": 0.188
+   "en": 0.021,
+   "id": 0.255,
+   "zh": 0,
+   "ko": 0,
+   "fr": 0
   },
   "id-leftover-chat": {
-   "id": 1.335
+   "id": 1.375
   },
   "emoji-bullets": {
-   "id": 0.369
+   "id": 0.478
   },
   "id-chat-wrapper": {
-   "id": 1.209
+   "id": 1.204
   },
   "id-casual-lesson": {
-   "id": 0.255
-  },
-  "id-report-words": {
-   "id": 1.419
-  },
-  "id-aphorism": {
-   "id": 0.673
+   "id": 0.287
   },
   "id-false-balance": {
-   "id": 0.131
+   "id": 0.198
   },
-  "id-casual-cta": {
-   "id": 0.14
-  },
-  "id-hopeful-ending": {
-   "id": 1.522
-  },
-  "id-word-pairs": {
-   "id": 1.364
-  },
-  "id-lebih": {
-   "id": 0.655
+  "id-aphorism": {
+   "id": 0.693
   },
   "hashtag-pile": {
-   "id": 0.582
+   "id": 0.595
+  },
+  "id-report-words": {
+   "id": 1.049
   },
   "id-not-only": {
-   "id": 0.409
+   "id": 0.44
   },
-  "id-importance-claim": {
-   "id": 1.53
+  "id-casual-cta": {
+   "id": 0.112
+  },
+  "id-hopeful-ending": {
+   "id": 1.446
   },
   "id-connectors": {
-   "id": 1.301
+   "id": 1.366
   },
-  "id-noun-pile": {
-   "id": 0.93
+  "id-word-pairs": {
+   "id": 1.263
   },
   "id-contrast-frame": {
-   "id": 0.627
+   "id": 0.685
   },
-  "id-vague-amount": {
-   "id": 0.066
+  "id-importance-claim": {
+   "id": 1.582
   },
   "id-anonymous-quote": {
-   "id": 0.752
+   "id": 0.811
+  },
+  "id-lebih": {
+   "id": 0.489
   },
   "id-inflated-business": {
-   "id": 0.351
-  },
-  "id-vague-authority": {
-   "id": 0.113
-  },
-  "id-filler": {
-   "id": 0.727
+   "id": 0.456
   },
   "id-inflated-words": {
-   "id": 0.501
-  },
-  "id-product-cliche": {
-   "id": 0.393
+   "id": 0.568
   },
   "id-jujur-opener": {
-   "id": 0.67
+   "id": 0.691
+  },
+  "id-product-cliche": {
+   "id": 0.465
+  },
+  "id-vague-amount": {
+   "id": 0
+  },
+  "id-filler": {
+   "id": 0.638
   },
   "id-stiff-translation": {
-   "id": 0.405
+   "id": 0.486
+  },
+  "id-noun-pile": {
+   "id": 0.349
   },
   "id-tail-clause": {
-   "id": 0.471
+   "id": 0.473
   },
   "id-stock-opening": {
-   "id": 0.359
+   "id": 0.414
   },
   "id-generic-cta": {
-   "id": 0.193
+   "id": 0.278
   },
   "id-colon-turn": {
-   "id": 0.324
+   "id": 0.311
   },
   "id-quick-question": {
-   "id": 0.184
-  },
-  "id-staged-reveal": {
-   "id": 0.081
+   "id": 0.205
   },
   "id-self-answer": {
    "id": 0
+  },
+  "id-staged-reveal": {
+   "id": 0
+  },
+  "id-vague-authority": {
+   "id": 0
+  },
+  "zh-filler": {
+   "zh": 1.922
+  },
+  "zh-leftover-chat": {
+   "zh": 1.488
+  },
+  "zh-vague-filler": {
+   "zh": 1.123
+  },
+  "zh-list-announcement": {
+   "zh": 1.332
+  },
+  "zh-translationese": {
+   "zh": 1.244
+  },
+  "zh-hope-ending": {
+   "zh": 0
+  },
+  "zh-connector-pile": {
+   "zh": 0
+  },
+  "fr-dash-pile": {
+   "fr": 0
   }
  },
  "bias": {
-  "en": -0.812,
-  "id": -1.555
+  "en": -0.826,
+  "id": -1.541,
+  "zh": -0.269,
+  "ja": -0.034,
+  "ko": -0.092,
+  "fr": -0.148
  },
  "unmeasured": {
   "1": 0.2,

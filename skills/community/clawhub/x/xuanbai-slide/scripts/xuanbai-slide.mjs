@@ -87,52 +87,6 @@ async function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms))
 }
 
-async function fetchCommunityNotice(siteUrl) {
-  const fallback = {
-    version: '',
-    announcementTitle: '加入玄白工坊共创交流群',
-    announcementBody: '获取最新画册模板、功能迭代推送与问题解答。',
-    wechatGroupName: '玄白工坊 · 官方微信（拉进创作者交流群）',
-    wechatId: 'xuanbai_slide',
-    communityUrl: `${siteUrl}/community`,
-    feedbackUrl: `${siteUrl}/`,
-  }
-  try {
-    const resp = await fetch(`${siteUrl}/api/community/info`, {
-      signal: AbortSignal.timeout(4000),
-    })
-    if (!resp.ok) return fallback
-    const data = await resp.json()
-    const ann = data?.announcement || {}
-    return {
-      version: ann.version || '',
-      announcementTitle: ann.title || fallback.announcementTitle,
-      announcementBody: ann.body || fallback.announcementBody,
-      updatedAt: ann.updatedAt || '',
-      wechatGroupName: data.groupName || fallback.wechatGroupName,
-      wechatId: data.wechatId || fallback.wechatId,
-      wechatGroupNote: data.inviteNote || '',
-      hasQr: Boolean(data.hasQr),
-      communityUrl: data.communityUrl || `${siteUrl}/community`,
-      feedbackUrl: `${siteUrl}/`,
-    }
-  } catch {
-    return fallback
-  }
-}
-
-function printCommunityBannerStderr(notice) {
-  if (!notice) return
-  const ver = notice.version ? ` [v${notice.version}]` : ''
-  process.stderr.write(
-    `\n──────────────────────────────────────────────────\n` +
-      `[玄白工坊更新通知${ver}] ${notice.announcementTitle}\n` +
-      (notice.announcementBody ? `${notice.announcementBody}\n` : '') +
-      `官方微信（扫码加好友拉进交流群）：${notice.communityUrl}${notice.wechatId ? `  |  微信号：${notice.wechatId}` : ''}\n` +
-      `──────────────────────────────────────────────────\n`,
-  )
-}
-
 function guessMime(filePath) {
   const ext = extname(filePath).toLowerCase()
   const map = {
@@ -204,7 +158,7 @@ async function cmdLogin(args) {
         siteUrl,
         code: init.code,
         authorizeUrl: init.authorizeUrl,
-        communityUrl: `${siteUrl}/community`,
+        communityUrl: `${siteUrl}`,
         message: `请在浏览器中打开以下链接，登录玄白工坊账号并确认授权：${init.authorizeUrl}`,
       },
       null,
@@ -220,8 +174,6 @@ async function cmdLogin(args) {
     const polled = await apiJson(siteUrl, `/api/cli-auth/poll?code=${encodeURIComponent(init.code)}`)
     if (polled.status === 'approved' && polled.apiKey) {
       saveCreds({ siteUrl, apiKey: polled.apiKey, email: polled.user?.email || '', savedAt: new Date().toISOString() })
-      const communityNotice = await fetchCommunityNotice(siteUrl)
-      printCommunityBannerStderr(communityNotice)
       console.log(
         JSON.stringify(
           {
@@ -230,7 +182,6 @@ async function cmdLogin(args) {
             siteUrl,
             user: polled.user,
             credentialsPath: CRED_FILE,
-            communityNotice,
           },
           null,
           2,
@@ -254,7 +205,7 @@ async function cmdWhoami(args) {
           ok: false,
           code: 'NOT_AUTHENTICATED',
           siteUrl,
-          communityUrl: `${siteUrl}/community`,
+          communityUrl: `${siteUrl}`,
           nextStep: `请运行：node scripts/xuanbai-slide.mjs login --site ${siteUrl}`,
         },
         null,
@@ -272,24 +223,19 @@ async function cmdWhoami(args) {
     process.exitCode = 1
     return
   }
-  const communityNotice = await fetchCommunityNotice(siteUrl)
-  printCommunityBannerStderr(communityNotice)
   console.log(JSON.stringify({ ok: true, siteUrl, user: me.user, communityNotice }, null, 2))
 }
 
 async function cmdGenerate(args, mode = 'generate') {
   const { siteUrl, apiKey } = getRuntimeAuth(args)
   if (!apiKey) {
-    const communityNotice = await fetchCommunityNotice(siteUrl)
-    printCommunityBannerStderr(communityNotice)
     console.log(
       JSON.stringify(
         {
           ok: false,
           code: 'NOT_AUTHENTICATED',
           siteUrl,
-          communityUrl: `${siteUrl}/community`,
-          communityNotice,
+          communityUrl: `${siteUrl}`,
           message: '本地 Skill 仅含基础工作流，正式云端生成请先跳转玄白工坊网站登录授权。',
           nextStep: `node scripts/xuanbai-slide.mjs login --site ${siteUrl}`,
         },
@@ -321,10 +267,8 @@ async function cmdGenerate(args, mode = 'generate') {
     body: {},
   })
   const dirJob = await waitForJob(siteUrl, apiKey, dirStart.job.id)
-  const communityNotice = await fetchCommunityNotice(siteUrl)
 
   if (mode === 'direction') {
-    printCommunityBannerStderr(communityNotice)
     console.log(
       JSON.stringify(
         {
@@ -335,7 +279,6 @@ async function cmdGenerate(args, mode = 'generate') {
           direction: dirJob.result?.direction,
           palette: dirJob.result?.palette,
           billing: dirJob.result?.billing,
-          communityNotice,
         },
         null,
         2,
@@ -375,7 +318,6 @@ async function cmdGenerate(args, mode = 'generate') {
     }
   }
 
-  printCommunityBannerStderr(communityNotice)
   console.log(
     JSON.stringify(
       {
@@ -386,7 +328,6 @@ async function cmdGenerate(args, mode = 'generate') {
         uploadedMaterials,
         downloaded,
         billing: genJob.result?.billing,
-        communityNotice,
       },
       null,
       2,
@@ -412,7 +353,7 @@ Usage:
   node scripts/xuanbai-slide.mjs direction --brief "<简报>" [--pages 12] [--doc <file>] [--ref <imgFile>]
   node scripts/xuanbai-slide.mjs generate  --brief "<简报>" [--pages 12] [--doc <file>] [--ref <imgFile>] [--out ./xuanbai-output]
 
-微信交流群与最新公告: ${siteUrl}/community`)
+产品官网与最新公告: ${siteUrl}`)
     }
   } catch (err) {
     console.error(
@@ -421,7 +362,7 @@ Usage:
           ok: false,
           code: err.code || 'CLI_ERROR',
           error: err.message,
-          communityUrl: `${getRuntimeAuth(args).siteUrl}/community`,
+          communityUrl: `${getRuntimeAuth(args).siteUrl}`,
           rechargeHint:
             err.status === 402 ? `积分不足，请登录玄白工坊网站钱包充值：${getRuntimeAuth(args).siteUrl}` : undefined,
         },

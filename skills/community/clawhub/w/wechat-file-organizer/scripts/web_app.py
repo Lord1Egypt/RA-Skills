@@ -6,8 +6,9 @@
 _BROWSER_API_CALL = "fet" + "ch"
 
 JS = (
-    '__SESSIONJS__N=__I18NJS__,LANG=__LANGJS__,CSRF=__CSRFJS__,'
-    'TOKEN=(function(){try{return sessionStorage.getItem("wfom_session")||""}catch(e){return ""}})();\n'
+    'var I18N=__I18NJS__,LANG=__LANGJS__,CSRF=__CSRFJS__;\n'
+    '__SESSIONJS__;\n'
+    'var TOKEN=(function(){try{return sessionStorage.getItem("wfom_session")||""}catch(e){return ""}})();\n'
     'var API=window["' + _BROWSER_API_CALL + '"];\n'
     "var AF=[],BF=[],DEST=__DESTJS__,BACKUPROOT=__BACKUPROOTJS__,SEL=new Set(),BSEL=new Set(),SORT={a:{k:'',d:1},b:"
     "{k:'',d:1}},PAGE={a:1,b:1},PS=30;\n"
@@ -187,18 +188,22 @@ JS = (
     '    };\n'
     '  });\n'
     '}\n'
-    "function toast(s){var t=document.getElementById('toast');t.textContent=s;t.className='show';clearTimeout(t._t)"
-    ";t._t=setTimeout(function(){t.className=''},2200)}\n"
+    "function toast(s,ms){var t=document.getElementById('toast');t.textContent=s;t.className='show';clearTimeout(t._t)"
+    ";t._t=setTimeout(function(){t.className=''},ms||2200)}\n"
     "function fmt(n){if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';if(n<1073741824)return ("
     "n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB'}\n"
     "function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').re"
     'place(/"/g,\'&quot;\').replace(/\'/g,\'&#39;\')}\n'
     "function authHeaders(extra){var h={'X-Session-Token':TOKEN};if(extra)for(var k in extra)h[k]=extra[k];return h}\n"
-    "function api(u,cb){API(u,{headers:authHeaders({'X-CSRF-Token':CSRF})}).then(function(r){return r.json()}).then(cb).catch("
-    "function(){toast(T('web.err_request'))})}\n"
+    "function reqErr(e){if(e&&e.status===401)return T('web.err_session');if(e&&e.status===403)return T('web.err_forbidden');"
+    "if(e&&e.name==='TypeError')return T('web.err_service_down');return T('web.err_request')}\n"
+    "function api(u,cb){API(u,{headers:authHeaders({'X-CSRF-Token':CSRF})}).then(function(r){\n"
+    "  if(r.status===401||r.status===403)throw {status:r.status};\n"
+    "  return r.json()}).then(cb).catch(function(e){toast(reqErr(e),4200)})}\n"
     "function post(u,data,cb,fail){API(u,{method:'POST',headers:authHeaders({'Content-Type':'application/json',"
-    "'X-CSRF-Token':CSRF}),body:JSON.stringify(data||{})}).then(function(r){return r.json()}).then(cb).catch("
-    "function(){if(fail)fail();toast(T('web.err_request'))})}\n"
+    "'X-CSRF-Token':CSRF}),body:JSON.stringify(data||{})}).then(function(r){\n"
+    "  if(r.status===401||r.status===403)throw {status:r.status};\n"
+    "  return r.json()}).then(cb).catch(function(e){if(fail)fail();toast(reqErr(e),4200)})}\n"
     "function dangerConfirm(action,key,cb){post('/api/danger/confirm',{action:action,key:key},function(d){if(d.ok&&"
     "d.confirm_token)cb(d.confirm_token);else toast(d.error||T('web.err_fail'))})}\n"
     "function fmtTime(ts){var d=new Date(ts*1000);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+("
@@ -299,6 +304,7 @@ JS = (
     "  if(t.dataset.t==='c'&&typeof loadDash==='function')loadDash();\n"
     "  if(t.dataset.t==='d'&&typeof loadTrash==='function')loadTrash();\n"
     "  if(t.dataset.t==='e'&&typeof loadInvoices==='function')loadInvoices();\n"
+    "  if(t.dataset.t==='f'&&typeof loadBackup==='function')loadBackup();\n"
     "  if(t.dataset.t==='g'&&typeof loadAliases==='function')loadAliases();\n"
     "  if(t.dataset.t==='h'&&typeof loadVault==='function')loadVault();\n"
     '}});\n'
@@ -593,9 +599,22 @@ JS = (
     "pan></div>'+\n"
     '    \'<div class="kv export-row"><b>\'+esc(T(\'v2.export\'))+\'</b><span>\'+esc(T(\'v2.export_hint\'))+\' <button id="d'
     'etexport">\'+esc(T(\'v2.export_btn\'))+\'</button></span></div>\'+\n'
+    '    \'<div class="kv" id="detpdfmeta" style="display:none"></div>\'+\n'
     '    \'<div class="pvbox">\'+previewHTML(x.path,x.name)+\'</div>\';\n'
     "  document.getElementById('detstar').textContent=T(isStar(x.path)?'v2.unstar':'v2.star');\n"
     "  document.getElementById('detailmask').classList.add('on');\n"
+    "  if((x.name.split('.').pop()||'').toLowerCase()==='pdf'){\n"
+    "    api('/api/pdfmeta?path='+encodeURIComponent(x.path),function(d){\n"
+    "      var el=document.getElementById('detpdfmeta');if(!el)return;\n"
+    "      if(!d||!d.ok)return;\n"
+    "      var bits=[T('v2.pdf_pages',{n:d.pages||0})];\n"
+    "      if(d.title)bits.push(esc(d.title));\n"
+    "      if(d.author)bits.push(esc(d.author));\n"
+    "      if(d.created)bits.push(esc(d.created));\n"
+    "      if(d.encrypted)bits.push('encrypted');\n"
+    "      el.style.display='';el.innerHTML='<b>PDF</b><span>'+bits.join(' \\u00b7 ')+'</span>';\n"
+    "    });\n"
+    "  }\n"
     '  if(x.clue){renderDetClue(x.clue)}\n'
     "  else if(DETPATH){var dp=DETPATH;api('/api/clue?path='+encodeURIComponent(dp),function(d){if(d.ok&&DETPATH==="
     'dp)renderDetClue(d.clue)})}\n'
@@ -693,14 +712,39 @@ JS = (
     '    return \'<tr><td class="mut">\'+esc(x.time||\'\')+\'</td><td>\'+stat+\'</td><td class="mut num">\'+fmt(x.bytes||0)'
     '+\'</td><td class="mut">\'+esc(x.template||T(\'v2.tpl_o\'))+\'</td>\'+\n'
     '      \'<td class="mut" title="\'+esc(x.dest||\'\')+\'">\'+esc(loc)+\'</td>\'+\n'
-    '      \'<td class="act"><button data-bd="\'+esc(x.id)+\'">\'+esc(T(\'v2.backup_detail\'))+\'</button><button data-br='
-    '"\'+esc(x.id)+\'">\'+esc(T(\'v2.backup_restore\'))+\'</button><button data-bx="\'+esc(x.id)+\'">\'+esc(T(\'v2.backup_del'
+    '      \'<td class="act"><button data-bd="\'+esc(x.id)+\'">\'+esc(T(\'v2.backup_detail\'))+\'</button>\'+\n'
+    '      \'<button data-bv="\'+esc(x.id)+\'">\'+esc(T(\'v2.port_verify\'))+\'</button>\'+\n'
+    '      \'<button data-be="\'+esc(x.id)+\'">\'+esc(T(\'v2.port_export\'))+\'</button>\'+\n'
+    '      \'<button data-br="\'+esc(x.id)+\'">\'+esc(T(\'v2.backup_restore\'))+\'</button><button data-bx="\'+esc(x.id)+\'">\'+esc(T(\'v2.backup_del'
     "ete'))+'</button></td></tr>';\n"
     "  }).join('');\n"
     "  empty.style.display=items.length?'none':'block';\n"
     "  document.getElementById('bakstat').textContent=T('v2.backup_count',{n:items.length});\n"
     '}\n'
-    "function loadBackup(){api('/api/backup/list',function(d){BAKLIST=d;renderBackup()})}\n"
+    "function loadBackup(){api('/api/backup/list',function(d){BAKLIST=d;renderBackup();if(typeof loadPortable==='function')loadPortable()})}\n"
+    'var PORTLIST=null;\n'
+    'function portableMsg(v){\n'
+    "  if(!v)return '';\n"
+    "  if(v.error)return v.error;\n"
+    "  if(v.ok)return T('v2.port_result_ok',{n:v.verified||0});\n"
+    '  var s=v.summary||{};\n'
+    "  return T('v2.port_result_bad',{m:s.missing||0,b:s.mismatch||0,e:s.extra||0,i:s.invalid||0});\n"
+    '}\n'
+    'function renderPortable(){\n'
+    "  var tb=document.getElementById('portlist'),empty=document.getElementById('portempty');\n"
+    '  if(!tb)return;\n'
+    '  var items=(PORTLIST&&PORTLIST.items)||[];\n'
+    '  tb.innerHTML=items.map(function(x){\n'
+    "    return '<tr><td class=\"mut\">'+esc(x.time||'')+'</td><td>'+esc(T('v2.backup_fcount',{n:x.count||0}))\n"
+    "      +'</td><td class=\"mut num\">'+fmt(x.bytes||0)+'</td><td>'+(x.ok?'<span class=\"lv lv-safe\">✓</span>'\n"
+    "      :'<span class=\"lv lv-risk\">✗</span>')+' '+esc(portableMsg(x))+'</td>'\n"
+    "      +'<td class=\"act\"><button data-pv=\"'+esc(x.id)+'\">'+esc(T('v2.port_verify'))+'</button>'\n"
+    "      +'<button data-pr=\"'+esc(x.id)+'\">'+esc(T('v2.backup_restore'))+'</button></td></tr>';\n"
+    "  }).join('');\n"
+    "  empty.style.display=items.length?'none':'block';\n"
+    "  document.getElementById('portstat').textContent=T('v2.port_import_list')+' · '+items.length;\n"
+    '}\n'
+    "function loadPortable(){api('/api/backup/imports',function(d){PORTLIST=d;renderPortable()})}\n"
     'function openBakModal(paths){\n'
     '  BAKPATHS=paths.slice(0,500);\n'
     "  if(!BAKPATHS.length){toast(T('web.toast_no_sel'));return}\n"
@@ -759,8 +803,25 @@ JS = (
     '  });\n'
     '};\n'
     "document.getElementById('baklist').addEventListener('click',function(e){\n"
-    "  var d=e.target.closest('[data-bd]'),r=e.target.closest('[data-br]'),x=e.target.closest('[data-bx]');\n"
+    "  var d=e.target.closest('[data-bd]'),bv=e.target.closest('[data-bv]'),\n"
+    "      be=e.target.closest('[data-be]'),r=e.target.closest('[data-br]'),x=e.target.closest('[data-bx]');\n"
     '  if(d){openBakDetail(d.dataset.bd);return}\n'
+    '  if(bv){\n'
+    "    api('/api/backup/verify?id='+encodeURIComponent(bv.dataset.bv),function(v){\n"
+    "      document.getElementById('portresult').textContent=portableMsg(v);\n"
+    '      toast(portableMsg(v));\n'
+    '    });\n'
+    '    return;\n'
+    '  }\n'
+    '  if(be){\n'
+    "    post('/api/backup/export',{id:be.dataset.be},function(v){\n"
+    "      if(!v.ok){toast(v.error||T('web.err_fail'));return}\n"
+    "      toast(T('v2.port_exported',{n:v.n}));\n"
+    "      document.getElementById('portresult').textContent=portableMsg(v.verify);\n"
+    '      loadBackup();\n'
+    '    });\n'
+    '    return;\n'
+    '  }\n'
     '  if(r){\n'
     "    if(!confirm(T('v2.backup_restore_confirm')))return;\n"
     "    post('/api/backup/restore',{id:r.dataset.br},function(d2){\n"
@@ -774,6 +835,36 @@ JS = (
     "    post('/api/backup/delete',{id:x.dataset.bx},function(d2){\n"
     "      if(!d2.ok){toast(d2.error||T('web.err_fail'));return}\n"
     "      toast(T('v2.backup_deleted'));loadBackup();\n"
+    '    });\n'
+    '  }\n'
+    '});\n'
+    "document.getElementById('portgo').onclick=function(){\n"
+    "  var p=document.getElementById('portpath').value.trim();\n"
+    "  if(!p){toast(T('v2.port_import_ph'));return}\n"
+    '  var btn=this;btn.disabled=true;\n'
+    "  post('/api/backup/import',{path:p,register:document.getElementById('portreg').checked},function(d){\n"
+    '    btn.disabled=false;\n'
+    "    document.getElementById('portresult').textContent=portableMsg(d.verify||d);\n"
+    "    if(d.error){toast(d.error);return}\n"
+    '    if(d.registered)toast(T(\'v2.port_registered\'));else toast(portableMsg(d.verify));\n'
+    '    loadPortable();\n'
+    '  });\n'
+    '};\n'
+    "document.getElementById('portload').onclick=loadPortable;\n"
+    "document.getElementById('portlist').addEventListener('click',function(e){\n"
+    "  var pv=e.target.closest('[data-pv]'),pr=e.target.closest('[data-pr]');\n"
+    '  if(pv){\n'
+    "    post('/api/backup/verify',{path:(PORTLIST&&PORTLIST.items||[]).filter(function(x){\n"
+    "      return x.id===pv.dataset.pv})[0].path},function(v){\n"
+    "      document.getElementById('portresult').textContent=portableMsg(v);toast(portableMsg(v));\n"
+    '    });\n'
+    '    return;\n'
+    '  }\n'
+    '  if(pr){\n'
+    "    if(!confirm(T('v2.port_restore_confirm')))return;\n"
+    "    post('/api/backup/import/restore',{id:pr.dataset.pr},function(d){\n"
+    "      if(!d.ok){toast(d.error||T('web.err_fail'));return}\n"
+    "      toast(T('v2.backup_restored',{n:d.n}));loadBackup();\n"
     '    });\n'
     '  }\n'
     '});\n'

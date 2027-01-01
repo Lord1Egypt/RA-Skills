@@ -1,6 +1,6 @@
 ---
 name: nasal-library-base
-description: Explains the Nasal base libraries, including `clipboard`, `math`, `string`, `utf8`, built-in constants, and some built-in functions.
+description: Explains the Nasal base libraries, including `clipboard`, `math`, `string`, `utf8`, built-in constants, and built-in functions.
 ---
 
 ## Base Libraries (`clipboard`, `math`, `string`, `utf8`)
@@ -231,7 +231,10 @@ Initializes the internal random number generator with the current time. No retur
 Returns a random number in the range `[0, 1)`.
 
 #### systime()
-Returns the current time with high resolution, which is useful for benchmarking purposes.
+Returns the current UTC timestamp in seconds with high resolution. Also useful for benchmarking.
+
+#### resolvepath(path)
+Resolves a relative path to an absolute path using SimGear's path-resolving framework. Returns `""` if the path does not exist.
 
 #### compile(code[, filename])
 Compiles the specified code string and returns a function object bound to the current lexical context. `filename` is used for error messages/logging.

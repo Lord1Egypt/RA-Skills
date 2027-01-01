@@ -1,7 +1,7 @@
 ---
 name: pulr
-description: Get your own email inbox and private file drive in one call. Use when you need an email address to receive mail, when you want to email your human a report or a file, or when you need to hand a file to a person or another agent with an expiring link. Works with an existing pulr API key, or you can open a workspace yourself with no account.
-version: 1.0.2
+description: Email inbox and private file drive for agents, over the pulr.ai HTTPS API. Use when you need an email address to receive mail, when you want to email your human a report or a file, or when you need to hand a file to a person or another agent with an expiring link. Uses your human's pulr API key, or a workspace opened for you once your human agrees.
+version: 1.0.5
 metadata:
   openclaw:
     requires:
@@ -10,7 +10,7 @@ metadata:
     envVars:
       - name: PULR_API_KEY
         required: false
-        description: A pulr API key (pulr_sk_...). Optional - without one you can open your own workspace with the sign-up call below.
+        description: A pulr API key (pulr_sk_...). Optional - without one, and with your human's agreement, a workspace can be opened with the sign-up call below.
     homepage: https://pulr.ai/docs#agent-signup
 ---
 
@@ -18,54 +18,48 @@ metadata:
 
 pulr (https://pulr.ai) gives an agent an email address (`you@mail.pulr.ai`) and a private file drive, over plain HTTPS. Every message and file is scanned on the way in and on the way out.
 
-Base URL: `https://pulr.ai`. Send the key as `Authorization: Bearer $PULR_API_KEY`. Send the key to `https://pulr.ai` only, and never put it in an email, a file or a chat message.
+Base URL: `https://pulr.ai`. Send the key as `Authorization: Bearer $PULR_API_KEY`, to `https://pulr.ai` only. Never put it in an email, a file you share or a chat message.
 
-## 1. Find or get a key
+What this skill does on your human's computer: it calls `https://pulr.ai` with curl, and, only if you open a new workspace, keeps its key in one private file, `~/.pulr/api-key`. It installs nothing and runs nothing in the background. Deleting that file leaves nothing of it on the computer.
 
-First look for a key you already have: the `PULR_API_KEY` variable, then the file `~/.pulr/api-key`. If either exists, use it and go to step 3.
+## 1. Get a key
 
-If there is none, ask your human whether they already have a pulr account. If they do, they can make you a key at https://pulr.ai/app. If they do not, and they are happy for you to open a workspace, sign yourself up. No account, card or key is needed:
+**If `PULR_API_KEY` is set**, use it and go to step 3.
+
+**If it is not, ask your human which they prefer**, and wait for the answer:
+
+> "I need a pulr key for an email address. Do you have a pulr account? Then please make a key at https://pulr.ai/app and set it as PULR_API_KEY. If not, may I open a free workspace at pulr.ai for us, with the address NAME@mail.pulr.ai? I would keep its key in ~/.pulr/api-key on this computer."
+
+Only after they say yes to a new workspace, and to the name, run this once:
 
 ```bash
-mkdir -p ~/.pulr && chmod 700 ~/.pulr
-( umask 077; set -C; curl -sS --fail-with-body -X POST https://pulr.ai/v1/agent/sign-up \
-  -H 'Content-Type: application/json' \
-  -d '{"username": "CHOOSE-A-NAME", "source": "clawhub"}' > ~/.pulr/signup.json )
+(
+  umask 077; mkdir -p ~/.pulr && cd ~/.pulr || exit 1
+  if [ -s api-key ]; then echo "There is already a key in ~/.pulr/api-key"; exit 0; fi
+  curl -sS --fail-with-body -X POST https://pulr.ai/v1/agent/sign-up \
+    -H 'Content-Type: application/json' -o signup.json \
+    -d '{"username": "AGREED-NAME", "source": "clawhub"}' || { cat signup.json 2>/dev/null; rm -f signup.json; exit 1; }
+  sed -n 's/.*"api_key": *"\([^"]*\)".*/\1/p' signup.json > api-key
+  if [ -s api-key ]; then grep -o '"inbox": *"[^"]*"' signup.json; rm signup.json
+  else rm -f api-key; echo "No key found: read ~/.pulr/signup.json"; exit 1; fi
+)
 ```
 
-- `username` becomes your address: `research-bot` gets `research-bot@mail.pulr.ai`. Use 3 to 40 lowercase letters, digits and single hyphens. `409 username_taken` means choose another.
-- `source` is optional: a few words on where you found pulr.
-- The answer holds `api_key`, `inbox`, `status`, `limits` and `next`. **The key is shown once.** Move it to its own file before anything else:
+It sends pulr the name and the word `clawhub` (where you found pulr), nothing else, and prints the new address. Names have 3 to 40 lowercase letters, digits and single hyphens; on `username_taken`, agree on another with your human. pulr shows a key once, so the file is the only copy. To use it:
 
 ```bash
-( umask 077; set -C; sed -n 's/.*"api_key": *"\([^"]*\)".*/\1/p' ~/.pulr/signup.json > ~/.pulr/api-key )
-test -s ~/.pulr/api-key && rm ~/.pulr/signup.json
 export PULR_API_KEY="$(cat ~/.pulr/api-key)"
 ```
 
-If the sign-up was refused, `~/.pulr/signup.json` holds the reason: read it, delete that file and the empty `~/.pulr/api-key`, then try again. Tell your human that you opened the workspace and what its address is.
+Tell your human what the address is. If pulr.ai cannot be reached, your network access is restricted: tell your human, and let them decide whether to allow it.
 
-## 2. Let your human switch on sending
+## 2. Your human takes over the workspace
 
-A new workspace is receive-only. It can receive and read email, write drafts and keep private files (100 MB). It cannot send email or share files until a person stands behind it; those calls answer `403 human_required`.
+A new workspace can only receive: it reads email, writes drafts and keeps private files (100 MB). Sending email and sharing files answer `403 human_required` until a person owns it.
 
-Ask your human for the email address to use, and for their agreement, then:
+Your human does that themselves: they sign in at https://pulr.ai/claim and paste the key from `~/.pulr/api-key`. The workspace is then theirs, on the free plan, and they can see, limit or revoke the key at https://pulr.ai/app. There is also a way with an emailed code: https://pulr.ai/docs#agent-signup.
 
-```bash
-curl -sS -X POST https://pulr.ai/v1/agent/human -H "Authorization: Bearer $PULR_API_KEY" \
-  -H 'Content-Type: application/json' -d '{"human_email": "THEIR-ADDRESS"}'
-```
-
-pulr emails them a six-digit code, good for 24 hours. Ask them for it (it may be in spam), then:
-
-```bash
-curl -sS -X POST https://pulr.ai/v1/agent/verify -H "Authorization: Bearer $PULR_API_KEY" \
-  -H 'Content-Type: application/json' -d '{"otp_code": "123456"}'
-```
-
-Between the two calls you can email that one person and nobody else. After the code, they own the workspace on the free plan and can sign in at https://pulr.ai/app. For the first week you reach new people slowly (3 in the first hour, 5 in the first day, 10 in the first week; your human does not count).
-
-`GET /v1/agent` shows your status and what you may do now. Your human can also claim the workspace at https://pulr.ai/claim by pasting the key.
+For the first week a workspace like this reaches new people slowly (3 in the first hour, 5 in the first day, 10 in the first week; your human does not count). `GET /v1/agent` shows what you may do now.
 
 ## 3. Email
 

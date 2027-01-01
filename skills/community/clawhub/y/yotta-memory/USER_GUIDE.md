@@ -87,13 +87,13 @@ yotta-memory config get                              # 查看记忆库位置
 
 ```text
 $ yotta-memory --version
-1.0.7
+1.0.8
 $ yotta-memory remember FACT 示例项目 "本周完成发布" --verify
 已记录: <记忆库>\facts\2026\12\26\2026-12-26-0001.md
 [verify] 已写回读 OK: facts/2026/12/26/2026-12-26-0001.md
 [身份] agent_id: 未声明；来源: none
 $ yotta-memory doctor --quick
-[OK] 元忆 v1.0.7 · 库 <记忆库> · 身份 未绑定 · 密钥 明文
+[OK] 元忆 v1.0.8 · 库 <记忆库> · 身份 未绑定 · 密钥 明文
 ```
 
 ### 开工上下文与画像
@@ -140,7 +140,7 @@ statement: 本周完成发布
 
 ### 新库
 
-`yotta-memory init` → 设主口令 → **抄下恢复钥匙**（44 位 base64，离线保存）。
+`yotta-memory init` → 设主口令（**由你本人设置，AI 不得代设**）→ **抄下恢复钥匙**（44 位 base64，离线保存；生成后由你本人接管，AI 只告知路径，不读取、不复制、不留存）。
 不需要加密时用 `--no-encrypt`（会退回明文纪律层模型）。
 
 ### 明文库转加密（最短路径）

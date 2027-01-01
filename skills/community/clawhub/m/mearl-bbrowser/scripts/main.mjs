@@ -4,10 +4,11 @@ import { existsSync } from 'node:fs';
 
 export const name = 'bbrowser';
 export const description = '通过 Mearl 扩展或 CDP 运行 bb-browser 站点适配器';
+export const defaultCommand = 'site';
 
 export const toolbox = {
-  version: 1, title: '站点适配器', description: '浏览、安装和试用 bb-browser 站点适配器', icon: 'globe',
-  locales: { en: { title: 'Site adapters', description: 'Browse, install and try bb-browser site adapters' } },
+  version: 1, title: 'bb-browser 适配器', description: '浏览、安装和试用 bb-browser 站点适配器', icon: 'globe',
+  locales: { en: { title: 'bb-browser adapters', description: 'Browse, install and try bb-browser site adapters' } },
   page: { type: 'sandbox', runtime: 'preact', entry: 'assets/toolbox/index.html', commands: ['site', 'catalog', 'execute'] },
 };
 
@@ -41,17 +42,27 @@ export default function register(app) {
         if (rest.length) throw new Error('site list 不接受位置参数；请用 site search <query>');
         return listAdapters().map(describe);
       }
-      if (rest.length !== 1) throw new Error(`用法: mearl bbrowser site ${operation} <${operation === 'search' ? 'query' : 'name'}>`);
       if (operation === 'search') {
+        if (rest.length !== 1) throw new Error('用法: mearl bbrowser site search <query>');
         const query = rest[0].toLowerCase();
         return listAdapters().filter(adapter => `${adapter.name} ${adapter.description} ${adapter.domain}`.toLowerCase().includes(query)).map(describe);
       }
-      const found = findAdapter(rest[0]);
-      if (!found) throw new Error(`未找到适配器: ${rest[0]}`);
+      if (rest.length !== 1 && rest.length !== 2) throw new Error('用法: mearl bbrowser site info <name>');
+      const infoTarget = rest.length === 2 ? `${rest[0]}/${rest[1]}` : rest[0];
+      const found = findAdapter(infoTarget) ?? (rest.length === 2 ? findAdapter(rest[0]) : undefined);
+      if (!found) throw new Error(`未找到适配器: ${infoTarget}`);
       return describe(found);
     }
-    const [adapterName, ...positional] = operation === 'run' ? rest : tokens;
-    const adapter = findAdapter(adapterName);
+    let [adapterName, ...positional] = operation === 'run' ? rest : tokens;
+    let adapter = findAdapter(adapterName);
+    if (!adapter && positional.length > 0 && !adapterName?.includes('/')) {
+      const combined = findAdapter(`${adapterName}/${positional[0]}`);
+      if (combined) {
+        adapter = combined;
+        adapterName = `${adapterName}/${positional[0]}`;
+        positional = positional.slice(1);
+      }
+    }
     if (!adapter) throw new Error(`未找到适配器: ${adapterName ?? ''}；用 site list 查看，或用 site update 下载社区适配器`);
     for (const key of Object.keys(named)) {
       if (Object.hasOwn(args, key)) throw new Error(`参数不能重复传入: ${key}`);

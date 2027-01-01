@@ -68,8 +68,14 @@ lines, controllable pauses, or one merged delivery instead of a single TTS clip.
   a pause from 0 to 3000 ms. Each node is limited to 600 characters.
 - The project has no application-level node cap. Total text is limited by plan: Free
   2,000 characters by default; read the account response for the current limit.
-- Supported language codes: `zh`, `en`, `ja`, `ko`, `fr`, `de`, `ru`, `pt`, `th`, `id`,
-  `vi`, `es`, `it`, `ms`, `fil`, `ar`.
+- Use a language code from the selected voice's live `languages` list. For example,
+  `system-voices --model uydi-audio-4-tts --language zh-sh --all` lists UYDI 4
+  voices for Shanghainese.
+- A UYDI 4 node may include `"settings": {"duration": 3.5}` for a target in
+  seconds and `<strong>…</strong>` around words in its plain text. Keep the target
+  at or below 60 seconds and use 0 or omit it for automatic timing. Only a UYDI 4
+  clone may use `"speechMode": "similarity"` inside `settings`. Use standalone
+  `tts` for word timestamps.
 
 ## Costs, reuse, and retries
 

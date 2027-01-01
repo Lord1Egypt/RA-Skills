@@ -1,0 +1,40 @@
+name: Validate learning skill
+
+"on":
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install check dependencies
+        run: python -m pip install "PyYAML>=6,<7" "anki==26.11"
+      - name: Build and verify the two distributions
+        run: |
+          python tools/build_release.py
+          python tools/validate.py --release
+      - name: Run offline tests and import into a disposable Anki collection
+        run: |
+          python -m unittest discover -s evals -p "test_*.py" -v
+          python evals/check_anki_import.py
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Check the offline lesson on mobile and desktop widths
+        env:
+          LESSON_BROWSER: /usr/bin/google-chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/lesson" --ignore-scripts --no-save --no-package-lock playwright-core@1.65.2
+          NODE_PATH="$RUNNER_TEMP/lesson/node_modules" node evals/test_lesson.cjs

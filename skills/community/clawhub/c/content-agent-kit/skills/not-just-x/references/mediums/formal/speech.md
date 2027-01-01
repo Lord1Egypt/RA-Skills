@@ -12,8 +12,9 @@ Use when: farewell and welcome remarks, opening or closing speeches, wedding toa
 - For a toast, give the exact words to say and the name of the person or thing being toasted. For an MC script, give each spoken line to one speaker and keep the order of segments, names and titles.
 
 ## Avoid
-- "Pada kesempatan yang berbahagia ini, izinkan saya menyampaikan kata sambutan", "Puji syukur ke hadirat Tuhan Yang Maha Esa" when the draft does not use it, "Di era yang serba cepat ini".
+- "Pada kesempatan yang berbahagia ini, izinkan saya menyampaikan kata sambutan", "Puji syukur ke hadirat Tuhan Yang Maha Esa" when the draft does not use it, "Di era yang serba cepat ini", "Di era digital seperti sekarang".
 - "Sosok yang sangat berdedikasi, penuh semangat, dan menginspirasi kita semua", "momen yang sangat istimewa dan penuh makna", "Mari kita bersama-sama mewujudkan ..." without a concrete next step.
+- Clichés about the subject itself ("perpustakaan tetap menjadi jantung sekolah", "perpustakaan adalah gudang ilmu") and soft padding ("Peminjaman sangat mudah", "Meminjamnya mudah"); name the actual rule ("cukup ambil 3 buku untuk 14 hari" or "maksimal 3 buku selama 14 hari") and keep the greeting and closing formula.
 - A speech that reads like a press release or a list of headings, or a toast that thanks twelve people the draft never names.
 - Filling every silence with "hadirin yang berbahagia" or repeating the audience's titles.
 

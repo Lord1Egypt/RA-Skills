@@ -1,7 +1,7 @@
 ---
 name: companion-memory-kit
 description: Give an AI agent a durable, file-based long-term memory home for companion and long-term chat. Use when the user wants an AI companion or assistant that remembers them across sessions — name, preferences, plans, dates, past conversations — without stuffing the whole chat history into context.
-version: 1.0.5
+version: 1.0.6
 metadata:
   openclaw:
     homepage: https://github.com/yaninkstone/companion-memory-kit

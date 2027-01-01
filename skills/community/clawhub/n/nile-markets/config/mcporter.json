@@ -2,7 +2,10 @@
   "mcpServers": {
     "nile-markets": {
       "url": "${NILE_MCP_URL}",
-      "transport": "streamable-http"
+      "transport": "streamable-http",
+      "headers": {
+        "cf-access-token": "${NILE_ACCESS_TOKEN:-}"
+      }
     }
   }
 }

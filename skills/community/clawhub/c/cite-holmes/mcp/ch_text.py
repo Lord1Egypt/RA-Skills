@@ -30,7 +30,7 @@ def _bind(root):
     _ROOT = root
 
 
-VERSION = "10.6.0"
+VERSION = "10.7.0"
 
 
 # ---------------- 可选配置（v1.9，main() 按命令行/环境覆写） ----------------
@@ -669,68 +669,396 @@ def _bib_entry_to_ref(etype: str, f: dict) -> dict:
     return {k: v for k, v in ref.items() if v not in ("", None)} or {"title": ""}
 
 
-def parse_bibtex(text: str) -> list:
-    """v1.9 最小 BibTeX 解析器（纯 stdlib）：支持 @article/@inproceedings/@book/
-    @misc 等常规条目、嵌套花括号值、引号值与多行字段。@comment/@preamble/@string
-    跳过。解析不抛异常——坏条目降级为缺字段引用，由后续检查如实标注；
-    完全无法解析时返回空列表（调用方给可操作报错）。"""
-    refs = []
-    i, n = 0, len(text)
+def _parse_bibtex_core(text: str):
+    """内部：返回 (refs, keys) 一一对应；@comment/@preamble/@string 整体跳过
+    （支持嵌套括号）；未闭合坏条目隔离在下一个条目起点之前（不吞并后续条目）；
+    花括号/引号值支持嵌套与转义引号。"""
+    refs, keys = [], []
+    n = len(text)
+
+    def _find_close(start: int, op: str, cl: str) -> int:
+        depth, inq, k = 1, False, start
+        while k < n:
+            ch = text[k]
+            if ch == "\\":
+                k += 2
+                continue
+            if ch == '"':
+                inq = not inq
+            elif not inq:
+                if ch == op:
+                    depth += 1
+                elif ch == cl:
+                    depth -= 1
+                    if depth == 0:
+                        return k
+            k += 1
+        return -1
+
+    def _next_at(pos: int):
+        while True:
+            at = text.find("@", pos)
+            if at < 0:
+                return -1, None
+            mm = re.match(r"@([A-Za-z]+)\s*([{(])", text[at:])
+            if mm:
+                return at, mm
+            pos = at + 1
+
+    i = 0
     while i < n:
-        if text[i] != "@":
-            i += 1
+        at, ms = _next_at(i)
+        if at < 0:
+            break
+        etype0 = ms.group(1).lower()
+        op0 = ms.group(2)
+        cl0 = "}" if op0 == "{" else ")"
+        if etype0 in ("comment", "preamble", "string"):
+            c0 = _find_close(at + ms.end(), op0, cl0)
+            i = (c0 + 1) if c0 >= 0 else at + ms.end()
             continue
-        m = re.match(r"@([A-Za-z]+)\s*([{(])\s*([^,\s]*)\s*,", text[i:])
+        m = re.match(r"@([A-Za-z]+)\s*([{(])\s*([^,\s]*)\s*,", text[at:])
         if not m:
-            i += 1
+            i = at + 1
             continue
         etype = m.group(1).lower()
-        close_ch = "}" if m.group(2) == "{" else ")"
-        i += m.end()
-        if etype in ("comment", "preamble", "string"):
-            continue
+        op = m.group(2)
+        cl = "}" if op == "{" else ")"
+        body_start = at + m.end()
+        close = _find_close(body_start, op, cl)
+        if close >= 0:
+            body = text[body_start:close]
+            i = close + 1
+        else:
+            nxt, _ms2 = _next_at(body_start)
+            body = text[body_start:nxt if nxt >= 0 else n]
+            i = nxt if nxt >= 0 else n
         fields = {}
-        depth = 1
-        while i < n and depth > 0:
-            ch = text[i]
-            if ch == close_ch:
-                depth -= 1
-                i += 1
-                if depth == 0:
-                    break
-                continue
-            fm = re.match(r"\s*([A-Za-z][A-Za-z0-9_-]*)\s*=\s*", text[i:])
+        j, bn = 0, len(body)
+        while j < bn:
+            fm = re.match(r"\s*([A-Za-z][A-Za-z0-9_-]*)\s*=\s*", body[j:])
             if not fm:
-                i += 1 if ch not in ", \t\r\n" else re.match(r"[, \t\r\n]+", text[i:]).end()
+                j += 1
                 continue
-            i += fm.end()
-            if i < n and text[i] == "{":  # 花括号值：计数嵌套
-                k, d = i + 1, 1
-                while k < n and d > 0:
-                    if text[k] == "{":
+            j += fm.end()
+            if j < bn and body[j] == "{":
+                k, d = j + 1, 1
+                while k < bn and d > 0:
+                    if body[k] == "\\":
+                        k += 2
+                        continue
+                    if body[k] == "{":
                         d += 1
-                    elif text[k] == "}":
+                    elif body[k] == "}":
                         d -= 1
                     k += 1
-                raw = text[i + 1 : k - 1]
-                i = k
-            elif i < n and text[i] == '"':  # 引号值（内部可含花括号）
-                k = text.find('"', i + 1)
-                k = n if k < 0 else k
-                raw = text[i + 1 : k]
-                i = k + 1
-            else:  # 裸值（数字/缩写）
-                k = i
-                while k < n and text[k] not in ",}\n)":
+                raw = body[j + 1:k - 1] if d == 0 else body[j + 1:k]
+                j = k
+            elif j < bn and body[j] == '"':
+                k, d, buf = j + 1, 0, []
+                while k < bn:
+                    c = body[k]
+                    if c == "\\" and k + 1 < bn:
+                        buf.append(c)
+                        buf.append(body[k + 1])
+                        k += 2
+                        continue
+                    if c == '"' and d == 0:
+                        break
+                    if c == "{":
+                        d += 1
+                    elif c == "}" and d > 0:
+                        d -= 1
+                    buf.append(c)
                     k += 1
-                raw = text[i:k].strip()
-                i = k
+                raw = "".join(buf)
+                j = k + 1
+            else:
+                k = j
+                while k < bn and body[k] not in ",\n\r":
+                    k += 1
+                raw = body[j:k].strip()
+                j = k
             fields[fm.group(1).lower()] = raw
-            while i < n and text[i] in ", \t\r\n":
-                i += 1
+            while j < bn and body[j] in ", \t\r\n":
+                j += 1
         if fields:
             refs.append(_bib_entry_to_ref(etype, fields))
-    return refs
+            keys.append(m.group(3) or "")
+    return refs, keys
+
+def parse_bibtex(text: str) -> list:
+    """v1.9 最小 BibTeX 解析器入口（行为不变：返回引用列表；带键版本见
+    parse_bibtex_with_keys）。支持常规条目、嵌套花括号/引号/多行字段；
+    @comment/@preamble/@string 跳过；坏条目降级缺字段；无法解析返回空列表。"""
+    return _parse_bibtex_core(text)[0]
+
+
+# ---------------- v10.7.0 F117 LaTeX 项目引用审计（--check-tex / --tex-bib） ----------------
+# 静态离线审计 .tex 项目：抽取 \cite* 家族引用键（\citep/\citet/\parencite/\textcite/
+# \autocite/\nocite 等）、\bibitem 定义键与 \bibliography/\addbibresource 声明的 .bib
+# 文件（可另用 --tex-bib 显式补充），与 BibTeX 条目键对账 → 缺失条目（引了没定义）/
+# 未引用条目（定义了没引）/ 重复定义 / 缺失 bib 文件；绝不改判定、不改 tex/bib 文件。
+
+_F117_MAX_TEX = 5 * 1024 * 1024
+_F117_MAX_BIB = 10 * 1024 * 1024
+_F117_CITE_CMD_RE = re.compile(
+    r"\\(citep|citet|citealp|citealt|citeauthor|citeyearpar|citeyear|"
+    r"cites|parencites|parencite|textcites|textcite|autocites|autocite|"
+    r"footcites|footcite|smartcites|smartcite|supercites|supercite|"
+    r"fullcites|fullcite|cite|Citep|Citet|Citealp|Citealt|Citeauthor|"
+    r"nocite)\*?")
+_F117_OPT_RE = re.compile(r"\s*\[[^\]]*\]")
+_F117_GROUP_RE = re.compile(r"\s*\{([^}]*)\}")
+_F117_BIBITEM_RE = re.compile(r"\\bibitem\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}")
+_F117_BIBRES_RE = re.compile(r"\\bibliography\s*\{([^}]*)\}")
+_F117_ADDBIB_RE = re.compile(r"\\addbibresource\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}")
+
+
+def _f117_strip_comments(text: str) -> str:
+    """逐行去掉未转义 % 后的注释（保持换行；反斜杠奇偶判定转义）。"""
+    out = []
+    for line in str(text or "").splitlines():
+        cut, bs = len(line), 0
+        for i, ch in enumerate(line):
+            if ch == "\\":
+                bs += 1
+                continue
+            if ch == "%" and bs % 2 == 0:
+                cut = i
+                break
+            bs = 0
+        out.append(line[:cut])
+    return "\n".join(out)
+
+
+def parse_bibtex_with_keys(text: str) -> list:
+    """v10.7.0 F117 带条目键的 BibTeX 解析：返回 [{"key": str, "ref": dict}]，
+    与 parse_bibtex 共用同一核心解析（@comment/@preamble/@string 跳过；坏条目
+    降级为缺字段引用；key 保持大小写与连字符原样）。"""
+    refs, keys = _parse_bibtex_core(text)
+    return [{"key": k, "ref": r} for k, r in zip(keys, refs)]
+
+
+def _f117_declared_bib_files(tex_path: str):
+    """解析 tex 声明的 .bib 文件 → (存在的绝对 realpath 列表, 缺失声明列表)。
+    仅当声明不以 .bib（大小写不敏感）结尾时追加 .bib；注释已剥离。"""
+    p = os.path.expanduser(str(tex_path or "").strip())
+    base = os.path.dirname(os.path.abspath(p))
+    raw = open(p, encoding="utf-8-sig", errors="replace").read()
+    code = _f117_strip_comments(raw)
+    declared = []
+    for m in list(_F117_BIBRES_RE.finditer(code)) + list(_F117_ADDBIB_RE.finditer(code)):
+        for part in m.group(1).split(","):
+            part = part.strip()
+            if not part:
+                continue
+            if not part.lower().endswith(".bib"):
+                part += ".bib"
+            declared.append(part)
+    bib_files, missing_bib, seen_src = [], [], set()
+    for part in declared:
+        cand = part if os.path.isabs(part) else os.path.join(base, part)
+        rp = os.path.realpath(os.path.expanduser(cand))
+        if not os.path.isfile(rp):
+            if part not in missing_bib:
+                missing_bib.append(part)
+            continue
+        if rp not in seen_src:
+            seen_src.add(rp)
+            bib_files.append(rp)
+    return bib_files, missing_bib
+
+
+def latex_citation_audit(tex_path: str, bib_paths: list = None) -> dict:
+    """v10.7.0 F117 静态 LaTeX 引用对账（纯离线；不修改任何文件）。
+
+    tex_path 必须为 .tex 文件（>5MB 拒绝）；bib_paths 可选显式 .bib 路径列表
+    （与 tex 内 \\bibliography/\\addbibresource 声明的文件合并去重）。显式 bib
+    路径缺失抛 ValueError；tex 声明但缺失的 bib 记入 missing_bib_files。
+    """
+    if isinstance(bib_paths, str):
+        bib_paths = [x.strip() for x in bib_paths.split(",") if x.strip()]
+    p = os.path.expanduser(str(tex_path or "").strip())
+    if not p or not os.path.isfile(p):
+        raise ValueError(f"tex 文件不存在：{p}")
+    if os.path.getsize(p) > _F117_MAX_TEX:
+        raise ValueError(f"tex 文件过大（> {_F117_MAX_TEX} 字节）")
+    raw = open(p, encoding="utf-8-sig", errors="replace").read()
+    if len(raw) > _F117_MAX_TEX:
+        raise ValueError(f"tex 文件过大（{len(raw)} 字符，上限 {_F117_MAX_TEX}）")
+    code = _f117_strip_comments(raw)
+    # 1) 引用键（按出现顺序计数；支持 biblatex 多组 *cites{a}{b} 与可选 [..]）
+    counts = {}
+    wildcard = False
+    pos = 0
+    while True:
+        m = _F117_CITE_CMD_RE.search(code, pos)
+        if not m:
+            break
+        cmd = m.group(1)
+        j = m.end()
+        groups = []
+        multi = cmd.endswith("cites")
+        while True:
+            jj = j
+            for _ in range(2):
+                mo = _F117_OPT_RE.match(code[jj:])
+                if not mo:
+                    break
+                jj += mo.end()
+            mg = _F117_GROUP_RE.match(code[jj:])
+            if not mg:
+                break
+            groups.append(mg.group(1))
+            j = jj + mg.end()
+            if not multi:
+                break
+        if groups:
+            for g in groups:
+                for k in g.split(","):
+                    k = k.strip()
+                    if not k:
+                        continue
+                    if k == "*" and cmd == "nocite":
+                        wildcard = True
+                        continue
+                    counts[k] = counts.get(k, 0) + 1
+            pos = j
+        else:
+            pos = m.end()
+    # 2) \bibitem 定义
+    bibitem_keys = []
+    for m in _F117_BIBITEM_RE.finditer(code):
+        k = m.group(1).strip()
+        if k:
+            bibitem_keys.append(k)
+    # 3) bib 资源声明
+    bib_files, missing_bib = _f117_declared_bib_files(p)
+    seen_src = set(bib_files)
+    for x in (bib_paths or []):
+        xp = os.path.expanduser(str(x).strip())
+        if not xp:
+            continue
+        if not os.path.isfile(xp):
+            raise ValueError(f"显式 bib 文件不存在：{xp}")
+        rp = os.path.realpath(xp)
+        if rp not in seen_src:
+            seen_src.add(rp)
+            bib_files.append(rp)
+    # 4) BibTeX 定义键
+    bib_defs, dup_bib, dup_item = [], [], []
+    seen_def = set()
+    for bf in bib_files:
+        if os.path.getsize(bf) > _F117_MAX_BIB:
+            raise ValueError(f"bib 文件过大：{os.path.basename(bf)}")
+        braw = open(bf, encoding="utf-8-sig", errors="replace").read()
+        if len(braw) > _F117_MAX_BIB:
+            raise ValueError(f"bib 文件过大：{os.path.basename(bf)}")
+        for ent in parse_bibtex_with_keys(braw):
+            k = ent["key"].strip()
+            if not k:
+                continue
+            if k in seen_def:
+                dup_bib.append(k)
+                continue
+            seen_def.add(k)
+            bib_defs.append((k, ent["ref"]))
+    seen_item = set()
+    items = []
+    for k in bibitem_keys:
+        if k in seen_item:
+            dup_item.append(k)
+            continue
+        seen_item.add(k)
+        items.append(k)
+        if k in seen_def:
+            dup_item.append(k)  # bib 与 \\bibitem 跨源重复也算重复定义
+    defined = {}
+    for k, ref in bib_defs:
+        defined[k] = ref
+    for k in items:
+        defined.setdefault(k, {})
+    missing = [{"key": k, "count": counts[k]}
+               for k in sorted(counts) if k not in defined]
+    uncited = [] if wildcard else [
+        {"key": k, "title": str(defined[k].get("title") or "")[:200],
+         "doi": str(defined[k].get("doi") or "")[:200]}
+        for k in sorted(defined) if k not in counts]
+    dups = sorted(set(dup_bib + dup_item))
+    return {
+        "tex": os.path.basename(p),
+        "n_citations": sum(counts.values()),
+        "n_cited_unique": len(counts),
+        "n_defined_unique": len(defined),
+        "n_missing": len(missing),
+        "n_uncited": len(uncited),
+        "missing_entries": missing,
+        "uncited_entries": uncited,
+        "cited_keys": [{"key": k, "count": counts[k]} for k in sorted(counts)],
+        "duplicate_keys": dups,
+        "bibitem_count": len(items),
+        "bib_sources": [os.path.basename(x) for x in bib_files],
+        "missing_bib_files": missing_bib,
+        "wildcard_nocite": wildcard,
+        "advisory": "static LaTeX citation cross-check only; no truth verdict",
+    }
+
+
+def render_latex_audit_md(audit: dict) -> str:
+    """v10.7.0 F117 LaTeX 引用审计报告（markdown；畸形输入稳健/转义）。"""
+    a = audit if isinstance(audit, dict) else {}
+
+    def _esc(s, n=0):
+        s = str(s if s is not None else "")
+        s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        s = s.replace("\n", " ").replace("|", "\\|")
+        return (s[: n - 3] + "...") if n and len(s) > n else s
+
+    lines = [
+        "# LaTeX 引用审计（F117）",
+        "",
+        f"- 源文件：{_esc(a.get('tex', '-'))}；引用 {a.get('n_citations', 0)} 处 / "
+        f"{a.get('n_cited_unique', 0)} 键；定义 {a.get('n_defined_unique', 0)} 键"
+        f"（bibitem {a.get('bibitem_count', 0)}）",
+        f"- 缺失条目（引了没定义）{a.get('n_missing', 0)}；未引用条目（定义了没引）"
+        f"{a.get('n_uncited', 0)}；重复定义 {len(a.get('duplicate_keys') or [])}",
+        f"- bib 来源：{_esc(', '.join(str(x) for x in (a.get('bib_sources') or [])) or '-')}"
+        f"；缺失 bib 文件：{_esc(', '.join(str(x) for x in (a.get('missing_bib_files') or [])) or '-')}",
+        "- 说明：纯静态离线对账（advisory），不判断文献真伪、不改 tex/bib 文件。",
+        "",
+    ]
+    if a.get("wildcard_nocite"):
+        lines += ["- 含 `\\nocite{*}`（全部条目视为被引用）；未引用列表仅供参考。", ""]
+    miss = a.get("missing_entries") if isinstance(a.get("missing_entries"), list) else []
+    lines.append("## 缺失条目（引了没定义）")
+    lines.append("")
+    if miss:
+        lines += ["| 引用键 | 引用次数 |", "|---|---|"]
+        for m in miss:
+            if isinstance(m, dict):
+                lines.append("| %s | %s |" % (_esc(m.get("key", "")),
+                                              _esc(m.get("count", 0))))
+    else:
+        lines.append("（无）")
+    lines.append("")
+    unc = a.get("uncited_entries") if isinstance(a.get("uncited_entries"), list) else []
+    lines.append("## 未引用条目（定义了没引）")
+    lines.append("")
+    if unc:
+        lines += ["| 定义键 | 题名 | DOI |", "|---|---|---|"]
+        for u in unc:
+            if isinstance(u, dict):
+                lines.append("| %s | %s | %s |" % (
+                    _esc(u.get("key", "")), _esc(u.get("title") or "-", 80),
+                    _esc(u.get("doi") or "-", 60)))
+    else:
+        lines.append("（无）")
+    dups = a.get("duplicate_keys") if isinstance(a.get("duplicate_keys"), list) else []
+    if dups:
+        lines += ["", "## 重复定义键", "",
+                  "- " + _esc(", ".join(str(x) for x in dups))]
+    return "\n".join(lines).rstrip("\n") + "\n"
 
 
 def load_refs_file(path: str) -> list:
@@ -1898,3 +2226,102 @@ def parse_ris(text: str) -> list:
             cur[last][-1] = (cur[last][-1] + " " + line.strip()).strip()
     _flush()
     return out
+
+# ---------------- v10.7.0 F117 LaTeX 引用审计命令（--check-tex） ----------------
+
+def _check_tex_cmd(args) -> int:
+    raw = str(getattr(args, "check_tex", "") or "").strip()
+    if not raw:
+        print("❌ LaTeX 审计失败：--check-tex 路径为空", file=sys.stderr)
+        return 2
+    tex_p = os.path.expanduser(raw)
+    if not os.path.isfile(tex_p):
+        print(f"❌ LaTeX 审计失败：tex 文件不存在：{raw}", file=sys.stderr)
+        return 2
+    bib_raw = str(getattr(args, "tex_bib", "") or "").strip()
+    bibs = [x.strip() for x in bib_raw.split(",") if x.strip()] if bib_raw else []
+    out = (os.path.expanduser(args.out) if args.out
+           else os.path.splitext(tex_p)[0] + "_TEX.md")
+    jp = os.path.expanduser(args.json_out) if getattr(args, "json_out", "") else ""
+    if out == "-" or jp == "-":
+        print("❌ --out/--json-out 不支持 '-'（报告须落盘；控制台摘要已自动输出）",
+              file=sys.stderr)
+        return 2
+    try:
+        declared_bibs, _missing = _f117_declared_bib_files(tex_p)
+    except (OSError, ValueError) as e:
+        print(f"❌ LaTeX 审计失败：{e}", file=sys.stderr)
+        return 2
+    prot = [("tex", tex_p)]
+    for b in bibs:
+        prot.append(("bib", os.path.expanduser(b)))
+    for b in declared_bibs:
+        prot.append(("bib", b))
+    same = getattr(_ROOT, "_f114_same_path", None)
+    if same is None:
+        def same(a, b):
+            ra, rb = os.path.realpath(a), os.path.realpath(b)
+            if ra == rb:
+                return True
+            try:
+                return os.path.exists(ra) and os.path.exists(rb) and os.path.samefile(ra, rb)
+            except OSError:
+                return False
+    for arg_label, target in (("--out", out), ("--json-out", jp)):
+        if not target:
+            continue
+        if os.path.isdir(target):
+            print(f"❌ 输出路径是目录：{target}（{arg_label}）", file=sys.stderr)
+            return 2
+        parent = os.path.dirname(os.path.abspath(target))
+        if not os.path.isdir(parent):
+            print(f"❌ 输出目录不存在：{parent}（{arg_label}）", file=sys.stderr)
+            return 2
+        for label, p in prot:
+            if same(target, p):
+                print(f"❌ 输出路径不得覆盖 {label} 文件（{arg_label}）", file=sys.stderr)
+                return 2
+    if jp and same(jp, out):
+        print("❌ JSON 路径不得与报告路径相同（--json-out 与 --out 相同）",
+              file=sys.stderr)
+        return 2
+    try:
+        aud = _ROOT.latex_citation_audit(tex_p, bib_paths=bibs)
+    except (OSError, ValueError) as e:
+        print(f"❌ LaTeX 审计失败：{e}", file=sys.stderr)
+        return 2
+    md = _ROOT.render_latex_audit_md(aud)
+    tmp_out = out + ".tmp.%d" % os.getpid()
+    tmp_j = (jp + ".tmp.%d" % os.getpid()) if jp else ""
+    try:
+        with open(tmp_out, "w", encoding="utf-8") as f:
+            f.write(md)
+        if jp:
+            with open(tmp_j, "w", encoding="utf-8") as f:
+                json.dump({"version": _ROOT.VERSION, "latex_audit": aud}, f,
+                          ensure_ascii=False, indent=2)
+        os.replace(tmp_out, out)
+        if jp:
+            os.replace(tmp_j, jp)
+    except OSError as e:
+        for t in (tmp_out, tmp_j):
+            try:
+                if t and os.path.exists(t):
+                    os.unlink(t)
+            except OSError:
+                pass
+        print(f"❌ 报告写入失败：{e}", file=sys.stderr)
+        return 2
+    _extra = ""
+    if aud.get("missing_bib_files"):
+        _extra += f"；缺 bib 文件 {len(aud['missing_bib_files'])}"
+    if aud.get("duplicate_keys"):
+        _extra += f"；重复键 {len(aud['duplicate_keys'])}"
+    print(f"[tex] 引用 {aud['n_citations']} 处 / {aud['n_cited_unique']} 键；定义 "
+          f"{aud['n_defined_unique']} 键；缺失 {aud['n_missing']}；未引用 "
+          f"{aud['n_uncited']}{_extra} → {out}")
+    if getattr(args, "strict", False) and (
+            aud["n_missing"] or aud.get("missing_bib_files")
+            or aud.get("duplicate_keys")):
+        return 1
+    return 0

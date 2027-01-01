@@ -1,0 +1,35 @@
+{
+  "item_count": 3,
+  "items": [
+    {
+      "id": 4108,
+      "variant_id": 4108,
+      "quantity": 1,
+      "properties": {
+        "Engraving": "玥"
+      },
+      "key": "4108:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "final_price": 1800
+    },
+    {
+      "id": 4108,
+      "variant_id": 4108,
+      "quantity": 1,
+      "properties": {
+        "Engraving": "LYN"
+      },
+      "key": "4108:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "final_price": 2200
+    },
+    {
+      "id": 4108,
+      "variant_id": 4108,
+      "quantity": 1,
+      "properties": {
+        "Engraving": "玥"
+      },
+      "key": "4108:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "final_price": 2200
+    }
+  ]
+}

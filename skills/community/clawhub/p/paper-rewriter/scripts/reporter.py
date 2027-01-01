@@ -64,6 +64,23 @@ color:var(--faint);font-size:12px;text-align:center}
 .toc a{display:inline-block;margin:2px 8px 2px 0;font-size:12px;
 color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--border)}
 .toc a:hover{color:var(--text)}
+/* v7.2.0 前端 2026 渐进增强：原生 popover/invokers 零 JS + scroll-driven 目录高亮
+   + 窄屏表格响应式；旧浏览器静默忽略、@media print 全部隐藏 */
+button[popovertarget]{font-size:11px;border:1px solid var(--border);
+background:var(--card);color:var(--muted);border-radius:4px;cursor:pointer;
+padding:0 6px;margin-left:6px}
+[popover]{max-width:min(480px,90vw);padding:14px 18px;border:1px solid var(--border);
+border-radius:8px;background:var(--card);color:var(--text);font-size:13px;
+box-shadow:0 8px 24px rgba(0,0,0,.18)}
+[popover]::backdrop{background:rgba(0,0,0,.25)}
+@supports (animation-timeline: view()){
+  .toc a{animation: toc-hl linear both;animation-timeline: view()}
+  @keyframes toc-hl{0%,100%{color:var(--muted)}50%{color:var(--text);font-weight:700}}
+}
+@media (max-width:640px){
+  .wrap{padding:12px}.card{padding:12px}table{font-size:12px}
+  th,td{padding:5px 6px}
+}
 
 @media print {
   :root{color-scheme:light;--bg:#fff;--card:#fff;--border:#ccc;--text:#111;
@@ -75,6 +92,7 @@ color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--border)}
   h1, h2 { page-break-after: avoid; }
   .foot { font-size: 9px; }
   .toc { display: none; }
+  [popover], button[popovertarget] { display: none; }
 }
 """
 
@@ -155,8 +173,12 @@ def _page(title, body, toc_min_cards=6):
         body = _re.sub(r"<div class='card'><h1>([^<]+)</h1>|"
                        r"<div class='card'><h2>([^<]+)</h2>", _tag, body)
         if items:
-            nav = ("<div class='card toc'><h2>本页目录（%d 节）</h2>%s</div>"
-                   % (len(items), "".join(items)))
+            help_html = ("<button popovertarget='report-help' title='报告口径说明'>口径说明</button>"
+                         "<div id='report-help' popover><strong>报告口径（v7.2.0）</strong><p>"
+                         "本页分数是本地启发式风格特征度量，非任何官方检测分数；逐命中依据与跨度供人工复核，"
+                         "不构成文本来源判定。打印时本浮层与目录自动隐藏。</p></div>")
+            nav = ("<div class='card toc'><h2>本页目录（%d 节）%s</h2>%s</div>"
+                   % (len(items), help_html, "".join(items)))
     return ("<!DOCTYPE html><html lang='zh'><head><meta charset='utf-8'>"
             "<title>%s</title><style>%s</style></head><body><div class='wrap'>%s%s</div></body></html>"
             % (esc(title), _CSS, nav, body))

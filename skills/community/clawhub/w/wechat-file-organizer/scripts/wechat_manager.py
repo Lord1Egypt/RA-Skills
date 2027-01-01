@@ -40,13 +40,25 @@ import invoice  # v2.7 发票识别与金额提取（纯标准库）
 import share  # v2.8 打包分享：标准库 zipfile，可选 pyzipper AES 增强
 import alias  # v2.12 联系人/项目别名映射与可解释归属线索（纯标准库）
 import pathguard  # v2.12.1 实现级路径边界守卫（纯标准库）
+import reimburse_templates
+import monthly_close  # 月度封账（纯标准库）
+import pdfout  # P1-PDF 报销汇总 PDF 生成与原件页合并（纯标准库）
+import pdfocr  # P1-PDF 扫描件 OCR 兜底（选装渲染器；未装回退扫描件标记）
+import v2strings  # V2 词条外移仓（控制主模块 250000 字符预算）
+import p2_api  # P2 扩展路由（腾空间向导 / 别名 CSV / PDF 状态 / 到期提醒）
 
 # ---------------- 配置 ----------------
 CONFIG_PATH = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer_config.json")
-HOST = "127.0.0.1"
-PORT = 8765
 # 仅接受本机回环 Host（防 DNS rebinding）；写操作还需同源 CSRF 令牌。
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1", "[::1]")
+# 桌面桥接 --host/--port（或 WFOM_HOST/WFOM_PORT）透传；非法值回退默认回环 8765。
+HOST = os.environ.get("WFOM_HOST", "127.0.0.1").strip() or "127.0.0.1"
+try:
+    PORT = int(os.environ.get("WFOM_PORT", "8765"))
+except ValueError:
+    PORT = 8765
+if HOST not in LOCAL_HOSTS or not 1 <= PORT <= 65535:
+    HOST, PORT = "127.0.0.1", 8765
 # 每次启动随机生成，注入首页后由前端在请求头回传；测试可用环境变量固定。
 CSRF_TOKEN = os.environ.get("WFOM_CSRF_TOKEN") or secrets.token_urlsafe(24)
 # v2.9.1 访问令牌：回环端口在部分系统（如 Windows）对本机其他账号同样可达，
@@ -55,12 +67,20 @@ CSRF_TOKEN = os.environ.get("WFOM_CSRF_TOKEN") or secrets.token_urlsafe(24)
 # 供桌面桥接在服务已运行时再次打开浏览器。
 ACCESS_TOKEN = os.environ.get("WFOM_ACCESS_TOKEN") or secrets.token_urlsafe(32)
 TOKEN_PATH = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "web.token")
+P2_VIEWS_PATH = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "p2_views.json")
 TRASH_DIR = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "trash")
 REPORT_DIR = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "reports")
 # 手动选择性备份（P2）：每个任务一个子目录 + manifest.json，复制副本，不动源文件
 BACKUP_DIR = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "backups")
 BACKUP_INDEX = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "backup_dirs.json")
 BACKUP_TASKS_INDEX = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "backup_tasks.json")
+# P1-3 可携带归档：只登记用户显式导入并校验通过的精确目录，绝不纳入全局授权根
+PORTABLE_IMPORTS_INDEX = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer",
+                                      "portable_imports.json")
+PORTABLE_IMPORTS_LOCK = threading.Lock()
+PORTABLE_FORMAT = "wfo-portable-archive"
+PORTABLE_VERSION = 2
+PORTABLE_MAX_FILES = 10000
 # 只登记本应用实际生成的精确 ZIP 文件路径，绝不授权其所在目录
 SHARE_FILES_INDEX = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "share_files.json")
 BACKUP_INDEX_LOCK = threading.Lock()
@@ -79,6 +99,9 @@ _VAULT_SESSION = {"root": None, "obj": None}   # 按 VAULT_DIR 缓存会话，�
 INVOICE_PATH = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "invoices.json")
 INVOICE_LOCK = threading.Lock()
 INVOICE_FILE_LOCK = threading.Lock()
+TPL_PATH = os.path.join(os.path.expanduser("~"),
+                                       ".wechat_file_organizer", "reimburse_templates.json")
+EXC_PATH = reimburse_templates.exc_path_of(TPL_PATH)
 # v2.11 归档来源台账：记录每次归档与其撤销，形成可追溯的状态回退链
 ARCHIVE_LOG_PATH = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer",
                                 "archive_log.jsonl")
@@ -139,11 +162,11 @@ def _danger_key(key):
 
 
 def issue_danger_confirm(action, key):
-    """签发一次性确认令牌；key 为规范化后的目标标识。"""
+    """签发一次性确认令牌；key 为规范化后的目标标识。总量超 64 淘汰最早到期。"""
     now = time.time()
     with _danger_confirm_lock:
-        for tok, (_, _, exp) in list(_danger_confirms.items()):
-            if exp < now:
+        for tok, (_, _, exp) in sorted(_danger_confirms.items(), key=lambda kv: kv[1][2]):
+            if exp < now or len(_danger_confirms) >= 64:
                 _danger_confirms.pop(tok, None)
         token = secrets.token_urlsafe(18)
         _danger_confirms[token] = (action, _danger_key(key), now + DANGER_CONFIRM_TTL)
@@ -186,7 +209,8 @@ INDEX_PATH = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "co
 INDEX = {"running": False, "paused": False, "cancelled": False,
          "phase": "idle", "done": 0, "total": 0, "message": "",
          "added": 0, "updated": 0, "skipped": 0, "errors": 0,
-         "ocr": 0, "ocr_fail": 0, "ocr_err": "", "engine": "", "opts": {}}
+         "ocr": 0, "ocr_fail": 0, "ocr_err": "", "engine": "", "opts": {},
+         "sidecars": 0, "sidecar_fail": 0}
 INDEX_LOCK = threading.Lock()
 INDEX_FILE_LOCK = threading.Lock()
 INDEX_PAUSE_EV = threading.Event()
@@ -747,7 +771,8 @@ def source_files(roots):
                 rel = os.path.relpath(dp, root).replace("\\", "/")
                 for fn in files:
                     ext = os.path.splitext(fn)[1].lstrip(".").lower()
-                    if ext in SKIP_EXT or fn.endswith("_thumb.jpg"):
+                    if (ext in SKIP_EXT or fn.endswith("_thumb.jpg")
+                            or fn.endswith(SIDECAR_SUFFIX)):
                         continue
                     full = os.path.join(dp, fn)
                     try:
@@ -778,6 +803,8 @@ def dest_files():
         return out
     for dp, dirs, files in os.walk(root):
         for fn in files:
+            if fn.endswith(SIDECAR_SUFFIX):
+                continue
             full = os.path.join(dp, fn)
             try:
                 st = os.stat(full)
@@ -1364,13 +1391,188 @@ def extract_content(path):
     if ext in OOXML_EXTS:
         return _ooxml_text(path, ext), "ooxml"
     if ext in PDF_EXTS:
-        return _pdf_text(path), "pdf"
+        return pdfocr.extract_pdf(path, _pdf_text, ocr_image)
     if ext in IMAGE_EXTS:
         text = ocr_image(path)
         # Windows OCR 常把中文逐字用空格分开，归一化后检索更自然
         text = re.sub(r"(?<=[\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])", "", text)
         return text, "ocr"
     return "", ""
+
+
+# ---------- P1-4: OCR / 全文侧车与离线文档库索引页 ----------
+SIDECAR_SUFFIX = ".ocr.txt"
+SIDECAR_TEXT_LIMIT = 200000
+SIDECAR_INDEX_LIMIT = 20000
+_SIDECAR_HEADER = ("# WFO OCR SIDECAR v1\n"
+                   "# source: %s\n"
+                   "# path: %s\n"
+                   "# time: %s\n")
+
+
+def guard_sidecar_write(path, source_path=None):
+    """侧车写入守卫：pathguard 仅放行授权归档目录内的 O_EXCL 新文件。
+
+    拒绝微信源目录、已存在目标、重解析点、越出归档根以及源文件硬链别名。
+    侧车一律紧邻归档副本，默认不写，须显式开启。
+    """
+    sc = str(path or "")
+    if not sc.endswith(SIDECAR_SUFFIX) or "\x00" in sc:
+        return False, "invalid_sidecar"
+    target = sc[:-len(SIDECAR_SUFFIX)]
+    if not _in_archive(target):
+        return False, "outside_archive"
+    if os.path.lexists(sc):
+        return False, "exists"
+    try:
+        if pathguard._has_reparse_segment(os.path.abspath(sc)):
+            return False, "reparse_point"
+        ok, reason = pathguard.guard_destination(
+            sc, [dest_dir()], _source_roots_guard())
+        if not ok:
+            return False, reason
+        if source_path is not None:
+            ok, reason = _guard_input(source_path)
+            if not ok:
+                return False, reason
+            st_src = os.stat(source_path)
+            src_abs = os.path.normcase(os.path.abspath(source_path))
+            parent = os.path.dirname(os.path.abspath(sc))
+            if os.path.isdir(parent):
+                with os.scandir(parent) as it:
+                    for ent in it:
+                        if os.path.normcase(os.path.abspath(ent.path)) == src_abs:
+                            continue  # 归档副本自身，不是别名
+                        # Windows 上 DirEntry.stat() 不填充 st_ino（恒为 0），
+                        # 须用 os.stat(ent.path) 取真实文件索引；重解析点已由守卫拒绝。
+                        st = os.stat(ent.path)
+                        if (st.st_dev, st.st_ino) == (st_src.st_dev, st_src.st_ino):
+                            return False, "source_alias"
+    except (OSError, ValueError):
+        return False, "invalid_path"
+    return True, ""
+
+
+def write_sidecar(path, text, source, source_path=None):
+    """按守卫写入 .ocr.txt 侧车；返回 (ok, reason)，绝不覆盖既有文件。"""
+    ok, reason = guard_sidecar_write(path, source_path)
+    if not ok:
+        return False, reason
+    body = (text or "")[:SIDECAR_TEXT_LIMIT]
+    if not isinstance(body, str) or not body.strip():
+        return False, "empty"
+    header = _SIDECAR_HEADER % (source or "text",
+                                path[:-len(SIDECAR_SUFFIX)],
+                                datetime.now().isoformat(timespec="seconds"))
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            f.write(header + body + "\n")
+        return True, ""
+    except OSError as e:
+        return False, str(e)[:120]
+
+
+def read_sidecar(path):
+    """只读侧车正文（剥离元信息头）；必须位于授权归档根内且非符号链接。"""
+    sc = str(path or "")
+    if not sc.endswith(SIDECAR_SUFFIX) or os.path.islink(sc):
+        return "", ""
+    if not _in_archive(sc[:-len(SIDECAR_SUFFIX)]):
+        return "", ""
+    try:
+        with open(sc, "r", encoding="utf-8") as f:
+            raw = f.read(SIDECAR_TEXT_LIMIT + 4096)
+    except OSError:
+        return "", ""
+    source = ""
+    lines = raw.splitlines()
+    i = 0
+    while i < len(lines) and lines[i].startswith("# "):
+        if lines[i].startswith("# source: "):
+            source = lines[i][10:].strip()
+        i += 1
+    return "\n".join(lines[i:]).strip(), source
+
+
+def library_index_html():
+    """生成单文件离线文档库索引页：内嵌样式/脚本，全文检索，逐条复核当前授权。"""
+    import html as _html
+    esc = lambda s: _html.escape(str(s), quote=True)
+    idx = load_index()
+    rows = []
+    sidecar_count = 0
+    for ap, rec in idx.items():
+        if (not isinstance(ap, str) or ap.endswith(SIDECAR_SUFFIX)
+                or not os.path.isfile(ap) or not _guard_input(ap)[0]):
+            continue
+        text, source = read_sidecar(ap + SIDECAR_SUFFIX)
+        if text:
+            sidecar_count += 1
+        else:
+            text = (rec.get("text") or "")[:SIDECAR_INDEX_LIMIT]
+            source = rec.get("source") or ""
+        snippet = _WS_RE.sub(" ", text[:200]).strip()
+        rows.append((ap, rec.get("name") or os.path.basename(ap),
+                     rec.get("cat", "others"), rec.get("size", 0),
+                     source, snippet, text[:SIDECAR_INDEX_LIMIT]))
+    rows.sort(key=lambda x: -x[3])
+    css = (
+        "body{margin:0;background:#f7f5f0;color:#1c1b18;font:14px/1.6 "
+        "-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif}"
+        ".wrap{max-width:1080px;margin:0 auto;padding:40px 28px 64px}"
+        "h1{font-size:28px;margin:0 0 6px}.sub{color:#6e6c66;font-size:12px;margin-bottom:22px}"
+        ".bar{display:flex;gap:12px;align-items:center;border-bottom:1px solid #1c1b18;padding-bottom:8px}"
+        ".bar input{flex:1;border:0;background:transparent;font-size:15px;outline:none;color:inherit}"
+        ".bar span{font:12px monospace;color:#c0392b}"
+        "table{width:100%;border-collapse:collapse;margin-top:18px}"
+        "th{font:11px monospace;text-align:left;color:#6e6c66;border-bottom:1px solid #1c1b18;padding:8px 10px 8px 0}"
+        "td{padding:10px 10px 10px 0;border-bottom:1px solid #e4e0d8;vertical-align:top}"
+        "td.p{font:11px monospace;word-break:break-all;color:#4a4842}"
+        "td.t{max-width:420px;color:#55524c;font-size:12px;overflow-wrap:anywhere}"
+        ".hide{display:none}.src{font:10px monospace;color:#1a5fd6;border:1px solid #c8d8f0;padding:1px 4px}"
+        "mark{background:#f3d777;color:inherit}"
+        "@media(prefers-color-scheme:dark){body{background:#14181d;color:#e8e5de}"
+        "td{border-bottom-color:#333a43}td.p,td.t,.sub,th{color:#9c9a93}mark{background:#6b5a20}}"
+    )
+    js = (
+        "(function(){var q=document.getElementById('q'),s=document.getElementById('st'),"
+        "trs=Array.prototype.slice.call(document.querySelectorAll('tbody tr')),"
+        "cells=trs.map(function(tr){return Array.prototype.slice.call(tr.querySelectorAll('td'))"
+        ".map(function(td){return td.innerHTML})});"
+        "function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}"
+        "function mark(td,t){var w=document.createTreeWalker(td,NodeFilter.SHOW_TEXT,null,false),n=[];"
+        "while(w.nextNode())n.push(w.currentNode);n.forEach(function(x){var v=x.nodeValue,l=v.toLowerCase(),p=0,f=null,a;"
+        "while((a=l.indexOf(t,p))!==-1){if(!f)f=document.createDocumentFragment();"
+        "if(a>p)f.appendChild(document.createTextNode(v.slice(p,a)));var m=document.createElement('mark');"
+        "m.textContent=v.slice(a,a+t.length);f.appendChild(m);p=a+t.length}"
+        "if(f){if(p<v.length)f.appendChild(document.createTextNode(v.slice(p)));x.parentNode.replaceChild(f,x)}})}"
+        "function run(){var terms=(q.value||'').trim().toLowerCase().split(/\\s+/).filter(Boolean),hits=0;"
+        "trs.forEach(function(tr,i){var tds=tr.querySelectorAll('td');"
+        "for(var k=0;k<tds.length;k++)tds[k].innerHTML=cells[i][k];"
+        "var ok=!terms.length||terms.every(function(t){return tr.textContent.toLowerCase().indexOf(t)!==-1});"
+        "tr.style.display=ok?'':'none';if(terms.length&&ok){hits++;"
+        "for(var j=0;j<tds.length;j++)terms.forEach(function(t){mark(tds[j],t)})}});"
+        "s.textContent=terms.length?(hits?'命中 '+hits+' 条':'没有匹配的文件'):''}"
+        "q.addEventListener('input',run)})();"
+    )
+    body = ['<table><thead><tr><th>路径</th><th>类别</th><th>大小</th>',
+            '<th>全文 / 识别文本</th></tr></thead><tbody>']
+    for ap, name, cat, size, source, snippet, full in rows:
+        badge = ('<span class="src">%s</span>' % esc(source)) if source else ""
+        cell = ('<div>%s<span class="hide">%s</span></div>'
+                % (esc(snippet), esc(full))) if full else "—"
+        body.append('<tr><td class="p">%s %s</td><td>%s</td><td>%s</td><td class="t">%s</td></tr>'
+                    % (esc(ap), badge, esc(i18n.cat_name(cat)), esc(human(size)), cell))
+    body.append('</tbody></table>')
+    return ('<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<title>离线文档库索引</title><style>%s</style></head><body><div class="wrap">'
+            '<h1>离线文档库索引</h1><div class="sub">共 %d 条，其中 %d 条含 OCR 侧车；'
+            '完全本地单文件，无外部资源，逐条复核当前授权。</div>'
+            '<div class="bar"><input id="q" type="search" placeholder="搜索文件名、路径与全文（空格分隔多关键词）">'
+            '<span id="st"></span></div>%s<script>%s</script></div></body></html>'
+            % (css, len(rows), sidecar_count, "".join(body), js))
 
 
 def load_index():
@@ -1411,9 +1613,11 @@ def _index_wait():
 
 def index_worker(opts):
     """后台索引：只读取文件内容（可选只读源目录），全程可暂停/取消。"""
+    want_sidecar = bool(opts.get("sidecar"))
     _index_set(running=True, paused=False, cancelled=False, phase="collect",
                done=0, total=0, message="", added=0, updated=0, skipped=0,
-               errors=0, ocr=0, ocr_fail=0, ocr_err="", engine="", opts=opts)
+               errors=0, ocr=0, ocr_fail=0, ocr_err="", engine="", opts=opts,
+               sidecars=0, sidecar_fail=0)
     INDEX_PAUSE_EV.set()
     try:
         files = list(dest_files())
@@ -1443,12 +1647,23 @@ def index_worker(opts):
             try:
                 st = os.stat(ap)
                 if old and old.get("mtime") == st.st_mtime and old.get("size") == st.st_size:
+                    # 显式开启侧车时，为缓存命中且尚无侧车的归档副本补写（源目录永不写）
+                    if want_sidecar and _in_archive(ap) and old.get("text") \
+                            and not os.path.lexists(ap + SIDECAR_SUFFIX):
+                        ok, _reason = write_sidecar(ap + SIDECAR_SUFFIX,
+                                                    old.get("text", ""),
+                                                    old.get("source", ""))
+                        with INDEX_LOCK:
+                            INDEX["sidecars" if ok else "sidecar_fail"] += 1
                     with INDEX_LOCK:
                         INDEX["skipped"] += 1
                     continue
-                text, source = extract_content(ap)
+                text, source, p_tp = (
+                    pdfocr.extract_pdf_pages(ap, _pdf_text, ocr_image)
+                    if ap.lower().endswith(".pdf") else extract_content(ap) + (None,))
+                meta = pdfout.pdf_meta_file(ap) if source.startswith("pdf") else None
                 with INDEX_LOCK:
-                    if source == "ocr":
+                    if source in ("ocr", "pdf-ocr"):
                         INDEX["ocr"] += 1
                         if not text:
                             INDEX["ocr_fail"] += 1
@@ -1456,9 +1671,16 @@ def index_worker(opts):
                 if text:
                     idx[ap] = {"mtime": st.st_mtime, "size": st.st_size,
                                "name": f["name"], "cat": f.get("cat", "others"),
-                               "text": text[:200000], "source": source, "ts": time.time()}
+                               "text": text[:200000], "source": source, "ts": time.time(),
+                               "title": (meta or {}).get("title", ""),
+                               "pages": (meta or {}).get("pages", 0),
+                               "pt": [p[:20000] for p in p_tp[:120]] if p_tp else None}
                     with INDEX_LOCK:
                         INDEX["updated" if old else "added"] += 1
+                    if want_sidecar and _in_archive(ap):
+                        ok, _reason = write_sidecar(ap + SIDECAR_SUFFIX, text, source)
+                        with INDEX_LOCK:
+                            INDEX["sidecars" if ok else "sidecar_fail"] += 1
                 elif old:
                     idx.pop(ap, None)
             except Exception:
@@ -1523,18 +1745,89 @@ def search_content(q, limit=200):
             continue
         text = rec.get("text", "") or ""
         low = text.lower()
-        if not all(t in low for t in terms):
+        title = (rec.get("title") or "").lower()
+        # 标题与正文同为 AND 匹配域；标题全命中加权排前
+        if not all(t in low or t in title for t in terms):
             continue
         pos = low.find(terms[0])
         start, end = max(0, pos - 40), min(len(text), pos + 120)
-        snippet = re.sub(r"\s+", " ", text[start:end]).strip()
+        snippet = _WS_RE.sub(" ", text[start:end]).strip()
+        hp = [i + 1 for i, pg in enumerate(rec.get("pt") or ())
+              if all(t in pg.lower() for t in terms)][:8]
         name = rec.get("name") or os.path.basename(ap)
+        t_hit = bool(title) and all(t in title for t in terms)
         out.append({"path": ap, "name": name, "size": rec.get("size", 0),
                     "mtime": rec.get("mtime", 0), "cat": rec.get("cat", "others"),
                     "source": rec.get("source", "text"), "snippet": snippet,
+                    "title": rec.get("title", ""), "pages": rec.get("pages", 0),
+                    "hp": hp,
+                    "t_hit": t_hit,
                     "sender": sender_of(ap, name)})
-    out.sort(key=lambda x: -x["mtime"])
+    out.sort(key=lambda x: (0 if x.pop("t_hit", False) else 1, -x["mtime"]))
     return out[:limit]
+
+
+def search_reimbursable(q, limit=200):
+    """内容检索关联发票台账：每条结果带报销摘要，并汇总可报销单据与事项分组。
+
+    复用 search_content 的逐条授权复核与 invoice_pack 的台账/归档安全门；
+    金额合计按 reimburse_groups 的主单据口径，附单不重复计入。
+    """
+    results = search_content(q, limit=limit)
+    by_path = {}
+    for x in (invoice_ledger().get("items") or []):
+        if isinstance(x, dict) and isinstance(x.get("path"), str) and x["path"]:
+            by_path[os.path.abspath(x["path"])] = x
+    picked = []
+    for r in results:
+        rec = by_path.get(os.path.abspath(r["path"]))
+        if not isinstance(rec, dict) or rec.get("undone"):
+            r["invoice"] = None
+            continue
+        ok = (rec.get("status") == "pending" and not rec.get("dup_of")
+              and (rec.get("amount") or 0) > 0
+              and _in_archive(rec.get("path"))
+              and not _within_protected_wechat(rec["path"]))
+        r["invoice"] = {
+            "amount": rec.get("amount") or 0,
+            "month": rec.get("month") or "",
+            "status": rec.get("status") or "",
+            "group": rec.get("group") or "",
+            "dup_of": rec.get("dup_of") or "",
+            "doc_type": rec.get("doc_type") or "",
+            "seller": rec.get("seller") or "",
+            "eligible": bool(ok),
+        }
+        if ok:
+            picked.append(rec)
+    groups = invoice.reimburse_groups(picked) if picked else []
+    # 每条结果与所属事项/主附单角色对齐 reimburse_groups，供前端按事项勾选与准确汇总
+    meta = {}
+    for g in groups:
+        for item in g.get("items") or []:
+            p = str(item.get("path") or "")
+            if p:
+                meta[os.path.abspath(p)] = (g.get("name", ""), item.get("role", "primary"))
+    for r in results:
+        inv = r.get("invoice")
+        if inv and inv.get("eligible"):
+            gn, role = meta.get(os.path.abspath(r["path"]), ("", "primary"))
+            inv["group_name"] = gn
+            inv["role"] = role
+    return {
+        "query": q, "results": results, "count": len(results),
+        "reimbursable": {
+            "paths": [x["path"] for x in picked],
+            "count": len(picked),
+            "amount": round(sum(g.get("amount") or 0 for g in groups), 2),
+            "attachment_amount": round(sum(g.get("attachment_amount") or 0 for g in groups), 2),
+            "groups": [{"name": g.get("name", ""), "count": g.get("count", 0),
+                        "amount": g.get("amount", 0), "auto": bool(g.get("auto")),
+                        "paths": [str(x.get("path") or "") for x in (g.get("items") or [])
+                                  if x.get("path")]}
+                       for g in groups],
+        },
+    }
 
 
 # ---------------- v2.7: 发票识别与金额提取 ----------------
@@ -1611,12 +1904,14 @@ def invoice_ledger_csv():
     return invoice.to_ledger_csv(load_invoices())
 
 
-def invoice_status(paths, status, note=""):
-    """更新发票报销状态（pending/submitted/reimbursed/excluded）与备注。
+def invoice_status(paths, status, note="", group=None, attach_to=None):
+    """更新发票报销状态（pending/submitted/reimbursed/excluded）、备注与事项/附单关联。
 
     只接受台账中已存在的归档副本路径；批量更新在同一把锁内读写，避免并发丢更新。
+    status 为空时仅更新备注/事项/关联；group / attach_to 为 None 表示不改动，
+    传空字符串表示清空对应字段。
     """
-    if status not in invoice.LEDGER_STATUSES:
+    if status and status not in invoice.LEDGER_STATUSES:
         return {"ok": False, "error": _v2t("v2.inv_bad_status"), "n": 0}
     if isinstance(paths, str):
         paths = [paths]
@@ -1631,9 +1926,22 @@ def invoice_status(paths, status, note=""):
                 continue
             p = str(x.get("path") or "")
             if p and os.path.abspath(p) in targets and not x.get("undone"):
-                x["status"] = status
+                if status:
+                    x["status"] = status
                 if isinstance(note, str) and note.strip():
                     x["note"] = note.strip()[:200]
+                if group is not None:
+                    g = invoice._clean_group(group)
+                    if g:
+                        x["group"] = g
+                    else:
+                        x.pop("group", None)
+                if attach_to is not None:
+                    a = invoice._clean_group(attach_to, 260)
+                    if a and a != p:
+                        x["attach_to"] = a
+                    else:
+                        x.pop("attach_to", None)
                 n += 1
         if n:
             if not save_invoices(items):
@@ -1644,12 +1952,15 @@ def invoice_status(paths, status, note=""):
 
 
 def invoice_pack(paths=None, month="", title="", password="",
-                 include_csv=True, mark_submitted=False):
-    """一键报销包：把待报销发票原件 + 台账 CSV 打成单个 ZIP（可 AES 加密）。
+                 include_csv=True, mark_submitted=False, event="",
+                 include_print_html=True, include_xlsx=True, template_id="",
+                 include_print_pdf=True):
+    """一键报销包：原件 + 台账 CSV + A4 打印页 + 对账表 + 报销汇总 PDF 打成单个 ZIP。
 
     paths 为空时自动挑「待报销、非重复、有金额」的发票；指定 month 时只挑该月。
-    安全门：只接受台账中存在、且位于归档目录内的真实副本，绝不打包微信源文件；
-    密码保护复用分享模块的 AES 能力与原子写入，缺 pyzipper 时拒绝明文降级。
+    include_print_pdf 为 True 时额外附「报销汇总.pdf」（台账 A4 排版 + 合并包内
+    PDF 原件页；无可用中文字体或解析失败时降级跳过，原因写入返回值 pdf_warn）。
+    安全门：只接受台账中存在、且位于归档目录内的真实副本，绝不打包微信源文件。
     """
     month = str(month or "").strip()
     led = invoice_ledger()
@@ -1679,6 +1990,12 @@ def invoice_pack(paths=None, month="", title="", password="",
              and _guard_input(x["path"])[0]]
     if not valid:
         return {"ok": False, "error": _v2t("v2.inv_pack_no_valid"), "n": 0}
+    submission = reimburse_templates.submission_from_id(template_id, TPL_PATH, valid)
+    if submission == {}:
+        return {"ok": False, "error": "未找到该模板", "n": 0}
+    enc_err = reimburse_templates.encrypt_pref_error(submission, password)
+    if enc_err:
+        return {"ok": False, "error": enc_err, "n": 0, "warning_code": "encrypt_pref"}
     truncated = len(valid) > 500
     if truncated:
         valid = valid[:500]
@@ -1708,12 +2025,45 @@ def invoice_pack(paths=None, month="", title="", password="",
     if include_csv:
         csv_text = invoice.to_ledger_csv(valid)
         extras.append({"name": "报销台账.csv", "data": csv_text.encode("utf-8")})
+    groups = invoice.reimburse_groups(
+        valid, event=event,
+        attach_mode=(submission or {}).get("attach_mode", "auto"))
+    excs = reimburse_templates.matching_exceptions(
+        reimburse_templates.load_exceptions(EXC_PATH), [x["path"] for x in valid])
+    if include_print_html:
+        html_text = invoice.to_print_html(valid, title=title or "报销事项汇总",
+                                          event=event, exceptions=excs,
+                                          submission=submission)
+        extras.append({"name": "报销事项汇总打印页.html", "data": html_text.encode("utf-8")})
+    if submission:
+        extras.append({"name": "提交口径.txt",
+                       "data": reimburse_templates.submission_text(submission).encode("utf-8")})
+    if excs:
+        extras.append({"name": "例外放行说明.html",
+                       "data": reimburse_templates.exception_html(excs).encode("utf-8")})
+    if include_xlsx:
+        extras.append({"name": "报销对账表.xlsx", "data": invoice.to_xlsx(
+            valid, title=title or "报销对账表", event=event, submission=submission)})
+    pdf_warn = ""
+    if include_print_pdf:
+        nm, pdata, pdf_warn = pdfout.pack_pdf_extra(
+            valid, title=title or "报销事项汇总", event=event,
+            exceptions=excs, submission=submission)
+        if nm:
+            extras.append({"name": nm, "data": pdata})
 
     res = share.build_zip(src_paths, out_path, names=names, rels=rels,
                           password=password, extras=extras)
     res["truncated"] = truncated
     res["month"] = month
+    res["event"] = invoice._clean_group(event)
+    res["group_count"] = len(groups)
     res["csv"] = bool(include_csv)
+    res["print_html"] = bool(include_print_html)
+    res["xlsx"] = bool(include_xlsx)
+    res["print_pdf"] = bool(include_print_pdf)
+    res["pdf_warn"] = pdf_warn
+    res["submission"] = submission
     if res.get("ok"):
         _remember_share_file(res.get("path") or out_path)
         _share_history_add({
@@ -1723,18 +2073,77 @@ def invoice_pack(paths=None, month="", title="", password="",
             "n": res.get("n", 0), "bytes": res.get("bytes", 0),
             "encrypted": bool(res.get("encrypted")),
             "dest": dest, "kind": "reimbursement", "month": month,
+            "template": (submission or {}).get("template_name", ""),
         })
         write_report("reimbursement_pack",
                      [{"path": x["path"], "size": x.get("size", 0)} for x in res["files"]],
                      res.get("failed", []),
                      {"zip": out_path, "encrypted": res["encrypted"],
-                      "month": month, "csv": bool(include_csv)})
+                      "month": month, "csv": bool(include_csv),
+                      "event": res["event"], "groups": len(groups),
+                      "print_html": bool(include_print_html), "xlsx": bool(include_xlsx),
+                      "print_pdf": bool(include_print_pdf),
+                      "template": (submission or {}).get("template_name", "")})
         track_event("reimbursement_pack", n=res["n"], bytes=res["bytes"],
-                    encrypted=bool(res["encrypted"]), month=month)
+                    encrypted=bool(res["encrypted"]), month=month,
+                    groups=len(groups))
         if mark_submitted:
             done = invoice_status([x["path"] for x in valid], "submitted")
             res["marked"] = done.get("n", 0)
     return res
+
+
+def reimburse_checklist(paths, event="", fmt="html", template_id=""):
+    """勾选单据的一键报销清单（不含原件）：A4 打印 HTML 或台账 CSV。
+
+    只接受台账中存在、位于归档目录内且通过当前授权的副本；金额口径与
+    invoice_pack 完全一致（reimburse_groups 主单据口径，附单不重复计入）。
+    """
+    fmt = str(fmt or "html").strip().lower()
+    if fmt not in ("html", "csv"):
+        return {"ok": False, "error": _v2t("v2.cc_bad_fmt"), "n": 0}
+    if isinstance(paths, str):
+        paths = [paths]
+    targets = {os.path.abspath(str(p)) for p in (paths or []) if isinstance(p, str) and p}
+    if not targets:
+        return {"ok": False, "error": _v2t("v2.cc_pick_first"), "n": 0}
+    led = invoice_ledger()
+    valid = [x for x in led["items"]
+             if isinstance(x, dict) and isinstance(x.get("path"), str)
+             and os.path.abspath(x["path"]) in targets and not x.get("undone")]
+    valid = [x for x in valid
+             if _in_archive(x.get("path"))
+             and not _within_protected_wechat(x["path"])
+             and _guard_input(x["path"])[0]]
+    if not valid:
+        return {"ok": False, "error": _v2t("v2.inv_pack_no_valid"), "n": 0}
+    submission = reimburse_templates.submission_from_id(template_id, TPL_PATH, valid)
+    if submission == {}:
+        return {"ok": False, "error": "未找到该模板", "n": 0}
+    groups = invoice.reimburse_groups(
+        valid, event=event,
+        attach_mode=(submission or {}).get("attach_mode", "auto"))
+    excs = reimburse_templates.matching_exceptions(
+        reimburse_templates.load_exceptions(EXC_PATH), [x["path"] for x in valid])
+    if fmt == "csv":
+        content = invoice.to_ledger_csv(valid)
+        content_type = "text/csv; charset=utf-8"
+        ext = "csv"
+    else:
+        content = invoice.to_print_html(valid, title="报销清单", event=event,
+                                        exceptions=excs, submission=submission)
+        content_type = "text/html; charset=utf-8"
+        ext = "html"
+    return {
+        "ok": True, "n": len(valid), "format": fmt,
+        "count": len(valid), "groups": len(groups),
+        "amount": round(sum(g.get("amount") or 0 for g in groups), 2),
+        "attachment_amount": round(sum(g.get("attachment_amount") or 0 for g in groups), 2),
+        "content": content, "content_type": content_type,
+        "submission": submission,
+        "filename": "reimburse-checklist-%s.%s" % (
+            datetime.now().strftime("%Y%m%d-%H%M%S"), ext),
+    }
 
 
 # ---------------- v2.12.2 统一路径授权（实现级边界） ----------------
@@ -3024,7 +3433,9 @@ def backup_create(paths, dest="", template="", keep_rel=False):
                           "sha256": sha256(target)})
         except Exception as e:
             failed.append({"path": p, "error": str(e)})
-    manifest = {"id": tid, "time": datetime.now().isoformat(timespec="seconds"),
+    manifest = {"format": PORTABLE_FORMAT, "version": PORTABLE_VERSION,
+                "algorithm": "sha256", "root": ".",
+                "id": tid, "time": datetime.now().isoformat(timespec="seconds"),
                 "dest": dest, "template": template or "", "keep_rel": bool(keep_rel),
                 "count": len(saved), "bytes": sum(x["size"] for x in saved),
                 "files": saved, "failed": failed}
@@ -3294,16 +3705,14 @@ def _backup_meta(bid):
         return None, None
 
 
-def backup_restore(bid):
-    """恢复到原路径：文件已存在则不覆盖，另存为 (1)。复制而非移动，备份保留。
+def _restore_from_manifest(meta, task_dir, event="backup_restore", event_id=""):
+    """按清单恢复到原路径（供本机备份与已导入可携带归档共用）。
 
     清单 rel 必须经 realpath containment 校验不得逃逸任务目录；orig 必须落在
     精确微信接收子目录或归档目录之内，且写入前后均做目标级 realpath 守卫，
-    防止篡改清单向微信内部目录或任意系统路径写文件。
+    防止篡改清单向微信内部目录或任意系统路径写文件。文件已存在则不覆盖，
+    另存为 (1)；复制而非移动，归档保留。
     """
-    meta, task_dir = _backup_meta(bid)
-    if not meta:
-        return {"ok": False, "error": "backup not found"}
     restore_roots = []
     for r in _authorized_source_roots() + [dest_dir()]:
         c = pathguard.canonical(r)
@@ -3348,9 +3757,17 @@ def backup_restore(bid):
                              "name": os.path.basename(target), "size": x.get("size", 0)})
         except Exception as e:
             failed.append({"path": orig, "error": str(e)})
-    write_report("backup_restore", restored, failed, {"id": bid})
-    track_event("backup_restore", n=len(restored), failed=len(failed))
+    write_report(event, restored, failed, {"id": event_id})
+    track_event(event, n=len(restored), failed=len(failed))
     return {"ok": not failed and bool(restored), "n": len(restored), "failed": failed}
+
+
+def backup_restore(bid):
+    """恢复本机备份任务到原路径（复用 _restore_from_manifest 守卫）。"""
+    meta, task_dir = _backup_meta(bid)
+    if not meta:
+        return {"ok": False, "error": "backup not found"}
+    return _restore_from_manifest(meta, task_dir, "backup_restore", bid)
 
 
 def backup_delete(bid):
@@ -3377,6 +3794,316 @@ def backup_file_detail(bid):
                       "size": x.get("size", 0), "sender": x.get("sender", ""),
                       "exists": os.path.isfile(p)})
     return {"id": meta.get("id"), "time": meta.get("time"), "files": files}
+
+
+# ---------------- P1-3: 可携带归档与 SHA-256 完整性校验 ----------------
+def _portable_root(path):
+    """规范化用户显式给出的归档目录，拒绝符号链接与非本地目录。"""
+    if not isinstance(path, str) or not path.strip():
+        return ""
+    c = pathguard.canonical(path)
+    if not c or os.path.islink(path) or not os.path.isdir(c):
+        return ""
+    if pathguard.is_network_path(c):
+        return ""
+    return c
+
+
+def _portable_manifest(root):
+    """只读加载归档清单；返回 (dict, error)，读取前严格校验 realpath 与格式。"""
+    meta = os.path.join(root, "manifest.json")
+    if (os.path.islink(meta)
+            or not pathguard.guard_inside(meta, root)[0]
+            or not os.path.isfile(meta)):
+        return None, "manifest missing or unsafe"
+    try:
+        with open(meta, encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return None, "manifest unreadable"
+    if not isinstance(d, dict):
+        return None, "manifest invalid"
+    fmt = d.get("format")
+    if fmt is not None and fmt != PORTABLE_FORMAT:
+        return None, "not portable archive"
+    files = d.get("files")
+    if not isinstance(files, list) or len(files) > PORTABLE_MAX_FILES:
+        return None, "manifest files invalid"
+    d.setdefault("version", 1 if fmt is None else PORTABLE_VERSION)
+    return d, ""
+
+
+def portable_verify(path):
+    """只读逐条 SHA-256 完整性校验，报告缺失/损坏/未登记/非法清单条目。
+
+    绝不写入被校验目录、绝不修改授权根；清单 rel 全部经 pathguard.guard_manifest_rel
+    校验不得逃逸目录，符号链接文件一律判为非法。兼容 v1（无 format）旧备份清单。
+    """
+    root = _portable_root(path)
+    if not root:
+        return {"ok": False, "error": "archive directory not found or unsafe"}
+    meta, err = _portable_manifest(root)
+    if err:
+        return {"ok": False, "error": err}
+    entries = meta.get("files", [])
+    problems = {"missing": [], "mismatch": [], "extra": [], "invalid": []}
+    declared = set()
+    verified = 0
+    verified_bytes = 0
+    for i, x in enumerate(entries):
+        if not isinstance(x, dict):
+            problems["invalid"].append({"index": i, "error": "bad_entry"})
+            continue
+        rel = x.get("rel", "")
+        ok_rel, src = pathguard.guard_manifest_rel(rel, root)
+        if not ok_rel or not src:
+            problems["invalid"].append({"index": i, "rel": str(rel), "error": "unsafe_rel"})
+            continue
+        declared.add(rel.replace("\\", "/"))
+        item = {"rel": rel, "name": x.get("name", ""), "orig": x.get("orig", "")}
+        if os.path.islink(src) or not os.path.isfile(src):
+            problems["missing"].append(item)
+            continue
+        expected_hash = str(x.get("sha256") or "").lower()
+        expected_size = x.get("size")
+        try:
+            actual_size = os.path.getsize(src)
+        except OSError:
+            problems["missing"].append(item)
+            continue
+        if (not isinstance(expected_size, int) or expected_size < 0
+                or actual_size != expected_size):
+            problems["mismatch"].append(dict(item, reason="size",
+                                             expected=expected_size, actual=actual_size))
+            continue
+        if len(expected_hash) != 64 or any(c not in "0123456789abcdef" for c in expected_hash):
+            problems["invalid"].append(dict(item, error="bad_sha256"))
+            continue
+        try:
+            actual_hash = sha256(src)
+        except OSError:
+            problems["missing"].append(item)
+            continue
+        if actual_hash != expected_hash:
+            problems["mismatch"].append(dict(item, reason="sha256",
+                                             expected=expected_hash, actual=actual_hash))
+            continue
+        verified += 1
+        verified_bytes += actual_size
+    # 扫描目录内未登记文件；跟随符号链接一律拒绝，避免借目录逃逸读取
+    try:
+        for cur, dirs, names in os.walk(root, followlinks=False):
+            dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(cur, d))]
+            for nm in names:
+                full = os.path.join(cur, nm)
+                if os.path.islink(full):
+                    problems["invalid"].append({"rel": os.path.relpath(full, root).replace("\\", "/"),
+                                                "error": "symlink"})
+                    continue
+                rel = os.path.relpath(full, root).replace("\\", "/")
+                if rel == "manifest.json" or rel in declared:
+                    continue
+                problems["extra"].append({"rel": rel})
+                if len(problems["extra"]) + len(problems["invalid"]) >= PORTABLE_MAX_FILES:
+                    break
+    except OSError:
+        problems["invalid"].append({"error": "scan_failed"})
+    ok = (verified == len(entries) and verified > 0
+          and not any(problems[k] for k in ("missing", "mismatch", "extra", "invalid")))
+    return {
+        "ok": ok, "root": root, "format": meta.get("format") or "",
+        "version": meta.get("version", 1), "algorithm": "sha256",
+        "id": meta.get("id", ""), "time": meta.get("time", ""),
+        "count": len(entries), "bytes": verified_bytes, "verified": verified,
+        "missing": problems["missing"][:200], "mismatch": problems["mismatch"][:200],
+        "extra": problems["extra"][:200], "invalid": problems["invalid"][:200],
+        "summary": {"missing": len(problems["missing"]),
+                    "mismatch": len(problems["mismatch"]),
+                    "extra": len(problems["extra"]),
+                    "invalid": len(problems["invalid"])},
+    }
+
+
+def _load_portable_imports():
+    """读取显式导入的精确归档目录索引（调用方需持 PORTABLE_IMPORTS_LOCK）。"""
+    try:
+        if os.path.isfile(PORTABLE_IMPORTS_INDEX):
+            with open(PORTABLE_IMPORTS_INDEX, encoding="utf-8") as f:
+                d = json.load(f)
+            if isinstance(d, list):
+                return [x for x in d if isinstance(x, dict)]
+    except (OSError, ValueError):
+        pass
+    return []
+
+
+def _save_portable_imports(items):
+    try:
+        d = os.path.dirname(PORTABLE_IMPORTS_INDEX)
+        if d:
+            os.makedirs(d, exist_ok=True)
+        tmp = PORTABLE_IMPORTS_INDEX + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(items, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, PORTABLE_IMPORTS_INDEX)
+        return True
+    except OSError:
+        return False
+
+
+def _portable_import_path(bid):
+    """按归档 ID 从显式导入索引解析精确目录，不自动发现兄弟目录。"""
+    key = str(bid or "")
+    if not key or not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", key):
+        return ""
+    with PORTABLE_IMPORTS_LOCK:
+        items = _load_portable_imports()
+    for x in items:
+        if str(x.get("id", "")) == key:
+            p = _portable_root(str(x.get("path", "")))
+            if p == pathguard.canonical(str(x.get("path", ""))):
+                return p
+    return ""
+
+
+def portable_export(bid, dest=""):
+    """把已登记备份任务导出为自包含可携带归档目录（含 SHA-256 清单）。
+
+    源只接受 _backup_meta() 精确登记的备份任务；目标经 _guard_output_dir()
+    守卫并独占创建，绝不复用既有目录。导出后自动逐条校验。
+    """
+    meta, task_dir = _backup_meta(bid)
+    if not meta:
+        return {"ok": False, "error": "backup not found"}
+    dest = os.path.abspath(dest) if dest else BACKUP_DIR
+    ok_dest, reason = _guard_output_dir(dest)
+    if not ok_dest:
+        return {"ok": False, "error": reason}
+    try:
+        os.makedirs(dest, exist_ok=True)
+    except OSError as e:
+        return {"ok": False, "error": str(e)}
+    archive_dir = ""
+    for _ in range(5):
+        tid = datetime.now().strftime("%Y%m%d-%H%M%S-") + os.urandom(3).hex()
+        cand = os.path.join(dest, "wfo-archive-" + tid)
+        try:
+            os.mkdir(cand)
+            archive_dir, exp_id = cand, tid
+            break
+        except FileExistsError:
+            continue
+        except OSError as e:
+            return {"ok": False, "error": str(e)}
+    if not archive_dir:
+        return {"ok": False, "error": "cannot create archive dir"}
+    if not pathguard.guard_output_dir(archive_dir, [os.path.realpath(dest)],
+                                      _source_roots_guard())[0]:
+        return {"ok": False, "error": "outside_authorized_dest"}
+    saved, failed = [], []
+    for x in meta.get("files", [])[:PORTABLE_MAX_FILES]:
+        rel = x.get("rel", "")
+        ok_rel, src = pathguard.guard_manifest_rel(rel, task_dir)
+        if not ok_rel or not src or os.path.islink(src) or not os.path.isfile(src):
+            failed.append({"rel": str(rel), "error": "unsafe_or_missing"})
+            continue
+        try:
+            dst = os.path.join(archive_dir, *rel.replace("\\", "/").split("/"))
+            sub = os.path.dirname(dst)
+            os.makedirs(sub, exist_ok=True)
+            if (not pathguard.guard_output_dir(sub, [os.path.realpath(archive_dir)], ())[0]
+                    or not pathguard.guard_destination(dst, [os.path.realpath(archive_dir)], ())[0]):
+                failed.append({"rel": rel, "error": "outside_archive_dir"})
+                continue
+            _exclusive_copy(src, dst)
+            digest = sha256(dst)
+            saved.append({"orig": x.get("orig", ""), "name": x.get("name", ""),
+                          "rel": rel.replace("\\", "/"),
+                          "size": os.path.getsize(dst), "sender": x.get("sender", ""),
+                          "sha256": digest})
+        except OSError as e:
+            failed.append({"rel": rel, "error": str(e)})
+    out_manifest = {
+        "format": PORTABLE_FORMAT, "version": PORTABLE_VERSION, "algorithm": "sha256",
+        "root": ".", "id": exp_id, "source_id": meta.get("id", ""),
+        "time": datetime.now().isoformat(timespec="seconds"),
+        "count": len(saved), "bytes": sum(x["size"] for x in saved),
+        "files": saved, "failed": failed,
+    }
+    with open(os.path.join(archive_dir, "manifest.json"), "w", encoding="utf-8") as f:
+        json.dump(out_manifest, f, ensure_ascii=False, indent=2)
+    verify = portable_verify(archive_dir)
+    ok = (not failed and bool(saved) and verify.get("ok"))
+    track_event("portable_export", n=len(saved), failed=len(failed), bytes=out_manifest["bytes"])
+    return {"ok": ok, "id": exp_id, "path": archive_dir, "n": len(saved),
+            "bytes": out_manifest["bytes"], "failed": failed, "verify": verify}
+
+
+def portable_import(path, register=False):
+    """用户显式选择外部归档目录：只读逐条校验，绝不纳入全局授权根。
+
+    register=True 仅在校验全绿、格式为规范可携带归档且目录通过 _policy_dest_ok()
+    时，把该精确目录写入 portable_imports.json 供后续校验与恢复；不加入
+    _registered_backup_roots() / _app_roots() / source_roots。
+    """
+    verify = portable_verify(path)
+    if verify.get("error"):
+        return {"ok": False, "error": verify["error"], "verify": verify}
+    root = verify["root"]
+    registered = False
+    if register:
+        if not verify["ok"] or verify.get("format") != PORTABLE_FORMAT:
+            return {"ok": False, "error": "archive integrity check failed",
+                    "registered": False, "verify": verify}
+        if not _policy_dest_ok(root) or any(
+                pathguard.is_same_or_within(root, r)
+                or pathguard.is_same_or_within(r, root)
+                for r in _registered_backup_roots() + _app_roots()):
+            return {"ok": False, "error": "outside_import_policy",
+                    "registered": False, "verify": verify}
+        entry = {"id": str(verify.get("id") or os.path.basename(root)),
+                 "path": root, "time": datetime.now().isoformat(timespec="seconds"),
+                 "count": verify["count"], "bytes": verify["bytes"]}
+        with PORTABLE_IMPORTS_LOCK:
+            items = [x for x in _load_portable_imports()
+                     if pathguard.canonical(str(x.get("path", ""))) != root]
+            items.append(entry)
+            _save_portable_imports(items[-200:])
+        registered = True
+    track_event("portable_import", n=verify["verified"], failed=sum(
+        verify["summary"].values()), registered=registered)
+    return {"ok": verify["ok"], "registered": registered,
+            "id": str(verify.get("id") or ""), "verify": verify}
+
+
+def portable_import_list():
+    """列出显式导入的归档目录，并逐条重新做只读完整性校验。"""
+    with PORTABLE_IMPORTS_LOCK:
+        items = _load_portable_imports()
+    out = []
+    for x in items[:50]:
+        p = str(x.get("path", ""))
+        c = _portable_root(p)
+        if not c or c != pathguard.canonical(p):
+            continue
+        v = portable_verify(c)
+        out.append({"id": x.get("id", ""), "path": c, "time": x.get("time", ""),
+                    "ok": v.get("ok"), "verified": v.get("verified", 0),
+                    "count": v.get("count", 0), "bytes": v.get("bytes", 0),
+                    "summary": v.get("summary", {}), "error": v.get("error", "")})
+    return {"ok": True, "items": out}
+
+
+def portable_restore(bid):
+    """从已导入且校验全绿的可携带归档恢复到原路径（写入仍受原路径守卫）。"""
+    root = _portable_import_path(bid)
+    if not root:
+        return {"ok": False, "error": "archive not found"}
+    verify = portable_verify(root)
+    if not verify.get("ok"):
+        return {"ok": False, "error": "archive integrity check failed", "verify": verify}
+    meta, _ = _portable_manifest(root)
+    return _restore_from_manifest(meta, root, "portable_restore", bid)
 
 
 # ---------------- P2: 自动归档规则（按人/群、类型、时间）----------------
@@ -3956,425 +4683,12 @@ def _msg(key, **kw):
 
 
 # v2 新增文案：与 i18n.STRINGS 结构一致，合并后一起注入前端，避免改动共享语言包。
-V2_STRINGS = {
-    "v2.tab_clean": {"zh": "空间分析", "en": "Storage analysis"},
-    "v2.tab_trash": {"zh": "回收站", "en": "Recycle bin"},
-    "v2.tab_content": {"zh": "内容检索", "en": "Content search"},
-    "v2.scan_cfg": {"zh": "扫描范围", "en": "Scan scope"},
-    "v2.account": {"zh": "账号", "en": "Account"},
-    "v2.all_accounts": {"zh": "全部账号", "en": "All accounts"},
-    "v2.type": {"zh": "类型", "en": "Type"},
-    "v2.all_types": {"zh": "全部类型", "en": "All types"},
-    "v2.month_range": {"zh": "月份范围", "en": "Month range"},
-    "v2.month_all": {"zh": "全部月份", "en": "All months"},
-    "v2.month_this": {"zh": "本月", "en": "This month"},
-    "v2.month_last": {"zh": "上月", "en": "Last month"},
-    "v2.month_recent3": {"zh": "最近3个月", "en": "Last 3 months"},
-    "v2.month_this_year": {"zh": "今年", "en": "This year"},
-    "v2.month_last_year": {"zh": "去年", "en": "Last year"},
-    "v2.month_custom": {"zh": "自定义月份范围", "en": "Custom month range"},
-    "v2.month_from": {"zh": "从", "en": "From"},
-    "v2.month_to": {"zh": "到", "en": "To"},
-    "v2.month_any": {"zh": "不限", "en": "Any"},
-    "v2.month_apply": {"zh": "应用", "en": "Apply"},
-    "v2.month_invalid": {"zh": "起始月份不能晚于结束月份", "en": "Start month cannot be after end month"},
-    "v2.month_need_year": {"zh": "请先选择年份", "en": "Please select a year first"},
-    "v2.size_min": {"zh": "文件大小下限（MB）", "en": "Min file size (MB)"},
-    "v2.size_max": {"zh": "文件大小上限（MB）", "en": "Max file size (MB)"},
-    "v2.size_min_ph": {"zh": "≥ MB", "en": "≥ MB"},
-    "v2.size_max_ph": {"zh": "≤ MB", "en": "≤ MB"},
-    "v2.source_dirs": {"zh": "源目录", "en": "Source folders"},
-    "v2.add_source": {"zh": "添加目录", "en": "Add folder"},
-    "v2.remove_source": {"zh": "移除", "en": "Remove"},
-    "v2.no_source_hint": {"zh": "未探测到微信目录，请在下方手动添加源目录后扫描", "en": "No WeChat folder detected. Add a source folder below, then scan."},
-    "v2.goto_add_source": {"zh": "去添加目录", "en": "Add a folder"},
-    "v2.scan_start": {"zh": "开始扫描", "en": "Start scan"},
-    "v2.scan_pause": {"zh": "暂停", "en": "Pause"},
-    "v2.scan_resume": {"zh": "继续", "en": "Resume"},
-    "v2.scan_cancel": {"zh": "取消", "en": "Cancel"},
-    "v2.scan_running": {"zh": "扫描中", "en": "Scanning"},
-    "v2.phase_collect": {"zh": "收集文件", "en": "Collecting files"},
-    "v2.phase_hash": {"zh": "比对哈希", "en": "Comparing hashes"},
-    "v2.phase_done": {"zh": "扫描完成", "en": "Scan complete"},
-    "v2.phase_cancelled": {"zh": "已取消", "en": "Cancelled"},
-    "v2.phase_error": {"zh": "出错", "en": "Error"},
-    "v2.progress": {"zh": "进度", "en": "Progress"},
-    "v2.local_exists": {"zh": "本地已归档", "en": "Archived locally"},
-    "v2.local_new": {"zh": "未归档", "en": "Not archived"},
-    "v2.local_status": {"zh": "本地状态", "en": "Local status"},
-    "v2.sender": {"zh": "发送人 / 群名", "en": "Sender / Group"},
-    "v2.all_senders": {"zh": "全部发送人", "en": "All senders"},
-    "v2.sender_filter": {"zh": "按发送人 / 群名筛选", "en": "Filter by sender / group"},
-    "v2.sender_ph": {"zh": "输入发送人或群名", "en": "Sender or group name"},
-    "v2.sender_save": {"zh": "保存", "en": "Save"},
-    "v2.sender_saved": {"zh": "发送人已保存", "en": "Sender saved"},
-    "v2.sender_hint": {"zh": "点击发送人单元格可标注；留空保存则恢复文件名推断值", "en": "Click the sender cell to label; save empty to restore filename inference"},
-    "v2.collapse_panel": {"zh": "折叠统计区", "en": "Collapse stats panel"},
-    "v2.expand_panel": {"zh": "展开统计区", "en": "Expand stats panel"},
-    "v2.src_present": {"zh": "源文件在", "en": "Source present"},
-    "v2.src_missing": {"zh": "源文件已失效", "en": "Source missing"},
-    "v2.detail": {"zh": "详情", "en": "Details"},
-    "v2.preview": {"zh": "预览", "en": "Preview"},
-    "v2.preview_none": {"zh": "此类型不支持内嵌预览，点「打开」用系统程序查看", "en": "No inline preview for this type. Use Open."},
-    "v2.path": {"zh": "路径", "en": "Path"},
-    "v2.size": {"zh": "大小", "en": "Size"},
-    "v2.mtime": {"zh": "修改时间", "en": "Modified"},
-    "v2.star": {"zh": "星标", "en": "Star"},
-    "v2.unstar": {"zh": "取消星标", "en": "Unstar"},
-    "v2.filter_size": {"zh": "大小筛选", "en": "Size filter"},
-    "v2.filter_month": {"zh": "月份筛选", "en": "Month filter"},
-    "v2.clear_filter": {"zh": "清除筛选", "en": "Clear filters"},
-    "v2.dash_total": {"zh": "归档占用", "en": "Archived"},
-    "v2.dash_types": {"zh": "刷新统计", "en": "Refresh stats"},
-    "v2.src_scope": {"zh": "微信源目录（只读）", "en": "WeChat source folders (read-only)"},
-    "v2.src_big": {"zh": "源文件大文件 Top 40", "en": "Largest source files Top 40"},
-    "v2.src_safe": {"zh": "源目录缓存 / 临时文件", "en": "Source cache / temp files"},
-    "v2.src_readonly": {"zh": "源目录仅做占用展示，不在 App 内删除微信源文件。", "en": "Source folders are display-only; WeChat source files are never deleted in this app."},
-    "v2.src_total": {"zh": "微信源目录", "en": "WeChat source"},
-    "v2.src_accounts": {"zh": "账号", "en": "Accounts"},
-    "v2.dash_scope": {"zh": "归档目录（可清理）", "en": "Archive folders (cleanable)"},
-    "v2.clean_level": {"zh": "清理分级", "en": "Clean level"},
-    "v2.lv_safe": {"zh": "可安全清理", "en": "Safe to clean"},
-    "v2.lv_risk": {"zh": "谨慎", "en": "Caution"},
-    "v2.lv_normal": {"zh": "普通", "en": "Normal"},
-    "v2.dash_big": {"zh": "大文件 Top 40", "en": "Largest files Top 40"},
-    "v2.dash_risk": {"zh": "缓存 / 风险文件", "en": "Cache / risky files"},
-    "v2.dash_dups": {"zh": "重复文件（哈希）", "en": "Duplicate files (hash)"},
-    "v2.dash_dup_waste": {"zh": "去重可释放", "en": "Reclaimable by dedup"},
-    "v2.clean_selected": {"zh": "移入回收站", "en": "Move to recycle bin"},
-    "v2.clean_dups": {"zh": "清理重复项（保留每组第一个）", "en": "Clean duplicates (keep first per group)"},
-    "v2.risk_title": {"zh": "清理风险提示", "en": "Cleanup risk warning"},
-    "v2.risk_body": {"zh": "本次仅删除已归档的副本文件，不会改动微信源目录，聊天记录不受影响。移入回收站的文件可在「回收站」随时恢复。是否继续？", "en": "This only removes archived copies. Your WeChat source files and chat history are untouched. Items can be restored from the Recycle Bin. Continue?"},
-    "v2.trash_empty": {"zh": "回收站为空", "en": "Recycle bin is empty"},
-    "v2.trash_from": {"zh": "原位置", "en": "Original location"},
-    "v2.trash_reload": {"zh": "刷新列表", "en": "Refresh list"},
-    "v2.trash_restore": {"zh": "恢复选中", "en": "Restore selected"},
-    "v2.trash_purge": {"zh": "永久删除", "en": "Delete permanently"},
-    "v2.confirm_purge": {"zh": "永久删除不可恢复，确定继续？", "en": "Permanent delete cannot be undone. Continue?"},
-    "v2.reports": {"zh": "清理报告", "en": "Cleanup reports"},
-    "v2.restore_ok": {"zh": "已恢复 {n} 个文件", "en": "Restored {n} files"},
-    # v5: 星标 / 标签 / 另存 / 日志 / 埋点
-    "v2.tags": {"zh": "标签", "en": "Tags"},
-    "v2.tag_filter": {"zh": "按标签筛选", "en": "Filter by tag"},
-    "v2.all_tags": {"zh": "全部标签", "en": "All tags"},
-    "v2.only_star": {"zh": "★ 星标", "en": "★ Starred"},
-    "v2.star_toggle": {"zh": "点击切换星标", "en": "Click to toggle star"},
-    "v2.tag_hint": {"zh": "点击标注标签（逗号分隔）", "en": "Click to label tags (comma-separated)"},
-    "v2.tags_hint": {"zh": "多个标签用逗号分隔，最多 8 个", "en": "Separate multiple tags with commas, up to 8"},
-    "v2.tags_ph": {"zh": "如：重要, 合同, 待处理", "en": "e.g. Important, Contract, To-do"},
-    "v2.tags_save": {"zh": "保存标签", "en": "Save tags"},
-    "v2.tags_saved": {"zh": "标签已保存", "en": "Tags saved"},
-    "v2.export": {"zh": "另存", "en": "Save as"},
-    "v2.export_hint": {"zh": "复制到指定目录并自定义命名，不影响源文件。", "en": "Copy to a folder with a custom name; source files are untouched."},
-    "v2.export_btn": {"zh": "另存到本地", "en": "Save to folder"},
-    "v2.export_title": {"zh": "另存到本地", "en": "Save a copy locally"},
-    "v2.export_dest": {"zh": "目标目录", "en": "Destination folder"},
-    "v2.export_dest_ph": {"zh": "留空则使用归类目录", "en": "Leave empty to use the archive folder"},
-    "v2.export_tpl": {"zh": "命名模板", "en": "Naming template"},
-    "v2.export_pv_ph": {"zh": "预览文件名", "en": "File name preview"},
-    "v2.export_preview": {"zh": "将另存为：", "en": "Will be saved as:"},
-    "v2.export_done": {"zh": "已另存 {n} 个文件", "en": "Saved {n} file(s)"},
-    "v2.tpl_ds": {"zh": "日期-发送人-原名", "en": "Date-Sender-Original"},
-    "v2.tpl_d": {"zh": "日期-原名", "en": "Date-Original"},
-    "v2.tpl_s": {"zh": "发送人-原名", "en": "Sender-Original"},
-    "v2.tpl_o": {"zh": "原名", "en": "Original name"},
-    "v2.op_log": {"zh": "操作日志（本地）", "en": "Operation log (local)"},
-    "v2.log_filter": {"zh": "按操作类型筛选", "en": "Filter by action"},
-    "v2.log_all": {"zh": "全部操作", "en": "All actions"},
-    "v2.act_trash": {"zh": "移入回收站", "en": "Moved to trash"},
-    "v2.act_restore": {"zh": "恢复", "en": "Restored"},
-    "v2.act_purge": {"zh": "永久删除", "en": "Permanently deleted"},
-    "v2.act_apply": {"zh": "归类", "en": "Archived"},
-    "v2.act_export": {"zh": "另存导出", "en": "Exported copy"},
-    "v2.act_other": {"zh": "操作", "en": "Action"},
-    "v2.stats_title": {"zh": "使用统计（本地）", "en": "Usage stats (local)"},
-    "v2.stats_hint": {"zh": "仅在本机记录操作次数，不上传任何数据。", "en": "Operation counts are stored locally only; nothing is uploaded."},
-    "v2.ev_scan": {"zh": "扫描次数", "en": "Scans"},
-    "v2.ev_export": {"zh": "另存次数", "en": "Exports"},
-    "v2.ev_apply": {"zh": "归类次数", "en": "Archives"},
-    "v2.ev_trash": {"zh": "清理次数", "en": "Cleanups"},
-    "v2.ev_restore": {"zh": "恢复次数", "en": "Restores"},
-    "v2.ev_purge": {"zh": "永久删除次数", "en": "Purges"},
-    "v2.ev_search": {"zh": "搜索次数", "en": "Searches"},
-    "v2.ev_star": {"zh": "星标操作", "en": "Star actions"},
-    "v2.ev_tag": {"zh": "标签操作", "en": "Tag actions"},
-    # v6: P2 内容检索 / OCR
-    "v2.content_scope": {"zh": "索引范围", "en": "Index scope"},
-    "v2.content_inc_src": {"zh": "包含微信源目录（只读）", "en": "Include WeChat source folders (read-only)"},
-    "v2.index_build": {"zh": "建立 / 更新索引", "en": "Build / update index"},
-    "v2.index_hint": {"zh": "已索引 {indexed} 个文件 · OCR 引擎：{engine}（图片无结果时可安装 Tesseract OCR）", "en": "{indexed} files indexed · OCR engine: {engine} (install Tesseract OCR if image search finds nothing)"},
-    "v2.ocr_fail_hint": {"zh": "{n} 张图片未识别出文字", "en": "No text recognized in {n} image(s)"},
-    "v2.index_started": {"zh": "已开始在后台建立索引", "en": "Indexing started in background"},
-    "v2.index_running": {"zh": "索引任务正在进行", "en": "An index task is already running"},
-    "v2.index_done": {"zh": "内容索引已更新", "en": "Content index updated"},
-    "v2.content_search_ph": {"zh": "搜索文件内容 / 图片文字（空格分隔多关键词）", "en": "Search file content / image text (space-separated keywords)"},
-    "v2.content_search": {"zh": "搜索内容", "en": "Search content"},
-    "v2.content_match": {"zh": "匹配片段", "en": "Matched snippet"},
-    "v2.content_source": {"zh": "来源", "en": "Source"},
-    "v2.content_empty": {"zh": "尚未建立索引，或没有匹配结果", "en": "No index yet, or no matching results"},
-    "v2.content_count": {"zh": "找到 {n} 个结果", "en": "{n} result(s) found"},
-    "v2.open_one": {"zh": "打开", "en": "Open"},
-    "v2.locate": {"zh": "定位", "en": "Locate"},
-    "v2.src_text": {"zh": "文本", "en": "Text"},
-    "v2.src_ooxml": {"zh": "Office", "en": "Office"},
-    "v2.src_pdf": {"zh": "PDF", "en": "PDF"},
-    "v2.src_ocr": {"zh": "OCR", "en": "OCR"},
-    "v2.src_svg": {"zh": "SVG", "en": "SVG"},
-    "v2.tab_backup": {"zh": "备份", "en": "Backup"},
-    "v2.backup_sel": {"zh": "备份选中", "en": "Backup selected"},
-    "v2.backup_intro": {"zh": "从「已整理文件」勾选文件后点「备份选中」，或在此按分类快速备份。备份只复制副本，不改动源文件。", "en": "Select files in the Organized tab and click Backup selected, or back up by category here. Backup only copies files; source files are untouched."},
-    "v2.backup_dest": {"zh": "备份位置", "en": "Backup location"},
-    "v2.backup_dest_ph": {"zh": "留空使用默认备份目录", "en": "Leave empty to use the default folder"},
-    "v2.backup_quickcat": {"zh": "按分类备份", "en": "Backup by category"},
-    "v2.backup_go": {"zh": "备份该类", "en": "Backup category"},
-    "v2.backup_start": {"zh": "开始备份", "en": "Start backup"},
-    "v2.backup_history": {"zh": "备份记录", "en": "Backup history"},
-    "v2.backup_reload": {"zh": "刷新列表", "en": "Refresh list"},
-    "v2.backup_time": {"zh": "备份时间", "en": "Backup time"},
-    "v2.backup_files": {"zh": "文件", "en": "Files"},
-    "v2.backup_tpl": {"zh": "命名模板", "en": "Name template"},
-    "v2.backup_empty": {"zh": "暂无备份记录", "en": "No backups yet"},
-    "v2.backup_title": {"zh": "备份选中文件", "en": "Backup selected files"},
-    "v2.backup_hint": {"zh": "将复制 {n} 个文件到备份目录，可自定义位置与命名。", "en": "Will copy {n} file(s) to the backup folder. You can change the location and naming."},
-    "v2.backup_pv": {"zh": "将复制 {n} 个文件", "en": "Will copy {n} file(s)"},
-    "v2.backup_keeprel": {"zh": "保留归档分类子目录", "en": "Keep archive category subfolders"},
-    "v2.backup_fcount": {"zh": "{n} 个文件", "en": "{n} file(s)"},
-    "v2.backup_partial": {"zh": "{n} 项失败", "en": "{n} failed"},
-    "v2.backup_count": {"zh": "共 {n} 次备份", "en": "{n} backup(s) total"},
-    "v2.backup_detail": {"zh": "详情", "en": "Details"},
-    "v2.backup_restore": {"zh": "恢复", "en": "Restore"},
-    "v2.backup_delete": {"zh": "删除", "en": "Delete"},
-    "v2.backup_restore_confirm": {"zh": "恢复到原位置？同名文件会另存为「(1)」，不会覆盖现有文件。", "en": "Restore to the original location? Existing files will not be overwritten; a \"(1)\" copy will be created."},
-    "v2.backup_delete_confirm": {"zh": "删除这份备份？备份目录会移入系统回收站。", "en": "Delete this backup? The folder will be moved to the system Recycle Bin."},
-    "v2.backup_restored": {"zh": "已恢复 {n} 个文件", "en": "Restored {n} file(s)"},
-    "v2.backup_done": {"zh": "已备份 {n} 个文件", "en": "Backed up {n} file(s)"},
-    "v2.backup_deleted": {"zh": "备份已移入回收站", "en": "Backup moved to Recycle Bin"},
-    "v2.share_sel": {"zh": "打包分享", "en": "Share as ZIP"},
-    "v2.share_quickcat": {"zh": "按分类打包", "en": "Share by category"},
-    "v2.share_go": {"zh": "打包该类", "en": "Share category"},
-    "v2.share_cat_hint": {"zh": "使用上方选中的分类，打成单个 ZIP 便于发送", "en": "Uses the category selected above and packs it into one ZIP for sharing"},
-    "v2.share_title": {"zh": "打包分享", "en": "Pack files into a ZIP"},
-    "v2.share_hint": {"zh": "将把 {n} 个已整理文件打成一个 ZIP，便于发送。只读取归档副本，不改动源文件。", "en": "Will pack {n} organized file(s) into one ZIP for sharing. Only archive copies are read; source files are untouched."},
-    "v2.share_dest": {"zh": "保存位置", "en": "Save location"},
-    "v2.share_dest_ph": {"zh": "留空使用默认目录（用户主目录下 .wechat_file_organizer/shares）", "en": "Leave empty for the default folder (~/.wechat_file_organizer/shares)"},
-    "v2.share_name": {"zh": "压缩包文件名", "en": "ZIP file name"},
-    "v2.share_name_ph": {"zh": "留空自动生成", "en": "Leave empty to auto-generate"},
-    "v2.share_pwd": {"zh": "解压密码（可选）", "en": "Password (optional)"},
-    "v2.share_pwd_ph": {"zh": "留空不加密，至少 6 位", "en": "Leave empty for no encryption (min 6 chars)"},
-    "v2.share_pwd2": {"zh": "确认密码", "en": "Confirm password"},
-    "v2.share_pwd2_ph": {"zh": "再输入一次密码", "en": "Re-enter the password"},
-    "v2.share_pwd_mismatch": {"zh": "两次输入的密码不一致", "en": "Passwords do not match"},
-    "v2.share_pwd_weak": {"zh": "密码至少 6 个字符", "en": "Password must be at least 6 characters"},
-    "v2.share_working": {"zh": "正在打包…", "en": "Packing…"},
-    "v2.share_truncated": {"zh": "已选 {total} 个，单次最多打包 500 个，将只打包前 {n} 个。", "en": "{total} selected; a single ZIP holds at most 500 files, so only the first {n} will be packed."},
-    "v2.share_open_dir": {"zh": "打开分享目录", "en": "Open share folder"},
-    "v2.share_history": {"zh": "分享记录", "en": "Share history"},
-    "v2.share_history_empty": {"zh": "暂无分享包，打包后会显示在这里", "en": "No share ZIPs yet; created ZIPs will appear here"},
-    "v2.share_reload": {"zh": "刷新列表", "en": "Refresh list"},
-    "v2.share_col_time": {"zh": "打包时间", "en": "Created"},
-    "v2.share_col_files": {"zh": "文件数", "en": "Files"},
-    "v2.share_col_enc": {"zh": "加密", "en": "Encrypted"},
-    "v2.share_enc_yes": {"zh": "AES 加密", "en": "AES encrypted"},
-    "v2.share_enc_no": {"zh": "未加密", "en": "Not encrypted"},
-    "v2.share_locate": {"zh": "打开所在文件夹", "en": "Show in folder"},
-    "v2.share_delete": {"zh": "删除", "en": "Delete"},
-    "v2.share_delete_confirm": {"zh": "删除分享包「{name}」？将移入回收站。", "en": "Delete share ZIP \"{name}\"? It will be moved to the Recycle Bin."},
-    "v2.share_deleted": {"zh": "分享包已移入回收站", "en": "Share ZIP moved to the Recycle Bin"},
-    "v2.share_count": {"zh": "共 {n} 个分享包", "en": "{n} share ZIP(s)"},
-    "v2.share_bad_path": {"zh": "只能删除分享目录或分享历史中的 ZIP 文件", "en": "Only ZIP files in the share folder or share history can be deleted"},
-    "v2.share_no_valid": {"zh": "没有可打包的已整理文件", "en": "No organized files available to pack"},
-    "v2.share_err_read": {"zh": "读取文件信息失败", "en": "Failed to read file information"},
-    "v2.share_pwd_tip": {"zh": "AES 加密包；密码不会保存，请务必牢记，收件人需用 7-Zip / WinRAR 等支持 AES 的工具解压。加密组件缺失时会直接报错，不会生成无密码包。", "en": "AES-encrypted ZIP; the password is not stored, so keep it safe. Recipients need an AES-capable tool such as 7-Zip or WinRAR. If the encryption component is missing, creation fails and never falls back to an unencrypted ZIP."},
-    "v2.share_pv": {"zh": "将打包 {n} 个文件", "en": "Will pack {n} file(s)"},
-    "v2.share_start": {"zh": "开始打包", "en": "Create ZIP"},
-    "v2.share_done": {"zh": "已打包 {n} 个文件", "en": "Packed {n} file(s)"},
-    "v2.share_nopwd": {"zh": "未安装加密组件，无法生成加密包，请先安装 pyzipper", "en": "pyzipper is not installed; encrypted ZIP cannot be created"},
-    "v2.share_locate_q": {"zh": "打包完成，是否打开所在文件夹？", "en": "ZIP created. Open its folder?"},
-    "v2.share_empty_cat": {"zh": "该分类没有可打包的已整理文件", "en": "No organized files in this category to pack"},
-    "v2.tab_rules": {"zh": "归档规则", "en": "Rules"},
-    "v2.rule_intro": {"zh": "按发送人 / 群名、文件类型、时间条件把微信接收文件归档到指定子目录；只复制副本，不改动源文件。仅当用户手动勾选「扫描后执行」时，才会按该规则复制副本。", "en": "Archive received WeChat files into subfolders by sender/group, file type and date. Only copies are made; source files stay untouched. Optional post-scan copy rules run only when explicitly enabled by the user."},
-    "v2.rule_dest": {"zh": "归档位置", "en": "Archive location"},
-    "v2.rule_new": {"zh": "新建规则", "en": "New rule"},
-    "v2.rule_edit": {"zh": "编辑规则", "en": "Edit rule"},
-    "v2.rule_apply_all": {"zh": "执行全部启用规则", "en": "Run all enabled rules"},
-    "v2.rule_reload": {"zh": "刷新", "en": "Refresh"},
-    "v2.rule_name": {"zh": "规则名称", "en": "Rule name"},
-    "v2.rule_cond": {"zh": "条件", "en": "Conditions"},
-    "v2.rule_cond_any": {"zh": "全部文件", "en": "All files"},
-    "v2.rule_target": {"zh": "目标子目录", "en": "Target subfolder"},
-    "v2.rule_auto": {"zh": "扫描后自动", "en": "Auto after scan"},
-    "v2.rule_auto_hint": {"zh": "扫描后自动执行", "en": "Run automatically after scan"},
-    "v2.rule_on": {"zh": "已启用", "en": "Enabled"},
-    "v2.rule_off": {"zh": "已停用", "en": "Disabled"},
-    "v2.rule_yes": {"zh": "是", "en": "Yes"},
-    "v2.rule_no": {"zh": "否", "en": "No"},
-    "v2.rule_root": {"zh": "归档根目录", "en": "Archive root"},
-    "v2.rule_empty": {"zh": "暂无规则，点「新建规则」开始配置", "en": "No rules yet. Click New rule to create one."},
-    "v2.rule_count": {"zh": "共 {n} 条规则", "en": "{n} rule(s) total"},
-    "v2.rule_sender": {"zh": "发送人 / 群名（包含）", "en": "Sender / group (contains)"},
-    "v2.rule_sender_ph": {"zh": "如：张三 或 家长群", "en": "e.g. Zhang San or Parents group"},
-    "v2.rule_kw": {"zh": "文件名关键词", "en": "Filename keyword"},
-    "v2.rule_kw_ph": {"zh": "留空不限", "en": "Blank = no limit"},
-    "v2.rule_cats": {"zh": "文件类型", "en": "File types"},
-    "v2.rule_month_from": {"zh": "起始月份", "en": "Month from"},
-    "v2.rule_month_to": {"zh": "结束月份", "en": "Month to"},
-    "v2.rule_days": {"zh": "最近 N 天", "en": "Last N days"},
-    "v2.rule_sub": {"zh": "目标子目录（相对归档目录）", "en": "Target subfolder (relative to archive root)"},
-    "v2.rule_sub_ph": {"zh": "如：张三/合同", "en": "e.g. Zhang San/Contracts"},
-    "v2.rule_tag": {"zh": "命中后加标签", "en": "Tag matched files"},
-    "v2.rule_tag_ph": {"zh": "留空不加", "en": "Blank = no tag"},
-    "v2.rule_enabled": {"zh": "启用此规则", "en": "Enable this rule"},
-    "v2.rule_save": {"zh": "保存规则", "en": "Save rule"},
-    "v2.rule_saved": {"zh": "规则已保存", "en": "Rule saved"},
-    "v2.rule_preview": {"zh": "预览命中", "en": "Preview matches"},
-    "v2.rule_no_match": {"zh": "没有匹配的文件", "en": "No matching files"},
-    "v2.rule_truncated": {"zh": "仅显示前 200 条匹配", "en": "Showing first 200 matches only"},
-    "v2.rule_run": {"zh": "执行", "en": "Run"},
-    "v2.rule_apply_sel": {"zh": "执行此规则", "en": "Run this rule"},
-    "v2.rule_done": {"zh": "已归档 {n} 个文件，跳过 {skip} 个已存在", "en": "Archived {n} file(s), skipped {skip} duplicate(s)"},
-    "v2.rule_partial": {"zh": "已归档 {n} 个文件，{f} 个失败", "en": "Archived {n} file(s), {f} failed"},
-    "v2.rule_delete_confirm": {"zh": "删除这条规则？已归档的文件不受影响。", "en": "Delete this rule? Already archived files are not affected."},
-    "v2.rule_deleted": {"zh": "规则已删除", "en": "Rule deleted"},
-    # ---- v2.6 加密保险箱 ----
-    "v2.tab_vault": {"zh": "加密保险箱", "en": "Secure Vault"},
-    "v2.vault_intro": {"zh": "用密码把敏感文件加密存到本地保险箱。密码不落盘，密钥仅驻留内存；锁定后磁盘上无明文文件名。只处理归档副本，不改动源文件。", "en": "Encrypt sensitive files into a local vault with a password. The password is never stored and the key lives only in memory; when locked, no plaintext filenames remain on disk. Only archive copies are used; source files are untouched."},
-    "v2.vault_status": {"zh": "状态", "en": "Status"},
-    "v2.vault_uninitialized": {"zh": "未创建 · 请设置密码", "en": "Not created · set a password"},
-    "v2.vault_locked": {"zh": "已锁定", "en": "Locked"},
-    "v2.vault_unlocked": {"zh": "已解锁", "en": "Unlocked"},
-    "v2.vault_count": {"zh": "共 {n} 个文件", "en": "{n} file(s)"},
-    "v2.vault_pwd": {"zh": "密码", "en": "Password"},
-    "v2.vault_pwd_ph": {"zh": "至少 6 个字符", "en": "At least 6 characters"},
-    "v2.vault_init": {"zh": "创建保险箱", "en": "Create vault"},
-    "v2.vault_unlock": {"zh": "解锁", "en": "Unlock"},
-    "v2.vault_lock": {"zh": "锁定", "en": "Lock"},
-    "v2.vault_add": {"zh": "从已整理文件勾选后加入保险箱（在「已整理文件」页选择）", "en": "Select files on the Organized tab, then add them to the vault"},
-    "v2.vault_add_sel": {"zh": "加入选中文件", "en": "Add selected files"},
-    "v2.vault_only_archive": {"zh": "只能把归档目录内的文件加入保险箱，源目录文件不可加密", "en": "Only files inside the archive folder can be added; source files cannot be encrypted"},
-    "v2.vault_empty": {"zh": "保险箱为空，或尚未解锁", "en": "Vault is empty or still locked"},
-    "v2.vault_open": {"zh": "打开", "en": "Open"},
-    "v2.vault_export": {"zh": "导出到…", "en": "Export to…"},
-    "v2.vault_delete": {"zh": "删除", "en": "Delete"},
-    "v2.vault_added": {"zh": "加入时间", "en": "Added"},
-    "v2.vault_init_ok": {"zh": "保险箱已创建并解锁", "en": "Vault created and unlocked"},
-    "v2.vault_unlock_ok": {"zh": "已解锁，共 {n} 个文件", "en": "Unlocked, {n} file(s)"},
-    "v2.vault_lock_ok": {"zh": "已锁定，密钥已从内存清除", "en": "Locked, key cleared from memory"},
-    "v2.vault_added_n": {"zh": "已加密加入 {n} 个文件", "en": "Encrypted and added {n} file(s)"},
-    "v2.vault_delete_confirm": {"zh": "从保险箱永久删除「{name}」？此操作不可恢复。", "en": "Permanently delete \"{name}\" from the vault? This cannot be undone."},
-    "v2.vault_select_dest": {"zh": "请选择导出目录（保险箱不会自动创建目录）", "en": "Choose an export folder (the vault will not create one)"},
-    "v2.vault_weak": {"zh": "密码至少 6 个字符", "en": "Password must be at least 6 characters"},
-    "v2.vault_pwd2_ph": {"zh": "再次输入密码确认", "en": "Confirm password"},
-    "v2.vault_pwd_mismatch": {"zh": "两次输入的密码不一致", "en": "The two passwords do not match"},
-    "v2.vault_init_warn": {"zh": "密码不会保存，忘记后无法恢复；创建时需输入两次确认。", "en": "The password is never stored and cannot be recovered if forgotten; enter it twice when creating the vault."},
-    # v2.7 发票识别
-    "v2.inv_title": {"zh": "财务单据台账与一键报销包", "en": "Finance document ledger & one-click reimbursement pack"},
-    "v2.inv_hint": {"zh": "扫描归档副本，自动识别发票、银行回单、合同与对账单，提取金额、日期、业务编号与往来单位；按业务键查重、按月与往来方汇总，可一键打包成报销包。只读取副本，不动源文件。", "en": "Scan archived copies to detect invoices, bank receipts, contracts and statements, extracting amount, date, business number and parties. Deduplicate by business key, summarize by month/party, and pack a reimbursement ZIP. Read-only; source files are untouched."},
-    "v2.inv_scan": {"zh": "扫描单据", "en": "Scan documents"},
-    "v2.inv_report": {"zh": "导出识别 CSV", "en": "Export scan CSV"},
-    "v2.inv_clear": {"zh": "清空结果", "en": "Clear results"},
-    "v2.inv_amount": {"zh": "金额", "en": "Amount"},
-    "v2.inv_date": {"zh": "开票日期", "en": "Date"},
-    "v2.inv_number": {"zh": "发票号码", "en": "Invoice no."},
-    "v2.inv_seller": {"zh": "销售方", "en": "Seller"},
-    "v2.inv_type": {"zh": "类型", "en": "Type"},
-    "v2.inv_conf": {"zh": "置信度", "en": "Confidence"},
-    "v2.inv_suggest": {"zh": "建议归档", "en": "Suggested folder"},
-    "v2.inv_empty": {"zh": "尚无识别结果，点「扫描单据」开始", "en": "No results yet. Click Scan documents to start."},
-    "v2.inv_count": {"zh": "共 {n} 张发票", "en": "{n} invoice(s)"},
-    "v2.inv_review": {"zh": "需核对", "en": "Review"},
-    "v2.inv_located": {"zh": "定位", "en": "Locate"},
-    "v2.inv_scanning": {"zh": "正在扫描…", "en": "Scanning…"},
-    "v2.inv_scanned": {"zh": "已扫描 {n} 个文件，识别 {m} 条单据", "en": "Scanned {n} files, found {m} documents"},
-    "v2.inv_scanned_trunc": {"zh": "共 {t} 个文件，本次仅扫描前 {n} 个，识别 {m} 条单据", "en": "Scanned the first {n} of {t} files, found {m} documents"},
-    "v2.inv_clear_confirm": {"zh": "清空全部发票识别结果？", "en": "Clear all invoice recognition results?"},
-    # v2.10 发票台账与一键报销包
-    "v2.inv_month": {"zh": "月份", "en": "Month"},
-    "v2.inv_month_all": {"zh": "全部月份", "en": "All months"},
-    "v2.inv_status": {"zh": "报销状态", "en": "Status"},
-    "v2.inv_status_all": {"zh": "全部状态", "en": "All statuses"},
-    "v2.inv_st_pending": {"zh": "待报销", "en": "Pending"},
-    "v2.inv_st_submitted": {"zh": "已提交", "en": "Submitted"},
-    "v2.inv_st_reimbursed": {"zh": "已报销", "en": "Reimbursed"},
-    "v2.inv_st_excluded": {"zh": "不报销", "en": "Excluded"},
-    "v2.inv_only_dup": {"zh": "仅看重复", "en": "Duplicates only"},
-    "v2.inv_only_review": {"zh": "仅需核对", "en": "Needs review only"},
-    "v2.inv_dup": {"zh": "重复", "en": "Duplicate"},
-    "v2.inv_breakdown": {"zh": "按月份 / 销售方汇总", "en": "Summary by month / seller"},
-    "v2.inv_ledger_csv": {"zh": "导出台账 CSV", "en": "Export ledger CSV"},
-    "v2.inv_pack": {"zh": "一键报销包", "en": "Reimbursement pack"},
-    "v2.inv_sum_due": {"zh": "待报销金额", "en": "Reimbursable amount"},
-    "v2.inv_sum_total": {"zh": "台账总额", "en": "Ledger total"},
-    "v2.inv_sum_dup": {"zh": "重复单据", "en": "Duplicate documents"},
-    "v2.inv_sum_review": {"zh": "需人工核对", "en": "Need review"},
-    "v2.inv_fcount": {"zh": "{n} 条", "en": "{n} document(s)"},
-    "v2.inv_status_done": {"zh": "报销状态已更新", "en": "Reimbursement status updated"},
-    "v2.inv_bad_status": {"zh": "无效的报销状态", "en": "Invalid reimbursement status"},
-    "v2.inv_pack_title": {"zh": "一键生成报销包", "en": "Create reimbursement pack"},
-    "v2.inv_pack_name": {"zh": "包名", "en": "Package name"},
-    "v2.inv_pack_name_ph": {"zh": "留空自动生成", "en": "Leave empty to auto-generate"},
-    "v2.inv_pack_csv": {"zh": "附「报销台账.csv」", "en": "Include reimbursement ledger CSV"},
-    "v2.inv_pack_mark": {"zh": "打包后把包内发票标为「已提交」", "en": "Mark packed invoices as submitted"},
-    "v2.inv_pack_go": {"zh": "生成报销包", "en": "Create pack"},
-    "v2.inv_pack_working": {"zh": "正在打包…", "en": "Packing…"},
-    "v2.inv_pack_sel": {"zh": "将打包你勾选的待报销发票（重复项已排除）。", "en": "Packs your selected pending invoices (duplicates excluded)."},
-    "v2.inv_pack_month": {"zh": "将打包 {m} 全部待报销发票（重复项已排除）。", "en": "Packs all pending invoices for {m} (duplicates excluded)."},
-    "v2.inv_pack_auto": {"zh": "未勾选且未选月份：将打包全部待报销发票（重复项已排除）。", "en": "No selection or month: packs all pending invoices (duplicates excluded)."},
-    "v2.inv_pack_pv": {"zh": "共 {n} 张发票，合计 {m}", "en": "{n} invoice(s), total {m}"},
-    "v2.inv_pack_no_valid": {"zh": "没有可打包的待报销发票，请先扫描或调整筛选", "en": "No eligible pending invoices. Scan invoices or adjust filters first."},
-    "v2.inv_pack_done": {"zh": "报销包已生成：{name}（{n} 张发票）", "en": "Reimbursement pack created: {name} ({n} invoice(s))"},
-    # v2.11 单据类型扩展与一键撤销归档
-    "v2.undo_sel": {"zh": "撤销归档", "en": "Undo archive"},
-    "v2.undo_row": {"zh": "撤销", "en": "Undo"},
-    "v2.undo_done": {"zh": "已撤销 {n} 条归档，可在回收站恢复", "en": "Undid {n} archive record(s); restore from the Recycle Bin"},
-    "v2.undo_only_archive": {"zh": "只能撤销归档目录内的副本，微信源文件不受影响", "en": "Only archived copies can be undone; WeChat source files are untouched"},
-    "v2.undo_confirm": {"zh": "确定撤销选中的 {n} 条归档？\n\n归档副本将移入应用回收站（可恢复），台账状态回退并留痕；微信源文件不受影响。\n{list}", "en": "Undo {n} archive record(s)?\n\nArchived copies move to the app Recycle Bin (restorable), ledger status rolls back with an audit trail; WeChat source files are untouched.\n{list}"},
-    "v2.inv_doc_type": {"zh": "单据类型", "en": "Document type"},
-    "v2.inv_doc_type_all": {"zh": "全部单据", "en": "All document types"},
-    "v2.inv_biz_no": {"zh": "业务编号", "en": "Business no."},
-    "v2.inv_doc_count": {"zh": "共 {n} 条单据", "en": "{n} document(s)"},
-    "v2.inv_undone": {"zh": "已撤销", "en": "Undone"},
-    "v2.dt_invoice": {"zh": "发票", "en": "Invoice"},
-    "v2.dt_receipt": {"zh": "银行回单", "en": "Bank receipt"},
-    "v2.dt_contract": {"zh": "合同", "en": "Contract"},
-    "v2.dt_statement": {"zh": "对账单", "en": "Statement"},
-    "v2.dt_reimbursement": {"zh": "报销附件", "en": "Expense attachment"},
-    "v2.dt_other": {"zh": "其他", "en": "Other"},
-    # v2.12 联系人/项目别名映射与可解释线索
-    "v2.alias_title": {"zh": "归属别名映射", "en": "Attribution alias mapping"},
-    "v2.alias_intro": {"zh": "把联系人/群名、项目及其别名保存在本地，用于解释「发送人/项目」线索；不读取微信加密数据库，置信度仅供人工核对。", "en": "Store contacts, groups, projects and their aliases locally to explain sender/project clues. We never read the encrypted WeChat database; confidence is only a hint for manual review."},
-    "v2.alias_hint": {"zh": "别名词至少 2 个字符，多个用逗号分隔；匹配基于文件名与落盘路径，绝不读取聊天数据库。", "en": "Each alias needs at least 2 characters; separate multiple aliases with commas. Matching uses filenames and paths only, never the chat database."},
-    "v2.alias_new": {"zh": "新建映射", "en": "New mapping"},
-    "v2.alias_edit": {"zh": "编辑", "en": "Edit"},
-    "v2.alias_reload": {"zh": "刷新列表", "en": "Reload list"},
-    "v2.alias_kind": {"zh": "类型", "en": "Type"},
-    "v2.alias_kind_contact": {"zh": "联系人 / 群名", "en": "Contact / Group"},
-    "v2.alias_kind_project": {"zh": "项目", "en": "Project"},
-    "v2.alias_canonical": {"zh": "规范名称", "en": "Canonical name"},
-    "v2.alias_terms": {"zh": "别名词", "en": "Aliases"},
-    "v2.alias_project": {"zh": "关联项目", "en": "Linked project"},
-    "v2.alias_note": {"zh": "备注（可选）", "en": "Note (optional)"},
-    "v2.alias_canon_ph": {"zh": "如：张三 或 华东项目", "en": "e.g. Zhang San or East China project"},
-    "v2.alias_terms_ph": {"zh": "如：张工, 张三丰, zs", "en": "e.g. Zhang Gong, zs"},
-    "v2.alias_project_ph": {"zh": "如：华东项目", "en": "e.g. East China project"},
-    "v2.alias_save": {"zh": "保存映射", "en": "Save mapping"},
-    "v2.alias_empty": {"zh": "暂无映射，点「新建映射」开始", "en": "No mappings yet. Click New mapping to start."},
-    "v2.alias_count": {"zh": "共 {n} 条映射", "en": "{n} mapping(s)"},
-    "v2.alias_canon_req": {"zh": "请填写规范名称", "en": "Canonical name is required"},
-    "v2.alias_saved": {"zh": "别名映射已保存", "en": "Alias mapping saved"},
-    "v2.alias_deleted": {"zh": "别名映射已删除", "en": "Alias mapping deleted"},
-    "v2.alias_del_confirm": {"zh": "删除这条别名映射？已标注的发送人与归档文件不受影响。", "en": "Delete this alias mapping? Existing sender labels and archived files are not affected."},
-    "v2.clue_title": {"zh": "归属线索", "en": "Attribution clue"},
-    "v2.clue_conf": {"zh": "置信度 {n}", "en": "Confidence {n}"},
-    "v2.clue_project": {"zh": "项目：{v}", "en": "Project: {v}"},
-    "v2.clue_ambiguous": {"zh": "存在冲突，建议人工核对", "en": "Conflicting clues; please review manually"},
-    "v2.clue_evidence": {"zh": "推断依据", "en": "Evidence"},
-    "v2.clue_ev_manual": {"zh": "用户手动标注：{v}", "en": "Manual label: {v}"},
-    "v2.clue_ev_alias_contact": {"zh": "联系人/群别名「{t}」→ {v}", "en": "Contact/group alias '{t}' → {v}"},
-    "v2.clue_ev_alias_project": {"zh": "项目别名「{t}」→ {v}", "en": "Project alias '{t}' → {v}"},
-    "v2.clue_ev_filename": {"zh": "文件名前缀推断：{v}（弱线索）", "en": "Filename prefix hint: {v} (weak clue)"},
-    "v2.clue_ev_conflict": {"zh": "多条线索冲突，未自动确定归属", "en": "Conflicting clues; attribution not auto-decided"},
-    "v2.clue_ev_unknown": {"zh": "无来源线索（不读取微信加密数据库）", "en": "No source clue (encrypted WeChat database is never read)"},
-}
+V2_STRINGS = dict(v2strings.BASE_STRINGS)
+V2_STRINGS.update(reimburse_templates.TPL_STRINGS)
+V2_STRINGS.update(monthly_close.CLOSE_STRINGS)
+V2_STRINGS.update(v2strings.INV_STRINGS)
+V2_STRINGS.update(v2strings.MISC_STRINGS)
+V2_STRINGS.update(p2_api.P2_STRINGS)
 
 
 def _v2t(key, **kwargs):
@@ -4384,6 +4698,15 @@ def _v2t(key, **kwargs):
     for k, v in (kwargs or {}).items():
         text = text.replace("{%s}" % k, str(v))
     return text
+
+
+_RANGE_RE = re.compile(r"^bytes=\d+-\d*$")
+_WS_RE = re.compile(r"\s+")
+
+
+def _js_html(v):
+    """内嵌脚本的 JSON：转义 </ 防止提前闭合。"""
+    return json.dumps(v).replace("</", "<\\/")
 
 
 def _i18n_script():
@@ -4482,7 +4805,7 @@ class Handler(_BaseHandler):
             if "application/json" not in (self.headers.get("Content-Type") or "").lower():
                 self.send_plain(415, "json body required")
                 return False
-            if self.headers.get("X-CSRF-Token") != CSRF_TOKEN:
+            if not hmac.compare_digest(self.headers.get("X-CSRF-Token") or "", CSRF_TOKEN):
                 self.send_plain(403, "forbidden csrf token")
                 return False
         return True
@@ -4490,7 +4813,8 @@ class Handler(_BaseHandler):
     def body(self):
         try:
             n = int(self.headers.get("Content-Length", 0))
-            return json.loads(self.rfile.read(n) or b"{}")
+            # 上限 32MB：防止超大 Content-Length 撑爆内存（回环服务也守底线）
+            return json.loads(self.rfile.read(min(n, 1 << 25)) or b"{}")
         except Exception:
             return {}
 
@@ -4503,6 +4827,8 @@ class Handler(_BaseHandler):
             return
         if path == "/api/health":
             return self.send_json({"ok": True, "service": "wechat-file-organizer"})
+        if path.startswith("/api/p2/"):
+            return self.send_json(p2_api.dispatch("GET", path, qs))
         if path == "/" or path == "/index.html":
             # 首次访问 ?token=...：仅写入本 origin 的 sessionStorage 并清除地址栏令牌，
             # 不设置任何 Cookie，避免凭据被同机其他回环端口的服务自动接收。
@@ -4515,14 +4841,13 @@ class Handler(_BaseHandler):
                 session_js = (
                     "try{sessionStorage.setItem('wfom_session',%s)}catch(e){};"
                     "try{history.replaceState(null,'',%s)}catch(e){};" %
-                    (json.dumps(ACCESS_TOKEN), json.dumps(loc)))
+                    (_js_html(ACCESS_TOKEN), _js_html(loc)))
             html = HTML.replace("__SESSIONJS__", session_js)
-            html = html.replace("__DESTJS__", json.dumps(dest_dir(), ensure_ascii=False))
-            html = html.replace("__BACKUPROOTJS__", json.dumps(BACKUP_DIR, ensure_ascii=False))
-            html = html.replace("__CSRFJS__", json.dumps(CSRF_TOKEN))
+            for k, v in (("__DESTJS__", dest_dir()), ("__BACKUPROOTJS__", BACKUP_DIR),
+                         ("__CSRFJS__", CSRF_TOKEN), ("__LANGJS__", i18n.get_lang())):
+                html = html.replace(k, _js_html(v))
             html = html.replace("__DEST__", dest_dir().replace("&", "&amp;").replace("<", "&lt;"))
             html = html.replace("__I18NJS__", _i18n_script())
-            html = html.replace("__LANGJS__", json.dumps(i18n.get_lang()))
             return self.send_html(html)
         if path == "/api/lang":
             return self.send_json({"lang": i18n.get_lang(),
@@ -4540,11 +4865,20 @@ class Handler(_BaseHandler):
             return self.send_json(scan_status())
         if path == "/api/index/status":
             return self.send_json(index_status())
+        if path == "/api/index/library.html":
+            data = library_index_html().encode("utf-8")
+            self.send_response(200)
+            self._hdr("Content-Type", "text/html; charset=utf-8")
+            self._hdr("Content-Disposition",
+                             "attachment; filename*=UTF-8''wfo-library-index.html")
+            self._hdr("Content-Length", str(len(data)))
+            self._hdr("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if path == "/api/content/search":
-            qs = parse_qs(urlparse(self.path).query)
             q = qs.get("q", [""])[0]
-            results = search_content(q)
-            return self.send_json({"query": q, "results": results, "count": len(results)})
+            return self.send_json(search_reimbursable(q))
         if path == "/api/accounts":
             return self.send_json({"accounts": enumerate_accounts()})
         if path == "/api/senders":
@@ -4617,20 +4951,34 @@ class Handler(_BaseHandler):
             self.end_headers()
             self.wfile.write(data)
             return
+        if path.startswith("/api/reimburse/templates"):
+            return self.send_json(reimburse_templates.api_dispatch(
+                "GET", path, qs, TPL_PATH, EXC_PATH, load_invoices))
+        if path.startswith("/api/monthly/close"):
+            return self.send_json(monthly_close.api_dispatch("GET", path, qs, TPL_PATH, load_invoices, _share_history_load))
         if path == "/api/rules/list":
             return self.send_json({"items": rules_list(), "dest": dest_dir()})
         if path == "/api/rules/preview":
-            qs = parse_qs(urlparse(self.path).query)
             return self.send_json(rule_preview(qs.get("id", [""])[0]))
         if path == "/api/backup/detail":
-            qs = parse_qs(urlparse(self.path).query)
             return self.send_json(backup_file_detail(qs.get("id", [""])[0]) or {})
+        if path == "/api/backup/verify":
+            bid = qs.get("id", [""])[0]
+            _, task_dir = _backup_meta(bid)
+            return self.send_json(portable_verify(task_dir) if task_dir
+                                  else {"ok": False, "error": "backup not found"})
+        if path == "/api/backup/imports":
+            return self.send_json(portable_import_list())
         if path == "/api/preview":
-            qs = parse_qs(urlparse(self.path).query)
             p = qs.get("path", [""])[0]
             if not is_safe_preview(p):
                 return self.send_json({"error": "forbidden or missing"})
             return self.send_file(p)
+        if path == "/api/pdfmeta":
+            p = qs.get("path", [""])[0]
+            if not is_safe_preview(p):
+                return self.send_json({"ok": False, "error": "forbidden or missing"})
+            return self.send_json(pdfout.pdf_meta_file(p))
         return self.send_json({"error": "not found"})
 
     def send_file(self, path, content_type=None):
@@ -4645,16 +4993,15 @@ class Handler(_BaseHandler):
         start, end = 0, size - 1
         rng = self.headers.get("Range", "")
         status = 200
-        if rng.startswith("bytes="):
-            try:
-                part = rng[6:].split("-")
-                if part[0]:
-                    start = int(part[0])
-                if len(part) > 1 and part[1]:
-                    end = min(int(part[1]), size - 1)
+        if _RANGE_RE.match(rng):
+            part = rng[6:].split("-")
+            start = int(part[0])
+            if len(part) > 1 and part[1]:
+                end = min(int(part[1]), size - 1)
+            if start > end:
+                start, end = 0, size - 1
+            else:
                 status = 206
-            except Exception:
-                start, end, status = 0, size - 1, 200
         length = max(0, end - start + 1)
         self.send_response(status)
         self._hdr("Content-Type", content_type)
@@ -4689,8 +5036,9 @@ class Handler(_BaseHandler):
         try:
             self._do_post()
         except Exception as e:
+            print("POST internal error:", repr(e), file=sys.stderr)
             try:
-                self.send_json({"ok": False, "error": str(e)})
+                self.send_json({"ok": False, "error": "internal error"})
             except Exception:
                 pass
 
@@ -4699,6 +5047,8 @@ class Handler(_BaseHandler):
             return
         path = urlparse(self.path).path
         data = self.body()
+        if path.startswith("/api/p2/"):
+            return self.send_json(p2_api.dispatch("POST", path, {}, data))
         if path == "/api/lang":
             code = i18n.normalize(data.get("lang", ""))
             if not code:
@@ -4780,7 +5130,8 @@ class Handler(_BaseHandler):
             SCAN_PAUSE_EV.set()
             return self.send_json({"ok": True})
         if path == "/api/index/start":
-            started = start_index({"include_sources": bool(data.get("include_sources"))})
+            started = start_index({"include_sources": bool(data.get("include_sources")),
+                                   "sidecar": bool(data.get("sidecar"))})
             return self.send_json({"started": started, "already": not started})
         if path == "/api/index/pause":
             with INDEX_LOCK:
@@ -4906,6 +5257,16 @@ class Handler(_BaseHandler):
                 paths, dest=str(data.get("dest", "") or ""),
                 template=str(data.get("template", "") or ""),
                 keep_rel=bool(data.get("keep_rel", False))))
+        if path == "/api/backup/export":
+            return self.send_json(portable_export(
+                str(data.get("id", "") or ""), dest=str(data.get("dest", "") or "")))
+        if path == "/api/backup/verify":
+            return self.send_json(portable_verify(str(data.get("path", "") or "")))
+        if path == "/api/backup/import":
+            return self.send_json(portable_import(
+                str(data.get("path", "") or ""), register=bool(data.get("register", False))))
+        if path == "/api/backup/import/restore":
+            return self.send_json(portable_restore(str(data.get("id", "") or "")))
         if path == "/api/share/zip":
             paths = [p for p in (data.get("paths") or []) if isinstance(p, str)][:500]
             return self.send_json(share_zip(
@@ -5033,16 +5394,52 @@ class Handler(_BaseHandler):
             with INVOICE_LOCK:
                 ok = save_invoices([])
             return self.send_json({"ok": ok})
+        if path in monthly_close.GUARD_PATHS:
+            g = monthly_close.invoice_route_guard(path, data, TPL_PATH, load_invoices)
+            if g:
+                return self.send_json(g)
         if path == "/api/invoice/status":
+            kw = {}
+            if "group" in data:
+                kw["group"] = data.get("group")
+            if "attach_to" in data:
+                kw["attach_to"] = data.get("attach_to")
             return self.send_json(invoice_status(data.get("paths") or data.get("path"),
                                                  str(data.get("status", "")),
-                                                 str(data.get("note", ""))))
+                                                 str(data.get("note", "")), **kw))
         if path == "/api/invoice/pack":
             return self.send_json(invoice_pack(
                 paths=data.get("paths"), month=str(data.get("month", "")),
                 title=str(data.get("title", "")), password=str(data.get("password", "")),
                 include_csv=bool(data.get("include_csv", True)),
-                mark_submitted=bool(data.get("mark_submitted", False))))
+                mark_submitted=bool(data.get("mark_submitted", False)),
+                event=str(data.get("event", "")),
+                include_print_html=bool(data.get("include_print_html", True)),
+                include_xlsx=bool(data.get("include_xlsx", True)),
+                template_id=str(data.get("template_id", "")),
+                include_print_pdf=bool(data.get("include_print_pdf", True))))
+        if path == "/api/invoice/checklist":
+            res = reimburse_checklist(
+                data.get("paths"), event=str(data.get("event", "")),
+                fmt=str(data.get("format", "html")),
+                template_id=str(data.get("template_id", "")))
+            if not res.get("ok"):
+                return self.send_json(res)
+            content = res["content"].encode("utf-8")
+            self.send_response(200)
+            self._hdr("Content-Type", res["content_type"])
+            self._hdr("Content-Disposition",
+                             "attachment; filename*=UTF-8''" + res["filename"])
+            self._hdr("Content-Length", str(len(content)))
+            self._hdr("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(content)
+            return
+        if path.startswith("/api/reimburse/templates/"):
+            return self.send_json(reimburse_templates.api_dispatch(
+                "POST", path, data, TPL_PATH, EXC_PATH, load_invoices))
+        if path.startswith("/api/monthly/close"):
+            return self.send_json(monthly_close.api_dispatch("POST", path, data, TPL_PATH, load_invoices, _share_history_load))
         if path == "/api/apply":
             # v2.12.4：源与目标均强制 realpath 授权，拒绝任意外部文件与符号链接逃逸
             raw_paths = [p for p in data.get("paths", []) if isinstance(p, str)]
@@ -5119,26 +5516,63 @@ class Handler(_BaseHandler):
         return self.send_json({"error": "not found"})
 
 
-def _service_already_running():
-    """进程内 socket 探测回环服务是否已监听，替代启动器中的外部诊断命令。"""
-    import socket
-    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    s.settimeout(0.4)
+def _url_host(host):
+    """把监听 Host 转为 URL 可用形式（IPv6 字面量加方括号）。"""
+    return host if host.startswith("[") else ("[%s]" % host if ":" in host else host)
+
+
+def _service_already_running(opener=None):
+    """通过 /api/health 服务指纹判断本服务是否已在跑，而非仅看端口能否连上。
+
+    socket.connect_ex((HOST, PORT)) == 0 只说明端口被监听；若 8765 被其他程序
+    占用，会被误判成「本服务已运行」并直接打开浏览器（页面 404/拒绝，看不到
+    任何原因）。健康检查返回本服务专用的 service 指纹，才能可靠区分。
+    """
+    import urllib.request
+    url = f"http://{_url_host(HOST)}:{PORT}/api/health"
+    resp = None
     try:
-        return s.connect_ex((HOST, PORT)) == 0
+        fn = opener or urllib.request.urlopen
+        resp = fn(url, timeout=0.6)
+        code = getattr(resp, "status", None)
+        if code is None and hasattr(resp, "getcode"):
+            code = resp.getcode()
+        if int(code or 0) != 200:
+            return False
+        raw = resp.read()
+        if isinstance(raw, bytes):
+            raw = raw.decode("utf-8", "ignore")
+        data = json.loads(raw)
+        return (isinstance(data, dict) and data.get("ok") is True
+                and data.get("service") == "wechat-file-organizer")
+    except Exception:
+        return False
     finally:
-        s.close()
+        if resp is not None and hasattr(resp, "close"):
+            try:
+                resp.close()
+            except Exception:
+                pass
 
 
 def main():
+    base_url = f"http://{_url_host(HOST)}:{PORT}/"
     if _service_already_running():
-        print(i18n.t("web.start_title"), f"http://{HOST}:{PORT}/")
-        _open_local_url(f"http://{HOST}:{PORT}/")
+        print(i18n.t("web.start_title"), base_url)
+        _open_local_url(base_url)
         return
+    try:
+        srv = _ThreadingServer((HOST, PORT), Handler)
+    except OSError as e:
+        # 端口被其他程序占用 / 无权限监听：明确报出原因和换端口办法，
+        # 不写令牌文件（避免覆盖同机正在运行实例的 web.token）。
+        print("Web 服务启动失败：%s:%d 已被其他程序占用或无法监听（%s）。"
+              "可改用 --port <端口> 或设置 WFOM_PORT=<端口> 后重试。" % (HOST, PORT, e),
+              file=sys.stderr)
+        raise SystemExit(2)
     save_access_token()
-    srv = _ThreadingServer((HOST, PORT), Handler)
-    url = f"http://{HOST}:{PORT}/?token={ACCESS_TOKEN}"
-    print(i18n.t("web.start_title"), f"http://{HOST}:{PORT}/")
+    url = base_url + f"?token={ACCESS_TOKEN}"
+    print(i18n.t("web.start_title"), base_url)
     print(i18n.t("web.start_dest"), dest_dir())
     print(i18n.t("web.start_hint"))
     threading.Timer(0.8, lambda: _open_local_url(url)).start()

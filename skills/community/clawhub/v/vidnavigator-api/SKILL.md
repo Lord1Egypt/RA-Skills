@@ -3,7 +3,7 @@ name: vidnavigator-api
 description: Writes code that uses the VidNavigator API and its Python and JavaScript SDKs - transcripts and speech-to-text for YouTube, TikTok, Instagram, X/Twitter, Facebook and other video links, summaries, answers to questions and structured data extracted from videos, YouTube search (YouTube's own results, or the same results with each video read and ranked against the query), a YouTube channel's videos, YouTube broadcasts live now and one live with its viewers and chat, TikTok keyword search, profiles and LIVE rooms, Snapchat search, hashtags, topics, trending videos, places and profiles, Facebook posts by keyword, page or group and their comments, YouTube and TikTok lives transcribed or watched in real time, and uploaded audio or video files. Use when the user is building an app, script, pipeline or agent that needs video transcripts or social-video data, asks how to call VidNavigator, or has code that imports the vidnavigator package.
 metadata:
   author: VidNavigator
-  version: "1.11.2"
+  version: "1.11.3"
   openclaw:
     envVars:
       - name: VIDNAVIGATOR_API_KEY
@@ -29,7 +29,7 @@ pip install vidnavigator            # Python 3.8+; add the extra for asyncio: pi
 npm install vidnavigator            # JavaScript and TypeScript
 ```
 
-This skill follows the SDKs' version 5.3.0. Code written for 4.x that calls the YouTube search with `analyze=True` may need a change: see [SDK 5.0.0](#sdk-500). Code written for 3.x needs two changes: see [SDK 4.0.0](#sdk-400).
+This skill follows the SDKs' version 5.5.0. Code written for 4.x that calls the YouTube search with `analyze=True` may need a change: see [SDK 5.0.0](#sdk-500). Code written for 3.x needs two changes: see [SDK 4.0.0](#sdk-400).
 
 ```python
 from vidnavigator import VidNavigatorClient
@@ -78,6 +78,7 @@ const vn = new VidNavigatorClient({ apiKey: process.env.VIDNAVIGATOR_API_KEY! })
 | The claim made in a post on X | `client.get_tweet_statement(tweet_id=...)` | `vn.tweetStatement(tweetId)` | `POST /tweet/statement/async` |
 | The same, also from what the post's video shows | `client.get_tweet_statement(tweet_id=..., include_scenes=True)` | `vn.tweetStatement({ tweet_id, include_scenes: true })` | add `"include_scenes": true` |
 | Your own audio or video file | `client.upload_file(path, wait_for_completion=True)` | `vn.uploadFile({ filePath, wait_for_completion: true })` | `POST /upload/file` |
+| The same, with who says what: a speaker label on each segment of the file's transcript | add `include_speakers=True` | `vn.uploadFile({ filePath, include_speakers: true })` | add the form field `include_speakers=true` |
 | The scenes of your own video file, analyzed once and kept with it | `client.upload_file(path, include_scenes=True)` or `client.watch_file(file_id)` | `vn.uploadFile({ filePath, include_scenes: true })` or `vn.watchFile(file_id)` | `POST /upload/file`, `POST /watch/file` |
 | Credits left | `client.get_usage()` | `vn.getUsage()` | `GET /usage` |
 
@@ -99,13 +100,14 @@ def read_video(url: str) -> str:
 
 Without `transcript_text`, `transcript` is a list of segments with `text`, `start` and `end` in seconds; the video's details are in `video_info`. A video without captions, on YouTube too, can be transcribed with speech-to-text.
 
-When it matters who says what (an interview, a debate, a podcast, a meeting, a call), transcribe with `include_speakers` (SDK 5.1.0), or watch with it (SDK 5.2.0) when the picture matters too, even when the video has captions:
+When it matters who says what (an interview, a debate, a podcast, a meeting, a call), transcribe with `include_speakers` (SDK 5.1.0), or watch with it (SDK 5.2.0) when the picture matters too, even when the video has captions. For your own audio or video file, set it at the upload (SDK 5.5.0):
 
 - Each segment carries `speaker`, a label (`A`, `B`...) that tells the voices of the video apart, designed for up to 8 speakers. With `transcript_text`, the text has one line per speaker turn (`A: ...`).
 - A label does not identify a person, and labels belong to one transcription: the same person can get another letter in another video.
 - When the voices could not be told apart, the call still succeeds: `transcript` comes without labels, with `speakers_error` beside it. With `all_videos`, each video has its own labels or its own `speakers_error`.
 - On a watch call with this option, the transcript always comes from speech-to-text. The scenes are not changed: they carry no label. The option is ignored with `include_transcript` set to false.
-- Over HTTP, a value that is not a boolean is refused (`400 invalid_include_speakers`). Labels do not change what a transcription costs.
+- On an uploaded file, the option is off by default and puts the label on each segment of the transcript that `client.get_file(file_id)` / `vn.getFile(file_id)` (`GET /file/{file_id}`) returns. When the speakers could not be told apart, the file is still `completed`: its transcript comes without labels, with a `speakers_error`. To get the labels of a file uploaded without the option, upload it again.
+- Over HTTP, a value that is not a boolean is refused (`400 invalid_include_speakers`). Labels do not change what a transcription costs, of an online video or of an uploaded file.
 
 ## YouTube search and lists
 
@@ -375,6 +377,8 @@ Python `vidnavigator` 5.0.0 and JavaScript `vidnavigator` 5.0.0 follow the API: 
 5.1.0 adds `include_speakers` to the [transcription](#which-call) methods, 5.2.0 to the [watch](#which-call) methods. 5.3.0 adds [LIVE watch](#what-a-live-shows-in-real-time) on TikTok and YouTube. Nothing else changes.
 
 5.4.0 adds the four [Facebook](#facebook) methods; 5.4.1 gives the counts of a post and a comment their names of today (`views`, `likes`, `comments`, `shares`, `replies`).
+
+5.5.0 adds `include_speakers` to the [upload of a file](#which-call), and `speakers_error` to what `get_file()` / `getFile()` returns. Nothing else changes.
 
 ## SDK 4.0.0
 

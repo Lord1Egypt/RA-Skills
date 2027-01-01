@@ -65,7 +65,7 @@ The user has audiolla running and asks you to:
 - Convert any audio to polyphonic MIDI (basic-pitch)
 - **Voice activity detection** (silero-vad — speech/non-speech segments)
 - **Speaker diarization** (pyannote 3.1 — who spoke when)
-- **Voice glitch detection** (alpha, tested on one TTS voice): where a text-to-speech voice jumps up in pitch mid-vowel
+- **Voice glitch detection** (alpha, tested on one TTS voice): where a text-to-speech voice jumps up in pitch mid-vowel and drops back, steps up and stays up, or jumps up and turns rough
 - Enhance speech/vocal recordings (DeepFilterNet DF3)
 - **Generate music or SFX from a text prompt** via `/v1/audio/generate/{engine}` — five engines:
   - `stable-audio-open` (Stability Community Licence — commercial OK below revenue threshold; 47 s cap; 44.1 kHz stereo; loops / SFX / textures; instrumental)
@@ -905,7 +905,7 @@ Engine in path: `deepfilter`. JSON params: `output_format`, `output_path`, `outp
 
 ### Voice glitch detection, alpha (`/v1/audio/glitches/voice`)
 
-Alpha: tuned and tested on one text-to-speech voice, and it misses about one glitch in five, so an empty list does not prove a recording is clean. Finds the robotic upward pitch jumps a text-to-speech voice makes inside a vowel (`pitch_jump`) and returns each with `start_sec` and `end_sec`, so only the bad lines need re-voicing. JSON only, no engine.
+Alpha: tuned and tested on one text-to-speech voice, and it misses glitches, so an empty list does not prove a recording is clean. Finds the robotic upward pitch jumps a text-to-speech voice makes inside a vowel (`pitch_jump`, misses about one in five), vowels that jump up and turn rough (`rough_pitch`, built from one real example, misses most) and vowels whose pitch steps up and stays up (`pitch_step`, built from one real example, misses most small steps). Returns each with `start_sec` and `end_sec`, so only the bad lines need re-voicing. JSON only, no engine.
 
 ```bash
 curl -X POST -H "Authorization: Bearer $AUDIOLLA_AUTH_TOKEN" \
@@ -914,7 +914,7 @@ curl -X POST -H "Authorization: Bearer $AUDIOLLA_AUTH_TOKEN" \
   -d '{"file_path":"uploads/narration.wav","pitch_jump":{"min_jump_semitones":4.0}}'
 ```
 
-JSON params: `types` (list, only `pitch_jump`; omit for all), `pitch_jump` (optional thresholds, every field defaults: `min_jump_semitones` 3.6, `max_level_dip_db` 6.0, `max_vowel_change_db` 7.5, `max_duration_sec` 0.1, `max_gap_sec` 0.07, `run_split_semitones` 1.2, `min_run_sec` 0.02, `pitch_floor_hz` 65, `pitch_ceiling_hz` 450, `context_periods` 4, `max_context_sec` 0.14, `vowel_lifter` 14, `min_input_sec` 0.5), `async_job`. Returns `duration_sec`, `checked`, `settings` (what each type ran with) and `glitches` sorted by `start_sec`, each with `type`, `start_sec`, `end_sec`, `semitones`, `vowel_change_db`. Unknown types and a `pitch_floor_hz` not below `pitch_ceiling_hz` get 400; out-of-range values get 422. MCP tool: `glitches_voice`.
+JSON params: `types` (list of `pitch_jump`, `rough_pitch`, `pitch_step`; omit for all), `pitch_jump` (optional thresholds, every field defaults: `min_jump_semitones` 3.6, `max_level_dip_db` 6.0, `max_vowel_change_db` 7.5, `max_duration_sec` 0.1, `max_gap_sec` 0.07, `run_split_semitones` 1.2, `min_run_sec` 0.02, `pitch_floor_hz` 65, `pitch_ceiling_hz` 450, `context_periods` 4, `max_context_sec` 0.14, `vowel_lifter` 14, `min_input_sec` 0.5), `rough_pitch` (optional thresholds: `min_duration_sec` 0.1, `min_raise_semitones` 3.9, `max_raise_semitones` 9.2, `max_repeat_strength` 0.65, `min_repeat_strength` 0.22, `max_level_drop_db` 10, `max_gap_sec` 0.04), `pitch_step` (optional thresholds: `min_jump_semitones` 2.5, `min_duration_sec` 0.05, `max_level_dip_db` 6.0, `max_vowel_change_db` 6.0, `max_level_drop_db` 7.0, `max_gap_sec` 0.07, `pitch_floor_hz` 65, `pitch_ceiling_hz` 450, `min_input_sec` 0.5), `async_job`. Returns `duration_sec`, `checked`, `settings` (what each type ran with) and `glitches` sorted by `start_sec`, each with `type`, `start_sec`, `end_sec`, `semitones`, plus `vowel_change_db` for `pitch_jump` and `pitch_step` or `repeat_strength` for `rough_pitch`. A `pitch_step` that starts inside a listed `pitch_jump` or `rough_pitch` is left out, so one glitch is listed once. Unknown types and a lower limit not below its upper limit get 400; out-of-range values get 422. MCP tool: `glitches_voice`.
 
 > **Note on UVR model weights:** `uvr-dereverb`, `uvr-deecho`, `uvr-denoise`, `uvr-karaoke`, and `uvr-vocal-bsr` use `.ckpt` / `.pth` model files that are not in the image. audio-separator downloads each one into `AUDIOLLA_UVR_MODELS_DIR` (default `/data/uvr_models`) the first time the engine loads, so the first call to each UVR engine is slow and needs network access from the server.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.30.25 (2027-01-01)
+
+- 元忆 pin 升到 `1.0.8`：主口令与恢复钥匙的用户主权红线（AI 不得代设主口令、恢复钥匙必须交到用户手里）、help caution 与非交互运行提示。
+- `skills.json`、`references/skill-list.md`、`skill-manifest.json`、CLI / MCP `VERSION` 同步；`scan-policy.json` 按元忆 `1.0.8` 的 npm LF 候选包重绑 treeHash。
+- 安装命令、参数与边界不变。
+
 ## v0.30.24 (2026-12-26)
 
 - 元忆 pin 升到 `1.0.7`：同步智能体主动安装 CLI、备份 help 参数、manifest 钩子命名与渠道包许可修正。

@@ -152,6 +152,25 @@ label input,label select{display:block;width:100%;min-height:44px;margin-top:6px
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+/* motion tokens (0.77) */
+:root{--dur-fast:180ms;--dur-mid:320ms;--dur-slow:640ms;--ease-out:cubic-bezier(.22,.61,.36,1)}
+[data-reveal]{opacity:1}
+.motion-ready [data-reveal]{opacity:0;transform:translateY(14px);
+  transition:opacity var(--dur-slow) var(--ease-out),transform var(--dur-slow) var(--ease-out)}
+.motion-ready [data-reveal].is-in{opacity:1;transform:none}
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion: no-preference){
+    .rule-grow{transform-origin:left;animation:rule-grow linear both;
+      animation-timeline:view();animation-range:entry 0% cover 30%}
+    @keyframes rule-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  }
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  [data-reveal]{opacity:1!important;transform:none!important}
+}
+
+
 
 .essay .body{{grid-column:1/span 8}}
 h1{{letter-spacing:-.01em}}
@@ -159,17 +178,43 @@ h1{{letter-spacing:-.01em}}
 </style></head>
 <body>
 <a class="skip" href="#main">跳到主内容</a>
-<main id="main"><header class="hero noart"><div class="hero-copy"><p class="kicker">Longform / Essay</p><h1>慢下来，读一页</h1>
-<p class="dek">一篇关于“留白”的长文：从北斋的雪线，到现代页面的边距。读完大约十二分钟。</p><div class="hmeta"></div></div></header><section id="lead"><div class="wrap"><div class="shead"><h2>留白不是空的</h2></div><div class="essay"><div class="body"><p>留白不是没有画，是让画有地方呼吸。北斋画雪，不画雪，只画被雪压低的屋檐和一条断掉的线。</p><p>页面也一样。真正的边距不是剩下的空间，是被决定不放东西的地方。你删掉一个卡片，读者才看见标题。</p><p>所以慢读不是排版风格，是阅读契约：作者承诺不抢你的注意力，读者承诺多停三秒。</p><blockquote class="pull">「留白不是没有画，是让画有地方呼吸。」</blockquote></div><aside class="side">长文 / 2026
-约 1,800 字 · 12 分钟</aside></div></div></section><section id="body"><div class="wrap"><div class="shead"><h2>三条边距</h2></div><div class="cols"><p>第一条是物理边距：正文不超过 34em，长行会让眼睛找不到下一行的开头。</p><p>第二条是信息边距：一屏只给一个强调，第二个强调等于没有强调。</p><p>第三条是时间边距：段落之间留一次呼吸，读者才有机会不同意你。</p><p>三条都做到，页面才开始像一张纸，而不是一个容器。</p><p>第四条是声音：页面不该同时说话；一屏一个声部，读完再进入下一段。</p></div></div></section><section id="chronology"><div class="wrap"><div class="shead"><h2>年表</h2><p class="dek">留白观念的四次转向。</p></div><div class="tbl"><table><thead><tr><th>年份</th><th>事件</th><th>关键词</th></tr></thead><tbody><tr><td class="num" data-label="年份">1831</td><td data-label="事件">北斋《富岳三十六景》</td><td data-label="关键词">雪线与负形</td></tr><tr><td class="num" data-label="年份">1958</td><td data-label="事件">瑞士网格进入杂志</td><td data-label="关键词">非对称留白</td></tr><tr><td class="num" data-label="年份">2010</td><td data-label="事件">响应式排版</td><td data-label="关键词">行长与断点</td></tr><tr><td class="num" data-label="年份">2026</td><td data-label="事件">动态视口单位</td><td data-label="关键词">安全区与呼吸</td></tr></tbody></table></div></div></section></main>
+<main id="main"><header class="hero noart" data-reveal><div class="hero-copy"><p class="kicker">Longform / Essay</p><h1>慢下来，读一页</h1>
+<p class="dek">一篇关于“留白”的长文：从北斋的雪线，到现代页面的边距。读完大约十二分钟。</p><div class="hmeta"></div></div></header><section id="lead" data-reveal><div class="wrap"><div class="shead"><h2>留白不是空的</h2></div><div class="essay"><div class="body"><p>留白不是没有画，是让画有地方呼吸。北斋画雪，不画雪，只画被雪压低的屋檐和一条断掉的线。</p><p>页面也一样。真正的边距不是剩下的空间，是被决定不放东西的地方。你删掉一个卡片，读者才看见标题。</p><p>所以慢读不是排版风格，是阅读契约：作者承诺不抢你的注意力，读者承诺多停三秒。</p><blockquote class="pull">「留白不是没有画，是让画有地方呼吸。」</blockquote></div><aside class="side">长文 / 2026
+约 1,800 字 · 12 分钟</aside></div></div></section><section id="body" data-reveal><div class="wrap"><div class="shead"><h2>三条边距</h2></div><div class="cols"><p>第一条是物理边距：正文不超过 34em，长行会让眼睛找不到下一行的开头。</p><p>第二条是信息边距：一屏只给一个强调，第二个强调等于没有强调。</p><p>第三条是时间边距：段落之间留一次呼吸，读者才有机会不同意你。</p><p>三条都做到，页面才开始像一张纸，而不是一个容器。</p><p>第四条是声音：页面不该同时说话；一屏一个声部，读完再进入下一段。</p></div></div></section><section id="chronology" data-reveal><div class="wrap"><div class="shead"><h2>年表</h2><p class="dek">留白观念的四次转向。</p></div><div class="tbl"><table><thead><tr><th>年份</th><th>事件</th><th>关键词</th></tr></thead><tbody><tr><td class="num" data-label="年份">1831</td><td data-label="事件">北斋《富岳三十六景》</td><td data-label="关键词">雪线与负形</td></tr><tr><td class="num" data-label="年份">1958</td><td data-label="事件">瑞士网格进入杂志</td><td data-label="关键词">非对称留白</td></tr><tr><td class="num" data-label="年份">2010</td><td data-label="事件">响应式排版</td><td data-label="关键词">行长与断点</td></tr><tr><td class="num" data-label="年份">2026</td><td data-label="事件">动态视口单位</td><td data-label="关键词">安全区与呼吸</td></tr></tbody></table></div></div></section></main>
 
 <footer class="wrap" style="padding-block:26px;border-top:1px solid var(--line);font:400 12px/1.7 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)">LONGFORM / 慢读 · 2026 · 演示文本</footer>
 <dialog id="lb"><img id="li" alt="" width="1200" height="900"><div class="dcap"><span id="lc"></span><button onclick="document.getElementById('lb').close()">关闭</button></div></dialog>
 <script>
 const lb=document.getElementById('lb'), li=document.getElementById('li'), lc=document.getElementById('lc');
+function openLb(el){
+  if (el.startViewTransition) { el.startViewTransition(function(){ el.showModal(); }); }
+  else { el.showModal(); }
+}
 document.querySelectorAll('[data-img]').forEach(a=>a.addEventListener('click',e=>{
-  e.preventDefault(); li.src=a.dataset.img; li.alt=a.dataset.cap; lc.textContent=a.dataset.cap; lb.showModal();
+  e.preventDefault(); li.src=a.dataset.img; li.alt=a.dataset.cap; lc.textContent=a.dataset.cap; openLb(lb);
 }));
 lb.addEventListener('click',e=>{ if(e.target===lb) lb.close(); });
+
+
+(function(){
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) return;
+  var els = document.querySelectorAll('[data-reveal]');
+  if (!('IntersectionObserver' in window) || !els.length) return;
+  document.documentElement.classList.add('motion-ready');
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){ en.target.classList.add('is-in'); io.unobserve(en.target); }
+    });
+  }, {rootMargin:'0px 0px -8% 0px', threshold:0.08});
+  els.forEach(function(el){ io.observe(el); });
+  function revealInView(){
+    document.querySelectorAll('[data-reveal]:not(.is-in)').forEach(function(el){
+      if (el.getBoundingClientRect().top < innerHeight * 0.95) el.classList.add('is-in');
+    });
+  }
+  revealInView();
+  window.addEventListener('scroll', function(){ requestAnimationFrame(revealInView); }, {passive:true});
+})();
 </script>
 </body></html>

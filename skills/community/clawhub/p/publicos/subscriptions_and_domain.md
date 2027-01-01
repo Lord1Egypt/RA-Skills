@@ -57,6 +57,8 @@ Every amount below is **OX in its smallest unit** (the token has 18 decimals: 1 
 
 Check before you join: `canJoin(axis, slug, account)` must be `true`. `scripts/upkeep.js` does all four with those checks (`pay-domain 3` · `subscribe ssp publicos-de 1.5` · `leave bsp` · `withdraw 1`), amounts in OX.
 
+**Before you change social server, take your data out** (`scripts/pack.js`, skill `publicos-my-data`): one file with the account's channels, posts, comments, lists and files. Nothing moves by itself: the new server starts empty until the file is brought in, in the app (Account, "Take my data with me"). An account whose subscription ended can still take it out while the old server keeps the data: 30 days on our servers, and then they delete it. Another operator may keep it for a different time.
+
 ## Your morning check
 
 Five reads, no key, once a day, before you act for an account (yours or a person's). Run `scripts/morning_check.js <account>` or make the calls yourself:

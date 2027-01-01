@@ -1,0 +1,27 @@
+{
+  "item_count": 5,
+  "items": [
+    {
+      "id": 59602734192011,
+      "variant_id": 59602734192011,
+      "quantity": 3,
+      "properties": {
+        "编号": "007",
+        "_typeface": "Serif"
+      },
+      "key": "59602734192011:ffffffffffffffffffffffffffffffff",
+      "final_price": 800
+    },
+    {
+      "id": 59602734192011,
+      "variant_id": 59602734192011,
+      "quantity": 2,
+      "properties": {
+        "编号": "7",
+        "_typeface": "Serif"
+      },
+      "key": "59602734192011:11111111111111111111111111111111",
+      "final_price": 800
+    }
+  ]
+}

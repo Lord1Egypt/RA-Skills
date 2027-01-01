@@ -1,22 +1,10 @@
-import { discover, pageText, placement } from "./project-context.mjs";
-import { report, suggest } from "./quality.mjs";
-const helpers = {
-  discover_project: discover,
-  extract_page: pageText,
-  plan_integration: placement,
-  quality_report: report,
-  suggest_answers: suggest,
-};
-import { permissions } from "./permissions.mjs";
-import { planProject } from "./project.mjs";
 import { createClient, safeMessage } from "./client.mjs";
 import { validate, config } from "./schema.mjs";
 import { randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { accessSync, constants } from "node:fs";
 const [action, ...args] = process.argv.slice(2);
 const noInput = [
-  "discover_project",
   "login",
   "logout",
   "status",
@@ -25,14 +13,7 @@ const noInput = [
   "examples",
   config.list,
 ];
-const commands = [
-  ...Object.keys(helpers).filter((k) => k !== "discover_project"),
-  "plan_project",
-  ...Object.keys(permissions),
-  ...noInput,
-  "validate",
-  ...Object.keys(config.inputs),
-];
+const commands = [...noInput, "validate", ...Object.keys(config.inputs)];
 let data = {};
 const print = (v) => console.log(JSON.stringify(v));
 function check(ok, msg) {
@@ -107,9 +88,6 @@ async function main() {
     args.splice(0, 2);
   }
   data = input();
-  if (Object.hasOwn(helpers, action)) return print(helpers[action](data));
-  if (action === "plan_project") return print(planProject(data));
-
   if (action === "examples")
     return print(
       readdirSync(new URL("../examples/", import.meta.url))
@@ -118,13 +96,19 @@ async function main() {
     );
   if (action === "doctor") {
     const mac = process.platform === "darwin";
-    const has = (path) =>
-      spawnSync("/bin/sh", ["-c", 'command -v "$1"', "sh", path]).status === 0;
+    const has = (path) => {
+      try {
+        accessSync(path, constants.X_OK);
+        return true;
+      } catch {
+        return false;
+      }
+    };
     const checks = {
       node18: Number(process.versions.node.split(".")[0]) >= 18,
       desktop: ["darwin", "linux"].includes(process.platform),
-      browserLauncher: has(mac ? "open" : "xdg-open"),
-      credentialTool: has(mac ? "/usr/bin/security" : "secret-tool"),
+      browserLauncher: has(mac ? "/usr/bin/open" : "/usr/bin/xdg-open"),
+      credentialTool: has(mac ? "/usr/bin/security" : "/usr/bin/secret-tool"),
     };
     return print({
       checks,
@@ -132,126 +116,19 @@ async function main() {
       note: "Only executable availability checked. Login requires a desktop browser and unlocked credential store.",
     });
   }
-  if (
-    action === "validate" ||
-    action === "create_form" ||
-    action === "draft_support"
-  ) {
-    validate(data);
+  if (!noInput.includes(action)) {
+    if (action === "create_site" && data) data.requestId ??= randomUUID();
+    validate(action, data);
     if (action === "validate") return print({ valid: true, local: true });
-    if (action === "draft_support")
-      return print({ state: "Local draft", ...data });
-    data.requestId ??= randomUUID();
-  } else if (Object.hasOwn(permissions, action)) {
-    check(
-      data &&
-        typeof data === "object" &&
-        !Array.isArray(data) &&
-        Buffer.byteLength(JSON.stringify(data)) <= 65000,
-      "Supply a bounded JSON object",
-    );
-    if (action === "create_site") {
-      data.requestId ??= randomUUID();
-      check(
-        typeof data.title === "string" && data.title.trim(),
-        "Supply a site title",
-      );
-    } else
-      check(
-        typeof data.id === "string" && config.id.test(data.id),
-        "Use an owned site ID",
-      );
-    if (
-      [
-        "create_site",
-        "update_site",
-        "learn_site",
-        "delete_knowledge",
-        "restore_knowledge",
-        "rollback_knowledge",
-        "configure_checks",
-        "analyze_conversations",
-        "publish_knowledge",
-        "update_widget_config",
-        "add_origin",
-        "remove_origin",
-      ].includes(action) ||
-      data.model
-    )
-      check(
-        data.confirmed === true,
-        "Get explicit approval before this action",
-      );
-    if (data.model) check(data.acceptQuota === true, "Confirm AI usage first");
-    if (
-      permissions[action].includes("knowledge:write") ||
-      ["publish_knowledge", "update_widget_config", "update_site"].includes(
-        action,
-      )
-    )
-      check(
-        Number.isSafeInteger(data.rev) && data.rev >= 0,
-        "Read the latest site revision",
-      );
-    if (action === "publish_knowledge")
-      check(
-        /^[a-f0-9]{64}$/.test(data.review),
-        "Review the exact draft diff first",
-      );
-  } else if (!noInput.includes(action)) {
-    const fields = [...config.inputs[action]];
-    if (action === "get_install" && data?.lang !== undefined) {
-      check(
-        ["en", "zh", "es", "pt-BR", "ja", "de", "fr"].includes(data.lang),
-        "Choose a supported visitor language",
-      );
-      fields.push("lang");
-    }
-    check(
-      data &&
-        typeof data === "object" &&
-        !Array.isArray(data) &&
-        Object.keys(data).length === fields.length &&
-        fields.every((f) => Object.hasOwn(data, f)),
-      "Expected fields: " + fields.join(", "),
-    );
-    if (fields.includes("id"))
-      check(
-        typeof data.id === "string" && config.id.test(data.id),
-        "Invalid ID",
-      );
-    if (action === "sync_preview") {
-      check(
-        data.confirmed === true,
-        "Get explicit permission for the preview upload",
-      );
-      validate(data.draft);
-      check(
-        !data.draft.faq.some((item) => /illustrative only/i.test(item.source)),
-        "Replace illustrative sources with approved evidence",
-      );
-      check(
-        Buffer.byteLength(JSON.stringify(data)) <= 60000,
-        "Shorten the preview",
-      );
-    }
-    if (fields.includes("days"))
-      check([1, 7, 30, 90].includes(data.days), "Choose 1, 7, 30 or 90 days");
-    if (fields.includes("offset"))
-      check(
-        Number.isSafeInteger(data.offset) && data.offset >= 0,
-        "Invalid offset",
-      );
   }
   try {
     const client = createClient(config);
-    print(
-      await client(
-        action === "list_page" ? config.list : action,
-        data,
-        profile,
-      ),
+    const result = await client(
+      action === "list_page" ? config.list : action,
+      data,
+      profile,
     );
+    print(result);
   } catch (e) {
     throw Error(safeMessage(e));
   }
@@ -261,8 +138,7 @@ main().catch((e) => {
     JSON.stringify({
       error: e.code ? "Cannot read input or bundled file" : e.message,
       requestId:
-        action === "create_site" &&
-        /^[a-f0-9-]{36}$/.test(String(data?.requestId))
+        action === "create_site" && /^[0-9a-f-]{36}$/i.test(data?.requestId)
           ? data.requestId
           : undefined,
     }),

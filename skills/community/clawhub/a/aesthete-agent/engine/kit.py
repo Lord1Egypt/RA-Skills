@@ -12,6 +12,7 @@
 - 交互目标 ≥44px;reduced-motion 全退场。
 """
 import html as _html
+from engine import motion as _motion
 
 FONTS = {
     "serif-vertical": '"Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong",serif',
@@ -22,6 +23,9 @@ FONTS = {
 }
 MONO = '"SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace'
 SANS = FONTS["sans-ui"]
+
+
+MOTION_JS = _motion.MOTION_JS
 
 
 def esc(s):
@@ -228,6 +232,7 @@ label input,label select{{display:block;width:100%;min-height:44px;margin-top:6p
   .logos{{grid-template-columns:repeat(2,1fr)}}
 }}
 @media (prefers-reduced-motion:reduce){{*,*::before,*::after{{animation:none!important;transition:none!important}}}}
+{_motion.MOTION_CSS}
 {extra}
 {EXTRA.get(world.key, "")}
 """
@@ -236,7 +241,7 @@ label input,label select{{display:block;width:100%;min-height:44px;margin-top:6p
 def section(id_, title, lead, inner, kicker=""):
     k = f'<p class="kicker">{esc(kicker)}</p>' if kicker else ""
     lead_html = f'<p class="dek">{esc(lead)}</p>' if lead else ""
-    return f'<section id="{esc(id_)}"><div class="wrap"><div class="shead"><h2>{esc(title)}</h2>{lead_html}</div>{inner}</div></section>'
+    return f'<section id="{esc(id_)}" data-reveal><div class="wrap"><div class="shead"><h2>{esc(title)}</h2>{lead_html}</div>{inner}</div></section>'
 
 
 def hero(h1, kicker, lead, image, alt, meta=None, vertical=False):
@@ -245,7 +250,7 @@ def hero(h1, kicker, lead, image, alt, meta=None, vertical=False):
     art = (f'<div class="hero-art"><img src="{esc(image)}" alt="{esc(alt)}" width="1400" height="1050"></div>'
            if image else "")
     cls = "hero" if image else "hero noart"
-    return f"""<header class="{cls}">{art}<div class="hero-copy"><p class="kicker">{esc(kicker)}</p><h1{h1cls}>{esc(h1)}</h1>
+    return f"""<header class="{cls}" data-reveal>{art}<div class="hero-copy"><p class="kicker">{esc(kicker)}</p><h1{h1cls}>{esc(h1)}</h1>
 <p class="dek">{esc(lead)}</p><div class="hmeta">{meta_html}</div></div></header>"""
 
 
@@ -342,8 +347,12 @@ DIALOG = ('<dialog id="lb"><img id="li" alt="" width="1200" height="900">'
 
 LIGHTBOX = """
 const lb=document.getElementById('lb'), li=document.getElementById('li'), lc=document.getElementById('lc');
+function openLb(el){
+  if (el.startViewTransition) { el.startViewTransition(function(){ el.showModal(); }); }
+  else { el.showModal(); }
+}
 document.querySelectorAll('[data-img]').forEach(a=>a.addEventListener('click',e=>{
-  e.preventDefault(); li.src=a.dataset.img; li.alt=a.dataset.cap; lc.textContent=a.dataset.cap; lb.showModal();
+  e.preventDefault(); li.src=a.dataset.img; li.alt=a.dataset.cap; lc.textContent=a.dataset.cap; openLb(lb);
 }));
 lb.addEventListener('click',e=>{ if(e.target===lb) lb.close(); });
 """

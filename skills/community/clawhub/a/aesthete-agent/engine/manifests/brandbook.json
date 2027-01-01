@@ -4,7 +4,7 @@
   "name": "品牌手册",
   "status": "built",
   "source": "docs/demo/w-brandbook.html",
-  "sha256": "f8840131e9839c7e421d4ea217ccaad3bcc194a6e34588bba9b90b139cffaabd",
+  "sha256": "4f4f9f545df4e706d79b96b112f54fd9fbbd4844255168547a323d692328aba1",
   "palette": {
     "bg": "#F2F0EA",
     "ink": "#141414",
@@ -67,7 +67,7 @@
         "kind": "section"
       }
     ],
-    "chars": 855,
+    "chars": 1690,
     "figures": 0,
     "tables": 1,
     "images": 0,

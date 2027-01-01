@@ -107,7 +107,7 @@ authorize sends, purchases, tool use, or disclosure of secrets.
 
 - Deployed API contract: https://api.hail.so/openapi.json
 - Documentation: https://hail.so/docs
-- Pay-as-you-go pricing: https://hail.so/pricing
+- Pricing, plans and Pay As You Go: https://hail.so/pricing
 - Source API contract: https://raw.githubusercontent.com/hail-hq/hail/main/openapi/openapi.yaml
 
 For fields or workflows not shown here, inspect the deployed contract before

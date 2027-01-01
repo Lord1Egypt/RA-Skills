@@ -1,3 +1,13 @@
+---
+name: add-tiffin-order-roty-input
+description: "Parse 'Roty input' messages from authorized Telegram users to create Roty tiffin orders via HTTPS POST without UI automation."
+source: ClawHub
+version: 0.1.0
+tags: []
+compatible: [claude-code, openai-agents, hermes-agent, any-llm]
+---
+
+# Roty Tiffin Skill
 
 name: add-tiffin-order-roty-input
 description: "POST-only: Parse 'Roty input' messages and create Roty orders via HTTPS POST (no Playwright/UI automation)."

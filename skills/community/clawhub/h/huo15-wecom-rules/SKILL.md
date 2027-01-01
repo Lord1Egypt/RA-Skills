@@ -1,3 +1,14 @@
+---
+name: huo15-wecom-rules
+description: "提供企业微信消息和文件发送的标准化操作规则，确保使用企微API优先且执行正确的流程与格式。"
+source: ClawHub
+version: 1.0.7
+tags: [huo15, rules, wecom]
+compatible: [claude-code, openai-agents, hermes-agent, any-llm]
+---
+
+# 火一五企微
+
 # huo15-wecom-rules / 火一五企微
 
 **【版权：青岛火一五信息科技有限公司 账号：huo15】**

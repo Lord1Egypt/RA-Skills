@@ -12,7 +12,7 @@ import { createClient, safeMessage } from "./client.mjs";
 import { validate, config } from "./schema.mjs";
 import { randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { accessSync, constants } from "node:fs";
 const [action, ...args] = process.argv.slice(2);
 const noInput = [
   "discover_project",
@@ -127,13 +127,19 @@ async function main() {
     );
   if (action === "doctor") {
     const mac = process.platform === "darwin";
-    const has = (path) =>
-      spawnSync("/bin/sh", ["-c", 'command -v "$1"', "sh", path]).status === 0;
+    const has = (path) => {
+      try {
+        accessSync(path, constants.X_OK);
+        return true;
+      } catch {
+        return false;
+      }
+    };
     const checks = {
       node18: Number(process.versions.node.split(".")[0]) >= 18,
       desktop: ["darwin", "linux"].includes(process.platform),
-      browserLauncher: has(mac ? "open" : "xdg-open"),
-      credentialTool: has(mac ? "/usr/bin/security" : "secret-tool"),
+      browserLauncher: has(mac ? "/usr/bin/open" : "/usr/bin/xdg-open"),
+      credentialTool: has(mac ? "/usr/bin/security" : "/usr/bin/secret-tool"),
     };
     return print({
       checks,
@@ -166,6 +172,9 @@ async function main() {
       check(
         data.secret?.length >= 16 &&
           data.target &&
+          new URL(data.target).protocol === "https:" &&
+          !new URL(data.target).username &&
+          !new URL(data.target).password &&
           new URL(data.target).hostname === data.confirmedHost,
         "Check webhook environment and approved host",
       );

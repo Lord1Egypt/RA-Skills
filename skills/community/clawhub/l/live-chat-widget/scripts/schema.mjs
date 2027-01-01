@@ -1,96 +1,97 @@
-import { labels, permissions } from "./permissions.mjs";
-const setup = [
-  "sites:read",
-  "sites:create",
-  "sites:update",
-  "origins:write",
-  "widget:write",
-  "support:preview",
-  "stats:read",
-  "knowledge:read",
-  "knowledge:write",
-  "knowledge:test",
-  "knowledge:publish",
-];
+const read = ["sites:read"];
+const manage = [...read, "origins:write"];
 export const config = {
   issuer: "https://chatpine.com",
   path: "/api/agent/v1",
   app: "ChatPine",
-  scopes: [
-    ...Object.keys(labels),
-    "sites:read",
-    "support:preview",
-    "stats:read",
-  ],
+  list: "list_sites",
+  id: /^(?:[a-f0-9]{24}|[a-f0-9]{32})$/,
+  scopes: [...manage, "sites:create", "widget:write"],
   profiles: {
-    full: setup,
-    knowledge: [
-      "sites:read",
-      "knowledge:read",
-      "knowledge:write",
-      "knowledge:test",
-      "knowledge:publish",
-    ],
-    manage: [
-      "sites:read",
-      "sites:create",
-      "sites:update",
-      "origins:write",
-      "widget:write",
-    ],
-    maintenance: ["sites:read", "knowledge:read", "knowledge:schedule"],
-    gaps: ["sites:read", "knowledge:read", "stats:read"],
-    install: ["sites:read"],
-    preview: ["sites:read", "support:preview"],
-    analytics: ["sites:read", "stats:read"],
+    install: read,
+    manage,
+    create: [...read, "sites:create"],
+    appearance: [...read, "widget:write"],
   },
   required: {
-    ...permissions,
-    list_sites: ["sites:read"],
-    get_install: ["sites:read"],
-    sync_preview: ["sites:read", "support:preview"],
-    get_site_stats: ["sites:read", "stats:read"],
+    list_sites: read,
+    get_site: read,
+    list_origins: read,
+    get_widget_config: read,
+    get_install: read,
+    verify_installation: read,
+    add_origin: manage,
+    remove_origin: manage,
+    create_site: [...read, "sites:create"],
+    update_widget_config: [...read, "widget:write"],
   },
-  id: /^(?:[a-f0-9]{24}|[a-f0-9]{32})$/,
-  list: "list_sites",
   inputs: {
     list_page: ["offset"],
-    sync_preview: ["id", "draft", "confirmed"],
-    get_install: ["id"],
-    get_site_stats: ["id", "days"],
-    draft_support: [],
+    get_site: ["id"],
+    list_origins: ["id"],
+    get_widget_config: ["id"],
+    get_install: ["id", "lang"],
+    verify_installation: ["id", "origin", "since"],
+    add_origin: ["id", "origin", "confirmed"],
+    remove_origin: ["id", "origin", "confirmed"],
+    create_site: ["title", "name", "team", "lang", "requestId", "confirmed"],
+    update_widget_config: ["id", "rev", "patch", "confirmed"],
   },
 };
-const text = (x, n) =>
-  typeof x === "string" && x.trim().length > 0 && x.length <= n;
-const shape = (x, keys) =>
-  x &&
-  typeof x === "object" &&
-  Object.keys(x).length === keys.length &&
-  keys.every((k) => Object.hasOwn(x, k));
-export function validate(d) {
-  if (
-    !shape(d, ["title", "greeting", "handoff", "faq"]) ||
-    !text(d.title, 80) ||
-    !text(d.greeting, 240) ||
-    !text(d.handoff, 240)
-  )
-    throw Error(
-      "Supply title (80), greeting (240), handoff (240) and faq only",
+export function validate(action, d) {
+  const keys = action === "validate" ? ["id", "origin"] : config.inputs[action];
+  const check = (ok) => {
+    if (!ok)
+      throw Error(
+        "Check " + action + " input and approval in references/commands.md",
+      );
+  };
+  check(
+    keys &&
+      d &&
+      typeof d === "object" &&
+      !Array.isArray(d) &&
+      Object.keys(d).every((k) => keys.includes(k)),
+  );
+  if (action === "create_site") {
+    for (const k of ["title", "name", "team"])
+      if (k === "title" || k in d)
+        check(typeof d[k] === "string" && d[k].trim() && d[k].length <= 80);
+    check(
+      typeof d.requestId === "string" &&
+        /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(d.requestId),
     );
-  if (!Array.isArray(d.faq) || !d.faq.length || d.faq.length > 20)
-    throw Error("Supply 1–20 FAQ entries");
-  const seen = new Set();
-  d.faq.forEach((item, i) => {
-    if (
-      !shape(item, ["question", "answer", "source"]) ||
-      !text(item.question, 180) ||
-      !text(item.answer, 900) ||
-      !text(item.source, 300)
-    )
-      throw Error("FAQ " + (i + 1) + ": expected question, answer and source");
-    const key = item.question.trim().toLowerCase();
-    if (seen.has(key)) throw Error("Duplicate question at FAQ " + (i + 1));
-    seen.add(key);
-  });
+  }
+  if (keys.includes("id"))
+    check(typeof d.id === "string" && config.id.test(d.id));
+  if (keys.includes("origin")) {
+    let url;
+    try {
+      url = new URL(d.origin);
+    } catch {
+      check(false);
+    }
+    check(
+      url.protocol === "https:" &&
+        !url.host.includes("*") &&
+        url.origin === d.origin,
+    );
+  }
+  if (keys.includes("confirmed")) check(d.confirmed === true);
+  if (keys.includes("since"))
+    check(
+      Number.isSafeInteger(d.since) && d.since > 0 && d.since <= Date.now(),
+    );
+  if ("lang" in d)
+    check(["en", "zh", "ja", "fr", "de", "es", "pt-BR"].includes(d.lang));
+  if (action === "list_page")
+    check(Number.isSafeInteger(d.offset) && d.offset >= 0);
+  if (action === "update_widget_config")
+    check(
+      Number.isSafeInteger(d.rev) &&
+        d.rev >= 0 &&
+        d.patch &&
+        typeof d.patch === "object" &&
+        !Array.isArray(d.patch),
+    );
 }

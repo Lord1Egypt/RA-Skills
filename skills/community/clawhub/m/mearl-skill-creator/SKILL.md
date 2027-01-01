@@ -1,7 +1,7 @@
 ---
 name: mearl-skill-creator
 description: 根据网站 URL 和目标操作，探索并验证真实接口与页面流程，创建可复用的 Mearl Skill、CLI 命令或工具箱 GUI；也用于改造已有 Mearl Skill。不用于仅执行一次网站操作或维护与 Mearl 无关的 Skill。
-version: "3.15.4"
+version: "3.16.0"
 metadata:
   argument-hint: '<网站 URL 与目标操作 | 已有 Skill 与改造目标>'
 ---
@@ -44,8 +44,8 @@ metadata:
 
 简单单动作可直接写 Mearl 命令；需要参数校验、分页、多接口或页面编排时，按 [Skill 插件规范](./references/cli-plugin.md) 提供 `scripts/main.mjs` 或 `scripts/main.py`（入口仅保留元信息、依赖组装与命令注册，复杂业务按职责拆到同目录模块）。
 
-- `SKILL.md` 面向 Agent，只留触发边界、输入输出、调用入口、成功判定、约束及登录/权限处理，不写成面向人的工具箱 README 或内部维护契约；参数全部从 `input` 传入，不硬编码 `tabId`、临时 selector 或个人数据。
-- 使用注入的 `app.invoke()` 和 `app.progress()`，不启动另一套浏览器控制进程；帮助与注册阶段不调用浏览器或业务接口。
+- `SKILL.md` 面向 Agent，保持精简，只留触发边界、核心入口、成功判定、业务约束及登录/权限处理；具体参数与类型由插件声明式 `args` schema 自动渲染到 `--help`，不重复抄写通用宿主选项，不硬编码 `tabId`、临时 selector 或个人数据。
+- 优先使用注入的 `context.request()`、`context.withTab()`、`context.invoke()` 和 `context.progress()`，不启动另一套浏览器控制进程；帮助与注册阶段不调用浏览器或业务接口。开发试跑可用 `mearl plugin run <目录或入口>`（仅限本地 CLI 调试）。
 - 有 GUI 时按 [工具箱页面规范](./references/toolbox-ui.md) 导出 `toolbox`（分别验证 Popup 与独立页、浅/深主题截图）；需要关闭界面后继续运行、持续页面脚本或大资源处理时按 [页面运行时与后台宿主能力](./references/plugin-runtime.md) 使用持久任务或 `pageRuntime`。
 - **写操作统一边界**：写命令调用后直接执行，不加通用二次确认参数；保留目标、危险环境、幂等和回查约束，结果不明确先核验、不重复提交。
 - 仅创建实际需要的文件，不添加占位能力或备用实现。

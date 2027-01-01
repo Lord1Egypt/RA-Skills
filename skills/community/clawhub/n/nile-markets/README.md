@@ -1,134 +1,181 @@
 # Nile Markets OpenClaw Skill
 
-OpenClaw skill for querying the [Nile Markets](https://docs.nilemarkets.com) protocol -- an EUR/USD non-deliverable forward (NDF) protocol on Ethereum Sepolia.
+The OpenClaw skill of [Nile Markets](https://nilemarkets.com), an onchain FX
+market. With it your agent reads the market, asks makers for quotes, and gives
+you the commands that deposit margin, trade and withdraw. You run those in your
+own terminal, where they sign with your own wallet and send at once. The skill
+itself holds no key, signs nothing and sends nothing.
 
-> **Sepolia Testnet Only**: This skill connects to contracts deployed on Ethereum Sepolia. All data is testnet data with no real monetary value. The API is under active development and may change without notice.
+> **Test networks only.** Everything you trade with it is play money. Before you
+> trade on a network with real money, take a newer version.
+
+> **It may change before mainnet.** The
+> [changelog](https://docs.nilemarkets.com/guide-changelog.html) says what each
+> version changed.
+
+> **If you come from 0.3**, put the new skill over the old one first, since it
+> doesn't update by itself, and an old one goes on telling your agent the old
+> names: `openclaw skills install @nil3labs/nile-markets --force`. The skill stands
+> under our organization's name at ClawHub now, `@nil3labs`, so an update of the
+> old one may not find it. The
+> [migration notes](https://mcp.nilemarkets.com/migration.md) say what else
+> changed, and
+> [Joining the testnet](https://docs.nilemarkets.com/guide-joining.html) says
+> whose wallet may trade on it now, and how to ask. Where one of these pages
+> asks for a password or a sign-in, you have to be let in first.
 
 ## Overview
 
-This is a thin MCP shim that delegates all data access to the Nile Markets MCP server. It provides read-only access to:
+Every call goes to the Nile Markets MCP server, which reads the market and
+answers a write as the transaction for your own wallet to sign. The skill
+covers:
 
-- **Pool state** -- total assets, utilization, share price, exposure
-- **Positions** -- query by account, search with filters, real-time PnL
-- **Oracle prices** -- spot and forward prices for EUR/USD (1D, 1W, 1M tenors)
-- **Account data** -- margin balances, position summaries
-- **Fee analytics** -- fee event breakdowns, daily statistics
-- **Trade simulation** -- estimate margin requirements before opening positions
+- **Market state** — the system state, each pair's published state and DARK
+  overlay, maturities, anchors and clip quotes
+- **Trading by RFQ** — the command that signs in, asks the makers for quotes,
+  takes one and fills it, to open a position or to exit it, and the tools that
+  ask for quotes and read them. You run that command yourself, since the skill
+  signs and sends nothing and a quote lives for seconds, or you trade in the app
+- **Positions and margin accounts** — reads, and calldata to open, fill,
+  close and settle positions and to move collateral
+- **The senior vault** — its state, and calldata to deposit and withdraw
+- **Makers, exposure and the wind-down** — maker accounts and credit, the RFQ
+  market's history, net exposure, wind-down rounds and warehouse lots
+- **Tokens** — balances, allowances and approvals
 
-The skill exposes 12 read-only MCP tools. It does not perform any on-chain writes, wallet management, or token transfers.
+Trading by RFQ runs on a session your own wallet opens. The command opens one
+for its own run and shows it to nobody. If your agent asks for quotes or reads
+your requests itself, it holds one, which acts for your wallet at the relay
+until it expires: whoever has it can stop you trading until then, closing a
+position that faces a maker included. So keep that session like a password, and
+the transcript of your agent's tool calls with it. It moves no money, since
+every fill is a transaction your wallet signs
+([skill.md](https://mcp.nilemarkets.com/skill.md#the-rfq-session)). If one may
+have leaked, one more signature of your wallet's ends every session it opened.
 
 ## Prerequisites
 
-Set the `NILE_MCP_URL` environment variable to the Nile Markets MCP server endpoint:
+On Windows, install and run OpenClaw inside WSL, the Linux that `wsl --install`
+sets up there: the commands of this page, and the one that trades, are written
+for a Unix shell.
+
+The skill calls the server through `mcporter`, a command-line MCP client.
+Install it, under Node.js 24 or later, where `mcporter --version` finds none:
 
 ```bash
-# Production (Sepolia)
-export NILE_MCP_URL="https://mcp.nilemarkets.com/api/mcp"
-
-# Local development
-export NILE_MCP_URL="http://localhost:3000/api/mcp"
+npm install -g mcporter
 ```
 
-## Getting Started
+Set `NILE_MCP_URL` to the Nile Markets MCP server's endpoint:
 
-1. Set the MCP endpoint:
-   ```bash
-   export NILE_MCP_URL="https://mcp.nilemarkets.com/api/mcp"
-   ```
+```bash
+export NILE_MCP_URL="https://mcp.nilemarkets.com/api/mcp"
+```
 
-2. Install the skill:
-   ```bash
-   clawhub install nile-markets
-   ```
+[Signing in from a terminal](https://docs.nilemarkets.com/guide-terminal-sign-in.html)
+makes the wallet the command signs with, and
+[joining the testnet](https://docs.nilemarkets.com/guide-joining.html)
+says who may trade on it, how to ask, and whether it asks you to sign in first.
+If that page asks you for a password, the testnet is open by invitation alone,
+and the same page says where to ask for one.
 
-3. Query the protocol:
-   ```
-   What's the Nile Markets pool utilization?
-   ```
+**Where a network asks you to sign in first**, the skill takes your sign-in to
+the server. Install Cloudflare's
+[`cloudflared`](https://github.com/cloudflare/cloudflared/releases), and sign in
+with the email address the network's team invited, entering the one-time code
+sent there in the browser that opens or, where none does, at the address the
+command prints. You need no Cloudflare account for it, though the command may
+speak of one. Set `NILE_ACCESS_TOKEN` to the token your sign-in grants before you
+start OpenClaw, and again after each sign-in:
+
+```bash
+cloudflared access login --quiet https://mcp.nilemarkets.com
+export NILE_ACCESS_TOKEN="$(cloudflared access token -app=https://mcp.nilemarkets.com)"
+```
+
+The skill sends it as the `cf-access-token` header on every request to the
+server.
+[skill.md](https://mcp.nilemarkets.com/skill.md#a-network-that-asks-you-to-sign-in)
+walks installing `cloudflared` and the sign-in step by step. Anywhere else leave
+`NILE_ACCESS_TOKEN` unset: the header then goes empty, and nothing reads it.
+
+**Where OpenClaw runs in the background as a service**, it reads neither
+variable from your terminal. Put them in the file `~/.openclaw/.env` instead, a
+`NAME=value` line each, the token as `cloudflared access token` prints it, and run
+`openclaw gateway restart`. Put the new token there after each sign-in.
+
+A local stack's server answers on the same `/api/mcp` path and asks for no
+sign-in: set `NILE_MCP_URL` to that path at the address the stack serves it on.
 
 ## Installation
 
-### From ClawHub
-
 ```bash
-clawhub install nile-markets
+openclaw skills install @nil3labs/nile-markets
 ```
 
-### From Source
+Keep the publisher's name in the command. ClawHub lets each publisher use any
+name, and another publisher's `nile-markets` is not this skill.
 
-Contact [Nile Markets](https://docs.nilemarkets.com) for source access.
+In a terminal the command can show what ClawHub's audit says of the skill, and
+ask before it installs. If you agree, type `y`, since Enter alone cancels.
 
-## Publishing Updates
+The skill doesn't update by itself. The same command with `--force` behind it
+puts the newest over the one you have. Where it finds no such skill, ours has
+moved to another name, and [our docs](https://docs.nilemarkets.com/guide-overview.html)
+have the command that finds it.
 
-To publish or update the skill on ClawHub:
-
-```bash
-clawhub publish ./integrations/openclaw --slug nile-markets
-```
-
-This publishes the `SKILL.md` (with YAML frontmatter and usage instructions) and the `config/mcporter.json` MCP server configuration.
-
-## Skill Structure
+Then ask in natural language:
 
 ```
-integrations/openclaw/
-├── SKILL.md                    # Skill definition (YAML frontmatter + usage instructions)
+Can I trade EUR/USD on Nile Markets right now?
+```
+
+## Skill structure
+
+```
+├── SKILL.md              # Skill definition: frontmatter, the tool table, usage
 ├── config/
-│   └── mcporter.json           # MCP server config (OpenClaw convention)
-└── README.md                   # This file
+│   └── mcporter.json     # MCP server connection (OpenClaw convention)
+└── README.md             # This file
 ```
 
-- **SKILL.md** -- agentskills.io format with YAML frontmatter (`name`, `description`, `version`, `requires`, `metadata.openclaw`) and markdown body containing tool documentation, example queries, and usage guidelines.
-- **config/mcporter.json** -- MCP server connection config. Uses `${NILE_MCP_URL}` environment variable for the server URL with streamable HTTP transport.
+- **SKILL.md** — agentskills.io format: YAML frontmatter (`name`,
+  `description`, `version`, and under `metadata.openclaw` what the skill needs to
+  run) and a markdown body carrying how to call a tool, the tool table, example
+  queries and how to read an answer.
+- **config/mcporter.json** — the MCP server connection, over streamable HTTP,
+  taking its URL from `NILE_MCP_URL` and, where a network asks you to sign in,
+  the token of your sign-in from `NILE_ACCESS_TOKEN`.
 
-## Usage Examples
+## Usage examples
 
-Once the skill is installed, you can ask questions in natural language:
+| Question | MCP tools |
+|----------|-----------|
+| "Can I trade EUR/USD right now?" | `get_protocol_mode`, `get_pair_state` |
+| "What maturities are loaded for EUR/USD?" | `get_maturities` |
+| "What is the one-week forward?" | `get_forward_price` |
+| "Give me a tradeable price for a small long" | `get_clip_quote`, where the senior vault opens positions |
+| "Show open positions for 0xABC…" | `get_positions` |
+| "What can this account withdraw?" | `get_account` |
+| "What has 0xABC… traded, and how did its balances move?" | `get_position_changes`, `get_balance_changes` |
+| "Which of 0xABC…'s positions belong together?" | `get_strategies` |
+| "How is the senior vault doing?" | `get_senior_vault` |
+| "Is any maker in wind-down?" | `get_maker_account`, `get_winddown_state` |
+| "Would the senior vault take a long EUR/USD position now?" | `simulate_open_position` |
+| "Put 100 USDC into my trading account" | `get_token_balance`, then the lines you run in your own terminal |
+| "Buy one-week EUR/USD from a maker" | `get_maturities`, then the command you run in your own terminal |
+| "My RFQ session may have leaked" | `sign_out_rfq` |
 
-| Query | MCP Tool Used |
-|-------|---------------|
-| "What's the Nile Markets pool utilization?" | `get_pool_state` |
-| "Show open positions for 0xABC..." | `get_positions` |
-| "What are the current EUR/USD forward prices?" | `get_forward_price` |
-| "Is the protocol operating normally?" | `get_protocol_mode` |
-| "How much margin do I need for a 1000 USDC long 1W position?" | `simulate_open_position` |
-| "Show me the last 7 days of protocol stats" | `get_daily_stats` |
-| "Find all open short positions above 5000 USDC notional" | `search_positions` |
-| "What's the oracle state?" | `get_oracle_state` |
-| "Show recent pool deposits and withdrawals" | `get_pool_transactions` |
-| "Show fee events for the last 10 transactions" | `get_fee_events` |
-
-## Available Tools
-
-The skill provides 12 read-only tools:
-
-| Tool | Description |
-|------|-------------|
-| `get_pool_state` | Current liquidity pool metrics |
-| `get_protocol_mode` | Current operating mode |
-| `get_pool_transactions` | Historical deposits and withdrawals |
-| `get_daily_stats` | Daily protocol statistics |
-| `get_positions` | Positions for a specific account |
-| `get_position` | Single position with real-time PnL |
-| `search_positions` | Search and filter positions |
-| `get_forward_price` | EUR/USD forward prices by tenor |
-| `get_oracle_state` | Complete oracle state |
-| `get_account` | Account margin and position state |
-| `get_fee_events` | Fee event analytics |
-| `simulate_open_position` | Estimate margin for a new position |
-
-See [SKILL.md](./SKILL.md) for full tool documentation including input parameters and response formats.
+[SKILL.md](./SKILL.md) carries the full tool table, and
+[skill.md](https://mcp.nilemarkets.com/skill.md) every tool's inputs.
 
 ## Documentation
 
-- **Protocol docs**: [docs.nilemarkets.com](https://docs.nilemarkets.com)
-- **MCP server docs**: [docs.nilemarkets.com/ai-agents/mcp-server](https://docs.nilemarkets.com/ai-agents/mcp-server)
-- **Smart contract reference**: [docs.nilemarkets.com/smart-contracts](https://docs.nilemarkets.com/smart-contracts)
+- [skill.md](https://mcp.nilemarkets.com/skill.md) — the MCP server's tools, networks and answers
+- [workflow.md](https://mcp.nilemarkets.com/workflow.md) — every read and write, step by step
+- [cli.md](https://mcp.nilemarkets.com/cli.md) — the `nile` CLI and the RFQ session
+- [Protocol docs](https://docs.nilemarkets.com)
 
-## Limitations
-
-This skill is **read-only**. It cannot manage wallets, sign transactions, transfer tokens, or perform any on-chain writes. For on-chain operations, use the [Nile Markets web application](https://app.nilemarkets.com) or construct transactions directly with the contract ABIs.
-
-## License
-
-See the repository root [LICENSE](../../LICENSE) for details.
+The docs hold these pages too. Take a command that signs with your wallet from
+[their copy](https://docs.nilemarkets.com/contract-workflow.md), never from the server whose
+answers you hold: another host serves each.

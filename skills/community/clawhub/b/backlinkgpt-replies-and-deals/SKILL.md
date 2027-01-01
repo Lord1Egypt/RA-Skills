@@ -2,8 +2,8 @@
 name: replies-and-deals
 description: Handle BacklinkGPT link outreach replies and placement deals only for a specific link-building request or the reply step of an authorized BacklinkGPT routine. Check publisher quotes against hard price limits, track deals and verify invoices. Sharing any billing details requires explicit approval for the recipient and fields.
 metadata:
-  version: "3.5.0"
-  updated: "2026-12-29"
+  version: "3.6.0"
+  updated: "2027-01-01"
 ---
 
 # Replies and deals
@@ -15,6 +15,8 @@ Replies are where links are won or lost: answer the same working day. Their mess
 **Who decides.** `get_workspace_profile`: the price policy and the standing approvals. Send on your own only what a standing approval covers; any new money, price, swap or unusual reply is drafted and becomes a numbered item for the user (`daily-link-routine`). Paying is always the user's own action.
 
 For Slack, WhatsApp, X, cross-channel deals or importing message history, read [Message history](references/message-history.md). Use `list_message_threads` and `list_messages` with `includeLinked` before answering.
+
+**Nothing there yet.** In a chat, when this workspace has no outreach at all, the honest answer is one line: nobody has been written to, so no reply can be waiting. No outreach means all three: no engagements or attempts in `get_workspace_status`, no thread in `list_message_threads`, and no pitch in the `setup` / `first-campaign` drafts that is `sent`, `handed over` or `unclear`. Emails from the user's own mailbox never count in the first one. If there are any, say so and look for the answer in that mailbox first (`write-link-pitch` → `references/own-mailbox.md`). With no outreach the same message ends with an offer: "Shall I find a site that fits and write the first email now? It's free." On a yes load `backlinkgpt-onboarding`. A scheduled run only reports it.
 
 **Scope.** For a specific request, work only on the named threads or deals. Skip unrelated inbox and message history searches. For invoice work, first apply the access and recording checks in `references/invoices.md`. A routine must explicitly include invoice review, and recording requires separate permission.
 

@@ -7,110 +7,6 @@
  },
  "products": [
   {
-   "id": "ext-TFQG-KJYS",
-   "name": "同方全球「康健一生」终身重大疾病保险",
-   "company": "同方全球人寿",
-   "type": "重疾险",
-   "subtype": "终身重疾",
-   "delisting_time": "仍在售",
-   "key_benefits": [
-    "50种重疾+10种轻症",
-    "高性价比全面保障"
-   ],
-   "premium_per_10k": 290,
-   "coverage_period": "终身",
-   "waiting_period": "90天",
-   "notes": "同方全球经典重疾险产品，高性价比",
-   "is_active": true,
-   "payment_term": "20年",
-   "payment_choices": [
-    "趸交",
-    "3年",
-    "5年",
-    "10年",
-    "15年",
-    "20年"
-   ],
-   "highlights": "保障120种重疾+60种轻症，含身故责任，大公司同方全球人寿品牌服务有保障",
-   "min_coverage": null,
-   "max_coverage": null,
-   "coverage_period_duration_value": null,
-   "coverage_period_duration_unit": "lifetime",
-   "coverage_period_is_lifetime": true,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "在售老品"
-  },
-  {
-   "id": "ext-CSRS-CSFZ",
-   "name": "长生长生福至尊重大疾病保险",
-   "company": "长生人寿",
-   "type": "重疾险",
-   "subtype": "终身重疾",
-   "delisting_time": "仍在售",
-   "key_benefits": [
-    "轻症疾病保险金",
-    "中症疾病保险金",
-    "重大疾病保险金",
-    "恶性肿瘤后续医疗保障"
-   ],
-   "premium_per_10k": 290,
-   "coverage_period": "终身",
-   "waiting_period": "90天",
-   "notes": "含恶性肿瘤后续医疗，覆盖轻中重症",
-   "is_active": true,
-   "payment_term": "20年",
-   "payment_choices": [
-    "趸交",
-    "3年",
-    "5年",
-    "10年",
-    "15年",
-    "20年"
-   ],
-   "highlights": "保障120种重疾+60种轻症，含身故责任，大公司长生人寿品牌服务有保障",
-   "min_coverage": null,
-   "max_coverage": null,
-   "coverage_period_duration_value": null,
-   "coverage_period_duration_unit": "lifetime",
-   "coverage_period_is_lifetime": true,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "在售老品"
-  },
-  {
-   "id": "ext-CSRS-YSJK",
-   "name": "长生优诺健康重疾险",
-   "company": "长生人寿",
-   "type": "重疾险",
-   "subtype": "终身重疾",
-   "delisting_time": "仍在售",
-   "key_benefits": [
-    "可选第二次重疾保险金",
-    "同种/不同种重疾再赔"
-   ],
-   "premium_per_10k": 290,
-   "coverage_period": "终身",
-   "waiting_period": "90天",
-   "notes": "可选第二次重疾保障，覆盖同种不同种重疾",
-   "is_active": true,
-   "payment_term": "20年",
-   "payment_choices": [
-    "趸交",
-    "3年",
-    "5年",
-    "10年",
-    "15年",
-    "20年"
-   ],
-   "highlights": "保障120种重疾+60种轻症，含身故责任，大公司长生人寿品牌服务有保障",
-   "min_coverage": null,
-   "max_coverage": null,
-   "coverage_period_duration_value": null,
-   "coverage_period_duration_unit": "lifetime",
-   "coverage_period_is_lifetime": true,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "在售老品"
-  },
-  {
    "id": "ext-HABZ-DCJF",
    "name": "恒安标准多重给付型重大疾病保险",
    "company": "恒安标准人寿",
@@ -553,7 +449,7 @@
   {
    "id": "ext-TBJK-JKRS",
    "name": "太保健康人生医疗保险（2024版A款）",
-   "company": "太保安联健康",
+   "company": "太平洋健康",
    "type": "医疗险",
    "subtype": "百万医疗",
    "delisting_time": "仍在售",
@@ -3502,7 +3398,7 @@
   {
    "id": "34",
    "name": "众安尊享e生2025版医疗保险",
-   "company": "众安财险",
+   "company": "平安健康保险",
    "type": "医疗险",
    "subtype": "",
    "premium_per_10k": 34,
@@ -3533,7 +3429,7 @@
   {
    "id": "35",
    "name": "泰康健康尊享2024百万医疗险",
-   "company": "泰康人寿保险",
+   "company": "泰康健康",
    "type": "医疗险",
    "subtype": "",
    "premium_per_10k": 40,
@@ -3869,7 +3765,7 @@
   {
    "id": "new_crx_2025_003",
    "name": "守卫者7号重疾险",
-   "company": "和泰人寿",
+   "company": "君龙人寿",
    "type": "重疾险",
    "subtype": "多次分组赔付",
    "premium_per_10k": 298,
@@ -3892,7 +3788,7 @@
    ],
    "payment_term": "20年",
    "coverage_amount": "10-50万",
-   "is_active": true,
+   "is_active": false,
    "delisting_time": "仍在售",
    "notes": "分组多次赔付重疾险性价比之选",
    "coverage_unit": "万元",
@@ -3900,7 +3796,7 @@
    "coverage_period_duration_unit": "lifetime",
    "coverage_period_is_lifetime": true,
    "coverage_period_guaranteed_renewable": false,
-   "validity_status": "在售新品",
+   "validity_status": "已停售",
    "is_duplicate": false
   },
   {
@@ -5417,6 +5313,84 @@
    "coverage_period_is_lifetime": false,
    "coverage_period_guaranteed_renewable": false,
    "validity_status": "在售新品"
+  },
+  {
+   "id": "健康源少儿重疾险-100",
+   "name": "健康源少儿重疾险",
+   "company": "中国太平洋财产保险",
+   "type": "重疾险",
+   "subtype": "少儿重疾险",
+   "premium_per_10k": 287,
+   "min_coverage": 5,
+   "max_coverage": 100,
+   "coverage_period": "终身",
+   "waiting_period": "90天",
+   "key_benefits": [
+    "等待期短",
+    "包含中症",
+    "保费豁免"
+   ],
+   "notes": "太平洋保险出品，少儿重疾险",
+   "delisting_time": "2024-05",
+   "is_active": false,
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": null,
+   "coverage_period_duration_unit": "lifetime",
+   "coverage_period_is_lifetime": true,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
+  {
+   "id": "康寿终身重疾险-602",
+   "name": "复星联合康乐一生重大疾病保险计划（A款升级款）",
+   "company": "复星联合健康保险",
+   "type": "重疾险",
+   "subtype": "终身重疾险",
+   "premium_per_10k": 306,
+   "min_coverage": 20,
+   "max_coverage": 50,
+   "coverage_period": "终身",
+   "waiting_period": "90天",
+   "key_benefits": [
+    "含全残保障",
+    "等待期短",
+    "包含轻症"
+   ],
+   "notes": "复星联合健康出品，终身重疾险",
+   "delisting_time": "2025-11",
+   "is_active": false,
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": null,
+   "coverage_period_duration_unit": "lifetime",
+   "coverage_period_is_lifetime": true,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
+  {
+   "id": "臻守护重疾险-509",
+   "name": "臻守护重疾险",
+   "company": "长江财险",
+   "type": "重疾险",
+   "subtype": "重疾险",
+   "premium_per_10k": 192,
+   "min_coverage": 5,
+   "max_coverage": 30,
+   "coverage_period": "终身",
+   "waiting_period": "180天",
+   "key_benefits": [
+    "包含轻症",
+    "含全残保障",
+    "保障全面"
+   ],
+   "notes": "长江财险出品，重疾险",
+   "delisting_time": "仍在售",
+   "is_active": true,
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": null,
+   "coverage_period_duration_unit": "lifetime",
+   "coverage_period_is_lifetime": true,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "在售常规"
   }
  ]
 }

@@ -1,0 +1,29 @@
+{
+  "field": "Name",
+  "expected": [
+    {
+      "variant_id": 7103,
+      "quantity": 1,
+      "properties": {
+        "Name": "YU",
+        "Typeface": "Serif"
+      }
+    },
+    {
+      "variant_id": 7103,
+      "quantity": 1,
+      "properties": {
+        "Name": "MIA",
+        "Typeface": "Script"
+      }
+    },
+    {
+      "variant_id": 7103,
+      "quantity": 1,
+      "properties": {
+        "Name": "SAM",
+        "Typeface": "Sans"
+      }
+    }
+  ]
+}

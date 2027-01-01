@@ -1,3 +1,14 @@
+---
+name: memory-integration
+description: "同步 OpenClaw 记忆文件到共现图和语义向量库，支持增量更新及语义加共现的统一搜索接口。"
+source: ClawHub
+version: 0.1.0
+tags: []
+compatible: [claude-code, openai-agents, hermes-agent, any-llm]
+---
+
+# Memory Integration
+
 # memory-integration
 
 记忆集成插件，为 OpenClaw 星型记忆架构提供记忆同步与增强搜索服务。

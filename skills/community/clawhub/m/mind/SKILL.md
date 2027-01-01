@@ -1,19 +1,36 @@
 ---
 name: mind
-description: Write MIND source for deterministic agentic systems, with canonical MIC@3 artifacts, supported native ELF compilation, and feature-aware guidance for MIND v0.10.2.
+description: Write, port and explain MIND programs for mindc v0.10.9, with examples that build, the limits of each backend, and verifiable MIC@3 evidence artifacts.
 metadata:
-  short-description: Write MIND v0.10.2 source
-  version: 1.0.4
-  compiler-release: 0.10.2
+  short-description: Write MIND v0.10.9 source
+  version: 1.0.5
+  compiler-release: 0.10.9
 ---
 
 # Write MIND Code
 
-Use this skill when a user asks for a `.mind` program for an agentic or numerical system, a port to MIND, or an explanation of released MIND syntax. Target the public compiler release **v0.10.2** unless the user names another checkout or version. Generated code still needs compilation with the user's exact toolchain.
+Use this skill when a user asks for a `.mind` program, a port to MIND, or an explanation of MIND syntax. Target the public compiler release **v0.10.9** unless the user names another version. MIND is a young language: do not guess syntax or library names from another language. Look them up (see "Look it up") and compile what you write.
 
-## Reliable baseline
+## Commands
 
-MIND is a statically typed language for deterministic, auditable agentic and numerical systems. Its canonical binary IR format is MIC@3. Evidence MAP metadata and the associated determinism record are added when requested with `--emit-evidence`; a plain MIC@3 artifact does not itself assert those metadata fields. The public compiler accepts functions, `let` bindings, explicit primitive types, structs, enums, imports/exports, conditionals, `while` and `for` loops, pattern matching, indexing, arithmetic and comparisons. Use the surface syntax shown in the repository's released examples and documentation.
+```bash
+mindc main.mind                                  # parse and type-check
+mindc build main.mind --out app                  # build a program
+mindc build main.mind --backend mlir --out app   # build with the MLIR backend
+mindc main.mind --emit-evidence main.mic3        # write a MIC@3 artifact with evidence
+mindc verify main.mic3                           # check that artifact
+```
+
+Release files for Linux, macOS and Windows: https://github.com/star-ga/mind/releases. Installation: https://mindlang.dev/docs/installation
+
+## Two backends
+
+- **native**: the default of `mindc build` on x86-64 Linux. It needs no other tool. It builds a subset of the language. For a program outside this subset it writes no file and ends with exit status 3. It never changes the backend by itself.
+- **mlir** (`--backend mlir`): builds more of the language. It needs `mlir-opt`, `mlir-translate` and `clang` on the PATH.
+
+Say which backend an example needs. If you are not sure, tell the user to try the native backend first and to add `--backend mlir` after exit status 3.
+
+## A program that both backends build
 
 ```mind
 fn add(a: i64, b: i64) -> i64 {
@@ -21,33 +38,88 @@ fn add(a: i64, b: i64) -> i64 {
 }
 
 fn sum_to(n: i64) -> i64 {
-    let mut i = 0;
-    let mut total = 0;
-    while i < n {
-        total += i;
-        i += 1;
+    let mut total: i64 = 0;
+    for i in 0..n {
+        total = add(total, i);
     }
     return total;
 }
+
+fn main() -> i64 {
+    print("sum = ", sum_to(5));
+    return 0;
+}
 ```
 
-The supported native path can compile the documented integer/control-flow subset to a native ELF. Tensor, float, and GPU workflows remain feature-gated and use MLIR/LLVM-dependent paths. The minimal compiler path is suitable for parsing, checking, and canonical MIC@3 output. `mlir-lowering` enables MLIR text emission; `autodiff` enables compile-time reverse-mode gradient IR for the documented Core v1 operations; `aot` enables object emission and includes the MLIR/autodiff prerequisites. Use the feature set required by the command instead of implying that every build supports every operation.
+It prints `sum = 10`. The `i64` that `main` returns is the exit status, so always write `fn main() -> i64`.
 
-```bash
-cargo run --bin mindc -- program.mind --verify-only
-cargo run --features "mlir-lowering autodiff" --bin mindc -- program.mind --func main --autodiff --emit-grad-ir
+An `Option` or a `Result` with `match` also builds with both backends:
+
+```mind
+fn half(n: i64) -> Option<i64> {
+    if n % 2 == 0 { return Some(n / 2); }
+    return None;
+}
+
+fn main() -> i64 {
+    match half(10) {
+        Some(x) => { print("half = ", x); 0 },
+        None => 1,
+    }
+}
 ```
 
-Autodiff is static IR transformation, not a claim of full-language differentiation. The released documentation identifies unsupported or non-differentiable cases, including modulo, bitwise/shift operations, and some dynamic or non-Core-v1 shapes; report those limits clearly.
+## A program that needs `--backend mlir`
 
-## Version and capability boundaries
+Traits, generic functions, closures and an `enum` of your own:
 
-- Treat compiler version, cargo feature flags, and target tools as separate facts. Ask for the user's version when compatibility matters.
-- Do not present closures, `defer`, generic trait bounds, or arbitrary trait-based APIs as compile-ready v0.10.2 examples. If requested, describe them as unsupported or needing a checked migration path.
-- Do not claim complete native independence, universal autodiff, global floating-point bit identity, or available GPU execution. The native path covers a supported subset; scalar float, tensor, and GPU code generation still has MLIR/LLVM or external-runtime dependencies. Determinism claims apply only to documented paths, and production runtime backends are separate products.
-- `std-surface`, `cross-module-imports`, `cpu-exec`, `mlir-lowering`, `autodiff`, and `full` are opt-in cargo features with different meanings. Do not silently add them to a user's command.
-- Evidence signing is opt-in. The public release documents classical Ed25519 and optional PQC feature-gated schemes; distinguish the signing scheme from whether CI has exercised it. Never imply that an unsigned artifact is signed.
+```mind
+trait Area {
+    fn area(self) -> i64;
+}
+
+struct Rect {
+    w: i64,
+    h: i64,
+}
+
+impl Area for Rect {
+    fn area(self) -> i64 { return self.w * self.h; }
+}
+
+fn largest<T>(a: T, b: T) -> T {
+    if a > b { return a; }
+    return b;
+}
+
+fn main() -> i64 {
+    let r = Rect { w: 3, h: 4 };
+    let n: i64 = 10;
+    let plus = |n; x: i64| -> i64 { x + n };
+    print("area = ", r.area());
+    print("largest = ", largest(2, 7));
+    print("plus = ", plus(3));
+    return 0;
+}
+```
+
+A closure names the variables that it captures before the semicolon: `|n; x: i64| -> i64 { x + n }`.
+
+## Limits of v0.10.9
+
+- There is no `defer`, no `dyn Trait` and no garbage collector. A function or a closure is not a value: `let g = f;` is refused.
+- `String` is a row of bytes. The operator `+` does not join strings: use `string_push_str` of `std.string`.
+- Automatic differentiation is a compile-time step for the documented tensor operations: `mindc file.mind --func main --autodiff --emit-grad-ir`. It does not cover the whole language.
+- Evidence is written only with `--emit-evidence`. Signing is opt-in and needs a key. Never call an artifact signed when no key was used.
+- State determinism only for the paths that https://mindlang.dev/docs/determinism names.
+
+## Look it up
+
+- All documentation as text: https://mindlang.dev/llms.txt and https://mindlang.dev/llms-full.txt
+- Each page as Markdown: add `.md` to its address, for example https://mindlang.dev/docs/language.md
+- Search by MCP: https://mcp.mindlang.dev/mcp (read-only). Its first line names the release that its index holds.
+- Error codes: https://mindlang.dev/docs/errors
 
 ## Output rules
 
-Prefer a small complete example and state required features. Use Markdown `mind` code fences. Explain assumptions when porting from another language. Tell the user to compile and test generated code before deployment. Keep private runtime, commercial implementation, credentials, and internal repository details out of generated output.
+Give one small complete program and name the backend that it needs. Use code fences with `mind`. Name your assumptions when you port from another language. Tell the user to compile and test before use. When the compiler refuses a program, quote its error code and do not invent a feature around it.

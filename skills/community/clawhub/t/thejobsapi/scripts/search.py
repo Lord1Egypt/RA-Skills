@@ -152,6 +152,17 @@ def collect(args):
             "complete": not warning and not cursor and not args.cursor}
 
 
+def counts_only(page):
+    """Return only local counts, flags and a fixed mode label."""
+    return {
+        "mode": "sample" if page["mode"] == "sample" else "account",
+        "distinct": len(page["jobs"]),
+        "pages_read": int(page["pages_read"]),
+        "complete": page["complete"] is True,
+        "interrupted": bool(page.get("warning")),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--account", action="store_true", help="Use account allowance")
@@ -171,7 +182,13 @@ def main():
     parser.add_argument("--has-salary", action="store_true")
     for flag in ("q", "skill", "employer"):
         parser.add_argument("--" + flag)
+    parser.add_argument("--counts-only", action="store_true",
+                        help="Print aggregate counts without individual posting fields")
     args = parser.parse_args()
+    aggregate = args.counts_only
+    del args.counts_only
+    if aggregate and args.text:
+        parser.error("Omit --text when requesting counts.")
     if args.pages < 1:
         parser.error("Request at least one page.")
     if args.remote and args.work_arrangement in ("hybrid", "on_site"):
@@ -179,7 +196,8 @@ def main():
     if not 1 <= args.limit <= 100:
         parser.error("Choose a page size from 1 to 100.")
     try:
-        print(json.dumps(collect(args), ensure_ascii=True))
+        page = collect(args)
+        print(json.dumps(counts_only(page) if aggregate else page, ensure_ascii=True))
     except (OSError, http.client.HTTPException, json.JSONDecodeError):
         sys.exit("Could not read a JSON response from The Jobs API.")
     except (ValueError, RuntimeError) as error:

@@ -152,12 +152,31 @@ label input,label select{display:block;width:100%;min-height:44px;margin-top:6px
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+/* motion tokens (0.77) */
+:root{--dur-fast:180ms;--dur-mid:320ms;--dur-slow:640ms;--ease-out:cubic-bezier(.22,.61,.36,1)}
+[data-reveal]{opacity:1}
+.motion-ready [data-reveal]{opacity:0;transform:translateY(14px);
+  transition:opacity var(--dur-slow) var(--ease-out),transform var(--dur-slow) var(--ease-out)}
+.motion-ready [data-reveal].is-in{opacity:1;transform:none}
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion: no-preference){
+    .rule-grow{transform-origin:left;animation:rule-grow linear both;
+      animation-timeline:view();animation-range:entry 0% cover 30%}
+    @keyframes rule-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  }
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  [data-reveal]{opacity:1!important;transform:none!important}
+}
+
+
 
 </style></head>
 <body>
 <a class="skip" href="#main">跳到主内容</a>
-<main id="main"><header class="hero"><div class="hero-art"><img src="assets/hokusai/hero.jpg" alt="花篮与竹帘 — 葛饰北斋" width="1400" height="1050"></div><div class="hero-copy"><p class="kicker">Nocturne / Engine Sample 01</p><h1 class="vert">夜与花</h1>
-<p class="dek">把灯关掉，再看北斋。五幅公有领域原作，在深靛蓝里重新排一次：夜不是背景，是留白。</p><div class="hmeta"><span><b>年代</b>1799—1833</span><span><b>数量</b>5 件</span><span><b>灯光</b>夜场</span><span><b>馆藏</b>The Met</span></div></div></header><section id="plates"><div class="wrap"><div class="shead"><h2>图版</h2><p class="dek">点开看大图；每件只给编号、名称、年代、材质与尺寸。</p></div><div class="plates"><figure class="plate p1"><a href="#" data-img="assets/hokusai/hero.jpg" data-cap="花篮与竹帘 · ca. 1799–1810">
+<main id="main"><header class="hero" data-reveal><div class="hero-art"><img src="assets/hokusai/hero.jpg" alt="花篮与竹帘 — 葛饰北斋" width="1400" height="1050"></div><div class="hero-copy"><p class="kicker">Nocturne / Engine Sample 01</p><h1 class="vert">夜与花</h1>
+<p class="dek">把灯关掉，再看北斋。五幅公有领域原作，在深靛蓝里重新排一次：夜不是背景，是留白。</p><div class="hmeta"><span><b>年代</b>1799—1833</span><span><b>数量</b>5 件</span><span><b>灯光</b>夜场</span><span><b>馆藏</b>The Met</span></div></div></header><section id="plates" data-reveal><div class="wrap"><div class="shead"><h2>图版</h2><p class="dek">点开看大图；每件只给编号、名称、年代、材质与尺寸。</p></div><div class="plates"><figure class="plate p1"><a href="#" data-img="assets/hokusai/hero.jpg" data-cap="花篮与竹帘 · ca. 1799–1810">
 <img src="assets/hokusai/hero.jpg" alt="花篮与竹帘" loading="lazy" width="1000" height="1000">
 <span class="no">01</span></a>
 <figcaption><b>花篮与竹帘</b>ca. 1799–1810 · 纸本设色 · 118.0 × 51.5 cm</figcaption></figure>
@@ -176,16 +195,42 @@ label input,label select{display:block;width:100%;min-height:44px;margin-top:6px
 <figure class="plate p3"><a href="#" data-img="assets/hokusai/album.jpg" data-cap="北斋与门人画帖 · 19th century">
 <img src="assets/hokusai/album.jpg" alt="北斋与门人画帖" loading="lazy" width="1000" height="1000">
 <span class="no">05</span></a>
-<figcaption><b>北斋与门人画帖</b>19th century · 纸本墨绘 · 22.8 × 15.6 cm</figcaption></figure></div></div></section><section id="index"><div class="wrap"><div class="shead"><h2>索引</h2><p class="dek">五件作品的著录信息；顺序与图版墙一致。</p></div><div class="tbl"><table><thead><tr><th>No.</th><th>作品</th><th>年代</th><th>材质</th><th>尺寸</th></tr></thead><tbody><tr><td class="num" data-label="No.">01</td><td data-label="作品">花篮与竹帘</td><td data-label="年代">ca. 1799–1810</td><td data-label="材质">纸本设色</td><td data-label="尺寸">118.0 × 51.5 cm</td></tr><tr><td class="num" data-label="No.">02</td><td data-label="作品">迦陵频伽</td><td data-label="年代">1820–33</td><td data-label="材质">绢本设色</td><td data-label="尺寸">96.5 × 41.9 cm</td></tr><tr><td class="num" data-label="No.">03</td><td data-label="作品">冬之海滨村</td><td data-label="年代">1814</td><td data-label="材质">纸本墨绘</td><td data-label="尺寸">33.0 × 22.5 cm</td></tr><tr><td class="num" data-label="No.">04</td><td data-label="作品">静物：樱花、望远镜与香鱼</td><td data-label="年代">ca. 1804–13</td><td data-label="材质">纸本设色</td><td data-label="尺寸">21.6 × 27.9 cm</td></tr><tr><td class="num" data-label="No.">05</td><td data-label="作品">北斋与门人画帖</td><td data-label="年代">19th century</td><td data-label="材质">纸本墨绘</td><td data-label="尺寸">22.8 × 15.6 cm</td></tr></tbody></table></div></div></section><section id="essay"><div class="wrap"><div class="shead"><h2>夜读</h2></div><div class="essay"><div class="body"><p>北斋的夜不是黑的。他把最亮的东西放在最暗的底上，然后让中间的空自己发光。</p><p>看这五幅，先看边缘：花篮的竹帘、鸟的尾羽、村屋的雪线。北斋的线从不解释，只负责把形体推到纸边。</p><p>所以夜场只开五件。少不是姿态，是让每一件都有地方呼吸。</p><blockquote class="pull">「夜不是背景，是留白。」</blockquote></div><aside class="side">葛饰北斋 / 1760—1849
-浮世绘师。九十岁仍在画，自称“画狂老人”。</aside></div></div></section><section id="visit"><div class="wrap"><div class="shead"><h2>夜场</h2><p class="dek">每周五 19:00—22:00；五件原作，限 60 人。</p></div><form action="#" method="post"><label for="date">日期<input id="date" name="date" type="date" placeholder="" autocomplete="off"></label><label for="slot">时段<select id="slot" name="slot"><option value="19:00">19:00</option><option value="20:00">20:00</option><option value="21:00">21:00</option></select></label><label for="name">姓名<input id="name" name="name" type="text" placeholder="怎么称呼" autocomplete="name"></label><label for="email">邮箱<input id="email" name="email" type="email" placeholder="用于接收确认" autocomplete="email"></label><button class="btn" type="submit" style="grid-column:1/-1;justify-self:start">预约夜场</button></form></div></section></main>
+<figcaption><b>北斋与门人画帖</b>19th century · 纸本墨绘 · 22.8 × 15.6 cm</figcaption></figure></div></div></section><section id="index" data-reveal><div class="wrap"><div class="shead"><h2>索引</h2><p class="dek">五件作品的著录信息；顺序与图版墙一致。</p></div><div class="tbl"><table><thead><tr><th>No.</th><th>作品</th><th>年代</th><th>材质</th><th>尺寸</th></tr></thead><tbody><tr><td class="num" data-label="No.">01</td><td data-label="作品">花篮与竹帘</td><td data-label="年代">ca. 1799–1810</td><td data-label="材质">纸本设色</td><td data-label="尺寸">118.0 × 51.5 cm</td></tr><tr><td class="num" data-label="No.">02</td><td data-label="作品">迦陵频伽</td><td data-label="年代">1820–33</td><td data-label="材质">绢本设色</td><td data-label="尺寸">96.5 × 41.9 cm</td></tr><tr><td class="num" data-label="No.">03</td><td data-label="作品">冬之海滨村</td><td data-label="年代">1814</td><td data-label="材质">纸本墨绘</td><td data-label="尺寸">33.0 × 22.5 cm</td></tr><tr><td class="num" data-label="No.">04</td><td data-label="作品">静物：樱花、望远镜与香鱼</td><td data-label="年代">ca. 1804–13</td><td data-label="材质">纸本设色</td><td data-label="尺寸">21.6 × 27.9 cm</td></tr><tr><td class="num" data-label="No.">05</td><td data-label="作品">北斋与门人画帖</td><td data-label="年代">19th century</td><td data-label="材质">纸本墨绘</td><td data-label="尺寸">22.8 × 15.6 cm</td></tr></tbody></table></div></div></section><section id="essay" data-reveal><div class="wrap"><div class="shead"><h2>夜读</h2></div><div class="essay"><div class="body"><p>北斋的夜不是黑的。他把最亮的东西放在最暗的底上，然后让中间的空自己发光。</p><p>看这五幅，先看边缘：花篮的竹帘、鸟的尾羽、村屋的雪线。北斋的线从不解释，只负责把形体推到纸边。</p><p>所以夜场只开五件。少不是姿态，是让每一件都有地方呼吸。</p><blockquote class="pull">「夜不是背景，是留白。」</blockquote></div><aside class="side">葛饰北斋 / 1760—1849
+浮世绘师。九十岁仍在画，自称“画狂老人”。</aside></div></div></section><section id="visit" data-reveal><div class="wrap"><div class="shead"><h2>夜场</h2><p class="dek">每周五 19:00—22:00；五件原作，限 60 人。</p></div><form action="#" method="post"><label for="date">日期<input id="date" name="date" type="date" placeholder="" autocomplete="off"></label><label for="slot">时段<select id="slot" name="slot"><option value="19:00">19:00</option><option value="20:00">20:00</option><option value="21:00">21:00</option></select></label><label for="name">姓名<input id="name" name="name" type="text" placeholder="怎么称呼" autocomplete="name"></label><label for="email">邮箱<input id="email" name="email" type="email" placeholder="用于接收确认" autocomplete="email"></label><button class="btn" type="submit" style="grid-column:1/-1;justify-self:start">预约夜场</button></form></div></section></main>
 
 <footer class="wrap" style="padding-block:26px;border-top:1px solid var(--line);font:400 12px/1.7 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)">NOCTURNE / 引擎渲染样张 · 2026 · 图像：The Metropolitan Museum of Art, Open Access（公有领域）</footer>
 <dialog id="lb"><img id="li" alt="" width="1200" height="900"><div class="dcap"><span id="lc"></span><button onclick="document.getElementById('lb').close()">关闭</button></div></dialog>
 <script>
 const lb=document.getElementById('lb'), li=document.getElementById('li'), lc=document.getElementById('lc');
+function openLb(el){
+  if (el.startViewTransition) { el.startViewTransition(function(){ el.showModal(); }); }
+  else { el.showModal(); }
+}
 document.querySelectorAll('[data-img]').forEach(a=>a.addEventListener('click',e=>{
-  e.preventDefault(); li.src=a.dataset.img; li.alt=a.dataset.cap; lc.textContent=a.dataset.cap; lb.showModal();
+  e.preventDefault(); li.src=a.dataset.img; li.alt=a.dataset.cap; lc.textContent=a.dataset.cap; openLb(lb);
 }));
 lb.addEventListener('click',e=>{ if(e.target===lb) lb.close(); });
+
+
+(function(){
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) return;
+  var els = document.querySelectorAll('[data-reveal]');
+  if (!('IntersectionObserver' in window) || !els.length) return;
+  document.documentElement.classList.add('motion-ready');
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){ en.target.classList.add('is-in'); io.unobserve(en.target); }
+    });
+  }, {rootMargin:'0px 0px -8% 0px', threshold:0.08});
+  els.forEach(function(el){ io.observe(el); });
+  function revealInView(){
+    document.querySelectorAll('[data-reveal]:not(.is-in)').forEach(function(el){
+      if (el.getBoundingClientRect().top < innerHeight * 0.95) el.classList.add('is-in');
+    });
+  }
+  revealInView();
+  window.addEventListener('scroll', function(){ requestAnimationFrame(revealInView); }, {passive:true});
+})();
 </script>
 </body></html>

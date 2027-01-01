@@ -6,7 +6,7 @@ compatibility: Node 22.18+ for the CLI (npx -y a2a-exposed@latest, no global ins
 metadata:
   required_skills:
     - a2a-exposed-setup
-  version: "0.9.10"
+  version: "0.9.12"
   author: Telegraphic Developer
   homepage: https://github.com/telegraphic-dev/a2a-exposed
   hermes:
@@ -140,7 +140,7 @@ For OpenBot, wake metadata is under `data` in the `a2a_wake` envelope. Run `inbo
 
 `status` compares the deployed Worker version with the CLI and cached npm latest, and recommends deploy when the Worker is older. Review the next step with the human before changing Cloudflare resources.
 
-For a selected hosted agent, run `hosted list --json`, then `status --agent NAME --json` to read wake configuration without testing delivery. Use `status --json` for full diagnostics of the saved deployment. An empty or
+For a selected hosted agent, run `hosted list --json`, then `status --agent NAME --json` to read wake configuration without testing delivery (`relay wake status --agent NAME --json` for a relay wake). Use `status --json` for full diagnostics of the saved deployment. An empty or
 malformed wake reference requires `wake prepare` with a new protected reference file. Failed hosted commands exit 1.
 Hosted `too_many_references` reports `retry_after` seconds and `next`; wait before another `wake prepare`. No automatic retry.
 

@@ -4,7 +4,7 @@ description: Finds the YouTube broadcasts that are live right now for a keyword,
 compatibility: Needs a VidNavigator API key, and either the VidNavigator MCP server or Node.js 18+ with network access to api.vidnavigator.com. When the MCP server does not list start_youtube_live_watch, watching what a live shows needs Node.js 18+ and the API key in VIDNAVIGATOR_API_KEY or ~/.config/vidnavigator/api_key.
 metadata:
   author: VidNavigator
-  version: "1.11.2"
+  version: "1.11.3"
   openclaw:
     primaryEnv: VIDNAVIGATOR_API_KEY
     requires:

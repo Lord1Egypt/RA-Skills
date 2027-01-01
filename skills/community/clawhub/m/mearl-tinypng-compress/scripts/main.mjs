@@ -25,5 +25,11 @@ export default function register(app) {
   app.toolboxCommand('resource-chunk', commands.resourceChunk, '读取压缩图片分块');
   app.toolboxCommand('release-resource', commands.releaseResource, '释放本次图片读取的临时数据');
   app.toolboxCommand('remove', commands.remove, '删除列表与任务数据，不删除原始文件');
-  app.command('file', commands.file, '压缩执行宿主的 filePath，保存到指定 outputPath');
+  app.command('file', commands.file, {
+    description: '压缩执行宿主的 filePath，保存到指定 outputPath',
+    args: {
+      filePath: { type: 'string', required: true, description: '待压缩的本地图片路径' },
+      outputPath: { type: 'string', description: '输出文件路径（省略时自动生成）' },
+    },
+  });
 }

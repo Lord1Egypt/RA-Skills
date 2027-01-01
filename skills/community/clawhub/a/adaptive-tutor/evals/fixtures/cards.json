@@ -1,0 +1,5 @@
+[
+  {"front":"What does ≤ mean?","back":"Less than or equal to.\nExample: 2 ≤ 2","tags":["math::symbols","review"]},
+  {"front":"“知之为知之”中的“知”是什么意思？","back":"知道，明白。","tags":["中文"]},
+  {"front":"#include <vector>","back":"A C++ directive.\nThe line contains \"<\" and \">\".","tags":["code"]}
+]

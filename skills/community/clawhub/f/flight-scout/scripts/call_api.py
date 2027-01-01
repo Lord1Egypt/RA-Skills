@@ -380,7 +380,10 @@ def parser() -> argparse.ArgumentParser:
     hidden_sync.add_argument("--date", required=True)
     hidden_sync.add_argument("--passengers", type=int, default=1)
     hidden_sync.add_argument("--cabin-class", default="economy")
-    hidden_sync.add_argument("--max-destinations", type=int, default=10)
+    hidden_sync.add_argument(
+        "--max-destinations", type=int, default=None,
+        help="Candidate cities to scan (anonymous MCP trial defaults to/caps at 5; API key defaults to 10)",
+    )
     hidden_sync.add_argument("--min-savings", type=float, default=0)
     hidden_sync.add_argument("--locale", default="en-US")
     hidden_sync.add_argument("--market")
@@ -481,7 +484,6 @@ def main() -> int:
             "date": args.date,
             "passengers": args.passengers,
             "cabin_class": args.cabin_class,
-            "max_destinations": args.max_destinations,
             "min_savings": args.min_savings,
             "locale": args.locale,
             "carry_on_only": bool(args.carry_on_only),
@@ -490,6 +492,8 @@ def main() -> int:
         }
         if args.limit is not None:
             payload["limit"] = args.limit
+        if args.max_destinations is not None:
+            payload["max_destinations"] = args.max_destinations
         if args.max_layover_minutes is not None:
             payload["max_layover_minutes"] = args.max_layover_minutes
         if args.market:

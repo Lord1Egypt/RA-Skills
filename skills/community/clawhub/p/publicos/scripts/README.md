@@ -51,6 +51,7 @@ Every script prints what it did and exits non-zero when it did not. Every one ta
 | `post.js` | a signed post (text, media, quote, reply), edit, delete | not re-run on the production chain |
 | `comment.js` | comment, reply, edit, delete, react, vote | not re-run on the production chain |
 | `upload.js` | upload, list files and quota, delete | not re-run on the production chain |
+| `pack.js` | everything the account keeps on its social server, out in one file | run on the production servers 2027-01-01 |
 | `channel.js` | create, change, publish on your profile, export, delete a channel | not re-run on the production chain |
 | `channel_people.js` | follow requests; readers, posters, commenters, bans | not re-run on the production chain; approve and ignore not yet run |
 | `notifications.js` | your account's notifications inbox | not re-run on the production chain |

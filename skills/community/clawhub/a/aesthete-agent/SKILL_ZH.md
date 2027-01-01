@@ -1,5 +1,5 @@
 ---
-version: 0.75.0
+version: 0.77.0
 name: aesthete-agent
 description: 配色生成、调色板方案、前端美学:为 UI/HTML、SVG 幻灯片、视频封面、图表、海报输出机械验证过的颜色方案。119 板实证库按语域自动匹配,OKLCH 谐和生成、明度阶梯、图像取色;60-30-10 角色化含语义色;五维评分卡、WCAG 对比度、色盲模拟、AI-slop 检测四重机械验证;card 上下文预览+六场景 visualizer+五镜自审;偏好学习档案随你的每次裁决进化。内置命名主题包、全对对比度矩阵、色盲安全数据色、五镜报告生成器与 APCA(WCAG 3 草案)感知对比度。纯标准库离线可用。Skip when:纯文字排版、翻译润色、文案写作、与配色和前端美学无关的任务。Aesthete Agent。触发词:配色、调色板、配色方案、颜色搭配、前端美学、UI配色、设计美学、color palette、color scheme、WCAG、色盲、视觉审美、visualizer、aesthete-agent。
 ---
@@ -103,7 +103,9 @@ description: 配色生成、调色板方案、前端美学:为 UI/HTML、SVG 幻
 | 视觉世界引擎 | `references/engine-architecture.md` —— 世界注册表(12 已建,页页可复现)、brief 排序、多样性闸、manifest 复现闸;新增世界必须在 palette/layout/type 三者上不同 | 手写单页只是过渡;成品页必须能由源复现 | engine-architecture.md |
 | 素材管线 | `references/asset-pipeline.md` —— `engine/assets.py`:PD/CC0 版权门、焦点裁切、主色/强调取色、统一署名、素材校验;Met Open Access 检索 | 只收公有领域/CC0;每张图必须能答出作者/来源/许可 | asset-pipeline.md |
 | 渲染器 0.65 | `references/renderer.md` —— `engine/render.py` 吃 `aesthete.doc/1` JSON,输出完整页面:竖排/横排 hero、图版墙、表格、长文、表单、KPI、色样;世界 token 派生 muted/line,禁渐变/阴影/圆角 | 渲染器只吃内容模型;manifest 是清单,不替代内容 | renderer.md |
-| 内容模型草稿 + 微文案 0.75 | `references/scaffold-copy.md` —— `engine/scaffold.py` 把 brief 变成可渲染的 `aesthete.doc/1` 草稿(12 世界结构自动装配,确定性);`engine/copy.py` 四条微文案规则(无占位/动词式 CTA/不道歉/可审) | 草稿不替你编事实;图像世界须在 brief 带 ≥3 素材 | scaffold-copy.md |
+| 内容模型草稿 + 微文案 0.75 | `references/scaffold-copy.md` —— `engine/scaffold.py` 把 brief 变成可渲染的 `aesthete.doc/1` 草稿(12 世界结构自动装配,确定性);`engine/microcopy.py` 四条微文案规则(无占位/动词式 CTA/不道歉/可审) | 草稿不替你编事实;图像世界须在 brief 带 ≥3 素材 | scaffold-copy.md |
+| 端到端编排 0.76 | `references/build-pipeline.md` —— `engine/cli.py build` 一条命令:brief→选世界(概念卡首名)→scaffold→render→wow/微文案/L1 闸门→`aesthete.build/1` 清单(带 sha 与理由) | 失败即停不产半成品;wow/文案/L1 不过 manifest ok=false 退出码 1 | build-pipeline.md |
+| 动效系统 2.0 0.77 | `references/motion-2026.md` —— `engine/motion.py`:时钟 token(180/320/640ms)、reveal(默认可见+IO+滚动兜底)、滚动驱动(`@supports animation-timeline:view()`)、元素级 View Transition(能力检测)、reduced-motion 一等公民;`audit_motion` 六条机械检查 | 动效默认可见是内容不是效果;新 API 必守卫,禁 infinite,>800ms 报 P2 | motion-2026.md |
 | 概念卡 + 惊艳闸 0.66 | `references/concept-cards.md` —— `engine/concept.py` 从 brief 出 ≥3 个不同架构的世界卡(色/字/骨架/主视觉/理由);`engine/wow.py` 四条下限:主视觉/签名交互/密度/模块数 | 卡只给方向,选谁由用户;闸是下限不是品味分 | concept-cards.md |
 | 语义视觉 diff L2 0.67 | `references/visual-diff.md` —— `scripts/visual_diff.py` 切块算色差+边缘能量,聚区域并分类(整页/配色/字形密度/版式),尺寸变化单列;verdict identical/minor/review/major | 只描述变化不判好坏;截图必须同视口同目录且禁懒加载 | visual-diff.md |
 | 成对竞技场 L3 0.68 | `references/arena.md` —— `engine/arena.py`:盲序 A/B、Elo(1200/K32)、多评委投票、一致率;0.74 加静态投票板(手机可投/导出 JSON)+ import 回灌 + calibration 评委一致率 | 审美 ground truth 是用户选择,不是模型自评;票少不看排序 | arena.md |

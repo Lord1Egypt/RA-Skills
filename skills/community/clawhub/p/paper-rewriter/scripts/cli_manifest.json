@@ -1,7 +1,7 @@
 {
  "_meta": {
   "note": "机器可读 CLI 清单（v5.46.0 互操作预备）：脚本/一句话职责/退出码契约/关键参数——agent 与 CI 消费的单一入口；与 references/api.md、errors.md 对账（闸内建）",
-  "version": "7.1.0"
+  "version": "7.3.0"
  },
  "scripts": {
   "detect.py": {
@@ -230,6 +230,16 @@
     "1": "生成失败"
    },
    "key_flags": []
+  },
+  "behavior_probe.py": {
+   "role": "行为/心理测量信号分离证据探针（有证据才设判据，信息层诚实纪律）",
+   "exit_codes": {
+    "0": "探针完成",
+    "2": "语料缺失"
+   },
+   "key_flags": [
+    "--json"
+   ]
   }
  }
 }

@@ -5,53 +5,84 @@ description: Workflow recipes — baseline, regression response, weekly review, 
 
 # Orchestration Workflows
 
+Use these recipes with the current measurement scope. For Advanced
+portfolios, read `portfolio-analysis.md` and use the Property/market tools
+instead of substituting project-level metrics. For Agent Readiness work, read
+`site-health.md`. Built-in Aero uses the corresponding exposed `canonry_*`
+tools; CLI examples below assume an external host with a shell.
+
+**Read the mention signal first.** In `cnry overview <project> --format json`,
+use `mentionCoverage.populations` for mention and citation rates by query class.
+Use `scores.mentionShare` for mention share and keep its reported scope.
+The legacy `scores.mention` and `queryCounts` pool branded and non-brand queries.
+
+For individual gaps, `cnry analytics <project> --feature gaps --format json`
+returns `mentionedQueries[]`, `mentionGap[]`, `notMentioned[]`, cited buckets,
+and `citationNotMeasured[]`. Use `cnry citations visibility <project>` for
+the per-query drilldown. Each query and engine has a `[C/c/·][M/m]` cell.
+`·` means the engine does not supply a citation measurement.
+`answerMentioned = null` means the mention was not checked.
+
 ## Workflow 1: New Client Baseline
 
 Trigger: First sweep completes for a new project
 
 Steps:
-1. `cnry evidence <project> --format json` → get initial citation data
-2. Compute baseline: cited rate, provider breakdown, top/bottom queries
-3. `npx @ainyc/aeo-audit "<domain>" --format json` → site readiness score
-4. Identify top 3 gaps (uncited queries with fixable site issues)
+1. `cnry overview <project> --format json` → read the class-specific coverage and scoped mention share. Then `cnry analytics <project> --feature gaps --format json` for `mentionedQueries[]` / `mentionGap[]` / `notMentioned[]`, and `cnry citations visibility <project> --format json` for the per-query × engine drilldown (each engine's `mentioned` and `citationState`, where `not-measured` is never a miss) and the secondary cited data.
+2. Compute baseline in this order: **mention rate, mention share**, then cited rate; provider breakdown; top/bottom queries by mention.
+3. Use the stored scan, or, when it cannot answer the request and the operator approves a new scan, run `cnry agent-readiness run <project> --wait --format json` first; then `cnry agent-readiness score <project> --format json` for the Agent Readiness score. Use `cnry agent-readiness overview <project> --format json` only to add crawl metadata (root, completeness, budgets and termination) for the same scan; it never replaces the score. After 15 minutes the CLI stops polling. If the scan is still running, follow its returned ID with `cnry agent-readiness progress <project> --run-id <id>`. Pin the score and overview to that ID. Use `site-health.md` for scan scope and graph limits.
+4. Identify top 3 gaps — lead with `mentionGap[]` / `notMentioned[]` (where competitors are named and you aren't), then the cited gaps with fixable site issues.
 5. Generate onboarding report with baseline + action plan
-6. Store baseline metrics in memory
+6. Read baselines back from stored runs; remember only operator-confirmed context that Canonry cannot observe.
 
 ## Workflow 2: Regression Response
 
-Trigger: Comparison shows decline or webhook fires regression.detected
+Trigger: A stored comparison shows a decline, or a `mention.lost` or `citation.lost` notification arrives.
 
 Steps:
-1. `cnry evidence <project> --format json` → current state
-2. `cnry history <project>` → trend for affected query
-3. Check indexing: `cnry google coverage <project>` → is the page still indexed?
-4. Check competitor: did a competitor gain the citation we lost?
-5. Audit the page: `npx @ainyc/aeo-audit "<page-url>" --format json`
-6. Diagnose cause: indexing issue / content issue / competitive displacement
-7. Recommend fix with evidence
+1. `cnry overview <project> --format json` → read current class-specific coverage and scoped mention share. Its `whatChanged` already lists what the latest check lost and gained: `lostMentions` first, then `lostCitations`, then `gainedMentions` / `gainedCitations`, each query once per direction with the engines and locations (and for Advanced the Properties and markets) where it moved. These are the dashboard's What changed counts, so start from them instead of recounting. Check `comparison` first: when it is `unavailable`, nothing was compared and a 0 is unknown. When `truncated` is true, `queries` lists only the first 25 of `queryCount`. Then `cnry analytics <project> --feature gaps --format json` (`mentionGap[]` / `notMentioned[]`) and `cnry citations visibility <project> --format json` for the per-query × engine drilldown (which signal actually dropped on which provider; a `not-measured` citation never dropped).
+2. Read `cnry visibility-stats <project> --by-provider --format json` for the affected query's per-engine samples. Use `--since` and `--until` to select the periods.
+3. Check competitor mention share BEFORE cited displacement: did a competitor take the **mention** share you lost (`mentionGap[]`)? Only then ask whether a competitor gained the **citation** you lost.
+4. Read stored indexing evidence for the exact URL with `cnry google inspections <project> --url <url>` or `canonry_gsc_inspections`. State the inspection date.
+5. Read the page's persisted audit with `canonry_agent_readiness_page_audit`. Propose a bounded new audit only if the stored evidence cannot answer the question.
+6. Diagnose cause: indexing issue / content issue / competitive displacement (mention-share loss first, citation loss second)
+7. Recommend fix with evidence — lead with what restores the mention
 8. If content fix: generate diff (schema, llms.txt, or content changes)
-9. Update memory with regression event + diagnosis
+9. Ground the diagnosis in stored run and page evidence; do not save metrics or unvalidated causes as durable facts.
+
+**Want to verify the regression is real / reproducible before reporting?**
+Propose the exact provider/query and get explicit approval, then use a probe
+run instead of a real sweep:
+
+```
+cnry run <project> --probe --provider <p> --query "<regressed-query>"
+```
+
+Inspect the stored snapshot with `cnry run show <id> --format json` or
+`canonry_run_get`. Probes use provider quota. Dashboard metrics, insights, and
+notifications exclude them. Run a full sweep only when the operator requests a
+new dashboard measurement.
 
 ## Workflow 3: Weekly Review
 
 Trigger: Scheduled (weekly, or on-demand)
 
 Steps:
-1. `cnry evidence <project> --format json` → current metrics
-2. Compare to baseline/prior week from memory
-3. Compute deltas: citations gained, lost, stable
-4. Flag any new regressions not yet addressed
-5. Check competitor movement
+1. Read `cnry overview <project> --format json` for class-specific coverage and scoped mention share. Use the gaps and per-query reads for detail.
+2. Compare compatible stored periods/runs using the reporting or portfolio playbook — mention rate + mention share first, cited rate second
+3. Compute deltas: mentions gained/lost/stable (primary), then citations gained/lost/stable (secondary). The latest check's losses and gains are the overview's `whatChanged` lost and gained counts (check `comparison` and `truncated`); compare stored runs only for sweeps before it.
+4. Flag any new regressions not yet addressed (lead with lost mentions)
+5. Check competitor movement — mention share swing first, then cited-domain displacement
 6. Generate summary with key changes + recommended next steps
 
 ## Workflow 4: Content Gap Analysis
 
-Trigger: User asks "why aren't we cited for X?" or multiple uncited queries detected
+Trigger: User asks "why aren't we mentioned/cited for X?" or multiple not-mentioned / uncited queries detected
 
 Steps:
-1. `cnry evidence <project>` → confirm uncited
+1. `cnry overview <project> --format json` + `cnry analytics <project> --feature gaps --format json` → confirm the gap, mention first: is the query in `notMentioned[]` (not named at all) or `mentionGap[]` (a competitor is named, you aren't)? Then `cnry citations visibility <project>` for the per-query `[C/c/·][M/m]` cell to see whether you also lack the citation (`·` means the engine returns no sources: not measured, not a gap). Mention gap leads the diagnosis; the missing citation is the secondary lens.
 2. Check if a relevant page exists on the domain
-3. If no page: recommend content creation (topic, target queries)
-4. If page exists: `npx @ainyc/aeo-audit "<page-url>"` → diagnose why uncited
+3. If no page: recommend content creation (topic, target queries) — give the engine a reason to name you
+4. If page exists, inspect its persisted page audit and answer evidence. Treat a technical finding as a possible contributor, not proof of why an answer engine omitted the brand.
 5. Check schema completeness, llms.txt coverage, indexing status
-6. Generate prioritized fix list
+6. Generate prioritized fix list — fixes that earn the mention first, then the citation

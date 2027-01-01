@@ -177,6 +177,56 @@ def _templates_dir():
     return None
 
 
+def batch_render_impl(jobs: list, dpi: int = 150, fmt: str = "png") -> dict:
+    """批量渲染（v9.6.0）：jobs=[{chart,data,options?},...]，逐个调 render_chart_impl。
+    单条失败不中断批次（results 里标 fatal）；返回 {ok, rendered, failed, results}。"""
+    if not isinstance(jobs, list) or not jobs:
+        return {"ok": False, "error": "jobs 须为非空数组"}
+    if len(jobs) > 20:
+        return {"ok": False, "error": f"批量上限 20（当前 {len(jobs)}）——大批请分批"}
+    results, rendered, failed = [], 0, 0
+    for i, job in enumerate(jobs):
+        try:
+            if not isinstance(job, dict) or "chart" not in job or "data" not in job:
+                raise ValueError("job 须含 chart+data")
+            r = render_chart_impl(str(job["chart"]), str(job["data"]),
+                                  job.get("options") or {}, dpi, fmt, return_preview=False)
+            ok = r.get("status") in ("ok", "overlap_detected")
+            rendered += 1 if ok else 0
+            failed += 0 if ok else 1
+            results.append({"index": i, "ok": ok, "status": r.get("status"),
+                            "files": r.get("files", [])})
+        except Exception as e:
+            failed += 1
+            results.append({"index": i, "ok": False, "status": "fatal", "error": str(e)[:200]})
+    return {"ok": failed == 0, "rendered": rendered, "failed": failed, "results": results}
+
+
+def get_template_schema_impl(stem: str = "") -> dict:
+    """模板 schema 查询（v9.6.0）：stem 留空=全部模板清单（stem+图型+场景一行摘要）；
+    指定 stem=该模板全量 JSON（含 _command/_note/_insight 与数据结构本体——写数据时的字段参照）。"""
+    import glob as _glob
+    tdir = _templates_dir()  # v9.6.0 评审修复：走统一定位器（原 ../templates 硬编码在 pip/uvx 形态静默 count=0）
+    if not stem:
+        items = []
+        for f in sorted(_glob.glob(os.path.join(tdir, "*.json"))):
+            try:
+                d = json.load(open(f, encoding="utf-8"))
+                items.append({"stem": os.path.basename(f)[:-5], "chart": d.get("_chart_type", "?"),
+                              "note": (d.get("_note") or "")[:60]})
+            except Exception:
+                continue
+        return {"ok": True, "count": len(items), "templates": items}
+    f = os.path.join(tdir, stem if stem.endswith(".json") else stem + ".json")
+    if not os.path.isfile(f):
+        return {"ok": False, "error": f"模板不存在: {stem}（query_case 可检索）"}
+    d = json.load(open(f, encoding="utf-8"))
+    return {"ok": True, "stem": stem, "chart": d.get("_chart_type", "?"),
+            "command": d.get("_command", ""), "note": d.get("_note", ""),
+            "insight": d.get("_insight", ""), "schema": {k: v for k, v in d.items()
+                                                          if not k.startswith("_")}}
+
+
 def query_case_impl(chart: str = "", keyword: str = "", limit: int = 8, journal: str = "") -> dict:
     """v8.2.2：科研绘图案例检索（参考案例+解读能力，案例=随包场景模板）。
 
@@ -412,6 +462,18 @@ if _MCP_OK:
         匹配标题/说明/解读）；journal=期刊预设名过滤（如 "nejm"/"lancet"，匹配案例命令）；
         返回每案例的可运行命令+解读（何时用/误用警示/要点）。"""
         return query_case_impl(chart, keyword, limit, journal)
+
+    @mcp.tool
+    def batch_render(jobs: list, dpi: int = 150, fmt: str = "png") -> dict:
+        """批量渲染（v9.6.0）：jobs=[{chart,data,options?},…] 一次提交多张图（上限 20），
+        单条失败不中断批次；返回每条的 files 路径与状态汇总。适合多面板/多方案成批出图。"""
+        return batch_render_impl(jobs, dpi, fmt)
+
+    @mcp.tool
+    def get_template_schema(stem: str = "") -> dict:
+        """模板 schema 查询（v9.6.0）：stem 留空=全部模板清单；指定 stem=全量 JSON
+        （_command 可运行命令+_insight 解读+数据结构本体）——写自定义数据时的字段参照。"""
+        return get_template_schema_impl(stem)
 
     @mcp.tool
     def get_case(name: str = "") -> dict:

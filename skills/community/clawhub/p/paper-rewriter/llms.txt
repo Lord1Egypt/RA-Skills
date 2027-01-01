@@ -21,6 +21,7 @@ Note: in the source repo this file is the English main doc (SKILL_ZH.md = Chines
 - `selfcheck`（scripts/selfcheck.py）: 包内一键自检（环境/结构/冒烟/对账四段）
 - `mcp_server`（scripts/mcp_server.py）: MCP 互操作服务器（stdio JSON-RPC；detect/transform/verify/compare 四工具进程内暴露）
 - `make_llms`（scripts/make_llms.py）: 仓库 llms.txt 生成器（agent 检索说明书，llmstxt 规约；仓库资产非发布包内）
+- `behavior_probe`（scripts/behavior_probe.py）: 行为/心理测量信号分离证据探针（有证据才设判据，信息层诚实纪律）
 
 ## Key docs
 

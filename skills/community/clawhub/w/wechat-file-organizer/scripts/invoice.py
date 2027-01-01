@@ -19,6 +19,9 @@
   ledger(records)             台账：业务键查重、按月/购销方/状态汇总
   to_ledger_csv(records)      台账 CSV（带状态/查重/备注，公式注入转义）
   pack_basename(title, month) 报销包文件名清洗
+  reimburse_groups(records, event) 报销事项分组与附单关联（显式优先，不猜测）
+  to_print_html(records, title, event) A4 单文件打印页（浏览器打印为 PDF）
+  to_xlsx(records, title, event) 标准库 OOXML 多 Sheet 对账表
 
 安全：本模块不读写磁盘、不执行外部命令，输入纯文本，无副作用。
 """
@@ -479,6 +482,9 @@ def analyze(text, name=""):
     }
 
 
+SCANNED_PDF_MARK = "无文本层（扫描件）"
+
+
 def scan_files(paths, extractor, limit=2000, stats=None):
     """批量扫描：extractor(path) -> (text, source)。返回 record 列表（仅发票或疑似）。
 
@@ -502,11 +508,16 @@ def scan_files(paths, extractor, limit=2000, stats=None):
         except Exception:
             text, source = "", ""
         rec = analyze(text or "", "")
+        # 扫描件 PDF：无文本层，静默失败变可解释结果——进台账待核对而非消失
+        if source == "pdf" and SCANNED_PDF_MARK in text:
+            rec["scanned"] = True
+            rec["needs_review"] = True
         # name 交给调用方按 path 填充更准确，这里用 basename 兜底
         rec["name"] = _basename(p)
         rec["path"] = p
         rec["source"] = source or ""
-        if rec["doc_type"] != "other" or rec["is_invoice"] or rec["amount"] is not None:
+        if rec.get("scanned") or rec["doc_type"] != "other" \
+                or rec["is_invoice"] or rec["amount"] is not None:
             out.append(rec)
     return out
 
@@ -762,3 +773,438 @@ def pack_basename(title="", month=""):
     if not parts:
         parts = ["报销包"]
     return "-".join(parts)
+
+
+# ---------------- v2.12.16: 报销事项分组 / 附单关联 / A4 打印页 / 多 Sheet 对账表 ----------------
+_GROUP_LIMIT = 60
+_XML_ILLEGAL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+
+
+def _clean_group(s, limit=_GROUP_LIMIT):
+    t = re.sub(r"\s+", " ", str(s or "")).strip(" .")
+    if t in (".", ".."):
+        return ""
+    return t[:limit]
+
+
+def _xml_safe(v):
+    """OOXML inlineStr 文本安全化：控制字符剔除 + 公式注入转义 + XML 实体转义。"""
+    t = _XML_ILLEGAL.sub("", "" if v is None else str(v))
+    t = str(_csv_safe(t))
+    return (t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+             .replace('"', "&quot;").replace("'", "&apos;"))
+
+
+def _html_safe(v):
+    import html
+    t = _XML_ILLEGAL.sub("", "" if v is None else str(v))
+    return html.escape(t, quote=True)
+
+
+def _col_letter(n):
+    s = ""
+    while n > 0:
+        n, r = divmod(n - 1, 26)
+        s = chr(65 + r) + s
+    return s
+
+
+def _amount_num(v):
+    try:
+        return round(float(v), 2)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def reimburse_groups(records, event="", attach_mode="auto"):
+    """按报销事项分组并标注附单关联。纯计算，不猜测业务归属。
+
+    分组键优先级：
+      1) 本次打包统一传入的 event（报销事项，覆盖全部包内单据）；
+      2) 单据显式 group 字段（用户在台账中设置的事项名）；
+      3) 回退为「月份 · 往来方」自动分组，并标记 auto=True 供界面说明。
+
+    附单关联优先级：
+      1) 单据显式 attach_to（目标条目的 path 或 biz_key，须能在同一批条目中唯一命中）；
+      2) attach_mode != "manual" 时，同组内非发票类单据（银行回单/对账单/报销附件/合同/其他）
+         作为「同事项随附」关联到组内主单据（置信度最高、金额最大的发票）；
+      3) 其余为主单据，金额只合计主单据，附单金额不重复计入合计。
+    """
+    led = ledger(records)
+    active = [x for x in led["items"]
+              if not x["undone"] and not x["dup_of"] and x["status"] != "excluded"]
+    unified = _clean_group(event)
+
+    by_path = {x["path"]: x for x in active if x.get("path")}
+    by_key = {}
+    for x in active:
+        k = x.get("biz_key")
+        if k:
+            by_key.setdefault(k, []).append(x)
+
+    groups = {}
+    for x in active:
+        explicit = _clean_group(x.get("group"))
+        if unified:
+            name = unified
+        elif explicit:
+            name = explicit
+        else:
+            name = "%s · %s" % (x["month"] or "未标注日期",
+                                str(x.get("seller") or "").strip() or "未标注往来方")
+            auto = True
+        groups.setdefault(name, []).append(x)
+
+    out = []
+    for name in sorted(groups):
+        members = groups[name]
+        auto = not any(_clean_group(x.get("group")) or unified for x in members)
+        primaries = [x for x in members if x["doc_type"] == "invoice"]
+        if not primaries:
+            primaries = [x for x in members if _amount_num(x.get("amount")) > 0]
+        anchor = sorted(primaries or members,
+                        key=lambda x: (-(int(x.get("confidence") or 0)),
+                                       -_amount_num(x.get("amount")),
+                                       str(x.get("path") or "")))[0]
+        anchor_path = anchor.get("path", "")
+        anchor_name = anchor.get("name") or _basename(anchor_path)
+
+        seen = []
+        for x in members:
+            y = dict(x)
+            y["group_name"] = name
+            y["role"] = "primary"
+            y["attached_to"] = ""
+            y["attach_reason"] = ""
+            target = _clean_group(y.get("attach_to"), 260)
+            if target and target != y.get("path") and target != y.get("biz_key"):
+                hit = by_path.get(target)
+                if hit is None and len(by_key.get(target, [])) == 1:
+                    hit = by_key[target][0]
+                if hit is not None and hit.get("path") != y.get("path"):
+                    y["role"] = "attachment"
+                    y["attached_to"] = hit.get("path", "")
+                    y["attach_reason"] = "手动关联"
+                elif hit is not None:
+                    y["attach_reason"] = "手动关联目标无效（自关联）"
+            elif attach_mode != "manual" and y["doc_type"] != "invoice" \
+                    and anchor_path and y.get("path") != anchor_path:
+                y["role"] = "attachment"
+                y["attached_to"] = anchor_path
+                y["attach_reason"] = "同事项随附（非发票单据）"
+            seen.append(y)
+
+        primary_amount = round(sum(_amount_num(x.get("amount")) for x in seen
+                                   if x["role"] == "primary"), 2)
+        attach_amount = round(sum(_amount_num(x.get("amount")) for x in seen
+                                  if x["role"] == "attachment"), 2)
+        out.append({
+            "name": name, "auto": auto, "month": anchor.get("month", ""),
+            "count": len(seen),
+            "attachment_count": sum(1 for x in seen if x["role"] == "attachment"),
+            "amount": primary_amount,
+            "attachment_amount": attach_amount,
+            "primary_path": anchor_path,
+            "primary_name": anchor_name,
+            "items": seen,
+        })
+    return out
+
+
+def to_print_html(records, title="", event="", exceptions=None, submission=None):
+    """生成单文件 A4 纵向打印页（无外链、无脚本），浏览器打印即可另存 PDF。
+
+    exceptions 为可选的例外放行留痕列表；submission 为可选的模板提交口径
+    （抬头、费用归属、备注、模板名），仅在非空时附加对应区块，
+    不改变既有打印页结构与金额口径。
+    """
+    groups = reimburse_groups(records, event=event,
+                              attach_mode=(submission or {}).get("attach_mode", "auto"))
+    head_title = _clean_group(title, 60) or "报销事项汇总"
+    unified = _clean_group(event)
+    now = datetime.now().strftime("%Y-%m-%d %H:%M")
+    total = round(sum(g["amount"] for g in groups), 2)
+    n_doc = sum(g["count"] for g in groups)
+    n_att = sum(g["attachment_count"] for g in groups)
+    parts = [
+        "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">",
+        "<title>%s</title><style>" % _html_safe(head_title),
+        "@page{size:A4 portrait;margin:14mm}"
+        "body{font-family:'Microsoft YaHei','PingFang SC',SimSun,sans-serif;"
+        "color:#1f2937;font-size:11px;line-height:1.5;margin:0}"
+        ".noprint{background:#eef4ff;border:1px solid #c7d8f5;padding:8px 12px;"
+        "margin-bottom:12px;border-radius:4px;color:#1f3864}"
+        "h1{font-size:18px;margin:0 0 4px;color:#16365c}"
+        ".meta{color:#5b6b7c;margin-bottom:12px}"
+        ".sum{display:flex;gap:18px;border-top:2px solid #16365c;"
+        "border-bottom:1px solid #cbd5e1;padding:8px 0;margin-bottom:14px}"
+        ".sum b{font-size:14px;color:#16365c}"
+        "h2{font-size:13px;margin:16px 0 6px;color:#16365c;"
+        "border-left:3px solid #2f6db3;padding-left:8px;page-break-after:avoid}"
+        ".gmeta{color:#64748b;margin-bottom:6px}"
+        "table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:8px}"
+        "th,td{border:1px solid #cbd5e1;padding:5px 6px;word-break:break-all;"
+        "vertical-align:top;text-align:left}"
+        "th{background:#d9e2f3;font-weight:600;color:#16365c}"
+        "tr{page-break-inside:avoid}"
+        ".att{background:#f5f7fa;color:#475569}"
+        ".num{text-align:right;font-variant-numeric:tabular-nums}"
+        ".sub{text-align:right;font-weight:600;color:#16365c}"
+        ".small{font-size:10px;color:#64748b}"
+        ".subm{background:#f5f8fd;border:1px solid #c7d8f5;padding:7px 10px;"
+        "margin-bottom:12px;border-radius:4px;color:#1f3864}"
+        ".sign{margin-top:22px;display:flex;gap:32px;page-break-inside:avoid}"
+        ".sign div{flex:1;border-top:1px solid #94a3b8;padding-top:6px}"
+        "@media print{.noprint{display:none}}",
+        "</style></head><body>",
+        "<div class=\"noprint\">打印提示：在浏览器中按 Ctrl+P（macOS 为 ⌘P），"
+        "目标选择「另存为 PDF」、纸张 A4 纵向、勾选「背景图形」即可生成合并打印 PDF。"
+        "本页完全离线、不含外部资源。</div>",
+        "<h1>%s</h1>" % _html_safe(head_title),
+        "<div class=\"meta\">生成时间：%s%s</div>" % (
+            _html_safe(now),
+            ("　｜　报销事项：%s" % _html_safe(unified)) if _clean_group(event) else "",
+        ),
+        "<div class=\"sum\"><span>事项组数：<b>%d</b></span>"
+        "<span>单据数：<b>%d</b></span><span>附单：<b>%d</b></span>"
+        "<span>报销合计：<b>¥%.2f</b></span></div>" % (len(groups), n_doc, n_att, total),
+    ]
+    if submission:
+        rows = []
+        for label, key in (("事项模板", "template_name"), ("固定抬头", "buyer"),
+                           ("费用归属", "project"), ("备注口径", "note")):
+            val = str(submission.get(key) or "").strip()
+            if val:
+                rows.append("<div>%s：%s</div>" % (label, _html_safe(val)))
+        if rows:
+            parts.append("<div class=\"subm\"><b>提交口径</b>%s</div>" % "".join(rows))
+    for idx, g in enumerate(groups, 1):
+        parts.append("<h2>%d. %s</h2>" % (idx, _html_safe(g["name"])))
+        parts.append("<div class=\"gmeta\">%s｜单据 %d 份（主单据 %d / 附单 %d）｜"
+                     "事项金额 ¥%.2f%s</div>" % (
+                         _html_safe("自动分组（月份·往来方）" if g["auto"] else "显式事项"),
+                         g["count"], g["count"] - g["attachment_count"],
+                         g["attachment_count"], g["amount"],
+                         ("｜附单金额 ¥%.2f 不重复计入合计" % g["attachment_amount"])
+                         if g["attachment_amount"] > 0 else "",
+                     ))
+        parts.append("<table><colgroup>"
+                     "<col style=\"width:5%\"><col style=\"width:22%\">"
+                     "<col style=\"width:10%\"><col style=\"width:14%\">"
+                     "<col style=\"width:9%\"><col style=\"width:15%\">"
+                     "<col style=\"width:9%\"><col style=\"width:16%\">"
+                     "</colgroup><thead><tr><th>#</th><th>文件名</th><th>单据类型</th>"
+                     "<th>业务编号</th><th>日期</th><th>往来方</th><th>金额(元)</th>"
+                     "<th>角色 / 备注</th></tr></thead><tbody>")
+        for j, x in enumerate(g["items"], 1):
+            cls = " class=\"att\"" if x["role"] == "attachment" else ""
+            role = "附单" if x["role"] == "attachment" else "主单据"
+            if x["role"] == "attachment":
+                target = next((t.get("name") or _basename(t.get("path", ""))
+                               for t in g["items"] if t.get("path") == x["attached_to"]), "")
+                role += "→" + (target or "关联主单据")
+            extra = " / ".join(s for s in (x.get("attach_reason", ""), x.get("note", "")) if s)
+            parts.append("<tr%s><td>%d</td><td>%s</td><td>%s</td><td>%s</td>"
+                         "<td>%s</td><td>%s</td><td class=\"num\">%s</td>"
+                         "<td class=\"small\">%s%s</td></tr>" % (
+                             cls, j, _html_safe(x.get("name") or _basename(x.get("path", ""))),
+                             _html_safe(DOC_TYPE_ZH.get(x["doc_type"], x["doc_type"])),
+                             _html_safe(x.get("biz_number") or ""),
+                             _html_safe(x.get("date") or ""),
+                             _html_safe(x.get("seller") or ""),
+                             ("%.2f" % _amount_num(x.get("amount")))
+                             if x.get("amount") is not None else "",
+                             _html_safe(role),
+                             ("　" + _html_safe(extra)) if extra else "",
+                         ))
+        parts.append("</tbody></table><div class=\"sub\">事项小计：¥%.2f</div>" % g["amount"])
+    parts.append("<div class=\"sum\"><span>报销总合计：<b>¥%.2f</b></span>"
+                 "<span>共 %d 个事项 / %d 份单据</span></div>" % (total, len(groups), n_doc))
+    if exceptions:
+        parts.append("<h2>例外放行说明</h2>")
+        parts.append("<div class=\"gmeta\">以下为例外放行留痕；缺件或异常仅作提示，"
+                     "由用户显式登记原因后随本次交付附带，不改写单据状态。</div>")
+        parts.append("<table><thead><tr><th>#</th><th>事项模板</th><th>缺件 / 异常</th>"
+                     "<th>放行原因</th><th>登记时间</th><th>涉及份数</th></tr></thead><tbody>")
+        for i, e in enumerate(exceptions, 1):
+            missing = "、".join(str(x) for x in (e.get("missing") or [])
+                               if isinstance(x, str)) if isinstance(e.get("missing"), list) \
+                else str(e.get("missing") or "")
+            parts.append("<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td>"
+                         "<td>%s</td><td>%d</td></tr>" % (
+                             i, _html_safe(e.get("template_name") or ""),
+                             _html_safe(missing), _html_safe(e.get("reason") or ""),
+                             _html_safe(e.get("created_at") or ""),
+                             len(e.get("paths") or [])))
+        parts.append("</tbody></table>")
+    parts.append("<div class=\"sign\"><div>报销人签字：</div><div>部门负责人：</div>"
+                 "<div>财务审核：</div><div>日期：　　年　月　日</div></div>")
+    parts.append("</body></html>")
+    return "\n".join(parts)
+
+
+def _xlsx_sheet(headers, rows, widths=None, num_cols=()):
+    """构造单个 OOXML worksheet（首行冻结、表头样式、金额列数值格式）。"""
+    buf = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+           '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+           '<sheetViews><sheetView workbookViewId="0">'
+           '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'
+           '</sheetView></sheetViews>']
+    if widths:
+        buf.append("<cols>")
+        for i, w in enumerate(widths, 1):
+            buf.append('<col min="%d" max="%d" width="%d" customWidth="1"/>' % (i, i, w))
+        buf.append("</cols>")
+    buf.append("<sheetData>")
+    cells = []
+    for c, h in enumerate(headers, 1):
+        cells.append('<c r="%s1" s="1" t="inlineStr"><is><t xml:space="preserve">%s</t></is></c>'
+                     % (_col_letter(c), _xml_safe(h)))
+    buf.append('<row r="1" ht="22" customHeight="1">%s</row>' % "".join(cells))
+    for r, row in enumerate(rows, 2):
+        cells = []
+        for c, v in enumerate(row, 1):
+            ref = "%s%d" % (_col_letter(c), r)
+            if c in num_cols and isinstance(v, (int, float)) and not isinstance(v, bool):
+                cells.append('<c r="%s" s="4"><v>%.2f</v></c>' % (ref, float(v)))
+            else:
+                cells.append('<c r="%s" s="3" t="inlineStr"><is><t xml:space="preserve">%s'
+                             '</t></is></c>' % (ref, _xml_safe(v)))
+        buf.append('<row r="%d">%s</row>' % (r, "".join(cells)))
+    buf.append("</sheetData></worksheet>")
+    return "".join(buf).encode("utf-8")
+
+
+def to_xlsx(records, title="", event="", submission=None):
+    """用纯标准库 zipfile + OOXML 生成多 Sheet 对账表（无第三方依赖）。
+
+    Sheet：事项汇总 / 单据明细 / 按月汇总 / 查重提示；带模板提交口径时追加「提交口径」。
+    文本单元格一律 inlineStr 并做公式注入转义，金额列写数值（0.00 格式）。
+    """
+    import io
+    import zipfile
+    groups = reimburse_groups(records, event=event,
+                              attach_mode=(submission or {}).get("attach_mode", "auto"))
+    led = ledger(records)
+    name_of = {x.get("path", ""): (x.get("name") or _basename(x.get("path", "")))
+               for x in led["items"]}
+
+    s1 = [([g["name"], "自动分组（月份·往来方）" if g["auto"] else "显式事项",
+            g["count"], g["count"] - g["attachment_count"], g["attachment_count"],
+            g["amount"], g["attachment_amount"]]) for g in groups]
+    s2 = []
+    for g in groups:
+        for x in g["items"]:
+            s2.append([
+                g["name"], "附单" if x["role"] == "attachment" else "主单据",
+                x.get("name") or _basename(x.get("path", "")),
+                DOC_TYPE_ZH.get(x["doc_type"], x["doc_type"]),
+                x.get("biz_number") or "", x.get("date") or "", x["month"],
+                x.get("seller") or "", _amount_num(x.get("amount")),
+                x.get("attached_to") and name_of.get(x["attached_to"], x["attached_to"]) or "",
+                x.get("attach_reason") or "",
+                STATUS_ZH.get(x["status"], x["status"]),
+                "重复" if x.get("dup_of") else "",
+                x.get("note") or "", x.get("path") or "",
+            ])
+    s3 = [[m["month"], m["count"], m["amount"]] for m in led["by_month"]]
+    s4 = [[d["biz_key"], d["doc_type"], d["number"], d["count"],
+           d["amount"], d["waste"]] for d in led["duplicates"]]
+
+    sheets = [
+        ("事项汇总", ["报销事项", "分组方式", "单据数", "主单据数", "附单数",
+                      "金额合计(元)", "附单金额(元，不重复计入)"], s1, [26, 22, 10, 10, 10, 16, 22], (6, 7)),
+        ("单据明细", ["报销事项", "角色", "文件名", "单据类型", "业务编号", "开票日期",
+                      "月份", "往来方", "金额(元)", "关联主单据", "关联依据", "状态",
+                      "查重", "备注", "归档路径"], s2,
+         [24, 9, 28, 12, 20, 12, 10, 20, 13, 24, 22, 10, 8, 20, 44], (9,)),
+        ("按月汇总", ["月份", "单据数", "金额合计(元)"], s3, [14, 12, 18], (3,)),
+        ("查重提示", ["业务键", "单据类型", "业务编号", "数量", "最大金额(元)",
+                      "疑似重复金额(元)"], s4, [30, 12, 22, 8, 16, 20], (5, 6)),
+    ]
+    if submission:
+        s5 = [[label, str(submission.get(key) or "")]
+              for label, key in (("事项模板", "template_name"), ("固定抬头", "buyer"),
+                                 ("费用归属", "project"), ("备注口径", "note"),
+                                 ("附单关联", "attach_mode"), ("月份", "month"))
+              if str(submission.get(key) or "").strip()]
+        if s5:
+            sheets.append(("提交口径", ["口径项", "内容"], s5, [20, 70], ()))
+    # Excel 工作表名长度上限 31 且禁止 []:*?/\
+    clean = lambda s: re.sub(r"[\[\]:*?/\\]", "_", str(s or ""))[:31] or "Sheet"
+    used, names = set(), []
+    for i, (title_s, *_rest) in enumerate(sheets, 1):
+        n = clean(title_s)
+        while n in used:
+            n = n[:28] + ("%d" % i)
+        used.add(n)
+        names.append(n)
+
+    ct = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+          '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
+          '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>',
+          '<Default Extension="xml" ContentType="application/xml"/>',
+          '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>',
+          '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>']
+    for i in range(1, len(sheets) + 1):
+        ct.append('<Override PartName="/xl/worksheets/sheet%d.xml" '
+                  'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' % i)
+    ct.append("</Types>")
+    rels = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" '
+            'Target="xl/workbook.xml"/></Relationships>')
+    wb = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+          'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>']
+    wbrels = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+              '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">']
+    for i, n in enumerate(names, 1):
+        wb.append('<sheet name="%s" sheetId="%d" r:id="rId%d"/>' % (_xml_safe(n), i, i))
+        wbrels.append('<Relationship Id="rId%d" Type="http://schemas.openxmlformats.org/'
+                      'officeDocument/2006/relationships/worksheet" Target="worksheets/sheet%d.xml"/>'
+                      % (i, i))
+    wbrels.append('<Relationship Id="rId%d" Type="http://schemas.openxmlformats.org/'
+                  'officeDocument/2006/relationships/styles" Target="styles.xml"/>' % (len(sheets) + 1))
+    wb.append("</sheets></workbook>")
+    wbrels.append("</Relationships>")
+    styles = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>'
+        '<font><b/><sz val="11"/><color rgb="FF16365C"/><name val="Microsoft YaHei"/></font></fonts>'
+        '<fills count="3"><fill><patternFill patternType="none"/></fill>'
+        '<fill><patternFill patternType="gray125"/></fill>'
+        '<fill><patternFill patternType="solid"><fgColor rgb="FFD9E2F3"/>'
+        '<bgColor indexed="64"/></patternFill></fill></fills>'
+        '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'
+        '<border><left style="thin"><color rgb="FFB4C6E7"/></left>'
+        '<right style="thin"><color rgb="FFB4C6E7"/></right>'
+        '<top style="thin"><color rgb="FFB4C6E7"/></top>'
+        '<bottom style="thin"><color rgb="FFB4C6E7"/></bottom><diagonal/></border></borders>'
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+        '<cellXfs count="5">'
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+        '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" '
+        'applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>'
+        '<xf numFmtId="2" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" '
+        'applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>'
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" '
+        'applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'
+        '<xf numFmtId="2" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" '
+        'applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="top"/></xf>'
+        '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/>'
+        '</cellStyles></styleSheet>'
+    ).encode("utf-8")
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("[Content_Types].xml", "".join(ct).encode("utf-8"))
+        z.writestr("_rels/.rels", rels.encode("utf-8"))
+        z.writestr("xl/workbook.xml", "".join(wb).encode("utf-8"))
+        z.writestr("xl/_rels/workbook.xml.rels", "".join(wbrels).encode("utf-8"))
+        z.writestr("xl/styles.xml", styles)
+        for i, (_, headers, rows, widths, num_cols) in enumerate(sheets, 1):
+            z.writestr("xl/worksheets/sheet%d.xml" % i,
+                       _xlsx_sheet(headers, rows, widths, num_cols))
+    return buf.getvalue()

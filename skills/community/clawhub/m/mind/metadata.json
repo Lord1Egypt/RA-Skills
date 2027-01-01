@@ -1,10 +1,10 @@
 {
   "slug": "mind",
-  "version": "1.0.4",
-  "compiler_release": "0.10.2",
+  "version": "1.0.5",
+  "compiler_release": "0.10.9",
   "publisher": "star-ga",
   "author": "STARGA Inc.",
-  "changelog": "Distinguish the Apache-2.0 compiler license from the ClawHub skill package license.",
+  "changelog": "For mindc v0.10.9: new examples for both backends, traits, generics and closures with the MLIR backend, current commands and limits.",
   "files": [
     "SKILL.md",
     "README.md",

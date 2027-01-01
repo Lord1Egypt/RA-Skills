@@ -224,11 +224,11 @@
    },
    "fallback_pool_count": 7
   },
-  "version": "2.4.144",
-  "updated_at": "2026-12-31T06:54:05+00:00",
+  "version": "2.4.146",
+  "updated_at": "2027-01-01T14:41:50+00:00",
   "description": "保险产品库整理版，保留在售及有效产品",
-  "total_products": 2628,
-  "active_products": 556,
+  "total_products": 2634,
+  "active_products": 552,
   "dedup_applied": true,
   "verified_count": 50,
   "enriched_count": 0,
@@ -260,9 +260,9 @@
   "new_2025_products_added": 12,
   "enriched_products": 239,
   "cleanup_round2": "removed 8 additional garbage entries",
-  "daily_updated_at": "2026-12-31",
-  "total_active": 556,
-  "total_inactive": 2072,
+  "daily_updated_at": "2027-01-01",
+  "total_active": 552,
+  "total_inactive": 2082,
   "last_updated": "2026-12-06",
   "total_stats": {
    "重疾险": 174,
@@ -281,8 +281,8 @@
    "健康险": 6,
    "科技保险": 5
   },
-  "active_count": 556,
-  "lastUpdated": "2026-12-31T06:53:59.278295+00:00",
+  "active_count": 552,
+  "lastUpdated": "2027-01-01T14:39:38.448894+00:00",
   "policy_validity_check_at": "2026-07-12T17:15:47.479462+00:00",
   "policy_validity_check_summary": {
    "targets_total": 105,
@@ -295,8 +295,8 @@
    "needs_review": 0,
    "errors": 0
   },
-  "last_refreshed_at": "2026-12-31T06:59:26.115247+00:00",
-  "refresh_count": 235,
+  "last_refreshed_at": "2027-01-01T14:46:35.665416+00:00",
+  "refresh_count": 238,
   "duplicate_count": 78,
   "action_a_applied": {
    "at": "2026-07-26T19:54",
@@ -311,83 +311,14 @@
   "extraction_merged_count": 116,
   "meta_history": {
    "pre_repair_2026_07_26": {
-    "active_products": 556,
-    "total_active": 556,
-    "active_count": 556,
-    "total_products": 2628,
+    "active_products": 552,
+    "total_active": 552,
+    "active_count": 562,
+    "total_products": 2634,
     "note": "old contradictory fields preserved for audit"
    }
   },
   "repair_history": [
-   {
-    "at": "2026-12-24T02:04:47+00:00",
-    "action": "meta_unify",
-    "before": {
-     "active_count": 553,
-     "active_products": 552,
-     "total_active": 552,
-     "total_products": 2623,
-     "total_inactive": 2070,
-     "enriched_count": 0,
-     "verified_count": 50
-    },
-    "after": {
-     "active_count": 552,
-     "active_products": 552,
-     "total_active": 552,
-     "total_products": 2623,
-     "total_inactive": 2071,
-     "enriched_count": 0,
-     "verified_count": 50
-    },
-    "note": "All _meta counts recomputed from actual library state (P2-11)"
-   },
-   {
-    "at": "2026-12-24T16:04:25+00:00",
-    "action": "meta_unify",
-    "before": {
-     "active_count": 552,
-     "active_products": 552,
-     "total_active": 552,
-     "total_products": 2623,
-     "total_inactive": 2071,
-     "enriched_count": 0,
-     "verified_count": 50
-    },
-    "after": {
-     "active_count": 552,
-     "active_products": 552,
-     "total_active": 552,
-     "total_products": 2623,
-     "total_inactive": 2071,
-     "enriched_count": 0,
-     "verified_count": 50
-    },
-    "note": "All _meta counts recomputed from actual library state (P2-11)"
-   },
-   {
-    "at": "2026-12-25T02:32:34+00:00",
-    "action": "meta_unify",
-    "before": {
-     "active_count": 552,
-     "active_products": 552,
-     "total_active": 552,
-     "total_products": 2623,
-     "total_inactive": 2071,
-     "enriched_count": 0,
-     "verified_count": 50
-    },
-    "after": {
-     "active_count": 552,
-     "active_products": 552,
-     "total_active": 552,
-     "total_products": 2623,
-     "total_inactive": 2071,
-     "enriched_count": 0,
-     "verified_count": 50
-    },
-    "note": "All _meta counts recomputed from actual library state (P2-11)"
-   },
    {
     "at": "2026-12-25T09:42:18+00:00",
     "action": "meta_unify",
@@ -778,10 +709,79 @@
      "verified_count": 50
     },
     "note": "All _meta counts recomputed from actual library state (P2-11)"
+   },
+   {
+    "at": "2026-12-31T16:02:59+00:00",
+    "action": "meta_unify",
+    "before": {
+     "active_count": 566,
+     "active_products": 556,
+     "total_active": 556,
+     "total_products": 2638,
+     "total_inactive": 2072,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "after": {
+     "active_count": 556,
+     "active_products": 556,
+     "total_active": 556,
+     "total_products": 2638,
+     "total_inactive": 2072,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "note": "All _meta counts recomputed from actual library state (P2-11)"
+   },
+   {
+    "at": "2027-01-01T02:05:12+00:00",
+    "action": "meta_unify",
+    "before": {
+     "active_count": 563,
+     "active_products": 553,
+     "total_active": 553,
+     "total_products": 2634,
+     "total_inactive": 2081,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "after": {
+     "active_count": 544,
+     "active_products": 544,
+     "total_active": 544,
+     "total_products": 2634,
+     "total_inactive": 2080,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "note": "All _meta counts recomputed from actual library state (P2-11)"
+   },
+   {
+    "at": "2027-01-01T14:41:50+00:00",
+    "action": "meta_unify",
+    "before": {
+     "active_count": 562,
+     "active_products": 552,
+     "total_active": 552,
+     "total_products": 2634,
+     "total_inactive": 2082,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "after": {
+     "active_count": 552,
+     "active_products": 552,
+     "total_active": 552,
+     "total_products": 2634,
+     "total_inactive": 2072,
+     "enriched_count": 0,
+     "verified_count": 50
+    },
+    "note": "All _meta counts recomputed from actual library state (P2-11)"
    }
   ]
  },
- "product_count": 2628,
+ "product_count": 2634,
  "product_shards": [
   "products.part-001.json",
   "products.part-002.json",
@@ -801,22 +801,22 @@
   "products.part-016.json"
  ],
  "product_shard_sha256": {
-  "products.part-001.json": "2a18c0136bf65f258e9be8d20cde6f1f6cfedae251a56849da89e93f98acf4c8",
-  "products.part-002.json": "632921dbcdec33c2bfb5bf9d3373f7609d127cd35c8331852fed75e5f988a99e",
-  "products.part-003.json": "9bc1fe99ce63db296db6dc66754612d786c8fa7ad736bb97e9f66270d0ffb710",
-  "products.part-004.json": "4324e68b0b089daebf2430bf1e012e4cae55094150cbf4ef780b1a551fa67682",
-  "products.part-005.json": "6a75729c5109fa363a46806f384c12e13d0ae7fe02e681a27e6a5f80cb7457f8",
-  "products.part-006.json": "e1526e0e9c94df6e7055ca9e2e6b238e8c46cd09e654ea36597dd3d06953c5c4",
-  "products.part-007.json": "a39754efb69cf0ab01b2b7f3dd04ca3d3863f247993ae5b21e30810bcb2d5d11",
-  "products.part-008.json": "bc554d1189969255fb26c6b95453cea4b86d84b979c0da1481f9151cd9497b38",
-  "products.part-009.json": "4783451454aa5e4d329c45f6ec84a75fcc4d5ee67bad5e3311ea621e006d9f79",
-  "products.part-010.json": "e4e9b6019d67d04d2b05ece61f205188b3a305960c8255d034eb5119ca6a2d88",
-  "products.part-011.json": "c6bf1ce1592439e364413777aa9c45c36dd7cf0fbcf9c375798c3e6a9f8d62e2",
-  "products.part-012.json": "e918849b2a4069a76b77f2f196fe29a79ef3f944a8d83d1d32b9d69ea967385e",
-  "products.part-013.json": "8a358e24c8a30c3491c8ee8002ad9c1bc74389a3f70fa3707fa9b681b99cd081",
-  "products.part-014.json": "21065ef02ab72af0cbd7a23c009beebc03b2c27b19c678930b14c84bab7cc235",
-  "products.part-015.json": "68d474c5d9b644fef443a7017d0bc5e29b42ecb01da1eaa08b2d1a1236a53c00",
-  "products.part-016.json": "aaefc07b293b0ff9dff43e974cb31269eddae65aa4698917b09502de32f808fe"
+  "products.part-001.json": "c8302cfeb5bdf57b300b9c26c71a0fb67111e9fff8706a39ba4230762cefa596",
+  "products.part-002.json": "a73c3cf2a0c9515ab7066765b342ffc0f651d66a45f122a13d9537766dea150c",
+  "products.part-003.json": "c87f8732599109b1101c9993e326ea967914a893cd1c7d08cc4120ccc0bd1d44",
+  "products.part-004.json": "ae5b285fffba7781c151e42c3d2c135146c70be46da0806e4b63ba2ebdd56ba8",
+  "products.part-005.json": "4408b134da9d40aad05c6e0c537b8bd9a78afe46712f83df100b7f16eb066aa6",
+  "products.part-006.json": "7b80dd761b311231ac8eff8def54f21e11f7013e65427bcbd78dc3aee81e8e9d",
+  "products.part-007.json": "8008f08c7e12c3a6ba1360d2cb3d032be8b4aee0086bb116d2559fb83f2245f0",
+  "products.part-008.json": "8e11b011041c75e7fb67bfd6cfc4adec57d50ee0b7b41a5101a94ca9f03eb5ca",
+  "products.part-009.json": "363ba87d1bff2e83a95cf2795f9e69c1afde4b09e10d88c60f4276864296dacc",
+  "products.part-010.json": "45779824c6acdd31a15459403dde92003bf47cf483ed2f4fe8341e59e06af734",
+  "products.part-011.json": "e16aa95064050a94de21b74784f7bcc38242d50f574b16a2af6e34c574119c6a",
+  "products.part-012.json": "eb941ad025b1a198b2489c3be8f3dc8e36674f2af1343a11cd01482d8aad55ba",
+  "products.part-013.json": "8c01204341d4ad85f6262ec0c3df957ab32b728e68e6d9aac145888d1d85a9d6",
+  "products.part-014.json": "e821516d3ca49b4f92fdb31c70a63b21f33a230710befdd8456219fcb8df473e",
+  "products.part-015.json": "3dfc8a638820aa7a8bf620ab703523b7ff86f21a838558dec99a3dd15e53f670",
+  "products.part-016.json": "8b5e0eb51d4baf459a182e3d9da3bd415f70e479a4d440c7d9a755dc868a0b5d"
  },
  "products": []
 }

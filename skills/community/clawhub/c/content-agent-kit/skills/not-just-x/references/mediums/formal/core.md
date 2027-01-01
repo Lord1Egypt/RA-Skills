@@ -16,7 +16,7 @@ Surat resmi, notices, announcements, SOPs, office policies, formal memos, public
 
 ## What to fix
 
-- **Letter padding.** "Sehubungan dengan hal tersebut di atas, bersama ini kami sampaikan bahwa ..." says nothing. Open with the matter and the request: "Dengan hormat, kami mengundang perwakilan Bapak/Ibu untuk menghadiri rapat koordinasi pada ...".
+- **Letter padding.** "Sehubungan dengan hal tersebut di atas", "Bersama ini kami sampaikan bahwa ..." and "In connection with the above matter, we hereby wish to inform you that ..." say nothing. Open with the matter and the request: "Dengan hormat, kami mengundang perwakilan Bapak/Ibu untuk menghadiri rapat koordinasi pada ...".
 - **One request per paragraph.** Say who must do what, by when, how, and where to ask questions. A notice without a deadline or action is unfinished.
 - **Unnecessary passives and stacked nouns.** "Pelaksanaan kegiatan pemeliharaan berkala terhadap sarana dan prasarana kantor akan dilaksanakan" becomes "Pemeliharaan ruang rapat dilakukan pada 14 Desember"; name a person only if the draft names one, but the issuing office can say *we/kami* when it is the actor.
 - **Official tone without distant padding.** Formal Indonesian keeps standard words, *Bapak/Ibu/Anda/saya*, complete sentences and no slang or particles (*sih, dong, ya, banget*). English formal writing keeps full words and no contractions, and uses an active verb and a plain thank-you: "We will inspect the fire alarms on 3 March. Thank you for your cooperation", not "an inspection of the fire alarms will be carried out ... would be appreciated".

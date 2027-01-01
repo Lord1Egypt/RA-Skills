@@ -2,7 +2,7 @@
 
 Builds and hardens deployment pipelines, infrastructure definitions and service monitoring.
 
-Version 1.0.0 · 4 roles · fingerprint `4acb9fea7d71172a`
+Version 1.0.0 · 4 roles · fingerprint `b751dd8e620ef25b`
 
 ## Roles
 

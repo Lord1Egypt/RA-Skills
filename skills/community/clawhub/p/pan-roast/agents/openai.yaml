@@ -1,0 +1,5 @@
+# Read by Codex and ChatGPT (skill interface) and by ClawHub (display name, summary, icon).
+interface:
+  display_name: "Pan Roast"
+  short_description: "Finds what is wrong with code, a text, a design, a plan, a story or a decision, and checks every fault before showing it."
+  icon_small: "./assets/icon-small.png"

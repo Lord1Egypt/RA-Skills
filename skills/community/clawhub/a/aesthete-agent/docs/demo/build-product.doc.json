@@ -1,0 +1,160 @@
+{
+  "schema": "aesthete.doc/1",
+  "world": "product",
+  "title": "夜与花 — 产品 / 电商",
+  "kicker": "产品 / 电商 / paper-ink",
+  "h1": "夜与花",
+  "lead": "五件公有领域原作，在深靛蓝里重排一次：夜不是背景，是留白。",
+  "hero": {
+    "image": "assets/hokusai/hero.jpg",
+    "alt": "花篮与竹帘",
+    "meta": [
+      [
+        "年代",
+        "1799—1833"
+      ],
+      [
+        "数量",
+        "5 件"
+      ],
+      [
+        "灯光",
+        "夜场"
+      ],
+      [
+        "馆藏",
+        "The Met"
+      ]
+    ]
+  },
+  "sections": [
+    {
+      "id": "plates",
+      "kicker": "01 / Plates",
+      "title": "图版",
+      "lead": "先看图，再读字；点开可看大图。",
+      "type": "plates",
+      "items": [
+        {
+          "no": "01",
+          "title": "花篮与竹帘",
+          "meta": "ca. 1799–1810 · 纸本设色",
+          "src": "assets/hokusai/hero.jpg",
+          "alt": "花篮与竹帘",
+          "caption": "花篮与竹帘"
+        },
+        {
+          "no": "02",
+          "title": "迦陵频伽",
+          "meta": "1820–33 · 绢本设色",
+          "src": "assets/hokusai/bird.jpg",
+          "alt": "迦陵频伽",
+          "caption": "迦陵频伽"
+        },
+        {
+          "no": "03",
+          "title": "冬之海滨村",
+          "meta": "1814 · 纸本墨绘",
+          "src": "assets/hokusai/seaside.jpg",
+          "alt": "冬之海滨村",
+          "caption": "冬之海滨村"
+        },
+        {
+          "no": "04",
+          "title": "静物：樱花与香鱼",
+          "meta": "ca. 1804–13 · 纸本设色",
+          "src": "assets/hokusai/stilllife.jpg",
+          "alt": "静物",
+          "caption": "静物：樱花与香鱼"
+        },
+        {
+          "no": "05",
+          "title": "北斋与门人画帖",
+          "meta": "19th century · 纸本墨绘",
+          "src": "assets/hokusai/album.jpg",
+          "alt": "北斋与门人画帖",
+          "caption": "北斋与门人画帖"
+        }
+      ]
+    },
+    {
+      "id": "spec",
+      "kicker": "02 / Spec",
+      "title": "规格",
+      "lead": "关键条目与出处如实列出，不按重要性排序。",
+      "type": "table",
+      "head": [
+        "No.",
+        "条目",
+        "说明",
+        "年份"
+      ],
+      "rows": [
+        [
+          "01",
+          "年代",
+          "1799—1833",
+          "2026"
+        ],
+        [
+          "02",
+          "数量",
+          "5 件",
+          "2026"
+        ],
+        [
+          "03",
+          "灯光",
+          "夜场",
+          "2026"
+        ],
+        [
+          "04",
+          "馆藏",
+          "The Met",
+          "2026"
+        ]
+      ]
+    },
+    {
+      "id": "visit",
+      "title": "预约看样",
+      "lead": "填完即收到确认；现场凭姓名入场。",
+      "type": "form",
+      "submit": "预约夜展",
+      "fields": [
+        {
+          "name": "name",
+          "label": "姓名",
+          "type": "text",
+          "placeholder": "怎么称呼",
+          "autocomplete": "name"
+        },
+        {
+          "name": "email",
+          "label": "邮箱",
+          "type": "email",
+          "placeholder": "接收确认",
+          "autocomplete": "email"
+        },
+        {
+          "name": "slot",
+          "label": "时段",
+          "type": "select",
+          "options": [
+            "第一场",
+            "第二场",
+            "第三场"
+          ]
+        }
+      ]
+    }
+  ],
+  "stickbar": {
+    "price": "¥ 2,400",
+    "note": "起 / 含税 · 运费到付",
+    "cta": "预约夜展",
+    "href": "#visit"
+  },
+  "footer": "产品 / 电商 / 夜与花 · 2026 · 草稿:由 brief 生成,发布前请人工审内容"
+}

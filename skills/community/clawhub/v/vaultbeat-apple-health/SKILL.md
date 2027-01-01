@@ -36,7 +36,7 @@ Stay within these declared boundaries:
 
 ## Prerequisites and Pricing
 
-- **iOS app:** [Vaultbeat on the App Store](https://apps.apple.com/app/id6759241985) (iOS 17+, available across 175+ countries). Require app version **1.2.3+** for QR pairing (**1.2.9+** for user profile and full-history trial upload, **1.3.0+** for Apple Health State of Mind, **1.3.2+** for extended HealthKit vitals/gait/audio series and sexual activity sync, **1.3.3+** for 6-character pairing codes, high-contrast browser QR pairing, and updated sleep/ovulation alignment).
+- **iOS app:** [Vaultbeat on the App Store](https://apps.apple.com/app/id6759241985?pt=128558141&ct=dev&mt=8) (iOS 17+, available across 175+ countries). Require app version **1.2.3+** for QR pairing (**1.2.9+** for user profile and full-history trial upload, **1.3.0+** for Apple Health State of Mind, **1.3.2+** for extended HealthKit vitals/gait/audio series and sexual activity sync, **1.3.3+** for 6-character pairing codes, high-contrast browser QR pairing, and updated sleep/ovulation alignment).
 - **Runtime:** `uvx` from [uv](https://docs.astral.sh/uv/). Do not block on system `python3` versions; `uvx` provisions Python 3.11+ automatically.
 - **Pricing:** Free to download on iPhone, with a **free trial** for encrypted cloud history and AI agent sync that starts only when your AI first reads your health data — or when you pair a partner — with no credit card required (exact current trial duration is displayed live in-app). Continued MCP access requires Vaultbeat Pro (**$9.99/month**, **$29.99/year**, or **$74.99 lifetime** one-time purchase). Access lapses never delete data on the iPhone, and re-enabling Pro resumes the paired machine without re-pairing.
 
@@ -220,10 +220,10 @@ Call `prompts/list` / `prompts/get` before composing custom analyses: `daily_bri
 
 ## Canonical Links
 
-- Website: https://vaultbeat.app
-- OpenClaw guide: https://vaultbeat.app/connect/openclaw
-- Gemini CLI guide: https://vaultbeat.app/connect/gemini-cli
-- iOS App Store: https://apps.apple.com/app/id6759241985
+- Website: https://vaultbeat.app?utm_source=clawhub&utm_medium=skill
+- OpenClaw guide: https://vaultbeat.app/connect/openclaw?utm_source=clawhub&utm_medium=skill
+- Gemini CLI guide: https://vaultbeat.app/connect/gemini-cli?utm_source=clawhub&utm_medium=skill
+- iOS App Store: https://apps.apple.com/app/id6759241985?pt=128558141&ct=dev&mt=8
 - Open-source MCP server: https://github.com/Fino-wind/vaultbeat-apple-health
 - PyPI package: https://pypi.org/project/vaultbeat-apple-health/
 - Privacy policy: https://vaultbeat.app/privacy

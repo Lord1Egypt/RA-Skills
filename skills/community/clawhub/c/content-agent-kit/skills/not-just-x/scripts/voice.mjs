@@ -7,34 +7,75 @@
 import { readFileSync } from "node:fs";
 import { isMain } from "./cli.mjs";
 
-const PRONOUNS = { id: ["gue", "gua", "gw", "lo", "lu", "aku", "kamu", "saya", "anda", "kami", "kita"], en: ["i", "we", "you", "one"], zh: ["我", "你", "您", "我们", "大家"] };
+const PRONOUNS = {
+  id: ["gue", "gua", "gw", "lo", "lu", "aku", "kamu", "saya", "anda", "kami", "kita"],
+  en: ["i", "we", "you", "one"],
+  zh: ["我", "你", "您", "我们", "大家"],
+  ja: ["私", "僕", "俺", "あなた", "君", "私たち", "皆さん"],
+  ko: ["나", "저", "너", "우리", "당신", "여러분"],
+  fr: ["je", "tu", "vous", "nous", "on", "il", "elle", "ils", "elles"],
+};
 const CASUAL_ID = /(?<!\p{L})(nggak|enggak|gak|ga|banget|sih|dong|deh|kok|nih|tuh|kayak|gimana|udah|aja|cuma|bikin|emang|kalo|biar|ngerti)(?!\p{L})/giu;
 const FORMAL_ID = /(?<!\p{L})(merupakan|tersebut|terhadap|sehingga|adapun|yakni|dapat|telah|guna|melalui|sebagaimana|demikian|oleh karena itu)(?!\p{L})/giu;
 const CONTRACTION = /\b(?:\w+n['’]t|(?:i|you|we|they|he|she|it|that|there|what|who|let)['’](?:m|re|ve|ll|d|s))\b/gi;
 const FULL_FORM = /\b(?:do not|does not|did not|is not|are not|was not|cannot|can not|will not|would not|should not|i am|you are|we are|they are|it is|that is|i have|we have|i will|we will)\b/gi;
 const COMMON_ID = /(?<!\p{L})(yang|dan|di|ini|itu|dengan|untuk|dari|ada|tidak|nggak|bisa|juga|karena|kalau|sudah|akan|pada|ke|saya|gue|aku)(?!\p{L})/giu;
 const COMMON_EN = /\b(the|and|of|to|is|in|that|it|for|was|with|as|on|are|this|have|be|not|but|from|they|we|you|i)\b/gi;
+const COMMON_FR = /(?<!\p{L})(le|la|les|des|une|est|pour|dans|que|qui|avec|pas|sur|aux|ce|cette|il|elle|nous|vous|ils|elles|du|de|et|mais|ou|donc|très|être|avoir|faire|plus|au|se|ne|sont|leur|leurs|comme|tout|aussi|sans|même|entre|depuis|on)(?!\p{L})/giu;
 
+/**
+ * Strip front matter, code fences, headings, link targets and bare URLs, leaving running prose.
+ * @param {string} t
+ * @returns {string}
+ */
 export const prose = (t) => t.replace(/^\uFEFF/, "").replace(/\r/g, "").replace(/^---\n[\s\S]*?\n---\n/, "").replace(/```[\s\S]*?```/g, "").replace(/^#+ .*$/gm, "").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/https?:\/\/\S+/g, "").trim();
-export const sentences = (t) => t.split(/(?<=[.!?…]["”')]?)\s+(?=["“'(]?[\p{Lu}\p{N}\p{Extended_Pictographic}])|(?<=[。！？])|\n+/u).map((s) => s.trim()).filter((s) => /\p{L}/u.test(s));
-// The languages a text is written in, main one first. Very short texts give no clue, so both are returned
-const HAN = /\p{Script=Han}/gu;
+/**
+ * Split prose into sentences across Latin, Indonesian, Chinese, Japanese and Korean punctuation.
+ * @param {string} t
+ * @returns {string[]}
+ */
+export const sentences = (t) => t.split(/(?<=[.!?…]["”')]?)\s+(?=["“'(]?[\p{Lu}\p{N}\p{Extended_Pictographic}\p{Script=Hangul}])|(?<=[。！？])|\n+/u).map((s) => s.trim()).filter((s) => /\p{L}/u.test(s));
+const HAN = /\p{Script=Han}/gu, KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/gu, HANGUL = /\p{Script=Hangul}/gu;
+/**
+ * The languages a text is written in, main one first. Very short texts give no clue, so both Latin languages are returned.
+ * @param {string} t
+ * @returns {string[]}
+ */
 export function languages(t) {
-  const zh = t.match(HAN)?.length ?? 0, id = t.match(COMMON_ID)?.length ?? 0, en = t.match(COMMON_EN)?.length ?? 0;
-  if (zh >= 4 && zh >= Math.max(id, en)) {
+  const zh = t.match(HAN)?.length ?? 0, ja = t.match(KANA)?.length ?? 0, ko = t.match(HANGUL)?.length ?? 0;
+  const id = t.match(COMMON_ID)?.length ?? 0, en = t.match(COMMON_EN)?.length ?? 0, fr = t.match(COMMON_FR)?.length ?? 0;
+  if (ko >= 4 && ko >= ja && ko >= zh) return ["ko"];
+  if (ja >= 4 && ja + zh >= 4) return ["ja"];
+  if (zh >= 4 && zh >= Math.max(id, en, fr, ja, ko)) {
     const rest = [];
     if (en >= 4) rest.push("en");
     if (id >= 4) rest.push("id");
     return ["zh", ...rest];
   }
+  if (fr >= 4 && fr > Math.max(id, en)) {
+    const rest = [];
+    if (en >= 4) rest.push("en");
+    if (id >= 4) rest.push("id");
+    return ["fr", ...rest];
+  }
   const order = id > en ? ["id", "en"] : ["en", "id"];
   return id + en < 4 || Math.min(id, en) / (id + en) >= 0.2 ? order : [order[0]];
 }
+/**
+ * The main language code (en, id, zh, ja, ko or fr) of a text.
+ * @param {string} t
+ * @returns {string}
+ */
 export const language = (t) => languages(t)[0];
 const count = (t, r) => (t.match(r) ?? []).length;
 const mean = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
 const quantile = (a, q) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(q * a.length))] ?? 0;
 
+/**
+ * Measure the writing habits of a set of sample texts.
+ * @param {string[]} texts
+ * @returns {Record<string, any>}
+ */
 export function profile(texts) {
   const t = texts.map(prose).join("\n\n"), all = sentences(t), lengths = all.map((s) => s.split(/\s+/).length);
   const words = t.toLowerCase().match(/[\p{L}\p{N}'’]+/gu) ?? [], per = (n, unit = 100) => Number(((n / (words.length || 1)) * unit).toFixed(2));
@@ -65,6 +106,12 @@ const HABITS = [
   ["casualWords", "casual words per 100 words", 1, 0.5], ["formalWords", "formal words per 100 words", 1, 0.5], ["contractions", "share of contractions", 0.25, 0.3], ["lowercaseStarts", "sentences starting in lower case", 0.15, 0.5],
 ];
 
+/**
+ * List the habits where a draft differs from a person's sample profile by more than the useful gap.
+ * @param {Record<string, any>} sample
+ * @param {Record<string, any>} draft
+ * @returns {Array<Record<string, any>>}
+ */
 export function differences(sample, draft) {
   const out = [];
   if (sample.language !== draft.language) return [{ habit: "language", sample: sample.language, draft: draft.language, note: "Samples and draft are in different languages, so only compare tone and structure by reading." }];

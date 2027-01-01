@@ -1,7 +1,7 @@
 {
  "_chart_type": "violin",
  "_command": "python3 scripts/gen_figure.py -t violin -d templates/119-violin-penguins-gentoo-mass.json -o violin_gentoo_mass.pdf --cjk",
- "_note": "小提琴图：Gentoo 体重分布（123 只）。",
+ "_note": "小提琴图：Gentoo 体重分布（124 只）。",
  "_insight": "体重分布形态暗示性别二态——小提琴比箱线多展示密度形状。误用警示：样本 <30 轮廓不稳。要点：datasets 键=组名。",
  "datasets": {
   "Gentoo 体重": [

@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>One fence, many gardens · Geometry</title>
+<style>
+:root {
+  --ink: #123f37;
+  --muted: #48665d;
+  --field: #e1f0dc;
+  --leaf: #b0d77a;
+  --sun: #ffd477;
+  --line: #b5cbbd;
+  font: 17px/1.55 "Trebuchet MS", "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: #f8faf6;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: auto; width: min(1120px, 92%); padding-bottom: 2rem; }
+header, nav, .row { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
+header, .row { justify-content: space-between; }
+header { padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+.subject { display: flex; align-items: center; gap: .55rem; font-weight: bold; }
+button, textarea, input { font: inherit; accent-color: var(--ink); }
+button {
+  min-height: 44px; background: transparent; color: inherit;
+  padding: .45rem 1rem; border: 1px solid var(--line); border-radius: 1.5rem;
+  cursor: pointer; font-weight: bold;
+}
+button:hover:enabled { box-shadow: inset 0 0 0 2px var(--ink); }
+button:disabled { opacity: .45; cursor: default; }
+button[aria-current="true"], .primary { background: var(--ink); color: white; border-color: var(--ink); }
+button[aria-current="true"]:hover, .primary:hover { background: #285b4f; }
+:focus-visible { outline: 3px solid #995600; outline-offset: 4px; }
+h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; line-height: 1.07; text-wrap: balance; }
+h1 { margin: 2rem 0 .65rem; font-size: clamp(2rem, 5.5vw, 3.9rem); letter-spacing: -.04em; }
+h2 { margin: .7rem 0; font-size: clamp(1.6rem, 3vw, 2.3rem); }
+p { margin: .5rem 0 1rem; max-width: 65ch; }
+.intro { color: var(--muted); font-size: 1.1rem; margin-bottom: 1.7rem; text-wrap: pretty; }
+.lesson { display: grid; grid-template-columns: 1.7fr 1fr; align-items: stretch; gap: clamp(1.5rem, 4vw, 4rem); }
+figure { margin: 0; }
+.board { background: var(--field); border-radius: 24px; overflow: hidden; }
+.board svg { display: block; width: 100%; height: auto; max-height: 49vh; }
+svg text { font: bold 19px "Trebuchet MS", sans-serif; fill: var(--ink); }
+figcaption { padding: 0 1.2rem 1rem; font-size: .94rem; text-align: center; }
+.controls { padding: 1rem .25rem 0; }
+output { font-weight: bold; font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; margin: 0; min-height: 40px; cursor: pointer; }
+.notes { display: flex; flex-direction: column; align-items: stretch; padding: 1rem 0; }
+small, .subtle { color: var(--muted); font-size: .92rem; }
+.math { padding: .9rem 1rem; background: var(--sun); border-radius: .6rem; font-weight: bold; font-variant-numeric: tabular-nums; }
+.notes .row { margin-top: auto; padding-top: 1rem; }
+#practice { max-width: 760px; margin-inline: auto; }
+#items { margin: 1.6rem 0; }
+#items button[data-review="true"]::after { content: " ★"; }
+article { border-top: 1px solid var(--line); padding-top: 1rem; }
+textarea { display: block; width: 100%; resize: vertical; margin: .5rem 0; padding: .7rem; border: 1px solid var(--muted); border-radius: .6rem; color: var(--ink); }
+label { font-weight: bold; }
+input[type="checkbox"] { width: 1.1rem; height: 1.1rem; vertical-align: middle; }
+details { padding: .6rem 0; }
+summary { cursor: pointer; font-weight: bold; padding: .3rem 0; }
+details p { margin: 0; padding: .7rem 1rem; background: var(--field); border-radius: .6rem; }
+.controls button { font-size: .9rem; }
+@media (max-width: 760px) {
+  .lesson { grid-template-columns: 1fr; gap: .45rem; }
+  .notes { padding-top: .3rem; }
+  header { padding: .8rem 0; }
+  h1 { margin-top: 1.2rem; }
+  .intro { margin-bottom: 1rem; }
+  button { padding: .5rem .8rem; }
+  .board svg { max-height: none; }
+  .subject { font-size: .9rem; }
+  nav { gap: .4rem; }
+}
+@media (max-width: 400px) { header { justify-content: center; } }
+</style>
+</head>
+<body>
+<header>
+  <span class="subject">
+    <svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30">
+      <path fill="#123f37" d="M2 27V3h12v12h13v12z"/>
+      <path fill="#b0d77a" d="M16 13Q15 1 28 2Q29 14 16 13"/>
+    </svg>
+    Geometry
+  </span>
+  <nav id="sections" aria-label="Lesson" hidden>
+    <button id="exploreTab" aria-current="true" aria-controls="explore">Explore</button>
+    <button id="practiceTab" aria-controls="practice">Practice</button>
+  </nav>
+</header>
+<main>
+<section id="explore" aria-labelledby="title">
+  <h1 id="title">One fence, many gardens</h1>
+  <p class="intro">How much ground can you enclose with 24 metres of fencing?</p>
+  <div id="paper">
+    <h2>Try it on paper</h2>
+    <p>Use all 24 m of fence for the four sides of a rectangle. Each pair of opposite sides matches, so one width and one length add up to 12 m.</p>
+    <p>Draw a 4 m by 8 m garden on a grid. Each square represents 1 m². There are 8 rows of 4 squares, giving 32 m².</p>
+    <p>Move one metre from the length to the width. Predict the new area, then count the squares. Repeat once more. Which garden has the most space?</p>
+    <details>
+      <summary>Check your prediction</summary>
+      <p>5 m × 7 m gives 35 m². Then 6 m × 6 m gives 36 m². Each garden uses 24 m of fence. The square has the largest area. Moving either side away from 6 m by d metres gives sides of 6 + d and 6 − d, with area 36 − d² square metres.</p>
+    </details>
+  </div>
+  <div class="lesson" id="interactive" hidden>
+    <div>
+      <figure class="board">
+        <svg viewBox="0 0 520 416" role="img" aria-labelledby="diagram">
+          <title id="diagram">A rectangular garden on a metre grid</title>
+          <defs>
+            <pattern id="squares" width="28" height="28" patternUnits="userSpaceOnUse" x="92" y="40">
+              <path d="M28 0H0V28" stroke="#407f68" opacity=".68" fill="none"/>
+            </pattern>
+          </defs>
+          <rect x="92" y="40" width="336" height="336" fill="url(#squares)" stroke="#407f68" opacity=".5"/>
+          <g id="plot">
+            <rect id="ground" fill="var(--leaf)"/>
+            <rect id="fence" fill="url(#squares)" stroke="#123f37" stroke-width="4"/>
+            <rect id="square" x="176" y="124" width="168" height="168" fill="none" stroke="#744900" stroke-width="3" stroke-dasharray="8 6"/>
+            <text id="widthLabel" text-anchor="middle"></text>
+            <text id="lengthLabel" dominant-baseline="middle"></text>
+          </g>
+        </svg>
+        <figcaption id="caption">Each square represents one square metre.</figcaption>
+      </figure>
+      <div class="controls">
+        <div class="row">
+          <label for="width">Width <output id="value" for="width"></output></label>
+          <button id="reset">Reset model</button>
+        </div>
+        <input type="range" min="1" max="11" value="4" step="1" id="width" aria-describedby="caption">
+      </div>
+    </div>
+    <div class="notes">
+      <div aria-live="polite" aria-atomic="true">
+        <small id="position"></small>
+        <h2 id="heading"></h2>
+        <p id="idea"></p>
+        <p class="math" id="formula"></p>
+        <p id="challenge"></p>
+      </div>
+      <div class="row">
+        <button id="back">Previous</button>
+        <button id="next" class="primary">Next step</button>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="practice" hidden aria-labelledby="practiceTitle">
+  <h1 id="practiceTitle">Try it yourself</h1>
+  <p class="intro">Write your reasoning, then compare it with the solution. Your work stays in this tab until you reload or close it.</p>
+  <nav id="items" aria-label="Questions"></nav>
+  <div id="questions"></div>
+  <div class="row">
+    <button id="prevItem">Previous</button>
+    <span id="count" class="subtle" aria-live="polite"></span>
+    <button id="nextItem" class="primary">Next question</button>
+  </div>
+</section>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+
+// Adapt the model, its drawing and the prompts together. All lengths are metres.
+const steps = [
+  {
+    title: "Follow the fence",
+    idea: "Opposite sides match. One width and one length use half the fence. The other two sides use the rest.",
+    formula: (w, h) => `2 × (${w} + ${h}) = 24 m`,
+    task: "Predict the length if you move the width up by one metre. Then try the slider."
+  },
+  {
+    title: "Count the squares",
+    idea: "Each row is one metre deep. The width tells you how many squares fit in one row. The length tells you how many rows fit.",
+    formula: (w, h) => `${w} m × ${h} m = ${w * h} m²`,
+    task: "Try widths of 4 and 8 metres. What changed about the shape? What happened to its area?"
+  },
+  {
+    title: "Find the largest garden",
+    idea: "At 6 m by 6 m the garden is square. Moving a metre from one side to the other creates a 5 m by 7 m garden, losing one square metre.",
+    formula: (w, h) => `36 m² − ${w * h} m² = ${36 - w * h} m² lost`,
+    task: "The dashed square marks 6 m by 6 m. For sides of 6 + d and 6 − d metres, the area is 36 − d² square metres."
+  }
+];
+let step = 0;
+function draw() {
+  const w = Number(byId("width").value);
+  const h = 12 - w;
+  // Anchor both edges to whole cells, including odd side lengths.
+  const left = 92 + 28 * Math.floor((12 - w) / 2);
+  const top = 40 + 28 * Math.floor((12 - h) / 2);
+  const set = (id, attrs) => {
+    for (const [name, value] of Object.entries(attrs)) byId(id).setAttribute(name, value);
+  };
+  for (const id of ["ground", "fence"]) set(id, {x:left, y:top, width:28*w, height:28*h});
+  const labelTop = step === 2 ? Math.min(top, 124) : top;
+  const labelRight = step === 2 ? Math.max(left + 28*w, 344) : left + 28*w;
+  set("widthLabel", {x:left+14*w, y:labelTop-12});
+  set("lengthLabel", {x:labelRight+12, y:top+14*h});
+  set("square", {visibility:step === 2 ? "visible" : "hidden"});
+  set("ground", {opacity:step === 0 ? 0.55 : 1});
+  byId("widthLabel").textContent = byId("value").textContent = `${w} m`;
+  byId("lengthLabel").textContent = `${h} m`;
+  byId("width").setAttribute("aria-valuetext", `${w} metres`);
+  byId("diagram").textContent = `Rectangle ${w} m wide and ${h} m long, perimeter 24 m.`;
+  byId("caption").textContent = `Width ${w} m · Length ${h} m · Each grid square is 1 m².`;
+  byId("formula").textContent = steps[step].formula(w, h);
+}
+function showStep(index) {
+  step = index;
+  byId("position").textContent = `Step ${step + 1} of ${steps.length}`;
+  byId("heading").textContent = steps[step].title;
+  byId("idea").textContent = steps[step].idea;
+  byId("challenge").textContent = steps[step].task;
+  byId("back").disabled = step === 0;
+  byId("next").textContent = step === steps.length - 1 ? "Try the questions" : "Next step";
+  draw();
+}
+byId("width").oninput = draw;
+byId("reset").onclick = () => {
+  byId("width").value = byId("width").defaultValue;
+  showStep(0);
+};
+byId("back").onclick = () => showStep(step - 1);
+byId("next").onclick = () => step < steps.length - 1 ? showStep(step + 1) : openSection(true);
+
+// Replace these items with the learner's material. Keep original numbers.
+const questions = [
+  {id:3, prompt:"You have 30 m of fence. One side is 4 m. How long is an adjacent side?",
+   hint:"What fraction of the fence makes up one width and one length?",
+   answer:"Half the perimeter is 15 m. Subtract 4 m to get 11 m. Check by adding 4 + 11 + 4 + 11."},
+  {id:8, prompt:"With 20 m of fence, which encloses more ground, 2 m by 8 m or 4 m by 6 m? By how much?",
+   hint:"What does a square metre measure?",
+   answer:"The two areas are 16 m² and 24 m². The 4 m by 6 m garden encloses 8 m² more."},
+  {id:12, prompt:"A wall covers one whole side. Can you still use half the fence for a width and a length? Explain.",
+   hint:"Sketch the sides that actually need fence.",
+   answer:"Only three sides need fence. If the wall follows the length, the fence covers one length and two widths. Half the fence is then one width plus half a length."}
+];
+let current = 0;
+function make(tag, text) {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+const panels = questions.map((q, index) => {
+  const jump = make("button", `Q${q.id}`);
+  jump.onclick = () => showQuestion(index);
+  byId("items").append(jump);
+  const panel = make("article");
+  const prompt = make("h2", q.prompt);
+  prompt.id = "prompt-" + q.id;
+  prompt.tabIndex = -1;
+  panel.setAttribute("aria-labelledby", prompt.id);
+  const input = make("textarea");
+  input.rows = 3;
+  input.setAttribute("aria-labelledby", prompt.id);
+  input.placeholder = "Your reasoning";
+  const flag = make("input");
+  flag.type = "checkbox";
+  const label = make("label");
+  label.append(flag, " Revisit");
+  flag.onchange = () => {
+    jump.dataset.review = String(flag.checked);
+    jump.setAttribute("aria-label", `Q${q.id}${flag.checked ? ", marked for review" : ""}`);
+  };
+  const history = make("small");
+  history.role = "status";
+  let hintSeen = false;
+  let solutionSeen = false;
+  function status() {
+    const state = input.value.trim() ? "Response entered" : "No response";
+    const help = solutionSeen ? "Solution seen" : hintSeen ? "Hint seen" : "No help opened";
+    history.textContent = state + " · " + help;
+  }
+  input.oninput = status;
+  const row = make("div");
+  row.className = "row";
+  row.append(label, history);
+  panel.append(prompt, input, row);
+  for (const [name, text] of [["Hint", q.hint], ["Solution", q.answer]]) {
+    const detail = make("details");
+    detail.append(make("summary", name), make("p", text));
+    detail.ontoggle = () => {
+      if (!detail.open) return;
+      if (name === "Hint") hintSeen = true;
+      else solutionSeen = true;
+      status();
+    };
+    panel.append(detail);
+  }
+  status();
+  byId("questions").append(panel);
+  return {panel, jump, prompt};
+});
+function showQuestion(index) {
+  current = index;
+  panels.forEach(({panel, jump}, i) => {
+    panel.hidden = i !== index;
+    jump.setAttribute("aria-current", String(i === index));
+  });
+  byId("prevItem").disabled = index === 0;
+  byId("nextItem").disabled = index === panels.length - 1;
+  byId("count").textContent = `${index + 1} of ${panels.length}`;
+  // Announce the new prompt and put its answer field next in the tab order.
+  if (!byId("practice").hidden) panels[index].prompt.focus();
+}
+function openSection(practice) {
+  byId("practice").hidden = !practice;
+  byId("explore").hidden = practice;
+  byId("practiceTab").setAttribute("aria-current", String(practice));
+  byId("exploreTab").setAttribute("aria-current", String(!practice));
+  byId(practice ? "practiceTab" : "exploreTab").focus();
+}
+byId("prevItem").onclick = () => showQuestion(current - 1);
+byId("nextItem").onclick = () => showQuestion(current + 1);
+byId("practiceTab").onclick = () => openSection(true);
+byId("exploreTab").onclick = () => openSection(false);
+showQuestion(0);
+showStep(0);
+byId("paper").hidden = true;
+byId("interactive").hidden = false;
+byId("sections").hidden = false;
+</script>
+</body>
+</html>

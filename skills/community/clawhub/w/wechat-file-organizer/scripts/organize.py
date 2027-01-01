@@ -141,6 +141,226 @@ def sha256_of(p, chunk=1 << 20):
     return h.hexdigest()
 
 
+# ---------- 增量游标（默认关闭；仅显式 --incremental 启用） ----------
+CURSOR_VERSION = 1
+_HEX = frozenset("0123456789abcdef")
+
+
+def default_cursor_path():
+    """游标默认放在用户主目录的单个精确文件，不扩大任何目录授权根。"""
+    return os.path.join(os.path.expanduser("~"), ".wechat_file_organizer_cursor.json")
+
+
+def load_cursor(path):
+    """读取增量游标；损坏或不兼容时返回空游标与原因（fail-safe，不中断扫描）。"""
+    empty = {"version": CURSOR_VERSION, "entries": {}}
+    if not path:
+        return empty, None
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if not isinstance(data, dict) or data.get("version") != CURSOR_VERSION:
+            return empty, "unsupported_version"
+        entries = data.get("entries")
+        if not isinstance(entries, dict):
+            return empty, "bad_entries"
+        clean = {}
+        for k, v in entries.items():
+            if not isinstance(k, str) or not isinstance(v, (list, tuple)) or len(v) != 3:
+                return empty, "bad_entry"
+            mt, sz, h = v
+            if (isinstance(mt, int) and not isinstance(mt, bool)
+                    and isinstance(sz, int) and not isinstance(sz, bool)
+                    and mt >= 0 and sz >= 0
+                    and isinstance(h, str) and len(h) == 64
+                    and all(c in _HEX for c in h.lower())):
+                clean[k] = (mt, sz, h.lower())
+            else:
+                return empty, "bad_entry"
+        return {"version": CURSOR_VERSION, "entries": clean}, None
+    except (OSError, ValueError, TypeError):
+        return empty, "unreadable"
+
+
+def save_cursor(path, entries):
+    """原子写增量游标；仅精确单文件读写，不扩大目录授权根。"""
+    if not path:
+        return False
+    parent = os.path.dirname(os.path.abspath(path))
+    try:
+        os.makedirs(parent, exist_ok=True)
+        tmp = os.path.abspath(path) + ".tmp-" + os.urandom(4).hex()
+        data = {"version": CURSOR_VERSION,
+                "updated_at": datetime.now().isoformat(timespec="seconds"),
+                "entries": {k: list(v) for k, v in entries.items()}}
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, path)
+        return True
+    except OSError:
+        try:
+            os.unlink(tmp)
+        except (OSError, UnboundLocalError):
+            pass
+        return False
+
+
+# ---------- OCR / 全文侧车（默认关闭；仅显式 --ocr-sidecar 启用） ----------
+SIDECAR_SUFFIX = ".ocr.txt"
+SIDECAR_TEXT_LIMIT = 200000      # 单个侧车正文上限（字符）
+SIDECAR_INDEX_LIMIT = 20000      # 单条离线索引页全文上限（字符）
+
+_SIDECAR_HEADER = ("# WFO OCR SIDECAR v1\n"
+                   "# source: %s\n"
+                   "# path: %s\n"
+                   "# sha256: %s\n"
+                   "# time: %s\n")
+
+
+def guard_sidecar_path(dest_root, target, records=()):
+    """侧车写入守卫：pathguard 逐段排链接 + 授权归档根内 + 不覆盖任何既有文件。
+
+    拒绝已存在目标、指向任何被扫描源文件（含硬链/软链别名）的目标，
+    以及任何越过 dest_root 或含重解析点的路径。
+    """
+    raw = str(target or "")
+    root = str(dest_root or "")
+    if not raw.strip() or "\x00" in raw or not root.strip():
+        return False
+    if not _safe_output_dest(root, raw):
+        return False
+    try:
+        ok, _reason = pathguard.guard_destination(
+            os.path.abspath(raw), [os.path.abspath(root)])
+        if not ok:
+            return False
+        if pathguard._has_reparse_segment(os.path.abspath(raw)):
+            return False
+        if os.path.lexists(raw):
+            return False
+        src_ids = set()
+        for r in records or []:
+            try:
+                st = os.stat(r["path"])
+                src_ids.add((st.st_dev, st.st_ino))
+            except (OSError, KeyError, TypeError):
+                pass
+        if src_ids:
+            parent = os.path.dirname(os.path.abspath(raw))
+            if os.path.isdir(parent):
+                with os.scandir(parent) as it:
+                    for ent in it:
+                        try:
+                            # Windows 上 DirEntry.stat() 不填充 st_ino（恒为 0），
+                            # 须用 os.stat(ent.path) 取真实索引；重解析点已由逐段守卫拒绝。
+                            st = os.stat(ent.path)
+                        except OSError:
+                            continue
+                        if (st.st_dev, st.st_ino) in src_ids:
+                            return False
+    except (OSError, ValueError):
+        return False
+    return True
+
+
+def guard_sidecar_read(dest_root, target):
+    """只读侧车守卫：必须位于授权归档根内且为真实普通文件。"""
+    raw = str(target or "")
+    root = str(dest_root or "")
+    if not raw.strip() or "\x00" in raw or not root.strip():
+        return False
+    if not _safe_output_dest(root, raw):
+        return False
+    ok, _reason = pathguard.guard_file(raw, [os.path.abspath(root)])
+    return ok and not os.path.islink(raw)
+
+
+def _sidecar_extractor():
+    """延迟载入进程内文本抽取 / OCR（沿用 WinRT / libtesseract，不引入外部模型）。"""
+    import wechat_manager
+    return wechat_manager.extract_content
+
+
+def write_ocr_sidecar(dest_root, copy_path, digest, records=(), extractor=None):
+    """为归档副本生成 .ocr.txt 侧车；默认不调用，须显式 --ocr-sidecar。
+
+    成功返回侧车路径，守卫失败或识别为空返回空串；独占创建（O_EXCL），
+    绝不覆盖既有文件或写入授权归档根之外。
+    """
+    sidecar = str(copy_path or "") + SIDECAR_SUFFIX
+    if not guard_sidecar_path(dest_root, sidecar, records):
+        return ""
+    try:
+        get_text = extractor or _sidecar_extractor()
+        text, source = get_text(copy_path)
+    except Exception:
+        return ""
+    if not isinstance(text, str) or not text.strip():
+        return ""
+    body = text[:SIDECAR_TEXT_LIMIT]
+    header = _SIDECAR_HEADER % (source or "text", copy_path, digest or "",
+                                datetime.now().isoformat(timespec="seconds"))
+    try:
+        fd = os.open(sidecar, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            f.write(header + body + "\n")
+        return sidecar
+    except OSError:
+        return ""
+
+
+def read_ocr_sidecar(sidecar, dest_root=None):
+    """只读侧车正文（剥离元信息头）；dest_root 非空时必须通过 pathguard 守卫。"""
+    if dest_root is not None and not guard_sidecar_read(dest_root, sidecar):
+        return "", ""
+    try:
+        with open(sidecar, "r", encoding="utf-8") as f:
+            raw = f.read(SIDECAR_TEXT_LIMIT + 4096)
+    except (OSError, ValueError):
+        return "", ""
+    source = ""
+    lines = raw.splitlines()
+    i = 0
+    while i < len(lines) and lines[i].startswith("# "):
+        if lines[i].startswith("# source: "):
+            source = lines[i][10:].strip()
+        i += 1
+    return "\n".join(lines[i:]).strip(), source
+
+
+def build_library_entries(records, copied_files=(), dest_root=None, sidecars=None):
+    """构造离线文档库索引条目：归档副本优先，dry-run 用扫描记录元数据。"""
+    sidecars = sidecars or {}
+    entries = []
+    if copied_files:
+        for rec, dp, digest in copied_files:
+            full, source = "", ""
+            sc = sidecars.get(os.path.abspath(dp))
+            if sc:
+                full, source = read_ocr_sidecar(sc, dest_root)
+            elif dest_root:
+                existing = dp + SIDECAR_SUFFIX
+                if guard_sidecar_read(dest_root, existing):
+                    full, source = read_ocr_sidecar(existing, dest_root)
+            entries.append({
+                "path": dp, "name": os.path.basename(dp),
+                "cat": rec.get("cat", "others"), "month": rec.get("month", ""),
+                "size": rec.get("size", 0), "account": rec.get("account", ""),
+                "source": source, "text": full[:SIDECAR_INDEX_LIMIT],
+                "has_sidecar": bool(full),
+            })
+    else:
+        for rec in records or []:
+            entries.append({
+                "path": rec["path"], "name": os.path.basename(rec["path"]),
+                "cat": rec.get("cat", "others"), "month": rec.get("month", ""),
+                "size": rec.get("size", 0), "account": rec.get("account", ""),
+                "source": "", "text": "",
+                "has_sidecar": False,
+            })
+    return entries
+
+
 # ---------- 路径发现 ----------
 def _is_account_dir(d):
     """是否为单个微信账号目录（Windows 认 msg/FileStorage，mac 认 Message）。"""
@@ -512,7 +732,7 @@ def recursive_collect(root):
                        if d.lower() not in SYSTEM_DIRS and not d.startswith(".")]
         for fn in fnames:
             ext = os.path.splitext(fn)[1].lower()
-            if ext in SKIP_EXTS:
+            if ext in SKIP_EXTS or fn.endswith(SIDECAR_SUFFIX):
                 continue
             p = os.path.join(dirpath, fn)
             if p in seen:
@@ -536,7 +756,7 @@ def collect_mac_files(acct_dir, include_media=False):
             for dp, _, fnames in os.walk(p):
                 for fn in fnames:
                     ext = os.path.splitext(fn)[1].lower()
-                    if ext in SKIP_EXTS:
+                    if ext in SKIP_EXTS or fn.endswith(SIDECAR_SUFFIX):
                         continue
                     files.append(os.path.join(dp, fn))
         except OSError:
@@ -795,7 +1015,7 @@ def collect_files(roots, include_media=False, scan_all=False, recursive=False):
                 for dirpath, _, fnames in os.walk(t):
                     for fn in fnames:
                         ext = os.path.splitext(fn)[1].lower()
-                        if ext in SKIP_EXTS:
+                        if ext in SKIP_EXTS or fn.endswith(SIDECAR_SUFFIX):
                             continue
                         if not include_media and ext == ".dat":
                             continue
@@ -1350,6 +1570,13 @@ button.copy:hover{border-color:var(--navy);color:var(--navy)}
 button.copy.ok{border-color:var(--accent);color:var(--accent)}
 mark{background:var(--mark);color:inherit;padding:0 1px}
 
+/* ---- offline library index ---- */
+.lib-text{max-width:420px;color:var(--muted);font-size:12px;line-height:1.5;
+  overflow-wrap:anywhere}
+.lib-full{display:none}
+.lib-src{font-family:var(--mono);font-size:10px;color:var(--navy);
+  border:1px solid var(--navy-soft);padding:1px 5px;border-radius:2px}
+
 /* ---- footer ---- */
 .colophon{border-top:1px solid var(--ink);margin-top:56px;padding-top:16px;
   font-family:var(--mono);font-size:11px;color:var(--faint);line-height:1.8}
@@ -1444,21 +1671,24 @@ _HTML_SCRIPT = """
 
   function runSearch(){
     var q = (input.value || '').trim().toLowerCase();
+    var terms = q ? q.split(/\\s+/).filter(Boolean) : [];
     var hits = 0;
     rows.forEach(function(r){
-      var match = !q || r.text.indexOf(q) !== -1;
+      var match = !terms.length || terms.every(function(t){ return r.text.indexOf(t) !== -1; });
       r.tr.style.display = match ? '' : 'none';
       // 还原原始单元格后按需高亮，避免 mark 叠加
       var tds = r.tr.querySelectorAll('td');
       for (var i = 0; i < tds.length; i++) tds[i].innerHTML = r.cells[i];
-      if (q && match) {
+      if (terms.length && match) {
         hits++;
-        for (var j = 0; j < tds.length; j++) highlight(tds[j], q);
+        for (var j = 0; j < tds.length; j++) {
+          terms.forEach(function(t){ highlight(tds[j], t); });
+        }
       }
     });
     // 命中的重复文件组自动展开
     document.querySelectorAll('details').forEach(function(d){
-      if (q && d.querySelector('tr[style="display: none;"]') === null
+      if (terms.length && d.querySelector('tr[style="display: none;"]') === null
           && d.querySelector('tbody tr')) {
         var anyVisible = false;
         d.querySelectorAll('tbody tr').forEach(function(tr){
@@ -1581,12 +1811,14 @@ def _guard_html_output(path, records):
 
 
 def write_html_report(path, records, by_cat, dupes, old, top, accounts,
-                      roots, args, rule_stats=None):
-    """生成单文件 HTML 报告。数据全部来自已有统计，不二次扫描/不重算 hash。
+                      roots, args, rule_stats=None, library_entries=None):
+    """生成单文件 HTML 报告与离线文档库索引页。数据来自已有统计与侧车，不二次扫描。
 
     独占创建（mode='x'），dry-run 下也绝不覆盖既有文件或源文件。
     """
-    path = _guard_html_output(path, records)
+    guard_records = list(records or []) + [
+        {"path": e["path"]} for e in (library_entries or [])]
+    path = _guard_html_output(path, guard_records)
     total = len(records)
     total_size = sum(r["size"] for r in records)
     recoverable = sum(max(x["size"] for x in rs) * (len(rs) - 1)
@@ -1755,6 +1987,35 @@ def write_html_report(path, records, by_cat, dupes, old, top, accounts,
         out.append(_section("06", i18n.t("html.top_files"),
                             i18n.t("html.sec_note_top"), "".join(body)))
 
+    # ---- 07 离线文档库索引（全文检索命中侧车正文） ----
+    if library_entries is not None:
+        n_sidecar = sum(1 for e in library_entries if e.get("has_sidecar"))
+        note = i18n.t("html.sec_note_library") % (len(library_entries), n_sidecar)
+        body = []
+        if library_entries:
+            body.append('<table><thead><tr><th>%s</th><th>%s</th><th>%s</th>'
+                        '<th class="r">%s</th><th>%s</th></tr></thead><tbody>'
+                        % (_esc(i18n.t("html.path")), _esc(i18n.t("html.type_short")),
+                           _esc(i18n.t("html.by_month")), _esc(i18n.t("html.size")),
+                           _esc(i18n.t("html.library_text"))))
+            for e in library_entries:
+                src = (' <span class="lib-src">%s</span>' % _esc(e["source"])
+                       if e.get("source") else "")
+                full = e.get("text", "") or ""
+                snippet = re.sub(r"\s+", " ", full[:240]).strip()
+                text_cell = ('<div class="lib-text">%s<span class="lib-full">%s</span></div>'
+                             % (_esc(snippet), _esc(full))) if full else '<span class="empty">\u2014</span>'
+                body.append('<tr><td>%s%s</td><td>%s</td><td>%s</td>'
+                            '<td class="r">%s</td><td>%s</td></tr>'
+                            % (_openable_path(e["path"]), src,
+                               _esc(i18n.cat_name(e.get("cat", "others"))),
+                               _esc(e.get("month", "")),
+                               _esc(human(e.get("size", 0))), text_cell))
+            body.append('</tbody></table>')
+        else:
+            body.append('<p class="empty">%s</p>' % _esc(i18n.t("html.library_empty")))
+        out.append(_section("07", i18n.t("html.library_title"), note, "".join(body)))
+
     # ---- colophon ----
     out.append('<footer class="colophon">%s<br>%s %s: %s</footer>'
                % (_esc(i18n.t("html.colophon_1")), _esc(i18n.t("html.colophon_2")),
@@ -1787,6 +2048,11 @@ def main():
     ap.add_argument("--json", action="store_true", help=i18n.t("arg.json"))
     ap.add_argument("--rules", metavar="FILE", help=i18n.t("arg.rules"))
     ap.add_argument("--html", metavar="FILE", help=i18n.t("arg.html"))
+    ap.add_argument("--incremental", action="store_true",
+                    help=i18n.t("arg.incremental"))
+    ap.add_argument("--cursor", metavar="FILE", help=i18n.t("arg.cursor"))
+    ap.add_argument("--ocr-sidecar", action="store_true",
+                    help=i18n.t("arg.ocr_sidecar"))
     ap.add_argument("--lang", choices=i18n.LANGS, default=i18n.get_lang(),
                     help=i18n.t("arg.lang"))
     args = ap.parse_args()
@@ -1836,6 +2102,20 @@ def main():
             else i18n.t("skip.none_text"))
         return 0
 
+    # 增量游标：默认关闭，显式 --incremental 才读；损坏则全量扫描并告警
+    cursor_path = (os.path.abspath(args.cursor) if args.cursor
+                   else default_cursor_path()) if args.incremental else ""
+    cursor_entries = {}
+    cursor_warning = None
+    cursor_saved = False
+    incremental_skipped = 0
+    if args.incremental:
+        cursor_data, cursor_warning = load_cursor(cursor_path)
+        cursor_entries = {k: v for k, v in cursor_data["entries"].items()
+                          if any(_within_root(k, r) for r in auth_roots)}
+        if cursor_warning:
+            log(i18n.t("warn.cursor_invalid") % cursor_path)
+
     records = []
     rule_stats = defaultdict(int) if rules else None
     for p, acct in files:
@@ -1843,10 +2123,23 @@ def main():
             continue
         try:
             st = os.stat(p)
+            prev = cursor_entries.get(os.path.abspath(p)) if args.incremental else None
+            # 仅当 mtime_ns 与 size 都未变时才跳过哈希；任一变化即重算内容摘要
+            if prev and prev[0] == st.st_mtime_ns and prev[1] == st.st_size:
+                incremental_skipped += 1
+                continue
+            digest = sha256_of(p)
+            # 仅修改时间变化、内容未变：跳过重复处理，但刷新游标时间戳
+            if prev and prev[2] == digest:
+                cursor_entries[os.path.abspath(p)] = (st.st_mtime_ns, st.st_size, digest)
+                incremental_skipped += 1
+                continue
             rec = {
                 "path": p, "account": acct, "cat": cat_of(p), "month": month_of(p),
-                "size": st.st_size, "hash": sha256_of(p), "mtime": st.st_mtime,
+                "size": st.st_size, "hash": digest, "mtime": st.st_mtime,
             }
+            if args.incremental:
+                cursor_entries[os.path.abspath(p)] = (st.st_mtime_ns, st.st_size, digest)
             if rules:
                 hit = match_rule(rules, rec)
                 if hit:
@@ -1880,6 +2173,9 @@ def main():
 
     copied = skipped_dup = trashed = 0
     trash_failures = []
+    copied_files = []  # (record, archived_copy_path, sha256)
+    sidecar_map = {}   # archived_copy_path -> sidecar_path
+    sidecar_written = sidecar_failed = 0
     if args.apply:
         dest = os.path.realpath(args.dest or os.path.join(
             os.path.dirname(os.path.abspath(roots[0])), "WeChatFiles_Organized"))
@@ -1887,9 +2183,16 @@ def main():
         used = set()
         seen_hash = set()
         to_trash = []  # (path, identity, digest)
+
+        def _drop_cursor(p):
+            """复制失败或已回收的源不写进游标，确保下次仍会重试/不再记录。"""
+            if args.incremental:
+                cursor_entries.pop(os.path.abspath(p), None)
+
         for r in records:
             if not any(_within_root(r["path"], a) for a in auth_roots):
                 log(i18n.t("warn.copy_failed") % (r["path"], "outside_receive_root"))
+                _drop_cursor(r["path"])
                 continue
             if args.dedupe and r["hash"] in seen_hash:
                 skipped_dup += 1
@@ -1901,10 +2204,12 @@ def main():
             try:
                 if not _safe_output_dest(dest, dp):
                     log(i18n.t("warn.copy_failed") % (r["path"], "outside_authorized_dest"))
+                    _drop_cursor(r["path"])
                     continue
                 os.makedirs(os.path.dirname(dp), exist_ok=True)
                 if not _safe_output_dest(dest, dp):
                     log(i18n.t("warn.copy_failed") % (r["path"], "outside_authorized_dest"))
+                    _drop_cursor(r["path"])
                     continue
                 # 从打开的句柄复制，复制期间持有句柄，记录对象身份与内容摘要
                 with open(r["path"], "rb") as fi:
@@ -1916,17 +2221,21 @@ def main():
                     dst_st = os.stat(dp)
                 except OSError as e:
                     log(i18n.t("warn.copy_failed") % (r["path"], e))
+                    _drop_cursor(r["path"])
                     continue
                 if (_file_identity(src_st) != ident
                         or dst_st.st_size != ident[2]
                         or not _within_root(dp, dest)):
                     log(i18n.t("warn.copy_failed") % (r["path"], "source_changed_skip_recycle"))
+                    _drop_cursor(r["path"])
                     continue
                 copied += 1
+                copied_files.append((r, dp, digest))
                 if args.trash:
                     to_trash.append((r["path"], ident, digest))
             except OSError as e:
                 log(i18n.t("warn.copy_failed") % (r["path"], e))
+                _drop_cursor(r["path"])
         if args.trash and to_trash:
             # 回收前独立复核接收子目录边界 + 源文件身份与内容摘要；
             # 被替换、修改或无法核验的源一律保留并报告跳过清理，不调用删除接口。
@@ -1944,8 +2253,33 @@ def main():
             to_trash = verified
         if args.trash and to_trash:
             trashed, trash_failures = send_to_recycle_bin(to_trash)
+            failed_set = {os.path.abspath(p) for p, _ in trash_failures}
+            for p in to_trash:
+                if os.path.abspath(p) not in failed_set:
+                    _drop_cursor(p)
             for p, reason in trash_failures:
                 log(i18n.t("warn.trash_failed") % (p, trash_label(), reason))
+        # 侧车默认关闭；仅显式 --ocr-sidecar 且归档副本已复核后才写，
+        # 每条路径都经 pathguard 守卫，不覆盖既有文件、不扩张授权根。
+        if args.ocr_sidecar and copied_files:
+            for r, dp, digest in copied_files:
+                sc = write_ocr_sidecar(dest, dp, digest, records)
+                if sc:
+                    sidecar_map[os.path.abspath(dp)] = sc
+                    sidecar_written += 1
+                elif os.path.lexists(dp + SIDECAR_SUFFIX):
+                    sidecar_map[os.path.abspath(dp)] = dp + SIDECAR_SUFFIX
+                else:
+                    sidecar_failed += 1
+                    log(i18n.t("warn.sidecar_failed") % dp)
+        if args.incremental:
+            cursor_saved = save_cursor(cursor_path, cursor_entries)
+            if not cursor_saved:
+                log(i18n.t("warn.cursor_save_failed") % cursor_path)
+
+    library_entries = (build_library_entries(
+        records, copied_files, dest if args.apply else None, sidecar_map)
+        if args.html else None)
 
     if args.json:
         out = {
@@ -1969,8 +2303,17 @@ def main():
             out["rules"] = {"file": args.rules,
                             "count": len(rules),
                             "hits": dict(rule_stats)}
+        if args.incremental:
+            out["incremental"] = {"enabled": True, "cursor": cursor_path,
+                                  "skipped_unchanged": incremental_skipped,
+                                  "warning": cursor_warning,
+                                  "saved": bool(cursor_saved)}
         if args.html:
             out["html_report"] = args.html
+            out["library_entries"] = len(library_entries or [])
+        out["ocr_sidecar"] = {"enabled": bool(args.ocr_sidecar),
+                              "written": sidecar_written,
+                              "failed": sidecar_failed}
         log(json.dumps(out, ensure_ascii=False, indent=2))
 
     # HTML 报告与 JSON/文本互不排斥：显式指定才写，属于输出产物而非改动源文件
@@ -1980,7 +2323,8 @@ def main():
             write_html_report(args.html, records, by_cat, dupes, old, top,
                               accounts, roots, args,
                               rule_stats=dict(rule_stats) if rule_stats is not None
-                              else None)
+                              else None,
+                              library_entries=library_entries)
             html_line = i18n.t("report.html_saved") % args.html
         except OSError as e:
             html_line = i18n.t("warn.html_failed") % (args.html, e)
@@ -2002,6 +2346,9 @@ def main():
         log("-" * 50)
         log("%s: %d" % (wpad(i18n.t("report.total_files"), 14), total))
         log("%s: %s" % (wpad(i18n.t("report.total_size"), 14), human(total_size)))
+        if args.incremental:
+            log("%s: %d" % (wpad(i18n.t("report.incremental_skipped"), 14),
+                            incremental_skipped))
         log("-" * 50)
         log(i18n.t("report.by_type") + ":")
         for cat in CATEGORIES:
@@ -2030,6 +2377,8 @@ def main():
             if args.trash:
                 log(i18n.t("report.trashed")
                     % (trash_label(), trashed, len(trash_failures)))
+            if args.ocr_sidecar:
+                log(i18n.t("report.ocr_sidecar") % (sidecar_written, sidecar_failed))
         else:
             log(i18n.t("report.dryrun_hint"))
         if html_line:

@@ -62,7 +62,7 @@ Cut generic sales closers ("Order yours today", "Don't miss out", "checkout now!
 heading or line is layout, not voice, and every other shop has it. Take those out and let short headings and plain lines do the work; keep the
 bullets. Keep a warm closer the seller wrote ("Yuk, siapkan satu di tas...", "Hubungi kami kalau mau tanya warna") and keep an explicit call to
 action ("checkout sekarang", "Pilih warna favoritmu dan checkout sekarang"): reword it if it sounds like a template, but do not replace it with a
-softer line or move it away. A closing action is one short line: keep its action and cut any price, distance or promise it repeats from the body. A real opening question keeps its direct answer in the next sentence, not a fact that only half answers it. Do not turn casual notes into *Anda* and brochure Indonesian, and do not turn
+softer line or move it away. A closing action is one short line: keep its action and the seller's main benefit ("nikmati cucian bersih tanpa repot", "cucian bersih dan wangi"), and cut only the price, distance or promise it repeats from the body; do not replace the benefit with a repeated "gratis hingga 4 km" or similar logistics line. A real opening question keeps its direct answer in the next sentence, not a fact that only half answers it. Do not turn casual notes into *Anda* and brochure Indonesian, and do not turn
 *Anda* copy into chatty *kamu*: natural keeps the seller's level. Serving ideas, storage tips and "cocok untuk" lines that the seller did not give
 are inventions too.
 

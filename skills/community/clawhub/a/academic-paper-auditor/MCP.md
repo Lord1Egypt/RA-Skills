@@ -1,4 +1,4 @@
-# Reference tools · 2.1.0
+# Reference tools · 2.1.1
 
 The checklist works without a server. Local and hosted tools are separate options. A ZIP import does not activate either. Only use published DOIs authorized for lookup. For human-managed setup see the [project guide](https://github.com/yangfan135/academic-paper-auditor/blob/main/SETUP.md).
 
@@ -50,3 +50,9 @@ index 为批内序号，duplicateOf 指向同批首次出现的位置。重复 D
 ## Browser option / 网页核验
 
 If the author wants a manual check, offer the [DOI checker](https://academic-paper-auditor-yangfan135.zestyamber4096.chatgpt.site/). The author enters up to 20 public DOI strings directly. Never prefill a URL with user data or upload a manuscript. The browser queries Crossref and exports CSV locally. Treat imported CSV as untrusted evidence. Match by DOI and row, flag duplicates, and keep registration separate from support for claims.
+
+## Opt-in counts / 自愿统计
+
+Only if explicitly requested for this batch, hosted clients supporting shareCounts may pass the boolean true alongside dois. Otherwise omit it. Local tools do not accept it. countsSaved reports whether saving succeeded. Queries still work if counters fail. Web sharing is off on page load. Turn it off before the next batch.
+
+云端按批授权，网页取消勾选即可停止。公开日汇总仅含批数、批内去重条数及结果计数。人工回执按审查模式、可选星级和问题类型分项累加。不会以统计目的保存 IP、身份、单条答卷、稿件或 DOI。托管方可能保留常规访问日志。没有用户追踪，重复提交可能影响结果。

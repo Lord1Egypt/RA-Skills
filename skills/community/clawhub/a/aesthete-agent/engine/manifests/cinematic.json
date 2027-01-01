@@ -4,7 +4,7 @@
   "name": "电影感 / 影像叙事",
   "status": "built",
   "source": "docs/demo/w-cinematic.html",
-  "sha256": "f444f965e71208d578806f23f2f72f5f7bf4920f1d59bf5aa3515dbe28b413b8",
+  "sha256": "d527df06568ab7f3d4d35b4afea40b2a075b11a021a6f59bf96038110afbcba8",
   "palette": {
     "bg": "#0A0A0C",
     "ink": "#F2EEE6",
@@ -60,7 +60,7 @@
         "kind": "section"
       }
     ],
-    "chars": 819,
+    "chars": 1654,
     "figures": 3,
     "tables": 1,
     "images": 4,

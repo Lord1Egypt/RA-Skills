@@ -1,0 +1,20 @@
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+!.env.template
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*~
+
+# Local build and Python artifacts
+/dist/
+.venv/
+__pycache__/
+*.pyc
+
+.workbuddy/

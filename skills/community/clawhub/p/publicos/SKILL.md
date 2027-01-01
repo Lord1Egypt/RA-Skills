@@ -141,6 +141,7 @@ A row that says **none** is an honest no: the cell says what to do instead. Ever
 | give my channel an icon | `publicos-icon` | `icon.js preview --bg=#hex --fg=#hex --shape=circle --text=AB · icon.js channel <slug> …` |
 | approve or ignore follow requests | `publicos-channel-people` | `channel_people.js requests <slug> · approve <slug> <id>` |
 | let someone read or post; ban someone | `publicos-channel-people` | `channel_people.js readers\|posters\|bans <slug> add <who>` |
+| take all my data out in one file, as a backup or to change social server | `publicos-my-data` | `pack.js` |
 | back up or delete my channel | `publicos-channel` | `channel.js export <slug> · channel.js delete <slug> --yes` |
 | make my channel paid | none | No skill yet. Paid plans are set up in the PublicOS app. |
 

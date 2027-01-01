@@ -9,6 +9,9 @@
 - Additional disk for selected model weights; set `TALKIES_ENABLED_MODELS` to avoid downloading the full registry
 - ~4 GB RAM minimum (whisper-large-v3 needs the working set + overhead); 12 GB+ VRAM for the GPU-only models
 
+For a private Compose deployment with a Tailscale or Headscale sidecar, follow
+[Run on a tailnet](https://psyb0t.github.io/docker-talkies/operations/#run-on-a-tailnet).
+
 ## Quick Install
 
 ### CPU
@@ -94,6 +97,19 @@ Each registry model may define `max_concurrency` from 1 through 1024. The
 bundled Nemotron entry defaults to two in both images. An empty parallel list
 allows one active model at a time. Listed models can serve together, each under
 its own limit. Budget RAM or VRAM for all workers running together.
+
+### Replicas
+
+For a CUDA tailnet deployment, copy `docker-compose.yaml.example` to
+`docker-compose.yaml`. It includes the CUDA, shared-data and Tailscale
+overlays. See [replica setup](https://psyb0t.github.io/docker-talkies/operations/#run-with-replicas)
+for deployment and mount ordering.
+
+Use `TALKIES_INSTANCE_ID` on every peer and add the ordered
+`TALKIES_REPLICAS` JSON object on the master. Set matching
+`TALKIES_AUTH_TOKEN` and separate `TALKIES_CLUSTER_TOKEN` credentials across
+peers. Set `TALKIES_REPLICA_SHARED_DATA=true` only when all peers mount the
+same data directory. Use the master URL for inference and status.
 
 ### Data dir
 
@@ -450,3 +466,14 @@ talkies.example.com {
 Set the auth token on the talkies container so even if Caddy is misconfigured, the upstream still requires `Authorization: Bearer`. Don't rely on the proxy alone.
 
 For Cloudflare Tunnel / Tailscale, the same logic applies — the tunnel provides transport security, the bearer token provides app-layer auth.
+
+For named CPU and CUDA instances and RAM/VRAM admission, set
+`TALKIES_SCHEDULER_FILE` in `talkies.env` to the mounted JSON configuration.
+Use the named instance as the request's model. See
+[Memory scheduler](https://psyb0t.github.io/docker-talkies/configuration/#memory-scheduler)
+for profile fields and budget semantics.
+
+Set `"auto_vram": true` instead of a VRAM profile for an optional CUDA
+trial on supported backends. It requires a RAM profile, headroom and a
+hard container RAM limit. Persistent scheduler events live under the
+instance's UTC daily logs in `$TALKIES_DATA_DIR/logs` by default.

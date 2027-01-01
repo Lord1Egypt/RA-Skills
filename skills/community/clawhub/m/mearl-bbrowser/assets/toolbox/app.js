@@ -189,6 +189,8 @@
   function App() {
     const [locale, setLocale] = useState(context.locale);
     const [catalog, setCatalog] = useState({ adapters: [], installed: false });
+    const [initialized, setInitialized] = useState(false);
+    const [showLoading, setShowLoading] = useState(false);
     const [query, setQuery] = useState('');
     const [selectedFile, setSelectedFile] = useState(null);
     const [draftsByFile, setDraftsByFile] = useState({});
@@ -196,6 +198,7 @@
     const [resultExpanded, setResultExpanded] = useState(false);
     const [resultView, setResultView] = useState('tree');
     const [commandExpanded, setCommandExpanded] = useState(false);
+    const [expandedGroups, setExpandedGroups] = useState({});
     const [copiedKind, setCopiedKind] = useState('');
     const [busy, setBusy] = useState('');
 
@@ -262,8 +265,21 @@
     };
 
     useEffect(() => {
+      if (initialized) {
+        setShowLoading(false);
+        return;
+      }
+      const timer = setTimeout(() => {
+        if (mounted.current) setShowLoading(true);
+      }, 300);
+      return () => clearTimeout(timer);
+    }, [initialized]);
+
+    useEffect(() => {
       mounted.current = true;
-      act('load', loadCatalog);
+      act('load', loadCatalog).finally(() => {
+        if (mounted.current) setInitialized(true);
+      });
       const off = bridge.onContextChange(next => setLocale(next.locale));
       return () => {
         mounted.current = false;
@@ -291,12 +307,23 @@
         if (q && !`${adapter.name} ${adapter.description} ${adapter.domain}`.toLowerCase().includes(q)) {
           continue;
         }
-        const group = adapter.domain || adapter.name.split('/')[0];
+        const group = adapter.name.includes('/') ? adapter.name.split('/')[0] : (adapter.domain || adapter.name);
         if (!map.has(group)) map.set(group, []);
         map.get(group).push(adapter);
       }
-      return [...map];
+      return [...map].sort((a, b) => a[0].localeCompare(b[0]));
     }, [catalog.adapters, query]);
+
+    const defaultCollapseGroups = groups.length > 8;
+    const isGroupOpen = (group, adapters) => {
+      if (query.trim()) return true;
+      if (Object.hasOwn(expandedGroups, group)) return expandedGroups[group];
+      if (!defaultCollapseGroups) return true;
+      return Boolean(selected && adapters.some(item => item.file === selected.file));
+    };
+    const toggleGroup = (group, currentlyOpen) => {
+      setExpandedGroups(prev => ({ ...prev, [group]: !currentlyOpen }));
+    };
 
     const command = useMemo(
       () => (selected ? window.bbrowserCommand(selected, values) : null),
@@ -435,15 +462,27 @@
         </div>
 
         <nav class="list" aria-label=${t('search')}>
-          ${groups.map(
-            ([group, adapters]) => html`<section class="group-section" key=${group}>
-              <div class="group">
-                <span class="group-name">${group}</span>
+          ${groups.map(([group, adapters]) => {
+            const open = isGroupOpen(group, adapters);
+            return html`<section class="group-section" key=${group}>
+              <button
+                type="button"
+                class="group"
+                aria-expanded=${open}
+                onClick=${() => toggleGroup(group, open)}
+              >
+                <span class="group-left">
+                  <span class=${`group-caret ${open ? 'open' : ''}`}><${Icon} name="chevronRight" className="icon-sm" /></span>
+                  <span class="group-name">${group}</span>
+                </span>
                 <span class="group-count">${adapters.length}</span>
-              </div>
-              <div class="group-items">
-                ${adapters.map(
-                  adapter => html`<button
+              </button>
+              ${open && html`<div class="group-items">
+                ${adapters.map(adapter => {
+                  const shortName = adapter.name.startsWith(`${group}/`)
+                    ? adapter.name.slice(group.length + 1)
+                    : adapter.name;
+                  return html`<button
                     type="button"
                     key=${adapter.file}
                     class="adapter"
@@ -452,22 +491,27 @@
                     aria-pressed=${selected?.file === adapter.file}
                     onClick=${() => choose(adapter)}
                   >
-                    <span class="adapter-name">${adapter.name}</span>
+                    <span class="adapter-name">${shortName}</span>
                     ${adapter.source === 'local' && html`<span class="adapter-tag">${t('local')}</span>`}
-                  </button>`,
-                )}
-              </div>
-            </section>`,
-          )}
-          ${!groups.length && html`<div class="empty">${t(busy === 'load' ? 'busy' : catalog.adapters.length ? 'none' : 'empty')}</div>`}
+                  </button>`;
+                })}
+              </div>`}
+            </section>`;
+          })}
+          ${!groups.length &&
+            (initialized
+              ? html`<div class="empty">${t(catalog.adapters.length ? 'none' : 'empty')}</div>`
+              : showLoading
+                ? html`<div class="empty">${t('busy')}</div>`
+                : null)}
         </nav>
 
         <div class="sidebar-footer">
           <button
             type="button"
-            class=${`library-btn ${catalog.installed ? '' : 'install'}`}
+            class=${`library-btn ${!initialized || catalog.installed ? '' : 'install'}`}
             title=${t('scope')}
-            disabled=${Boolean(busy)}
+            disabled=${!initialized || Boolean(busy)}
             aria-busy=${busy === 'update'}
             onClick=${update}
           >
@@ -686,20 +730,27 @@
                 </div>`}
               </div>
             `
-          : html`<div class="detail-empty">
-              <${Icon} name="terminal" />
-              <div class="detail-empty-title">${t(catalog.adapters.length ? 'chooseTitle' : 'install')}</div>
-              <p class="detail-empty-hint">${t(catalog.adapters.length ? 'chooseHint' : 'empty')}</p>
-              ${!catalog.installed && !catalog.adapters.length && html`<button
-                type="button"
-                class="primary-cta"
-                disabled=${Boolean(busy)}
-                onClick=${update}
-              >
-                <${Icon} name="download" className="icon-sm" />
-                ${t('install')}
-              </button>`}
-            </div>`}
+          : !initialized
+            ? showLoading
+              ? html`<div class="detail-empty">
+                  <span class="spinner spinning" aria-hidden="true"></span>
+                  <span>${t('busy')}</span>
+                </div>`
+              : null
+            : html`<div class="detail-empty">
+                <${Icon} name="terminal" />
+                <div class="detail-empty-title">${t(catalog.adapters.length ? 'chooseTitle' : 'install')}</div>
+                <p class="detail-empty-hint">${t(catalog.adapters.length ? 'chooseHint' : 'empty')}</p>
+                ${!catalog.installed && !catalog.adapters.length && html`<button
+                  type="button"
+                  class="primary-cta"
+                  disabled=${Boolean(busy)}
+                  onClick=${update}
+                >
+                  <${Icon} name="download" className="icon-sm" />
+                  ${t('install')}
+                </button>`}
+              </div>`}
       </section>
     </main>`;
   }

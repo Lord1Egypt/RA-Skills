@@ -3,7 +3,7 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 16,
   "count": 16,
-  "product_count": 261
+  "product_count": 267
  },
  "products": [
   {
@@ -1677,7 +1677,7 @@
   {
    "name": "大黄蜂15号",
    "type": "重疾险",
-   "company": "北京人寿",
+   "company": "招商仁和人寿",
    "is_active": false,
    "validity_status": "已停售",
    "coverage_period": "未明确",
@@ -1688,21 +1688,6 @@
    "coverage_period_is_lifetime": false,
    "coverage_period_guaranteed_renewable": false,
    "id": "noid-ea3185ff16ad"
-  },
-  {
-   "name": "守卫者7号",
-   "type": "重疾险",
-   "company": "君龙人寿",
-   "is_active": false,
-   "validity_status": "已停售",
-   "coverage_period": "未明确",
-   "min_coverage": null,
-   "max_coverage": null,
-   "coverage_period_duration_value": null,
-   "coverage_period_duration_unit": null,
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "id": "noid-cb0595545795"
   },
   {
    "name": "星相守",
@@ -1722,7 +1707,7 @@
   {
    "name": "小淘气6号",
    "type": "重疾险",
-   "company": "招商信诺人寿",
+   "company": "招商仁和人寿",
    "is_active": false,
    "validity_status": "已停售",
    "coverage_period": "未明确",
@@ -1737,7 +1722,7 @@
   {
    "name": "完美人生8号",
    "type": "重疾险",
-   "company": "复星联合健康保险",
+   "company": "完美人生",
    "is_active": true,
    "validity_status": "在售常规",
    "coverage_period": "未明确",
@@ -1813,7 +1798,7 @@
   {
    "name": "小淘气5号",
    "type": "重疾险",
-   "company": "招商信诺人寿",
+   "company": "招商仁和人寿",
    "is_active": false,
    "validity_status": "已停售",
    "coverage_period": "未明确",
@@ -1919,7 +1904,7 @@
   {
    "name": "养多多7号",
    "type": "年金险",
-   "company": "招商仁和人寿",
+   "company": "利安人寿",
    "is_active": true,
    "validity_status": "在售老品",
    "notes": {
@@ -2045,7 +2030,7 @@
   {
    "name": "超级玛丽10号",
    "type": "重疾险",
-   "company": "君龙人寿",
+   "company": "复星联合健康保险",
    "is_active": false,
    "validity_status": "已停售",
    "coverage_period": "未明确",
@@ -2075,7 +2060,7 @@
   {
    "name": "超级玛丽16号",
    "type": "重疾险",
-   "company": "君龙人寿",
+   "company": "复星联合健康保险",
    "is_active": false,
    "validity_status": "已停售",
    "coverage_period": "未明确",
@@ -2136,7 +2121,7 @@
   {
    "name": "小顽童8号",
    "type": "意外险",
-   "company": "中国平安",
+   "company": "平安人寿保险",
    "is_active": true,
    "coverage_period": "未明确",
    "min_coverage": null,
@@ -2454,7 +2439,7 @@
   {
    "name": "超级玛丽12号",
    "type": "重疾险",
-   "company": "君龙人寿",
+   "company": "复星联合健康保险",
    "is_active": true,
    "validity_status": "在售老品",
    "coverage_period": "未明确",
@@ -2713,7 +2698,7 @@
   {
    "name": "超级玛丽11号",
    "type": "重疾险",
-   "company": "君龙人寿",
+   "company": "复星联合健康保险",
    "is_active": false,
    "validity_status": "已停售",
    "coverage_period": "未明确",
@@ -2769,7 +2754,7 @@
   {
    "name": "超级玛丽13号",
    "type": "重疾险",
-   "company": "君龙人寿",
+   "company": "复星联合健康保险",
    "is_active": true,
    "id": "noid-06f7005bb213",
    "validity_status": "信息缺失"
@@ -2777,7 +2762,7 @@
   {
    "name": "超级玛丽17号",
    "type": "重疾险",
-   "company": "君龙人寿",
+   "company": "复星联合健康保险",
    "is_active": true,
    "id": "noid-6c583df36773",
    "validity_status": "信息缺失"
@@ -2905,7 +2890,7 @@
   {
    "name": "超级玛丽15号",
    "type": "重疾险",
-   "company": "君龙人寿",
+   "company": "复星联合健康保险",
    "is_active": true,
    "id": "noid-072775739ab6",
    "validity_status": "信息缺失"
@@ -2945,7 +2930,7 @@
   {
    "name": "增多多10号",
    "type": "寿险",
-   "company": "人保养老保险",
+   "company": "富德生命人寿",
    "is_active": true,
    "id": "noid-6bc92e6361c1",
    "validity_status": "信息缺失"
@@ -3007,14 +2992,6 @@
    "validity_status": "信息缺失"
   },
   {
-   "name": "达尔文宝贝计划12号",
-   "type": "重疾险",
-   "company": "平安人寿保险",
-   "is_active": true,
-   "id": "noid-692b350259f2",
-   "validity_status": "信息缺失"
-  },
-  {
    "name": "安享健康保险产品计划",
    "type": "健康险",
    "company": "中美大都会人寿",
@@ -3025,7 +3002,7 @@
   {
    "name": "达尔文宝贝计划12号",
    "type": "重疾险",
-   "company": "人保养老保险",
+   "company": "阳光人寿保险",
    "is_active": true,
    "id": "noid-9444fe00b68b",
    "validity_status": "信息缺失"
@@ -3145,7 +3122,7 @@
   {
    "name": "增多多9号",
    "type": "寿险",
-   "company": "人保养老保险",
+   "company": "富德生命人寿",
    "is_active": true,
    "id": "noid-27b2f391feac",
    "validity_status": "信息缺失"
@@ -3185,7 +3162,7 @@
   {
    "name": "小淘气1号",
    "type": "少儿重疾险",
-   "company": "招商信诺人寿",
+   "company": "招商仁和人寿",
    "is_active": true,
    "id": "noid-49cbd099371f",
    "validity_status": "信息缺失"
@@ -3217,7 +3194,7 @@
   {
    "name": "微医保",
    "type": "医疗险",
-   "company": "新华人寿保险",
+   "company": "微民保险",
    "is_active": true,
    "id": "noid-e8eb43601404",
    "validity_status": "信息缺失"
@@ -3257,17 +3234,9 @@
   {
    "name": "小淘气2号",
    "type": "少儿重疾险",
-   "company": "华贵人寿",
+   "company": "招商仁和人寿",
    "is_active": true,
    "id": "noid-6e9ae6910fbe",
-   "validity_status": "信息缺失"
-  },
-  {
-   "name": "小淘气5号重疾险",
-   "type": "重疾险",
-   "company": "华贵人寿",
-   "is_active": true,
-   "id": "noid-65486728b64b",
    "validity_status": "信息缺失"
   },
   {
@@ -3297,7 +3266,7 @@
   {
    "name": "微医保・百万医疗险",
    "type": "医疗险",
-   "company": "人保养老保险",
+   "company": "微民保险",
    "is_active": true,
    "id": "noid-3328a46315a5",
    "validity_status": "信息缺失"
@@ -3481,7 +3450,7 @@
   {
    "name": "性价比高的小淘气2号",
    "type": "少儿重疾险",
-   "company": "复星联合健康保险",
+   "company": "招商仁和人寿",
    "is_active": true,
    "id": "noid-e77526d2f774",
    "validity_status": "信息缺失"
@@ -3553,7 +3522,7 @@
   {
    "name": "微医保少儿长期重疾险",
    "type": "重疾险",
-   "company": "人保养老保险",
+   "company": "微民保险",
    "is_active": true,
    "id": "noid-ea9fa2b0c4aa",
    "validity_status": "信息缺失"
@@ -3715,17 +3684,9 @@
   {
    "name": "超级玛丽18号",
    "type": "重疾险",
-   "company": "中国人民健康保险",
+   "company": "复星联合健康保险",
    "is_active": true,
    "id": "noid-4c73998f0112",
-   "validity_status": "信息缺失"
-  },
-  {
-   "name": "小顽童8号意外险",
-   "type": "意外险",
-   "company": "平安人寿保险",
-   "is_active": true,
-   "id": "noid-7a0775f8203f",
    "validity_status": "信息缺失"
   },
   {
@@ -3951,7 +3912,7 @@
   {
    "name": "平安e生保2026百万医疗险",
    "type": "医疗险",
-   "company": "平安人寿保险",
+   "company": "平安健康保险",
    "is_active": false,
    "id": "gen-58b772b89f97",
    "validity_status": "已停售",
@@ -4655,6 +4616,76 @@
    "is_active": true,
    "validity_status": "信息缺失",
    "id": "gen-775b96531a27"
+  },
+  {
+   "name": "超级玛丽12号",
+   "type": "重疾险",
+   "company": "君龙人寿",
+   "id": "gen-9e97f814688a",
+   "validity_status": "信息缺失"
+  },
+  {
+   "name": "超级玛丽13号",
+   "type": "重疾险",
+   "company": "君龙人寿",
+   "id": "gen-247141142175",
+   "validity_status": "信息缺失"
+  },
+  {
+   "name": "大黄蜂15号",
+   "type": "重疾险",
+   "company": "北京人寿",
+   "id": "gen-90fe9fe61099",
+   "validity_status": "信息缺失"
+  },
+  {
+   "name": "小顽童8号",
+   "type": "意外险",
+   "company": "中国平安",
+   "id": "gen-c2289c43b023",
+   "validity_status": "信息缺失"
+  },
+  {
+   "name": "超级玛丽16号",
+   "type": "重疾险",
+   "company": "君龙人寿",
+   "id": "gen-3f68280a889d",
+   "validity_status": "信息缺失"
+  },
+  {
+   "name": "超级玛丽11号",
+   "type": "重疾险",
+   "company": "君龙人寿",
+   "id": "gen-fe64951862e8",
+   "validity_status": "信息缺失"
+  },
+  {
+   "name": "小淘气6号",
+   "type": "重疾险",
+   "company": "招商信诺",
+   "id": "gen-077026e9c9e0",
+   "validity_status": "信息缺失"
+  },
+  {
+   "name": "完美人生8号",
+   "type": "重疾险",
+   "company": "复星联合健康",
+   "id": "gen-e4d01ef48ae6",
+   "validity_status": "信息缺失"
+  },
+  {
+   "name": "养多多7号",
+   "type": "年金险",
+   "company": "招商仁和",
+   "id": "gen-b3623e18450b",
+   "validity_status": "信息缺失"
+  },
+  {
+   "name": "小淘气5号",
+   "type": "重疾险",
+   "company": "招商信诺",
+   "id": "gen-5fa316b993b6",
+   "validity_status": "信息缺失"
   }
  ]
 }

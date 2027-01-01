@@ -107,9 +107,12 @@ helpful"), and ask whether it would read the same with another name.
 
 ## Before you hand over
 
-Put everything the user told you in one file, without the posting, and run `scripts/facts.mjs notes.md draft.md`. A line that says "was not in
-the original" is the employer or job from the posting, or something you made up. "Gone" is something you left out, perhaps on purpose.
-The script does not know that "led" is more than "helped", so compare the verbs yourself.
+Compare the draft with the user's message or source notes directly. If you need a file for the fact check, create a private temporary file
+outside the project and version control with only the facts needed for the check, run `scripts/facts.mjs <temp-notes> draft.md --redact`, and
+delete both temporary files afterwards. Do not make a persistent `notes.md` copy of a CV, cover letter or profile: never copy NIK, full home
+address, phone number, referee details, salary history or other sensitive personal data into a file that could be committed or shared.
+A line that says "was not in the original" is the employer or job from the posting, or something you made up. "Gone" is something you left
+out, perhaps on purpose. The script does not know that "led" is more than "helped", so compare the verbs yourself.
 
 After the text, list the open questions, the requirements the user does not meet, and any gap in the dates.
 
@@ -119,7 +122,7 @@ After the text, list the open questions, the requirements the user does not meet
 
 **About / LinkedIn profile.** First person: what the person does, two or three concrete facts, what they want next. Keep the draft's paragraph breaks and any sentence about what they enjoy or want to learn; rephrase the generic phrase, do not delete the sentence. A direct close is fine: "If you're working on solar or EV projects, send me a message."
 
-**Privacy and fairness.** Do not add a full home address, NIK, religion, marital status, photo, referee phone number or salary history unless the employer formally asks and the user agrees. Do not add a referee's contact details without their consent. Keep gaps in dates visible and explain them in the user's own words.
+**Privacy and fairness.** Do not add a full home address, NIK, religion, marital status, photo, referee phone number or salary history unless the employer formally asks and the user agrees. Do not add a referee's contact details without their consent. Keep gaps in dates visible and explain them in the user's own words. Work from the user's message in memory where possible; any temporary notes file must be outside the repository, permission-restricted and deleted after the check.
 
 ## Second pass for this medium
 

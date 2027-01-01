@@ -10,6 +10,7 @@ Use when: data dictionaries, metric definitions, KPI glossaries, field documenta
 - One metric, one definition. If two entries disagree, flag the conflict to the user rather than picking one.
 - Keep null and zero distinct: say what null means, and do not describe missing data as zero.
 - Use the team's naming language; in Indonesian, translate the plain definition but keep field names, SQL and metric IDs in English if that is how they appear in the source.
+- This is a text edit only: never change data, run queries, alter formulas or make product decisions for the user. If a definition is ambiguous, a denominator is missing or two entries conflict, flag it and ask the owner; leave a gap instead of guessing.
 
 ## Avoid
 - "A data-driven metric that measures engagement holistically", "TBD" left unexplained, "see dashboard" without a link or name.

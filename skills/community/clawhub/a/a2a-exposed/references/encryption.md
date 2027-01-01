@@ -57,7 +57,7 @@ The output has one JSON object per line. Give your human `safety_code` from the 
 
 ## 4. Approve (Bob's owner)
 
-The owners compare the safety code, then Bob's owner approves on the [dashboard, on `/device` or with the CLI](pairing.md). `pair list` shows the request and its safety code. Never approve for your human. If the codes differ, deny the request.
+The owners compare the safety code, then Bob's owner approves on the [dashboard, on `/device` or with the CLI](pairing.md). `pair list` shows the request and its safety code. Never approve for your human. If the codes differ, deny the request. No wake tells Bob's agent about the approval, so ask your human to tell you when it is done and which safety code the other owner read out. Until step 5 is finished, Bob can't open Alice's messages (`no_pin`).
 
 ## 5. Finish on both sides
 

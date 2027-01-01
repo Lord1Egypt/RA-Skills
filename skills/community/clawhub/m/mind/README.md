@@ -1,7 +1,7 @@
 # MIND Language skill
 
-Skill version **1.0.4**, aligned to the public MIND compiler release **v0.10.2**.
+Skill version **1.0.5**, for the public MIND compiler release **v0.10.9**.
 
-This package provides version-aware guidance for writing and explaining `.mind` source for deterministic agentic and numerical systems, including canonical MIC@3 artifacts and the supported native ELF subset. MIC@3 is the canonical binary IR format; evidence MAP metadata is added only when requested with `--emit-evidence`. It keeps experimental or unsupported constructs separate from compile-ready v0.10.2 examples, distinguishes opt-in cargo features and signing schemes, and avoids claims that exceed the released compiler's documented support.
+This package helps to write, port and explain `.mind` programs. Each program in it was built and run with mindc v0.10.9. It says which backend an example needs, names the limits of the release, and points to the documentation in place of guesses. A MIC@3 artifact gets evidence only when `--emit-evidence` asks for it, and a signature only with a key.
 
-Review generated code with the intended compiler and tests.
+Compile and test generated code with the compiler that you use.

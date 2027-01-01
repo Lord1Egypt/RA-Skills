@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0.8 (2027-01-01)
+
+- **主口令与恢复钥匙红线（用户主权）**：SKILL.md「边界」新增「主口令与恢复钥匙（用户主权红线）」——AI 不得代设加密库 `init` / `migrate` / `reset-password` 的主口令，不得把主口令写进命令行参数、环境变量、对话或记忆；恢复钥匙生成后必须交到用户手里（`--recovery-key-out <用户指定文件>`），AI 只告知路径，不得读取、复制、留存或转述。`references/faq.md` / `references/trust-card.md` / `references/cli-reference.md` / `USER_GUIDE.md` 同步。
+- **help caution**：`init --password-stdin`、`migrate --password / --password-stdin`、`reset-password --password / --new-password / --password-stdin` 与 `--recovery-key-out` 的风险提示补充「主口令须由用户本人设置，AI 不得代设」「恢复钥匙由用户本人接管」；行为不变。
+- **非交互运行提示**：非交互来源（`--password` / `--password-stdin` / `YOTTA_MEMORY_PASS`）设置口令时，`init` / `migrate` / `reset-password` 在 stderr 追加同一提示；非 TTY 且无口令的报错也追加该提示。参数、退出码与 stdout 不变。
+- 兼容性：记忆格式、索引格式、CLI 参数、MCP 工具和退出码不变；1.0.7 可直接升级。
+
 ## v1.0.7 (2026-12-26)
 
 - **智能体主动装 CLI**：开工第 0 步改为版本不一致或 PATH 无 CLI 时由智能体直接执行 `npm i -g @yottameta/yotta-memory@<技能版本>`，不再把安装推给用户；仅全局安装确实不可用时用精确版本 `npx` 兜底并告知。明确普通安装器 / ClawHub / 渠道安装器安装后没有 `bin/`，只有实际存在随包脚本时才使用。

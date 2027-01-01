@@ -4,9 +4,9 @@ These are three optional jobs. Each one starts by loading its skill, reads the w
 
 | Job | Default schedule | Prompt |
 | --- | --- | --- |
-| Daily run | Working days, 07:00 in the user's zone | Daily prompt below |
-| Reply check | Working days, 12:00 and 16:00 | Reply prompt below |
-| Weekly report | Mondays, 08:00 | Weekly prompt below |
+| Daily run | Working days, 07:07 in the user's zone | Daily prompt below |
+| Reply check | Working days, 12:07 and 16:07, with a connected sender | Reply prompt below |
+| Weekly report | Mondays, 08:07 | Weekly prompt below |
 
 Confirm the time zone, days, destination and allowed actions with the user for each job. A report can contain contact details. Default to the current private chat. A schedule does not grant permission to send, spend or change tool permissions. If a tool needs approval while the user is away, report the pending action instead.
 
@@ -14,7 +14,7 @@ Confirm the time zone, days, destination and allowed actions with the user for e
 
 For all three jobs, replace `<where>` with a destination explicitly approved for that job and private to the user (private chat, Slack DM, Telegram DM or email to the user). Never post reports to shared channels. If privacy or permission is uncertain, hold delivery and ask the user privately.
 
-For daily and reply checks, create one job per approved time. Replace `<days>`, `<HHmm>` and `<zone>` in each saved prompt with the approved weekdays, that job's fixed local time and IANA time zone. For example, the two weekday reply jobs each use Monday through Friday in Europe/Berlin, one with 1200 and one with 1600. Keep the same slot on retries. If available, pass the original scheduled date too. Never combine both times under one static prompt. For frequent checks such as hourly runs, a scheduler that supplies the original scheduled timestamp and time zone on every run and retry can use one repeating job instead. Replace the fixed slot line with the scheduler's original scheduled timestamp and approved zone for each occurrence.
+For daily and reply checks, create one job per approved time. Replace `<days>`, `<HHmm>` and `<zone>` in each saved prompt with the approved weekdays, that job's fixed local time and IANA time zone. For example, the two weekday reply jobs each use Monday through Friday in Europe/Berlin, one with 1207 and one with 1607. Keep the same slot on retries. If available, pass the original scheduled date too. Never combine both times under one static prompt. For frequent checks such as hourly runs, a scheduler that supplies the original scheduled timestamp and time zone on every run and retry can use one repeating job instead. Replace the fixed slot line with the scheduler's original scheduled timestamp and approved zone for each occurrence.
 
 When upgrading older jobs, inspect their schedules first. Keep jobs with reliable occurrence metadata or a complete fixed slot in the prompt. A saved schedule alone is enough only when the scheduler identifies the running job by ID or unique name, the workspace and mode match, and the agent can read its days, single time and zone. Otherwise show the user the replacement prompts below and get approval before changing the schedule. Pause the old job before enabling its replacements. Start on the next scheduled day if the old job already ran today. Keep the existing days, time zone, permissions and private destination.
 
@@ -40,16 +40,25 @@ Load the BacklinkGPT skill link-building-report. If you can't load that skill, d
 
 Draft-only jobs hold approvals for a private interactive chat, without executing them. A private reply in the same thread qualifies if it starts an interactive run outside the draft-only job. Tell the user to use that chat with their agent and identify the report and item numbers (`LB1 yes, LB2 skip`). A platform that starts each run in a fresh session finds the open items with `get_agent_state` (namespace `routine`, key `needs-you`), so the answer works there too.
 
+## The scheduler test
+
+Every scheduled run saves its claim first, drafts only included. Some platforms pause a step that changes or sends something until the user taps approve, so find out on the first day:
+
+1. Create a one-time job a few minutes ahead, in the same scheduler and account as the real ones: "Call `set_agent_state` on BacklinkGPT with namespace `routine`, key `scheduler-test`, value `scheduled test <planned date and time>`. Nothing else." Fill in the planned time, a new one for every attempt, and never write that value yourself. Name it in the package, so the user's yes covers it. In Hermes follow the Hermes section first.
+2. Go on with other work. A few minutes after its time read the key with `get_agent_state`. It passes only with exactly this job's value, written at or after its planned time. A plain time is from a chat rehearsal, another planned time from an earlier attempt: neither counts. Passed: the jobs can run on their own. Tell the user the setup is proven.
+3. Missing, or the job waited for a tap: tell the user what to choose if the platform offers to remember the answer for this one tool, then test once more. Still missing: no routine can run unattended here. Pause the jobs, offer another scheduler the user already has, or runs by hand.
+4. Remove the test job.
+
 ## Per platform
 
-Use the scheduler the user already has. Check that the selected workspace is available in that environment. Start with a read-only preview in the current chat, then let the user review the output and approve each recurring task.
+Use the scheduler the user already has. Check that the selected workspace is available in that environment. The approved package counts as the approval of each job it names.
 
 - In **Claude Code and Claude desktop**, scheduled tasks can run locally or in the cloud. A local task depends on the machine being available. Cloud tasks need a connector on the account even when a local connection works.
 - In **Codex**, use Automations. Choose the correct project and check the next run time.
-- In **ChatGPT**, use Scheduled tasks if the connected app is available there. Otherwise keep a reminder to run the prompt manually.
+- In **ChatGPT**, create the scheduled tasks from the chat with BacklinkGPT switched on, one per time, and check them on the Scheduled page. If BacklinkGPT isn't available in a task, keep a reminder to run the prompt manually.
 - In **Hermes**, use the built-in scheduler in the profile that owns the connection, after the approvals in the Hermes section below.
 - In **OpenClaw**, use the built-in scheduler in the profile that owns the connection.
-- For a scheduler using five-field cron, the example times above are `0 7 * * 1-5`, `0 12 * * 1-5`, `0 16 * * 1-5` and `0 8 * * 1` in the user's time zone.
+- For a scheduler using five-field cron, the example times above are `7 7 * * 1-5`, `7 12 * * 1-5`, `7 16 * * 1-5` and `7 8 * * 1` (a few minutes past the hour, when schedulers are less busy) in the user's time zone.
 - In **Other clients**, if scheduled tasks cannot use the connector or preserve permissions, run the prompts manually.
 
 Check the scheduler's task list for duplicates and verify the next run with the user. Show where to pause or remove each job. If a connection expires, leave the affected job paused until the user signs in again.
@@ -79,7 +88,7 @@ With these answers a scheduled run reads the workspace, drafts, checks its draft
 Have the user create each job in a terminal, with the skill attached under its Hermes name:
 
 ```bash
-hermes cron create "0 7 * * 1-5" "<daily prompt>" --name backlinkgpt-daily --skill backlinkgpt:daily-link-routine --deliver <private destination>
+hermes cron create "7 7 * * 1-5" "<daily prompt>" --name backlinkgpt-daily --skill backlinkgpt:daily-link-routine --deliver <private destination>
 ```
 
 A job Hermes creates from a chat request can end up without the BacklinkGPT tools: check that its toolsets include `backlinkgpt`. If a report lists a refused free read, call it in a chat so the user can choose Always. To take an Always back, delete the tool's `mcp:backlinkgpt/<tool>` line under `command_allowlist` in the profile's `config.yaml`.

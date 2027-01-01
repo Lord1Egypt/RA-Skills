@@ -1,6 +1,6 @@
 ---
 name: redfin-property-data
-description: Search Redfin listings for sale, sold or for rent, pull one property in full with the Redfin Estimate and MLS fact sheet, and read housing-market stats for a region. 3 endpoints, 1 credit each.
+description: Search Redfin listings for sale, sold or for rent, pull one property in full with the Redfin Estimate and MLS fact sheet, and read housing-market stats for a region. 3 endpoints, 1 credit each (2 from January 31, 2027).
 version: 1.0.0
 tags: redfin, real-estate, property-data, mls, listings, home-prices, housing-market, comparable-sales, rentals, sold-homes, redfin-estimate, property-search, investment-research, agents, langchain, crewai, autogen, structured-data, json, ai-agents
 metadata:
@@ -43,7 +43,7 @@ call below. The whole path from nothing to a working key is self-serve:
 
 1. Sign up at [dashboard.scavio.dev](https://dashboard.scavio.dev/sign-up?utm_source=agent-skills&utm_medium=skill&utm_campaign=redfin-property-data) - email or Google, no card required.
 2. A key is created for the account automatically at signup. It is on the dashboard under API Keys, ready to copy.
-3. A new account starts with 50 credits. Endpoints in this skill cost 1 credit each unless the table below says otherwise.
+3. A new account starts with 50 credits. Endpoints in this skill cost 1 credit each (2 from January 31, 2027).
 
 When the balance runs out the API answers `402` with a JSON body carrying
 `billing_url`. Topping up needs no code change - the same key keeps working.
@@ -58,13 +58,13 @@ Authorization: Bearer $SCAVIO_API_KEY
 
 ## Endpoints
 
-Base URL: `https://api.scavio.dev`. All paths are under `/api/v1/redfin`. Every endpoint costs **1 credit**.
+Base URL: `https://api.scavio.dev`. All paths are under `/api/v1/redfin`. Every endpoint costs **1 credit** (2 from January 31, 2027).
 
 | Endpoint | Credits | What it returns |
 |---|---|---|
-| `POST /api/v1/redfin/search` | 1 | Listings, up to 350 per page, page-paginated |
-| `POST /api/v1/redfin/property` | 1 | One listing in full, with the Redfin Estimate and comps |
-| `POST /api/v1/redfin/market` | 1 | Housing-market statistics for a region |
+| `POST /api/v1/redfin/search` | 1 (2 from January 31, 2027) | Listings, up to 350 per page, page-paginated |
+| `POST /api/v1/redfin/property` | 1 (2 from January 31, 2027) | One listing in full, with the Redfin Estimate and comps |
+| `POST /api/v1/redfin/market` | 1 (2 from January 31, 2027) | Housing-market statistics for a region |
 
 `/property` and `/market` read the property or region **page**, whose inlined request cache replaces the roughly 40 internal calls that page made - which is why they cost the same as a search.
 
@@ -122,7 +122,7 @@ Rules the endpoint enforces:
 
 - `location` **or** (`region_id` **and** `region_type`).
 - `sold_within_days` requires `listing_status: sold`. It only ever widens what `listing_status` already chose, so it is rejected elsewhere rather than silently ignored.
-- `max_days_on_market` and `min_days_on_market` **cannot be combined**. Redfin expresses both through a single upstream parameter, so sending both would send the max and quietly drop the min.
+- `max_days_on_market` and `min_days_on_market` **cannot be combined**. Redfin expresses both through a single source-site parameter, so sending both would send the max and quietly drop the min.
 - Every numeric filter is truncated into the underlying query, so **fractional bounds are rejected** - `1.5` baths would have silently become `1`.
 
 ### Property (`/property`)
@@ -185,11 +185,11 @@ Every response uses the envelope `{ data, response_time, credits_used, credits_r
 - **property** - price, Redfin Estimate and rental estimate, the complete MLS fact sheet, price and tax history, listing agents, open houses, schools, climate risk, walkability and location scores, sun exposure, monthly weather, permits, zoning, comparable sales and photos.
 - **market** - median list and sale price, price per sqft, sale-to-list ratio, average offers and days on market, year-over-year movement, Redfin's 0-100 compete score, live inventory by property type, median price and active listings per bedroom count, and Redfin agent presence with an aggregate rating.
 
-**`days_on_market` is always `null` on `/search`.** The upstream payload has no such key. Do not report it as populated, do not infer it from a listing date, and if the user needs time-on-market, use `/market` (which publishes an average for the region) or `min_days_on_market` / `max_days_on_market` as filters.
+**`days_on_market` is always `null` on `/search`.** The source payload has no such key. Do not report it as populated, do not infer it from a listing date, and if the user needs time-on-market, use `/market` (which publishes an average for the region) or `min_days_on_market` / `max_days_on_market` as filters.
 
 ## Guardrails
 
-- Every call is 1 credit, including a 350-row page. Prefer one wide page over several narrow ones.
+- Every call is 1 credit (2 from January 31, 2027), including a 350-row page. Prefer one wide page over several narrow ones.
 - **Never pass a city name as `location`.** If the user says "Austin", resolve it to a redfin.com region URL or a ZIP first, or ask them for one - a name will not work and there is no name-lookup endpoint here.
 - Never treat a ZIP as a `region_id`. It will resolve to a different city and return plausible-looking data for the wrong place.
 - `sold_within_days` only makes sense with `listing_status: sold`. Do not send it with a for-sale or rental search.
@@ -206,7 +206,7 @@ Every response uses the envelope `{ data, response_time, credits_used, credits_r
 - `401` means the API key is invalid or missing. Check `SCAVIO_API_KEY`.
 - `404` means the property or region does not resolve. Re-check the id or URL.
 - `429` means rate or usage limit exceeded. Wait before retrying. See [rate limits](https://scavio.dev/docs/rate-limits?utm_source=agent-skills&utm_medium=skill&utm_campaign=redfin-property-data).
-- `502` / `503` mean upstream is temporarily unavailable - wait a few seconds and retry.
+- `502` / `503` mean the source site is temporarily unavailable - wait a few seconds and retry.
 - If a search returns nothing, relax the price, bed or property-type filters before assuming the region is empty.
 - If `SCAVIO_API_KEY` is not set, prompt the user to export it before continuing.
 

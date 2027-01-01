@@ -1,0 +1,19 @@
+{
+  "field": "Engraving",
+  "expected": [
+    {
+      "variant_id": 4108,
+      "quantity": 1,
+      "properties": {
+        "Engraving": "LYN"
+      }
+    },
+    {
+      "variant_id": 4108,
+      "quantity": 2,
+      "properties": {
+        "Engraving": "玥"
+      }
+    }
+  ]
+}

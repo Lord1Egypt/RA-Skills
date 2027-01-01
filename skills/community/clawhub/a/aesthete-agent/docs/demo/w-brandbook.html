@@ -152,6 +152,25 @@ label input,label select{display:block;width:100%;min-height:44px;margin-top:6px
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+/* motion tokens (0.77) */
+:root{--dur-fast:180ms;--dur-mid:320ms;--dur-slow:640ms;--ease-out:cubic-bezier(.22,.61,.36,1)}
+[data-reveal]{opacity:1}
+.motion-ready [data-reveal]{opacity:0;transform:translateY(14px);
+  transition:opacity var(--dur-slow) var(--ease-out),transform var(--dur-slow) var(--ease-out)}
+.motion-ready [data-reveal].is-in{opacity:1;transform:none}
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion: no-preference){
+    .rule-grow{transform-origin:left;animation:rule-grow linear both;
+      animation-timeline:view();animation-range:entry 0% cover 30%}
+    @keyframes rule-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  }
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  [data-reveal]{opacity:1!important;transform:none!important}
+}
+
+
 
 h1{{font-size:clamp(64px,10vw,150px);letter-spacing:-.02em;line-height:.95}}
 .logos{{border-top:3px solid var(--ink)}}
@@ -159,16 +178,42 @@ h1{{font-size:clamp(64px,10vw,150px);letter-spacing:-.02em;line-height:.95}}
 </style></head>
 <body>
 <a class="skip" href="#main">跳到主内容</a>
-<main id="main"><header class="hero noart"><div class="hero-copy"><p class="kicker">Brandbook / 2026</p><h1>AESTHETE</h1>
-<p class="dek">一份最小品牌手册：标志、色板、字阶、用法。规则越少，执行越一致。</p><div class="hmeta"></div></div></header><section id="logos"><div class="wrap"><div class="shead"><h2>标志</h2><p class="dek">标志只有一个字标，不加图形。</p></div><div class="logos"><div class="logo">AESTHETE<small>主字标 / 全大写</small></div><div class="logo">Aesthete<small>标题 / 首字母大写</small></div><div class="logo">æ<small>社交头像 / 单字</small></div><div class="logo">AES<small>小尺寸 / 三字母</small></div><div class="logo">a.<small>印章 / 句点</small></div><div class="logo">A—<small>分隔符 / 破折号</small></div></div></div></section><section id="color"><div class="wrap"><div class="shead"><h2>色板</h2><p class="dek">三角色：纸、墨、一个强调。</p></div><div class="swatches"><span class="sw"><i style="background:#F2F0EA"></i>纸 #F2F0EA</span><span class="sw"><i style="background:#141414"></i>墨 #141414</span><span class="sw"><i style="background:#1F3FBF"></i>强调 #1F3FBF</span><span class="sw"><i style="background:#C9CCD2"></i>线 #C9CCD2</span><span class="sw"><i style="background:#5F6670"></i>雾 #5F6670</span></div></div></section><section id="type"><div class="wrap"><div class="shead"><h2>字阶</h2><p class="dek">五档，不再增加。</p></div><div class="tbl"><table><thead><tr><th>层级</th><th>字号</th><th>行高</th><th>用途</th></tr></thead><tbody><tr><td class="num" data-label="层级">Display</td><td data-label="字号">76</td><td data-label="行高">0.95</td><td data-label="用途">标题</td></tr><tr><td class="num" data-label="层级">H1</td><td data-label="字号">44</td><td data-label="行高">1.05</td><td data-label="用途">页面主标</td></tr><tr><td class="num" data-label="层级">H2</td><td data-label="字号">28</td><td data-label="行高">1.15</td><td data-label="用途">章节</td></tr><tr><td class="num" data-label="层级">Body</td><td data-label="字号">15</td><td data-label="行高">1.7</td><td data-label="用途">正文</td></tr><tr><td class="num" data-label="层级">Meta</td><td data-label="字号">12</td><td data-label="行高">1.4</td><td data-label="用途">图注 / 标签</td></tr></tbody></table></div></div></section><section id="rules"><div class="wrap"><div class="shead"><h2>用法</h2></div><p class="dek">标志四周至少留一个字高的空白；不要加描边、阴影、渐变。</p><p class="dek">强调色只用于一个动作或一个数据点；大面积底色只用纸色。</p><p class="dek">标题左对齐；不要居中三卡；不要圆角卡片；不要用第二套无衬线。</p><p class="dek">所有数字用 tabular；所有中文标点用全角；行长不超过 34em。</p></div></section></main>
+<main id="main"><header class="hero noart" data-reveal><div class="hero-copy"><p class="kicker">Brandbook / 2026</p><h1>AESTHETE</h1>
+<p class="dek">一份最小品牌手册：标志、色板、字阶、用法。规则越少，执行越一致。</p><div class="hmeta"></div></div></header><section id="logos" data-reveal><div class="wrap"><div class="shead"><h2>标志</h2><p class="dek">标志只有一个字标，不加图形。</p></div><div class="logos"><div class="logo">AESTHETE<small>主字标 / 全大写</small></div><div class="logo">Aesthete<small>标题 / 首字母大写</small></div><div class="logo">æ<small>社交头像 / 单字</small></div><div class="logo">AES<small>小尺寸 / 三字母</small></div><div class="logo">a.<small>印章 / 句点</small></div><div class="logo">A—<small>分隔符 / 破折号</small></div></div></div></section><section id="color" data-reveal><div class="wrap"><div class="shead"><h2>色板</h2><p class="dek">三角色：纸、墨、一个强调。</p></div><div class="swatches"><span class="sw"><i style="background:#F2F0EA"></i>纸 #F2F0EA</span><span class="sw"><i style="background:#141414"></i>墨 #141414</span><span class="sw"><i style="background:#1F3FBF"></i>强调 #1F3FBF</span><span class="sw"><i style="background:#C9CCD2"></i>线 #C9CCD2</span><span class="sw"><i style="background:#5F6670"></i>雾 #5F6670</span></div></div></section><section id="type" data-reveal><div class="wrap"><div class="shead"><h2>字阶</h2><p class="dek">五档，不再增加。</p></div><div class="tbl"><table><thead><tr><th>层级</th><th>字号</th><th>行高</th><th>用途</th></tr></thead><tbody><tr><td class="num" data-label="层级">Display</td><td data-label="字号">76</td><td data-label="行高">0.95</td><td data-label="用途">标题</td></tr><tr><td class="num" data-label="层级">H1</td><td data-label="字号">44</td><td data-label="行高">1.05</td><td data-label="用途">页面主标</td></tr><tr><td class="num" data-label="层级">H2</td><td data-label="字号">28</td><td data-label="行高">1.15</td><td data-label="用途">章节</td></tr><tr><td class="num" data-label="层级">Body</td><td data-label="字号">15</td><td data-label="行高">1.7</td><td data-label="用途">正文</td></tr><tr><td class="num" data-label="层级">Meta</td><td data-label="字号">12</td><td data-label="行高">1.4</td><td data-label="用途">图注 / 标签</td></tr></tbody></table></div></div></section><section id="rules" data-reveal><div class="wrap"><div class="shead"><h2>用法</h2></div><p class="dek">标志四周至少留一个字高的空白；不要加描边、阴影、渐变。</p><p class="dek">强调色只用于一个动作或一个数据点；大面积底色只用纸色。</p><p class="dek">标题左对齐；不要居中三卡；不要圆角卡片；不要用第二套无衬线。</p><p class="dek">所有数字用 tabular；所有中文标点用全角；行长不超过 34em。</p></div></section></main>
 
 <footer class="wrap" style="padding-block:26px;border-top:1px solid var(--line);font:400 12px/1.7 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)">BRANDBOOK / AESTHETE 2026 · 演示规范</footer>
 <dialog id="lb"><img id="li" alt="" width="1200" height="900"><div class="dcap"><span id="lc"></span><button onclick="document.getElementById('lb').close()">关闭</button></div></dialog>
 <script>
 const lb=document.getElementById('lb'), li=document.getElementById('li'), lc=document.getElementById('lc');
+function openLb(el){
+  if (el.startViewTransition) { el.startViewTransition(function(){ el.showModal(); }); }
+  else { el.showModal(); }
+}
 document.querySelectorAll('[data-img]').forEach(a=>a.addEventListener('click',e=>{
-  e.preventDefault(); li.src=a.dataset.img; li.alt=a.dataset.cap; lc.textContent=a.dataset.cap; lb.showModal();
+  e.preventDefault(); li.src=a.dataset.img; li.alt=a.dataset.cap; lc.textContent=a.dataset.cap; openLb(lb);
 }));
 lb.addEventListener('click',e=>{ if(e.target===lb) lb.close(); });
+
+
+(function(){
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) return;
+  var els = document.querySelectorAll('[data-reveal]');
+  if (!('IntersectionObserver' in window) || !els.length) return;
+  document.documentElement.classList.add('motion-ready');
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){ en.target.classList.add('is-in'); io.unobserve(en.target); }
+    });
+  }, {rootMargin:'0px 0px -8% 0px', threshold:0.08});
+  els.forEach(function(el){ io.observe(el); });
+  function revealInView(){
+    document.querySelectorAll('[data-reveal]:not(.is-in)').forEach(function(el){
+      if (el.getBoundingClientRect().top < innerHeight * 0.95) el.classList.add('is-in');
+    });
+  }
+  revealInView();
+  window.addEventListener('scroll', function(){ requestAnimationFrame(revealInView); }, {passive:true});
+})();
 </script>
 </body></html>

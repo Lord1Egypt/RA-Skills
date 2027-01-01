@@ -25,6 +25,13 @@ Use one row per issue. Split mixed items by scope. Status: Pass 通过 · Revise
 
 Record word count and counting rule, applicable page limit, total pages, appendix pages, merged PDF pages and pages visually reviewed. Identify each layout issue by page and figure/table number.
 
+| File / 文件 | Physical pages / 总页数 | Main / 正文 | References / 文献 | Appendix / 附录 | Shared pages / 共页 | Limit and scope / 限额与范围 |
+|---|---|---|---|---|---|---|
+| Main PDF | | | | | | |
+| Merged PDF | | | | | | |
+
+Separate structural warnings and visual evidence. Give page, printed label or page-local table index, row, column, proposed correction and pages to recheck. Mark uninspected pages and undetected sections unverified.
+
 ## Coverage and follow-up / 覆盖与复查
 
 Group reviewed IDs by status. Explain exclusions and name missing materials. Report verification counts and sampling. For revisions include prior ID, changed location, resolution and any new inconsistency.

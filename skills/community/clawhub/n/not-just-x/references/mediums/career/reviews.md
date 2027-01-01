@@ -17,4 +17,6 @@ Use when: performance reviews, self-reviews, recommendation letters, reference d
 
 ## Example
 Before: "Sari is a fantastic team player who always goes above and beyond. She has a great attitude and works well under pressure."
-After: "Sari trained two new cashiers in February and wrote the step-by-step closing checklist they still use. When the card terminal went down on a Saturday, she kept the queue moving by writing receipts by hand. [fill in: how many customers were served that day?]"
+After: "Sari is a team player who works well under pressure and has a great attitude. [fill in: one example of each from the period you worked together?]"
+
+The edit removes "fantastic" and "always goes above and beyond" because the draft gives no example for them. It does not replace them with invented training dates, checklists or incidents; it asks the referee for the evidence.

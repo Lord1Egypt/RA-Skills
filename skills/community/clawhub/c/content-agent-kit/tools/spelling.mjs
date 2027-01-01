@@ -44,6 +44,7 @@ const POLA = [
   ["discuss_about", /\bdiscuss(ed|ing|es)? about\b/gi, (m) => `discuss${m[1] || ""}`],
 ];
 const REPEAT_ALLOWED = new Set(["masing", "tiba", "kadang", "that", "had", "hati", "rata", "sama", "satu", "lain", "macam", "jalan"]);
+const ENGLISH_FALSE_FRIENDS = new Set(["teh"]);
 
 export function checkSpelling(source) {
   const raw = String(source ?? "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
@@ -63,7 +64,7 @@ export function checkSpelling(source) {
     const add = (rule, found, suggestion) => findings.push({ line: index + 1, rule, found: found.trim(), suggestion });
     for (const word of line.matchAll(/[\p{L}]+/gu)) {
       const lower = word[0].toLowerCase();
-      const right = (Object.hasOwn(BAKU, lower) && BAKU[lower]) || (Object.hasOwn(ENGLISH, lower) && ENGLISH[lower]);
+      const right = (Object.hasOwn(BAKU, lower) && BAKU[lower]) || (!ENGLISH_FALSE_FRIENDS.has(lower) && Object.hasOwn(ENGLISH, lower) && ENGLISH[lower]);
       if (right && right.toLowerCase() !== lower && line[word.index - 1] !== "#") add("spelling", word[0], right);
     }
     for (const [rule, regex, fix] of POLA) {
@@ -82,7 +83,7 @@ export function checkSpelling(source) {
   }));
   for (const tag of hashtags) {
     for (const word of tag.words.toLowerCase().split(" ")) {
-      const right = (Object.hasOwn(ENGLISH, word) && ENGLISH[word]) || (Object.hasOwn(BAKU, word) && BAKU[word]);
+      const right = (!ENGLISH_FALSE_FRIENDS.has(word) && Object.hasOwn(ENGLISH, word) && ENGLISH[word]) || (Object.hasOwn(BAKU, word) && BAKU[word]);
       if (right) findings.push({ line: 0, rule: "hashtag_spelling", found: `#${tag.tag}`, suggestion: right });
     }
   }

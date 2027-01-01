@@ -3,87 +3,9 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 16,
   "count": 16,
-  "product_count": 234
+  "product_count": 237
  },
  "products": [
-  {
-   "id": "电梯保场所责任险-257",
-   "name": "电梯保场所责任险",
-   "company": "信泰人寿",
-   "type": "责任险",
-   "subtype": "场所责任险",
-   "premium_per_10k": 146,
-   "min_coverage": 20,
-   "max_coverage": 30,
-   "coverage_period": "长期",
-   "waiting_period": "无",
-   "key_benefits": [
-    "保障全面",
-    "含身故保障",
-    "包含轻症"
-   ],
-   "notes": "信泰人寿出品，场所责任险",
-   "delisting_time": "仍在售",
-   "is_active": true,
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": null,
-   "coverage_period_duration_unit": "long_term",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "在售老品"
-  },
-  {
-   "id": "建筑工程保场所责任险-294",
-   "name": "建筑工程保场所责任险",
-   "company": "长生人寿",
-   "type": "责任险",
-   "subtype": "场所责任险",
-   "premium_per_10k": 115,
-   "min_coverage": 20,
-   "max_coverage": 100,
-   "coverage_period": "长期",
-   "waiting_period": "无",
-   "key_benefits": [
-    "性价比高",
-    "保障全面",
-    "含全残保障"
-   ],
-   "notes": "长生人寿出品，场所责任险",
-   "delisting_time": "仍在售",
-   "is_active": true,
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": null,
-   "coverage_period_duration_unit": "long_term",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "在售老品"
-  },
-  {
-   "id": "公众保公众责任险-991",
-   "name": "公众保公众责任险",
-   "company": "国任财险",
-   "type": "责任险",
-   "subtype": "公众责任险",
-   "premium_per_10k": 125,
-   "min_coverage": 5,
-   "max_coverage": 50,
-   "coverage_period": "按约定",
-   "waiting_period": "无",
-   "key_benefits": [
-    "保费豁免",
-    "等待期短",
-    "包含中症"
-   ],
-   "notes": "国任财险出品，公众责任险",
-   "delisting_time": "仍在售",
-   "is_active": true,
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": null,
-   "coverage_period_duration_unit": null,
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "在售新品"
-  },
   {
    "id": "场所保雇主责任险-202",
    "name": "场所保雇主责任险",
@@ -633,7 +555,7 @@
   {
    "name": "大黄蜂15号",
    "type": "重疾险",
-   "company": "北京人寿",
+   "company": "招商仁和人寿",
    "is_active": false,
    "validity_status": "已停售",
    "validity_reason": "validity_reason: keyword hit: 停售/退市/下架",
@@ -646,23 +568,6 @@
    "coverage_period_guaranteed_renewable": false,
    "id": "noid-ea3185ff16ad",
    "validity_checked_at": "2026-11-05T17:40:10.606257+00:00"
-  },
-  {
-   "name": "守卫者7号",
-   "type": "重疾险",
-   "company": "君龙人寿",
-   "is_active": false,
-   "validity_status": "已停售",
-   "validity_reason": "validity_reason: keyword hit: 停售/下架",
-   "coverage_period": "未明确",
-   "min_coverage": null,
-   "max_coverage": null,
-   "coverage_period_duration_value": null,
-   "coverage_period_duration_unit": null,
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "id": "noid-cb0595545795",
-   "validity_checked_at": "2026-11-05T17:40:10.606260+00:00"
   },
   {
    "name": "星相守",
@@ -684,7 +589,7 @@
   {
    "name": "小淘气6号",
    "type": "重疾险",
-   "company": "招商信诺人寿",
+   "company": "招商仁和人寿",
    "is_active": false,
    "validity_status": "已停售",
    "validity_reason": "validity_reason: keyword hit: 下架",
@@ -701,7 +606,7 @@
   {
    "name": "完美人生8号",
    "type": "重疾险",
-   "company": "复星联合健康保险",
+   "company": "完美人生",
    "is_active": true,
    "validity_status": "在售常规",
    "validity_reason": "5 clean results",
@@ -787,7 +692,7 @@
   {
    "name": "小淘气5号",
    "type": "重疾险",
-   "company": "招商信诺人寿",
+   "company": "招商仁和人寿",
    "is_active": false,
    "validity_status": "已停售",
    "validity_reason": "validity_reason: keyword hit: 停售/下架",
@@ -799,7 +704,9 @@
    "coverage_period_is_lifetime": false,
    "coverage_period_guaranteed_renewable": false,
    "id": "noid-8fac422af659",
-   "validity_checked_at": "2026-11-05T17:40:10.606287+00:00"
+   "validity_checked_at": "2026-11-05T17:40:10.606287+00:00",
+   "validity_status_last_updated": "2026-11-30T16:03:45.442584+00:00",
+   "validity_status_verified_at": "2026-11-30T16:03:45.442584+00:00"
   },
   {
    "name": "星海慧选",
@@ -905,7 +812,7 @@
   {
    "name": "养多多7号",
    "type": "年金险",
-   "company": "招商仁和人寿",
+   "company": "利安人寿",
    "is_active": true,
    "validity_status": "在售老品",
    "validity_reason": "keyword hit: 调整/升级/新增",
@@ -1047,7 +954,7 @@
   {
    "name": "超级玛丽10号",
    "type": "重疾险",
-   "company": "君龙人寿",
+   "company": "复星联合健康保险",
    "is_active": false,
    "validity_status": "已停售",
    "validity_reason": "keyword hit: 下架",
@@ -1081,7 +988,7 @@
   {
    "name": "超级玛丽16号",
    "type": "重疾险",
-   "company": "君龙人寿",
+   "company": "复星联合健康保险",
    "is_active": false,
    "validity_status": "已停售",
    "validity_reason": "validity_reason: keyword hit: 下架",
@@ -1150,7 +1057,7 @@
   {
    "name": "小顽童8号",
    "type": "意外险",
-   "company": "中国平安",
+   "company": "平安人寿保险",
    "is_active": true,
    "coverage_period": "未明确",
    "min_coverage": null,
@@ -1160,7 +1067,9 @@
    "coverage_period_is_lifetime": false,
    "coverage_period_guaranteed_renewable": false,
    "id": "noid-3ea36698e5ac",
-   "validity_status": "信息缺失"
+   "validity_status": "信息缺失",
+   "validity_status_last_updated": "2026-12-05T16:40:46.239110+00:00",
+   "validity_status_verified_at": "2026-12-05T16:40:46.239110+00:00"
   },
   {
    "name": "i无忧2.0",
@@ -1508,7 +1417,7 @@
   {
    "name": "超级玛丽12号",
    "type": "重疾险",
-   "company": "君龙人寿",
+   "company": "复星联合健康保险",
    "is_active": true,
    "validity_status": "在售老品",
    "validity_reason": "keyword hit: 调整/升级/变更/新增",
@@ -1795,7 +1704,7 @@
   {
    "name": "超级玛丽11号",
    "type": "重疾险",
-   "company": "君龙人寿",
+   "company": "复星联合健康保险",
    "is_active": false,
    "validity_status": "已停售",
    "validity_reason": "validity_reason: keyword hit: 下架",
@@ -1853,7 +1762,7 @@
   {
    "name": "超级玛丽13号",
    "type": "重疾险",
-   "company": "君龙人寿",
+   "company": "复星联合健康保险",
    "is_active": true,
    "id": "noid-06f7005bb213",
    "validity_status": "信息缺失"
@@ -1861,7 +1770,7 @@
   {
    "name": "超级玛丽17号",
    "type": "重疾险",
-   "company": "君龙人寿",
+   "company": "复星联合健康保险",
    "is_active": true,
    "id": "noid-6c583df36773",
    "validity_status": "信息缺失"
@@ -1989,7 +1898,7 @@
   {
    "name": "超级玛丽15号",
    "type": "重疾险",
-   "company": "君龙人寿",
+   "company": "复星联合健康保险",
    "is_active": true,
    "id": "noid-072775739ab6",
    "validity_status": "信息缺失"
@@ -2029,7 +1938,7 @@
   {
    "name": "增多多10号",
    "type": "寿险",
-   "company": "人保养老保险",
+   "company": "富德生命人寿",
    "is_active": true,
    "id": "noid-6bc92e6361c1",
    "validity_status": "信息缺失"
@@ -2091,16 +2000,6 @@
    "validity_status": "信息缺失"
   },
   {
-   "name": "达尔文宝贝计划12号",
-   "type": "重疾险",
-   "company": "平安人寿保险",
-   "is_active": true,
-   "id": "noid-692b350259f2",
-   "validity_status": "信息缺失",
-   "validity_status_last_updated": "2026-11-30T16:03:45.442545+00:00",
-   "validity_status_verified_at": "2026-11-30T16:03:45.442545+00:00"
-  },
-  {
    "name": "安享健康保险产品计划",
    "type": "健康险",
    "company": "中美大都会人寿",
@@ -2113,7 +2012,7 @@
   {
    "name": "达尔文宝贝计划12号",
    "type": "重疾险",
-   "company": "人保养老保险",
+   "company": "阳光人寿保险",
    "is_active": true,
    "id": "noid-9444fe00b68b",
    "validity_status": "信息缺失",
@@ -2263,7 +2162,7 @@
   {
    "name": "增多多9号",
    "type": "寿险",
-   "company": "人保养老保险",
+   "company": "富德生命人寿",
    "is_active": true,
    "id": "noid-27b2f391feac",
    "validity_status": "信息缺失",
@@ -2313,7 +2212,7 @@
   {
    "name": "小淘气1号",
    "type": "少儿重疾险",
-   "company": "招商信诺人寿",
+   "company": "招商仁和人寿",
    "is_active": true,
    "id": "noid-49cbd099371f",
    "validity_status": "信息缺失",
@@ -2353,7 +2252,7 @@
   {
    "name": "微医保",
    "type": "医疗险",
-   "company": "新华人寿保险",
+   "company": "微民保险",
    "is_active": true,
    "id": "noid-e8eb43601404",
    "validity_status": "信息缺失",
@@ -2403,22 +2302,12 @@
   {
    "name": "小淘气2号",
    "type": "少儿重疾险",
-   "company": "华贵人寿",
+   "company": "招商仁和人寿",
    "is_active": true,
    "id": "noid-6e9ae6910fbe",
    "validity_status": "信息缺失",
    "validity_status_last_updated": "2026-11-30T16:03:45.442583+00:00",
    "validity_status_verified_at": "2026-11-30T16:03:45.442583+00:00"
-  },
-  {
-   "name": "小淘气5号重疾险",
-   "type": "重疾险",
-   "company": "华贵人寿",
-   "is_active": true,
-   "id": "noid-65486728b64b",
-   "validity_status": "信息缺失",
-   "validity_status_last_updated": "2026-11-30T16:03:45.442584+00:00",
-   "validity_status_verified_at": "2026-11-30T16:03:45.442584+00:00"
   },
   {
    "name": "青云卫2号焕新版",
@@ -2453,7 +2342,7 @@
   {
    "name": "微医保・百万医疗险",
    "type": "医疗险",
-   "company": "人保养老保险",
+   "company": "微民保险",
    "is_active": true,
    "id": "noid-3328a46315a5",
    "validity_status": "信息缺失",
@@ -2683,7 +2572,7 @@
   {
    "name": "性价比高的小淘气2号",
    "type": "少儿重疾险",
-   "company": "复星联合健康保险",
+   "company": "招商仁和人寿",
    "is_active": true,
    "id": "noid-e77526d2f774",
    "validity_status": "信息缺失",
@@ -2773,7 +2662,7 @@
   {
    "name": "微医保少儿长期重疾险",
    "type": "重疾险",
-   "company": "人保养老保险",
+   "company": "微民保险",
    "is_active": true,
    "id": "noid-ea9fa2b0c4aa",
    "validity_status": "信息缺失",
@@ -3008,22 +2897,12 @@
   {
    "name": "超级玛丽18号",
    "type": "重疾险",
-   "company": "中国人民健康保险",
+   "company": "复星联合健康保险",
    "is_active": true,
    "id": "noid-4c73998f0112",
    "validity_status": "信息缺失",
    "validity_status_last_updated": "2026-12-05T16:40:46.239108+00:00",
    "validity_status_verified_at": "2026-12-05T16:40:46.239108+00:00"
-  },
-  {
-   "name": "小顽童8号意外险",
-   "type": "意外险",
-   "company": "平安人寿保险",
-   "is_active": true,
-   "id": "noid-7a0775f8203f",
-   "validity_status": "信息缺失",
-   "validity_status_last_updated": "2026-12-05T16:40:46.239110+00:00",
-   "validity_status_verified_at": "2026-12-05T16:40:46.239110+00:00"
   },
   {
    "name": "大护甲8号意外险",
@@ -3278,7 +3157,7 @@
   {
    "name": "平安e生保2026百万医疗险",
    "type": "医疗险",
-   "company": "平安人寿保险",
+   "company": "平安健康保险",
    "is_active": false,
    "id": "gen-58b772b89f97",
    "validity_status": "已停售",
@@ -4156,6 +4035,96 @@
    "is_active": true,
    "validity_status": "信息缺失",
    "id": "gen-775b96531a27"
+  },
+  {
+   "name": "超级玛丽12号",
+   "type": "重疾险",
+   "company": "君龙人寿",
+   "id": "gen-9e97f814688a",
+   "validity_status": "信息缺失",
+   "validity_status_last_updated": "2026-12-31T16:02:53.626999+00:00",
+   "validity_status_verified_at": "2026-12-31T16:02:53.626999+00:00"
+  },
+  {
+   "name": "超级玛丽13号",
+   "type": "重疾险",
+   "company": "君龙人寿",
+   "id": "gen-247141142175",
+   "validity_status": "信息缺失",
+   "validity_status_last_updated": "2026-12-31T16:02:53.627008+00:00",
+   "validity_status_verified_at": "2026-12-31T16:02:53.627008+00:00"
+  },
+  {
+   "name": "大黄蜂15号",
+   "type": "重疾险",
+   "company": "北京人寿",
+   "id": "gen-90fe9fe61099",
+   "validity_status": "信息缺失",
+   "validity_status_last_updated": "2026-12-31T16:02:53.627011+00:00",
+   "validity_status_verified_at": "2026-12-31T16:02:53.627011+00:00"
+  },
+  {
+   "name": "小顽童8号",
+   "type": "意外险",
+   "company": "中国平安",
+   "id": "gen-c2289c43b023",
+   "validity_status": "信息缺失",
+   "validity_status_last_updated": "2026-12-31T16:02:53.627013+00:00",
+   "validity_status_verified_at": "2026-12-31T16:02:53.627013+00:00"
+  },
+  {
+   "name": "超级玛丽16号",
+   "type": "重疾险",
+   "company": "君龙人寿",
+   "id": "gen-3f68280a889d",
+   "validity_status": "信息缺失",
+   "validity_status_last_updated": "2026-12-31T16:02:53.627015+00:00",
+   "validity_status_verified_at": "2026-12-31T16:02:53.627015+00:00"
+  },
+  {
+   "name": "超级玛丽11号",
+   "type": "重疾险",
+   "company": "君龙人寿",
+   "id": "gen-fe64951862e8",
+   "validity_status": "信息缺失",
+   "validity_status_last_updated": "2026-12-31T16:02:53.627016+00:00",
+   "validity_status_verified_at": "2026-12-31T16:02:53.627016+00:00"
+  },
+  {
+   "name": "小淘气6号",
+   "type": "重疾险",
+   "company": "招商信诺",
+   "id": "gen-077026e9c9e0",
+   "validity_status": "信息缺失",
+   "validity_status_last_updated": "2026-12-31T16:02:53.627017+00:00",
+   "validity_status_verified_at": "2026-12-31T16:02:53.627017+00:00"
+  },
+  {
+   "name": "完美人生8号",
+   "type": "重疾险",
+   "company": "复星联合健康",
+   "id": "gen-e4d01ef48ae6",
+   "validity_status": "信息缺失",
+   "validity_status_last_updated": "2026-12-31T16:02:53.627019+00:00",
+   "validity_status_verified_at": "2026-12-31T16:02:53.627019+00:00"
+  },
+  {
+   "name": "养多多7号",
+   "type": "年金险",
+   "company": "招商仁和",
+   "id": "gen-b3623e18450b",
+   "validity_status": "信息缺失",
+   "validity_status_last_updated": "2026-12-31T16:02:53.627020+00:00",
+   "validity_status_verified_at": "2026-12-31T16:02:53.627020+00:00"
+  },
+  {
+   "name": "小淘气5号",
+   "type": "重疾险",
+   "company": "招商信诺",
+   "id": "gen-5fa316b993b6",
+   "validity_status": "信息缺失",
+   "validity_status_last_updated": "2026-12-31T16:02:53.627021+00:00",
+   "validity_status_verified_at": "2026-12-31T16:02:53.627021+00:00"
   }
  ]
 }

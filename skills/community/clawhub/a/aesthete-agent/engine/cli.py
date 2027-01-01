@@ -149,9 +149,29 @@ def _cmd_scaffold(a):
     return 0 if not errs and ww["pass"] and not p1 else 1
 
 
+def _cmd_build(a):
+    from engine import build as b
+    with open(a.brief, encoding="utf-8") as f:
+        brief = json.load(f)
+    m = b.build(brief, a.world, a.out_dir, a.name, a.audit, a.width, a.height, a.accent)
+    print(json.dumps(m, ensure_ascii=False, indent=1))
+    return 0 if m["ok"] else 1
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="aesthete", description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
+
+    bd = sub.add_parser("build")
+    bd.add_argument("--brief", required=True)
+    bd.add_argument("--world")
+    bd.add_argument("--out-dir", default=".")
+    bd.add_argument("--name")
+    bd.add_argument("--audit", action="store_true")
+    bd.add_argument("--width", type=int, default=1440)
+    bd.add_argument("--height", type=int, default=900)
+    bd.add_argument("--accent")
+    bd.set_defaults(fn=_cmd_build)
 
     sf = sub.add_parser("scaffold")
     sf.add_argument("--brief", required=True)

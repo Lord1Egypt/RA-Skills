@@ -233,9 +233,30 @@ const rules = [
   {
     id: "zh-stock-metaphor", strength: 2,
     why: "A stock metaphor promises insight or transformation instead of saying what the thing does.", fix: "Say what the reader gets, with a number or a concrete task.",
-    find: /揭开[^。！？\n]{0,15}的?面纱|探索[^。！？\n]{0,12}的奥秘|打开[^。！？\n]{0,12}(?:世界|未来|新)的?大门|注入(?:新|强劲|源源不断的?)?(?:活力|动力|动能)|插上(?:腾飞的)?翅膀|按下(?:加速|快进)键|跑出(?:加速度|新速度)/gu,
-    examples: [["这本书将带你揭开人工智能的神秘面纱，打开未来世界的大门。", "这本书用 9 个案例讲推荐系统，每章附一份可运行的代码。"], ["新方案按下加速键，为团队注入强劲动力。", "新方案把审批从 4 步减到 2 步，平均少等一天。"],],
+    find: /揭开[^。！？\n]{0,15}的?面纱|探索[^。！？\n]{0,12}的奥秘|打开[^。！？\n]{0,12}(?:世界|未来|新)的?大门|注入(?:新|强劲|源源不断的?)?(?:活力|动力|动能)|插上(?:腾飞的)?翅膀|按下(?:加速|快进)键|跑出(?:加速度|新速度)|(?:实现|取得|迎来|带来)?质的飞跃/gu,
+    examples: [["这本书将带你揭开人工智能的神秘面纱，打开未来世界的大门。", "这本书用 9 个案例讲推荐系统，每章附一份可运行的代码。"], ["新方案按下加速键，为团队注入强劲动力。", "新方案把审批从 4 步减到 2 步，平均少等一天。"], ["这次改版让产品体验实现了质的飞跃。", "这次改版把结账步骤从 5 步减到 3 步。"]],
     fine: ["门卫打开了仓库的大门。"],
+  },
+  {
+    id: "zh-dash-pile", strength: 2,
+    why: "Two or more dramatic em dashes turn a paragraph into a stage whisper.", fix: "Use full stops and commas; keep one dash only if a real interruption needs it.",
+    measure: (doc) => { const hits = at(doc, /——/gu); return hits.length >= 2 ? hits : []; },
+    examples: [["这不是一次普通的更新——它改变了流程——也改变了团队的分工——更改变了客户的等待时间。", "这次更新把审批从四步减到两步，平均等待从两天降到半天。"], ["价格便宜——功能齐全——服务到位——这就是我们的优势。", "月费 29 元，支持批量导出，工作时间有中文客服。"]],
+    fine: ["他的原话是：“先别急——我们周五再看。”"],
+  },
+  {
+    id: "zh-hype-hook", strength: 2, onlyIn: ["general", "content", "product"],
+    why: "A hype hook promises a complete guide or a shortcut before saying what the text covers.", fix: "Say what the reader gets, with the steps, numbers or limits.",
+    find: /保姆级(?:教程|攻略|指南)?|全网最全|全网首发|干货满满|建议(?:先)?收藏|一文看懂|一分钟(?:带你)?(?:看懂|了解|读完)|看完这篇就够了|手把手教你|零基础也能学会/gu,
+    examples: [["保姆级教程！一文看懂全网最全的报销流程，干货满满，建议收藏。", "报销分三步：贴票、主管签字、财务周二统一打款。"], ["手把手教你零基础也能学会做表格，看完这篇就够了。", "做表格先写三列：日期、项目、金额。"],],
+    fine: ["这份报销说明只有一页，写了三步。"],
+  },
+  {
+    id: "zh-pseudo-insight", strength: 2,
+    why: "It promises a hidden logic or deeper truth instead of naming the cause.", fix: "Say what actually happened and who did it.",
+    find: /背后(?:的)?(?:逻辑|本质|真相)(?:其实)?(?:是|就是|在于)?|本质上(?:是|就是)|真正的(?:核心|关键|问题)在于|归根结底(?:是|就是)/gu,
+    examples: [["这件事背后的本质，其实是组织认知的升级。", "审批卡了四天，因为财务只在周二审核。"], ["真正的核心在于执行，归根结底就是团队愿不愿意改变。", "上周有 4 张单子卡在主管签字，后来改成当天批完。"]],
+    fine: ["仓库背后有一扇小门。"],
   },
 ];
 export default rules.map((r) => ({ lang: "zh", ...r }));

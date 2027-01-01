@@ -1,11 +1,11 @@
 # README and developer docs
-Use when: repository READMEs, API reference, CLI help, test names, changelogs, migration notes and deprecation notices in a codebase.
+Use when: repository READMEs, test names, changelogs, migration notes and deprecation notices in a codebase. For API reference, CLI help and config reference entries, use `api-reference.md`.
 
 ## Specific checks
 - Start with what it is, who it is for, how to install it, and the smallest example that runs. Compare each command and option with the repo.
 - Verify every claim against the diff, code or config. If you cannot check a claim, say so or turn it into a question.
 - Keep commands, identifiers, flags, versions, paths, environment variables, error codes, links and defaults unchanged. Docstring tags, types and examples that build docs or run as tests stay.
-- API entry: what the function does, arguments and types, return value, errors thrown or returned, side effects (writes, network, retries). No line-by-line narration of the implementation.
+- For endpoint, SDK, CLI help and config reference entries, use `api-reference.md`; open-source READMEs still state install, the smallest runnable example and limits.
 - CLI help: what the command does in the first line, then usage, flags with defaults, one example that runs. Keep exit codes and error strings that scripts match.
 - Test name: the behaviour and the condition, "rejects an expired token", not "test token 1" or "works". Keep the runner's naming style; do not rename tests or fixture strings unless asked.
 - Limits and "experimental" stay in. So do security warnings, prerequisites and AI-use notes.

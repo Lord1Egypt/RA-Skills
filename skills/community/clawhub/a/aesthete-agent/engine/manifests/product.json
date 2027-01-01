@@ -4,7 +4,7 @@
   "name": "产品 / 电商",
   "status": "built",
   "source": "docs/demo/w-product.html",
-  "sha256": "8009c0abbe174dd2de64f81305d41d48223ed41fdf78d4e3314f42847e970111",
+  "sha256": "3a02fc50ba177e5f247efc8432823db520de22d39ab73dd41b6529655c82a845",
   "palette": {
     "bg": "#F5F1EA",
     "ink": "#1B1A18",
@@ -65,7 +65,7 @@
         "kind": "section"
       }
     ],
-    "chars": 867,
+    "chars": 1702,
     "figures": 3,
     "tables": 1,
     "images": 4,

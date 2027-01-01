@@ -7,6 +7,7 @@
 // and many real sources, most of all Indonesian books, theses and regulations, have no DOI.
 import { readFileSync } from "node:fs";
 import { isMain } from "./cli.mjs";
+import { assertFlags } from "./config.mjs";
 import { toNumber } from "./facts.mjs";
 
 // --- p-values -----------------------------------------------------------------------------------------------------------------
@@ -148,6 +149,11 @@ function structure(text, add) {
   for (const p of text.matchAll(/[^\n]+(?:\n(?!\s*\n)[^\n]+)*/g)) { let run = 0; for (const s of p[0].split(/(?<!et al|dkk)(?<=[.!?])\s+(?=\p{Lu})/u)) { run = opens.test(s) ? run + 1 : 0; if (run === 3) { add("check", "synthesis", `three sentences in a row open with an author and a year. Group the sources by what they claim: "${p[0].slice(0, 70)}..."`, p.index); break; } } }
 }
 
+/**
+ * Check a research draft for statistics, percentages, citations and structure problems.
+ * @param {string} source
+ * @returns {{ items: any[], references: any[], dois: string[] }}
+ */
 export function check(source) {
   const text = source.replace(/^\uFEFF/, "").replace(/\r/g, "").replace(/(?<=\p{L})\*{1,2}(?=\s?[(=])|\*{1,2}(?=(?:t|F|r|p|z)\*{1,2})/gu, ""), items = [];
   const add = (level, kind, message, index) => items.push({ level, kind, message, line: index == null ? null : text.slice(0, index).split("\n").length });
@@ -157,8 +163,23 @@ export function check(source) {
 
 // --- opt-in lookup ------------------------------------------------------------------------------------------------------------
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+/**
+ * Look up a DOI against Crossref or DataCite and compare the title, first authors and year with the reference entry.
+ * @param {string} doi
+ * @param {string} [entry]
+ * @param {typeof fetch} [get]
+ * @returns {Promise<Record<string, any>>}
+ */
 export async function lookup(doi, entry = "", get = fetch) {
-  const url = encodeURIComponent(doi).replace(/%2F/g, "/"), json = async (u) => { const r = await get(u, { headers: { "user-agent": "not-just-x (reference check)" }, signal: AbortSignal.timeout(15000) }); if (r.status === 429) throw new Error("the service asks to slow down, try again later"); return r.ok ? r.json() : null; };
+  const id = String(doi ?? "").trim();
+  if (!/^10\.\d+\/\S+$/.test(id)) throw new Error(`not a DOI: ${id || "(empty)"}`);
+  const url = encodeURIComponent(id).replace(/%2F/g, "/"), hosts = new Set(["doi.org", "api.crossref.org", "api.datacite.org"]);
+  const json = async (u) => {
+    if (!hosts.has(new URL(u).hostname)) throw new Error(`unexpected DOI lookup host: ${u}`);
+    const r = await get(u, { headers: { "user-agent": "not-just-x (reference check)" }, signal: AbortSignal.timeout(15000), redirect: "error" });
+    if (r.status === 429) throw new Error("the service asks to slow down, try again later");
+    return r.ok ? r.json() : null;
+  };
   const agency = (await json(`https://doi.org/doiRA/${url}`))?.[0]?.RA;
   if (!agency) return { doi, level: "important", message: "this DOI is not registered. Check it by hand, it may be mistyped" };
   let title, year, authors = [], retracted = false;
@@ -175,8 +196,10 @@ export async function lookup(doi, entry = "", get = fetch) {
 
 if (isMain(import.meta.url)) {
   const args = process.argv.slice(2), files = args.filter((x) => !x.startsWith("--"));
+  try { assertFlags(args, { flags: ["--lookup", "--json"] }); } catch (e) { console.error(`not-just-x: ${e.message}`); process.exit(1); }
   if (files.length !== 1) { console.error("Usage: node paper.mjs draft.md [--lookup] [--json]"); process.exit(1); }
-  const r = check(readFileSync(files[0], "utf8"));
+  const read = (f) => { try { return readFileSync(f, "utf8"); } catch (e) { console.error(`not-just-x: cannot read ${f}: ${e.code ?? e.message}`); process.exit(1); } };
+  const r = check(read(files[0]));
   if (args.includes("--lookup")) { r.lookup = []; for (const d of r.dois) { try { r.lookup.push(await lookup(d, r.references.find((e) => e.text.includes(d))?.text)); } catch (e) { r.lookup.push({ doi: d, level: "check", message: `not checked: ${e.message}` }); } await wait(250); } }
   if (args.includes("--json")) console.log(JSON.stringify(r, null, 2));
   else {

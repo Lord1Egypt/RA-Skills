@@ -4,7 +4,7 @@ description: Builds a spreadsheet from many online videos - finds them (a TikTok
 compatibility: Needs a VidNavigator API key, and either the VidNavigator MCP server or Node.js 18+ with network access to api.vidnavigator.com.
 metadata:
   author: VidNavigator
-  version: "1.11.2"
+  version: "1.11.3"
   openclaw:
     primaryEnv: VIDNAVIGATOR_API_KEY
     requires:

@@ -75,20 +75,20 @@ OAuth starts and finishes in the same signed-in dashboard browser.
 
 ## Agent procedure
 
-1. Call `canonry_load_toolkit` with `{ "name": "google-ads" }`.
-2. Wait for the call to return.
-3. Load `gtm`, `conversion-tracking`, and `monitoring` in the same way.
-4. Read provider status and stored snapshots.
-5. Read the declared contracts.
-6. Assess each contract with `canonry_conversion_tracking_integrity`.
-7. Report static failures separately from unknown runtime evidence.
+1. Call `canonry_help` with `intent: "integrations"` and `includeCatalog: true` if you need tool discovery.
+   On progressive stdio, load `google-ads`, `gtm`, and `conversion-tracking` if the catalog lists them. Wait for each load to finish.
+2. Read provider status and stored snapshots from the available tools.
+3. Read the declared contracts.
+4. Assess each contract with `canonry_conversion_tracking_integrity`.
+5. Report static failures separately from unknown runtime evidence.
 
 Use stored evidence first. Before a live provider discovery or sync, get
 explicit approval.
 
-Live discovery needs a full-instance key with
-`google-marketing.read-live`. Sync also needs
-`google-marketing.write` and can use a project-scoped key. A sync queues a run.
+For a signed-in user, live discovery and sync require the administrator role.
+With API credentials, live discovery needs a full-instance key with
+`google-marketing.read-live`. Sync also needs `google-marketing.write` and can
+use a project-scoped key. A sync queues a run.
 Poll `canonry_run_get` with the returned run ID until its status is `completed`,
 `failed`, or `cancelled`. Assess new evidence only after `completed`. If the run
 fails or is cancelled, report that result instead.
@@ -99,6 +99,21 @@ Those actions remain in the operator dashboard and CLI.
 If organic performance is in scope, call `canonry_organic_evidence` from the
 loaded `monitoring` toolkit. Use integrity as a measurement-confidence gate.
 Do not attribute one organic question or citation to one paid conversion.
+
+## Scheduled syncs
+
+A schedule of kind `google-ads-sync` or `gtm-sync` runs that provider's sync on
+its own cadence, for example
+`cnry schedule set <project> --kind google-ads-sync --preset daily`. While it is
+enabled, the combined `data-refresh` skips that sync. Pause or remove it to give
+the sync back to the next combined refresh.
+
+A schedule is standing approval for recurring live syncs. Set one only when the
+operator asked for that cadence. Setting or enabling one needs the authority of
+a live sync: the administrator role for a signed-in user, or a key with `write`,
+`google-marketing.read-live` and `google-marketing.write`. Pausing one while a
+`data-refresh` schedule is enabled needs it too, because the combined refresh
+then runs that sync. An enabled `data-refresh` schedule also needs `ads.write`.
 
 ## Read authority
 

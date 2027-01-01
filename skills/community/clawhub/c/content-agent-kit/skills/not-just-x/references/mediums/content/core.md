@@ -51,7 +51,7 @@ Hashtags in a new text: none to three, spelled right, about the topic. In an edi
 |---|---|
 | Post, thread | The first two lines decide. Each part of a thread must make sense when it is shared alone |
 | Caption for an image or video | Add what the picture cannot show. Do not describe the picture |
-| Shop or event caption | What, price, where, until when, how to order. One reason to care. Then stop. Keep the facts and the writer's specific encouraging line ("Siapa tahu berikutnya giliran kamu pamer rok buatan sendiri!"); cut stock hard-sell urgency ("yuk amankan kursimu sekarang!", "jangan sampai kehabisan!") and end with a plain instruction ("Kalau mau ikut, daftar lewat DM") |
+| Shop or event caption | What, price, where, until when, how to order. One reason to care. Then stop. Keep the facts and a real personal line from the writer, not a sales hook; when the user says the text feels like an ad, cut the pitch line ("Siapa tahu berikutnya giliran kamu pamer rok buatan sendiri!") and end with one plain instruction ("Kalau mau ikut, daftar lewat DM"), with no "sekarang", "yuk" or "jangan sampai kehabisan" |
 | Email | The request or the news in the first sentence. One request per email, with a date. The subject line says the content: "Pesanan 2281 terlambat 4 hari" |
 | Difficult email | Say what happened, what you do now, and what the other person can expect. One apology, no excuses. Do not promise what the notes do not promise |
 | Newsletter, article | A heading tells the finding, not the topic. Cut the introduction until it hurts. Sources next to the claims, linked. A club, shop or team that writes to its own people says "we" and "you" from the first line and thanks people directly. Rewrite press-release passives ("It was installed", "paid for in full by a grant") as what we did and who paid. Keep a real question the reader asks ("Jahit rok sendiri, mulai dari nol...?") as the opening; cut a staged question the next line answers |
@@ -88,10 +88,10 @@ It is short because the draft held four facts. A better caption needs a fifth, s
 
 ## Personal captions, threads and updates
 
-- In a caption or personal post, keep the writer's line breaks and punchlines. One-line paragraphs are rhythm; do not merge them into a denser block to look tidy.
-- Keep one joke, one emoji and one sign-off if the draft uses them; add none the writer did not use. Do not invent a feeling, a memory or a reaction to sound human.
+- In a caption or personal post, keep the writer's line breaks and punchlines. One-line paragraphs are rhythm; do not merge them into a denser block to look tidy. Keep a story's setup, turn and payoff in the order the writer told it; do not move the reveal to the opening.
+- Keep one joke, one emoji and one sign-off if the draft uses them; add none the writer did not use. Do not invent a feeling, a memory, a reaction or a new metaphor to sound human.
 - A thread is not a table of contents. The first line says the concrete thing; each part makes sense alone. Cut "a thread 🧵", "let that sink in" and numbered filler unless the writer's own format uses them.
-- A newsletter to neighbours, members or a small team says "we" and "you" from the first line, thanks people directly, and rewrites "It was installed" or "paid for in full by a grant" as "We installed it" / "a grant paid for it". Keep names, dates, amounts and deadlines exactly.
+- A newsletter to neighbours, members or a small team says "we" and "you" from the first line, thanks people directly, and rewrites "It was installed" or "paid for in full by a grant" as "We installed it" / "a grant paid for it". In Indonesian, "yang dipasang pada 3 Mei" or "acara akan diadakan pada 14 Juni" becomes "kami memasang bangku pada 3 Mei" / "kami mengadakan acara pada 14 Juni". Keep names, dates, amounts and deadlines exactly. A group's stated belief or purpose sentence ("kami percaya setiap anak...") and its schedule are content, not filler.
 - A difficult email says what happened, what happens now, what the reader must do and by when. Apologise once; do not promise dates, refunds or causes the draft does not give.
 
 ## Second pass for this medium

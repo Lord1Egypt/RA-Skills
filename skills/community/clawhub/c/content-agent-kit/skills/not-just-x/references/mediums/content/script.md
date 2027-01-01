@@ -9,7 +9,7 @@ Use when: short-form scripts, YouTube videos, podcast intros and outros, voiceov
 - Keep visual, sound and shot cues in square brackets, separate from the spoken line: `[visual: ...]`, `[cut to: ...]`. Do not turn a spoken sentence into a camera direction, and do not invent footage, a demo or a result the notes do not describe.
 - Keep every claim, number, price, demo result, name and link exact. A script cannot show a result that did not happen.
 - Sponsor reads and disclosures keep their required wording. Do not bury an ad label, "paid partnership" or safety warning, and add no endorsement, test or promise the notes do not give.
-- The ask, if there is one, matches the draft: one plain action ("Daftar lewat link di bio", "Subscribe kalau mau bagian dua"), where the draft puts it. Cut "smash that like button" pep talks and "jangan lupa like, comment, subscribe" piled at the end; keep a sign-off the writer actually says.
+- The ask, if there is one, matches the draft: one plain action ("Daftar lewat link di bio", "Subscribe kalau mau bagian dua"), where the draft puts it. Cut "smash that like button" pep talks and "jangan lupa like, comment, subscribe" / "like, comment, dan subscribe" piled at the end; keep a sign-off the writer actually says.
 - End on the last real point, the next step, or a callback set up earlier. No recap of what the viewer just watched, no "Stay tuned for more", no moral.
 
 ## Avoid
